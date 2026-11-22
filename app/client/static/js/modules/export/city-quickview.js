@@ -185,8 +185,10 @@ function _inside(ring, x, y) {
  * @param {number}   o.zMmPerM     vertical mm per metre (ModelScale.z_mm_per_m)
  * @param {number}   o.mmPerPx     horizontal mm per preview pixel
  * @param {number}   [o.multiplier] Building height × (cityLayer_buildings_value)
+ * @param {Function} [o.colorOf]  (properties) -> [r, g, b] 0..1: per-vertex colours (colour by height source)
  * @param {Function} o.triangulate (contour [[x,y]...], holes [[[x,y]...]]) → [[a,b,c]...]
- * @returns {{positions: Float32Array, indices: Uint32Array, count: number}}
+ * @returns {{positions: Float32Array, indices: Uint32Array, count: number, owners: {i0:number,i1:number,f:number}[], colors?: Float32Array}}
+ *   owners: the index range of each building and its feature number (hover picking)
  *   positions are [x_mm, z_mm (up), y_mm]; x/y from the preview's pixel (0,0) corner.
  */
 export function buildingPrisms(features, o) {
@@ -196,11 +198,15 @@ export function buildingPrisms(features, o) {
     const idx = new Grow(Uint32Array, 1 << 16);
     const mult = o.multiplier ?? 1, k = o.mmPerPx;
     let count = 0;
+    const owners = [], vranges = [];
+    let fi = -1;
     for (const f of features || []) {
+        fi++;
         const hM = Number(f?.properties?.height_m) || DEFAULT_HEIGHT_M;
         const heightMm = Math.max(hM * o.zMmPerM * mult, MIN_HEIGHT_MM);
         const kind = roofKind(f?.properties);
         for (const rings of _outerRings(f?.geometry)) {
+            const v0 = pos.n / 3, i0 = idx.n;
             const pts = [];
             for (const ring of rings) {
                 let n = ring.length;
@@ -241,10 +247,21 @@ export function buildingPrisms(features, o) {
                     idx.push3(w, w + 1, w + 2); idx.push3(w, w + 2, w + 3);
                 }
             }
+            owners.push({ i0, i1: idx.n, f: fi });
+            vranges.push([v0, pos.n / 3, f.properties]);
             count++;
         }
     }
-    return { positions: pos.out(), indices: idx.out(), count };
+    const out = { positions: pos.out(), indices: idx.out(), count, owners };
+    if (o.colorOf) {
+        const c = new Float32Array(out.positions.length);
+        for (const [a, b, props] of vranges) {
+            const [r, g, bl] = o.colorOf(props);
+            for (let v = a; v < b; v++) { c[v * 3] = r; c[v * 3 + 1] = g; c[v * 3 + 2] = bl; }
+        }
+        out.colors = c;
+    }
+    return out;
 }
 
 /** A typed array that doubles when full. */

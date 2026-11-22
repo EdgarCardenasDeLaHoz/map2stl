@@ -10,6 +10,7 @@
           <span style="font-size:40px;">{{ emptyState.icon }}</span>
           <span>{{ emptyState.text }}</span>
         </div>
+        <ViewerHeights />
         <div class="model-overlay">
           <span id="modelStatus">No model generated</span>
           <span v-if="scaleText" id="modelScaleInfo" class="model-scale-info"
@@ -407,6 +408,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
 import BuildingHeightsCard from './BuildingHeightsCard.vue';
+import ViewerHeights from './ViewerHeights.vue';
 import ToolSwitches from '../shared/ToolSwitches.vue';
 import { useAppStore } from '../../stores/app';
 import { useUiModeStore } from '../../stores/uiMode';

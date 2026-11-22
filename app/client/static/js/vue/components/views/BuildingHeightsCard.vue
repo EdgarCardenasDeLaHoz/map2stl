@@ -105,6 +105,7 @@ const openTools = () => (window as any).switchView?.('heights');
 .bh-name { font-weight: 600; font-size: 13px; color: var(--text, #e0e0e0); }
 .bh-hint { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
 .bh-note { margin: 8px 4px 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+.bh-note .bh-link { margin-left: 4px; }
 .bh-link { background: none; border: 0; padding: 0; cursor: pointer; color: #0a84ff; font-size: 12px; text-decoration: none; }
 .bh-select { background: #3a3a3c; color: inherit; border: 0; border-radius: 10px; padding: 6px 10px; font-size: 13px; max-width: 60%; }
 .bh-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; cursor: pointer;

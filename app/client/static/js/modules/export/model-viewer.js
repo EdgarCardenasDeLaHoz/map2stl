@@ -50,6 +50,7 @@
 
 import { parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
+import { HEIGHT_CLASS_COLOURS, heightClass, hexToRgb, hoverCard, streetViewCount } from '../layers/pano-heights.js';
 import {
     SOIL_COLOR, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
@@ -223,7 +224,12 @@ function _setupOrbitControls() {
 
     el.addEventListener('mousemove', e => {
         if (_cutDrag) { _moveCutDrag(e); return; }
-        if (!_isDragging) { el.style.cursor = _cutUnderMouse(e)?.cursor || ''; return; }
+        if (!_isDragging) {
+            el.style.cursor = _cutUnderMouse(e)?.cursor || '';
+            _hoverBuilding(e);
+            return;
+        }
+        if (window.appState.heightHover) window.appState.heightHover = null;
         const dx = e.clientX - _prevMouse.x;
         const dy = e.clientY - _prevMouse.y;
         _prevMouse = { x: e.clientX, y: e.clientY };
@@ -232,7 +238,7 @@ function _setupOrbitControls() {
     });
 
     el.addEventListener('mouseup',    () => { _isDragging = false; _endCutDrag(); });
-    el.addEventListener('mouseleave', () => { _isDragging = false; _endCutDrag(); });
+    el.addEventListener('mouseleave', () => { _isDragging = false; _endCutDrag(); window.appState.heightHover = null; });
 
     el.addEventListener('wheel', e => {
         e.preventDefault();
@@ -762,7 +768,8 @@ async function previewModelIn3D() {
         const statusFor = (n) => `Preview: ${w}×${h}, `
             + `${data.face_count.toLocaleString()} faces, `
             + `${(data.z_max ?? 0).toFixed(1)} mm tall`
-            + (n ? `, ${n.toLocaleString()} buildings (quick view)` : '') + warn;
+            + (n ? `, ${n.toLocaleString()} buildings (quick view)`
+                + (_svCount() ? ` · ${_svCount().toLocaleString()} with Street View heights` : '') : '') + warn;
         // Only what the quick view and the City Model frame read: the vertices are large.
         _lastPreview = {
             data: { scale: data.scale, cols: data.cols, rows: data.rows, mm_per_pixel: data.mm_per_pixel },
@@ -1174,7 +1181,9 @@ function _updateCityQuickView(data) {
     if (hasOverrides(st.cityHeightOverrides)) feats = buildingsWithOverrides(feats, st.cityHeightOverrides);
     const geoToPx = window._buildGeoToPx(bbox.north, bbox.south, bbox.east, bbox.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
+    const bySource = st.heightColours !== 'plain' && streetViewCount(feats) > 0;
     const g = buildingPrisms(feats, {
+        colorOf: bySource ? (p) => hexToRgb(HEIGHT_CLASS_COLOURS[heightClass(p)]) : undefined,
         // geoToPx gives pixel-edge coordinates; preview vertices sit on pixel centres.
         toPx: (lat, lon) => { const p = geoToPx(lat, lon); return { x: p.x - 0.5, y: p.y - 0.5 }; },
         // lastDemData stays reactive (vmin/vmax change in place); read its raw grid.
@@ -1194,12 +1203,14 @@ function _updateCityQuickView(data) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(p, 3));
     geometry.setIndex(new THREE.BufferAttribute(g.indices, 1));
+    if (g.colors) geometry.setAttribute('color', new THREE.BufferAttribute(g.colors, 3));
     geometry.computeVertexNormals();
     const color = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
     // flatShading for the same reason as the finished parts: extruded footprints
     // share roof and wall vertices, and smooth normals round their edges away.
     cityQuickMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-        color, side: THREE.DoubleSide, flatShading: true }));
+        color: g.colors ? '#ffffff' : color, vertexColors: !!g.colors, side: THREE.DoubleSide, flatShading: true }));
+    cityQuickMesh.userData.pick = { owners: g.owners, feats };
     _applyViewMode(cityQuickMesh);
     modelScene.add(cityQuickMesh);
     needsRender = true;
@@ -1207,7 +1218,47 @@ function _updateCityQuickView(data) {
     return g.count;
 }
 
+/** Street View / photo heights on the buildings shown (status line). */
+function _svCount() {
+    return streetViewCount(window.appState?.osmCityData?.buildings?.features);
+}
+
+/** Recolour the preview buildings (Colours menu: by height source or plain). */
+function refreshCityQuickColours() {
+    if (_lastPreview && cityQuickMesh) _updateCityQuickView(_lastPreview.data);
+}
+window.refreshCityQuickColours = refreshCityQuickColours;
+
+/** The building under the mouse in the preview, as a hover card in appState.heightHover. */
+let _hoverAt = 0;
+function _hoverBuilding(e) {
+    const now = performance.now();
+    if (now - _hoverAt < 60) return;      // a raycast over tens of thousands of faces: not every move
+    _hoverAt = now;
+    const st = window.appState;
+    const pick = cityQuickMesh?.userData.pick;
+    if (!pick || !modelCamera) { if (st.heightHover) st.heightHover = null; return; }
+    const rect = modelRenderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    _raycaster = _raycaster || new THREE.Raycaster();
+    _raycaster.setFromCamera(ndc, modelCamera);
+    const hit = _raycaster.intersectObject(cityQuickMesh, false)[0];
+    let found = null;
+    if (hit && hit.faceIndex != null) {
+        const i = hit.faceIndex * 3;
+        let lo = 0, hi = pick.owners.length - 1;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1, o = pick.owners[mid];
+            if (i < o.i0) hi = mid - 1; else if (i >= o.i1) lo = mid + 1; else { found = o; break; }
+        }
+    }
+    const props = found ? pick.feats[found.f]?.properties : null;
+    st.heightHover = props ? { ...hoverCard(props), x: e.clientX - rect.left, y: e.clientY - rect.top } : null;
+}
+
 function _removeCityQuick() {
+    if (window.appState) window.appState.heightHover = null;
     if (!cityQuickMesh) return;
     modelScene.remove(cityQuickMesh);
     _disposeMesh(cityQuickMesh);

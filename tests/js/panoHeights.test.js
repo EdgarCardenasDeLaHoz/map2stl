@@ -53,3 +53,16 @@ describe('heightClass', () => {
     expect(heightClassCounts([f({ height_source: 'osm_tag' }), f({}), f({})])).toMatchObject({ osm: 1, estimate: 2 });
   });
 });
+
+import { hoverCard, streetViewCount, hexToRgb } from '../../app/client/static/js/modules/layers/pano-heights.js';
+describe('viewer helpers', () => {
+  it('hover card shows what the height replaced', () => {
+    const c = hoverCard({ name: 'Hotel', height_m: 65.94, height_source: 'panorama_corroborated', height_prev_m: 10, height_prev_source: 'default', height_report: 'Cartagena_v20' });
+    expect(c).toMatchObject({ name: 'Hotel', height: '65.9 m', cls: 'corroborated' });
+    expect(c.prev).toBe('Was 10 m (estimate) · report Cartagena v20');
+  });
+  it('counts Street View buildings and parses colours', () => {
+    expect(streetViewCount([f({ height_source: 'panorama_single' }), f({ height_source: 'osm_tag' })])).toBe(1);
+    expect(hexToRgb('#ff0000')).toEqual([1, 0, 0]);
+  });
+});

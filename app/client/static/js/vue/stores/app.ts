@@ -71,6 +71,9 @@ export const useAppStore = defineStore('app', {
         // ── City / canvas source refs (markRaw — never made deeply reactive) ──
         osmCityData: null as OsmCityData | null,
         // Street View heights setting of the city requests (modules/layers/pano-heights.js).
+        // Colours of the preview buildings: 'source' (by height source) or 'plain'; hover card under the mouse.
+        heightColours: 'source' as 'source' | 'plain',
+        heightHover: null as null | Record<string, unknown>,
         panoHeights: { mode: 'auto', report: '', singles: true } as { mode: 'auto' | 'off'; report: string; singles: boolean },
         cityRasterSourceCanvas: null as HTMLCanvasElement | null,
         compositeDemSourceCanvas: null as HTMLCanvasElement | null,

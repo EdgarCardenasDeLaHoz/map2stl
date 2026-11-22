@@ -82,3 +82,33 @@ export function heightClassCounts(features) {
     for (const f of features || []) n[heightClass(f?.properties)]++;
     return n;
 }
+
+/** Features that carry a Street View or photo height (the status line and legend counts). */
+export function streetViewCount(features) {
+    const n = heightClassCounts(features);
+    return n.corroborated + n.single + n.photo;
+}
+
+/** "#rrggbb" -> [r, g, b] in 0..1 (vertex colours). */
+export function hexToRgb(hex) {
+    const v = parseInt(String(hex).replace('#', ''), 16);
+    return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+}
+
+/** The hover card of a building: name, height, source label, and the height it replaced. */
+export function hoverCard(props) {
+    const cls = heightClass(props);
+    const label = {
+        corroborated: 'Street View, 2 or more panoramas agree', single: 'Street View, one panorama',
+        photo: 'Photo solve', osm: 'OSM height or floors', estimate: 'Estimate',
+    }[cls];
+    const prev = props?.height_prev_m != null && cls !== 'osm' && cls !== 'estimate'
+        ? `Was ${Math.round(props.height_prev_m)} m (${props.height_prev_source === 'default' || !props.height_prev_source ? 'estimate' : String(props.height_prev_source).replace(/_/g, ' ')})`
+            + (props.height_report ? ` · report ${String(props.height_report).replace(/_/g, ' ')}` : '')
+        : '';
+    return {
+        name: props?.name || props?.['name:en'] || 'Building',
+        height: props?.height_m != null ? `${Math.round(props.height_m * 10) / 10} m` : '',
+        cls, label, prev, colour: HEIGHT_CLASS_COLOURS[cls],
+    };
+}
