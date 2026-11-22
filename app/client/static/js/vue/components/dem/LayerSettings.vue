@@ -32,6 +32,11 @@
         </div>
         <template v-if="active.tab === 'fetch'">
           <div v-if="statusText" class="ls-status">{{ statusText }}</div>
+          <!-- Notices that were hidden in the old Fetch sections (F-UNIFY Phase 6): city fetch
+               progress with Cancel, the DEM sampling readout, and the warnings the modules
+               switch on by id (moved here by placeNotices). -->
+          <CityFetchProgress v-if="layer.id === 'city'" />
+          <DemSamplingInfo v-if="layer.id === 'terrain'" />
           <button v-if="def.reload" type="button" class="ls-btn" :class="{ pri: def.reload.primary }"
                   @click="click(def.reload.click)">{{ def.reload.label }}</button>
           <div v-if="def.links?.length" class="ls-links">
@@ -43,6 +48,7 @@
           {{ panel.advanced[active.key] ? 'Hide advanced' : 'Show advanced' }}
         </button>
       </template>
+      <div v-for="n in NOTICE_LAYERS" :key="n" v-show="layer.id === n" :ref="(e) => (noticeBox[n] = e as HTMLElement)" class="ls-notices"></div>
     </div>
   </section>
 </template>
@@ -55,6 +61,8 @@ import { setChecked, setField, val } from '../../dom-fields';
 import { resetActions, type Probe } from './settings/resetRows';
 import SetRow from './settings/SetRow.vue';
 import { GROUPS, RES_IDS, click, type Row } from './settings/layerGroups';
+import CityFetchProgress from './CityFetchProgress.vue';
+import DemSamplingInfo from './DemSamplingInfo.vue';
 
 const store = useEditLayersStore();
 const panel = useEditPanelStore();
@@ -158,7 +166,27 @@ function onChange(e: Event) {
 watch(() => panel.sub, () => nextTick(() => window.dispatchEvent(new Event('resize'))));
 watch(() => store.selected, () => panel.close());
 
+/** Elements the modules toggle by id (display / hidden), moved out of the hidden sections. */
+const NOTICES: Record<string, string[]> = {
+  terrain: ['demSourceApiKeyWarning', 'demResWarning'],
+  water: ['waterResWarning', 'hydroOrderLegend'],
+};
+const NOTICE_LAYERS = Object.keys(NOTICES);
+const noticeBox: Record<string, HTMLElement | null> = {};
+function placeNotices() {
+  for (const [layerId, ids] of Object.entries(NOTICES)) {
+    const box = noticeBox[layerId];
+    if (!box) continue;
+    for (const id of ids) {
+      const e = document.getElementById(id);
+      if (e && e.parentElement !== box) box.appendChild(e);
+    }
+  }
+}
+watch([tab, () => layer.value.id], () => nextTick(placeNotices), { flush: 'post' });
+
 onMounted(() => {
+  nextTick(placeNotices);
   lastDim = val('paramDim') || '';
   document.addEventListener('change', onChange, true);
 });
@@ -183,6 +211,8 @@ onBeforeUnmount(() => document.removeEventListener('change', onChange, true));
 .ls-links { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 4px 0; }
 .ls-links .ls-link { color: #0a84ff; }
 .ls-status { color: #a1a1a6; font-size: 12px; margin: 8px 4px 0; }
+.ls-notices:empty { display: none; }
+.ls-notices { margin: 8px 4px 0; }
 .ls-note { color: #a1a1a6; font-size: 11.5px; margin: 6px 4px 0; }
 .ls-back { background: none; border: 0; color: #0a84ff; text-decoration: none; font-size: 13px; padding: 0; cursor: pointer; margin-bottom: 8px; }
 .ls-sub-body { margin-top: 10px; }
