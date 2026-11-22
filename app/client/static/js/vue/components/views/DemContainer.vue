@@ -101,13 +101,21 @@
       <!-- BBox editor + colorbar. Overlays the bottom of the stack and
            slides up on hover, focus or a click on the handle. -->
       <div class="dem-info" id="demInfoBar">
-        <button type="button" id="demInfoHandle" class="dem-info-handle"
-                aria-controls="bboxEditor" aria-expanded="false"
-                title="Bounding box and elevation scale — click to keep open">
-          ··· bbox ···
-        </button>
+        <!-- Area strip (mockup 01): one line, always visible: the area, then the colour bar.
+             Opens upwards to the box edit (N/S/E/W, Reload, Map, Save) on hover, focus or a click. -->
+        <div class="area-line">
+          <button type="button" id="demInfoHandle" class="dem-info-handle"
+                  aria-controls="bboxEditor" aria-expanded="false"
+                  title="Bounding box: click to keep it open">
+            <span class="area-caret" aria-hidden="true">▴</span> Area<template v-if="areaText"> · {{ areaText }}</template>
+          </button>
+          <span class="area-spacer"></span>
+          <span id="bboxElevMin" class="bbox-elev-range bbox-elev-min"></span>
+          <div id="colorbar" class="bbox-colorbar" title="Elevation colorbar"></div>
+          <span id="bboxElevRange" class="bbox-elev-range"></span>
+          <button id="settingsExternalBtn" class="bbox-settings-btn" aria-label="Toggle settings panel" title="Toggle settings panel">⚙</button>
+        </div>
         <div class="bbox-editor" id="bboxEditor">
-          <!-- Row 1: 2×2 coordinate grid -->
           <div class="bbox-coords-grid">
             <div class="bbox-coord-cell">
               <label class="bbox-lbl" for="bboxNorth">N</label>
@@ -126,15 +134,10 @@
               <input type="number" id="bboxWest" class="bbox-input" step="0.01" min="-180" max="180" placeholder="West" title="Western boundary">
             </div>
           </div>
-          <!-- Row 2: action buttons + colorbar -->
           <div class="bbox-action-row">
             <button id="bboxReloadBtn"     class="bbox-reload-btn" title="Reload layers">↺ Reload</button>
             <button id="editBboxOnMapBtn"  class="bbox-reload-btn bbox-map-btn" title="Drag-edit bbox on mini-map">🗺 Map</button>
             <button id="saveBboxBtn"       class="bbox-reload-btn bbox-save-btn" title="Save bbox to region">💾 Save</button>
-            <div class="bbox-divider"></div>
-            <div id="colorbar" class="bbox-colorbar" title="Elevation colorbar"></div>
-            <span id="bboxElevRange" class="bbox-elev-range"></span>
-            <button id="settingsExternalBtn" class="bbox-reload-btn bbox-settings-btn" aria-label="Toggle settings panel" title="Toggle settings panel">⚙</button>
           </div>
         </div>
         <!-- Inline mini-map for drag-editing the bounding box -->
@@ -153,5 +156,20 @@
 import DemSettingsPanel from '../dem/DemSettingsPanel.vue';
 import CityBuildingsPanel from '../dem/CityBuildingsPanel.vue';
 import EditLayersPanel from '../dem/EditLayersPanel.vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+// The Area strip's size, from the box inputs the modules fill (N/S/E/W by id).
+const areaText = ref('');
+function readArea() {
+  const g = (id: string) => parseFloat((document.getElementById(id) as HTMLInputElement | null)?.value ?? '');
+  const n = g('bboxNorth'), s = g('bboxSouth'), e = g('bboxEast'), w = g('bboxWest');
+  if ([n, s, e, w].some((x) => Number.isNaN(x))) { areaText.value = ''; return; }
+  const h = Math.abs(n - s) * 111.32;
+  const wd = Math.abs(e - w) * 111.32 * Math.cos(((n + s) / 2) * Math.PI / 180);
+  areaText.value = `${wd.toFixed(1)} × ${h.toFixed(1)} km`;
+}
+let timer: number | undefined;
+onMounted(() => { readArea(); timer = window.setInterval(readArea, 1000); document.addEventListener('input', readArea, true); });
+onBeforeUnmount(() => { clearInterval(timer); document.removeEventListener('input', readArea, true); });
 // All canvas elements are never conditionally unmounted — JS modules hold direct refs
 </script>
