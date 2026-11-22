@@ -55,10 +55,19 @@ def box_stl(tmp_path) -> Path:
 
 
 def _open_edit_and_load_dem(page):
-    region = page.locator("span.coordinate-item-name").first
-    region.wait_for(state="visible", timeout=10_000)
+    # The heightmap is ray-cast over the whole box (max 2000 px a side), so prefer
+    # a small region (Wiss, ~8 km) over a continent-sized first row.
+    page.wait_for_function(
+        "() => !!window.appState && typeof window.selectCoordinate === 'function'",
+        timeout=10_000,
+    )
+    page.locator("span.coordinate-item-name").first.wait_for(state="visible", timeout=10_000)
     with page.expect_response(lambda r: "/settings" in r.url, timeout=10_000):
-        region.click()
+        page.evaluate(
+            """() => { const d = window.getCoordinatesData();
+                       const i = d.findIndex(r => r.name === 'Wiss');
+                       window.selectCoordinate(i < 0 ? 0 : i); }"""
+        )
 
     page.locator("#tabEdit").click()
     # The visible control is the Terrain panel's "Reload terrain" button (#loadDemBtn itself is hidden).
@@ -78,12 +87,15 @@ def _open_edit_and_load_dem(page):
 
 
 def _open_mesh_import_section(page):
-    composite_tab = page.locator("#demStrip .dem-strip-btn", has_text="Composite")
-    composite_tab.wait_for(state="visible", timeout=10_000)
-    composite_tab.click()
-    mesh_header = page.locator(".collapsible-header", has_text="Mesh Import")
-    mesh_header.wait_for(state="visible", timeout=10_000)
-    mesh_header.click()
+    """Select the Import layer, then its Fetch tab > "Import a mesh" sub-page."""
+    page.locator('.el-row[data-layer="mesh"]').click()
+    fetch_tab = page.get_by_role("tab", name="Fetch", exact=True)
+    fetch_tab.wait_for(state="visible", timeout=10_000)
+    fetch_tab.click()
+    go = page.get_by_role("button", name="Open Import a mesh")
+    go.wait_for(state="visible", timeout=10_000)
+    go.click()
+    page.locator("#lsSubBody #meshComputeHeightmapBtn").wait_for(state="attached", timeout=10_000)
 
 
 def test_upload_and_preview_heightmap(strict_page, live_server_url_testmode, box_stl):
@@ -204,19 +216,13 @@ def test_mesh_layer_toggle_in_layer_view(strict_page, live_server_url_testmode, 
 
     _open_edit_and_load_dem(page)
 
-    view_tab = page.locator("#demStrip .dem-strip-btn", has_text="View")
-    view_tab.click()
-
-    # The "🗺️ Layers" section (LayerViewSection.vue) starts collapsed.
-    # "Fetch Layers" (a different section) also matches a loose "Layers"
-    # text search, so anchor on the h4 title exactly instead.
-    layers_header = page.locator(".collapsible-header").filter(has=page.locator("h4", has_text="🗺️ Layers"))
-    layers_header.wait_for(state="visible", timeout=10_000)
-    layers_header.click()
-
-    mesh_layer_btn = page.locator('.layer-mode-btn[data-mode="MeshImport"]')
-    mesh_layer_btn.wait_for(state="visible", timeout=10_000)
-    assert "Mesh" in mesh_layer_btn.inner_text()
+    # The Edit page's Layers list carries the mesh layer as its "Import layer" row,
+    # with its on/off switch (the old View-tab layer-mode button is gone).
+    mesh_row = page.locator('.el-row[data-layer="mesh"]')
+    mesh_row.wait_for(state="visible", timeout=10_000)
+    mesh_layer_btn = mesh_row.locator('input.el-switch')
+    assert mesh_layer_btn.count() == 1
+    assert "Import" in mesh_row.inner_text()
 
 
 # ── Auto mode (geocode + automatic OSM registration) ─────────────────────

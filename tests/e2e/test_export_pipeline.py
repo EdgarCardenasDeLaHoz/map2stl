@@ -39,20 +39,29 @@ def _select_region_and_load_dem(page, live_server_url_testmode) -> None:
     )
 
 
-def _open_extrude_export_subtab(page) -> None:
-    """Switch to the Extrude workflow tab, then its internal Export sub-tab.
+def _open_extrude_export_subtab(page, *, tool: str | None = None) -> None:
+    """Open the Extrude page and wait for the first model.
 
-    ModelContainer.vue has its own Fetch/View/Export strip nested inside the
-    Extrude view; download buttons and engrave/contour controls live in a
-    `v-show="activeTab==='export'"` block that stays hidden until that
-    sub-tab is clicked (separate from the outer #tabExtrude click).
+    The Download card is always on the page (format switch + #modelDownloadBtn).
+    Optional sections ("More settings") are switched on with *tool*, a
+    uiMode tool id such as "engraving" or "puzzle".
     """
     page.locator("#tabExtrude").click()
     page.wait_for_function(
         "() => !!(window.appState && window.appState.generatedModelData)",
         timeout=15_000,
     )
-    page.locator(".dem-strip-btn", has_text="Export").click()
+    if tool:
+        sw = page.locator(f'input.ts-switch[data-tool="{tool}"]')
+        sw.wait_for(state="attached", timeout=10_000)
+        if not sw.is_checked():
+            sw.check()
+
+
+def _download_stl(page) -> None:
+    """Pick the STL format and press the real Download button."""
+    page.get_by_role("radio", name="STL", exact=True).click()
+    page.locator("#modelDownloadBtn").click()
 
 
 def test_extrude_preview_builds_and_exports_stl(strict_page, live_server_url_testmode):
@@ -71,7 +80,7 @@ def test_extrude_preview_builds_and_exports_stl(strict_page, live_server_url_tes
     assert not stl_btn.is_disabled(), "model generated but STL export button still disabled"
 
     with page.expect_download(timeout=30_000) as dl_info:
-        stl_btn.click()
+        _download_stl(page)
     download = dl_info.value
     path = download.path()
     assert path is not None and path.stat().st_size > 0, "STL export produced an empty file"
@@ -83,7 +92,7 @@ def test_extrude_tab_export_settings_are_editable(strict_page, live_server_url_t
     these only applied to the downloaded file, never the on-screen preview)."""
     page = strict_page
     _select_region_and_load_dem(page, live_server_url_testmode)
-    _open_extrude_export_subtab(page)
+    _open_extrude_export_subtab(page, tool="engraving")
 
     for control_id in (
         "exportEngraveLabel", "exportLabelText", "exportContours",
@@ -92,22 +101,20 @@ def test_extrude_tab_export_settings_are_editable(strict_page, live_server_url_t
     ):
         assert page.locator(f"#{control_id}").count() == 1, f"missing export control #{control_id}"
 
-    # "Engraving & Contours" is a collapsible section that starts collapsed;
-    # expand it so the checkboxes are actually interactable.
+    # The Engraving card is shown by its "More settings" switch (set above).
     engrave_chk = page.locator("#exportEngraveLabel")
-    if not engrave_chk.is_visible():
-        section = page.locator(".collapsible-section", has=engrave_chk).first
-        section.locator(".collapsible-header").first.click()
     engrave_chk.wait_for(state="visible", timeout=5_000)
 
     # Toggling "Engrave label" and setting contours should re-trigger the
     # preview build (a fresh /api/export/preview call) rather than silently
     # doing nothing until the user downloads the file.
     with page.expect_response(lambda r: "/api/export/preview" in r.url, timeout=15_000):
-        engrave_chk.check()
+        # Flip it: the region's saved settings may already have it on.
+        engrave_chk.set_checked(not engrave_chk.is_checked())
 
     with page.expect_response(lambda r: "/api/export/preview" in r.url, timeout=15_000):
-        page.locator("#exportContours").check()
+        contours = page.locator("#exportContours")
+        contours.set_checked(not contours.is_checked())
 
 
 def test_applied_composite_dem_is_exported_not_the_plain_dem(strict_page, live_server_url_testmode):
@@ -136,13 +143,20 @@ def test_applied_composite_dem_is_exported_not_the_plain_dem(strict_page, live_s
             dem.min += 10000; dem.max += 10000;
             window.appState.lastDemData = dem;
             window.appState._newCompositeApplied = true;
+            // A channel the server cannot build (land cover, trails...) is the case
+            // that ships the browser's values inline; a plain server-built spec
+            // would be exported as layers instead, which this array cannot show.
+            window.appState.compositeLayerSpec = {
+                layers: [{ source: 'landcover', dim: 600, blend_mode: 'add', weight: 1, options: {} }],
+                unsupported: ['landcover'],
+            };
         }"""
     )
 
     _open_extrude_export_subtab(page)
 
     with page.expect_request("**/api/export/start") as req_info:
-        page.locator("#downloadSTLBtn").click()
+        _download_stl(page)
     body = req_info.value.post_data_json
 
     assert body.get("dem_values"), "composite applied but export request carried no inline dem_values"
