@@ -36,11 +36,9 @@
                 @click.stop="toolsOpen = !toolsOpen; helpOpen = false">Tools <span aria-hidden="true">▾</span></button>
         <div v-if="toolsOpen" class="help-dropdown tools-dropdown" role="menu" @click.stop>
           <button v-for="t in TOOLS" :key="t.label" type="button" role="menuitem" class="help-item"
-                  :class="{ soon: !t.view, on: t.view && store.activeView === t.view }"
-                  :aria-disabled="!t.view" :title="t.view ? undefined : 'Coming soon'"
+                  :class="{ on: store.activeView === t.view }"
                   @click="openTool(t)">
             <span class="help-text"><span class="help-n">{{ t.label }}</span><span class="help-d">{{ t.hint }}</span></span>
-            <span v-if="!t.view" class="soon-tag">Soon</span>
           </button>
         </div>
       </div>
@@ -278,15 +276,14 @@ function closeHelp() { helpOpen.value = false; toolsOpen.value = false; }
 onMounted(() => document.addEventListener('click', closeHelp));
 onBeforeUnmount(() => document.removeEventListener('click', closeHelp));
 // Tools menu (F-UNIFY Phase 4). `view` is the page it opens; no view = not built yet.
-const TOOLS: { label: string; hint: string; view?: string }[] = [
+const TOOLS: { label: string; hint: string; view: string }[] = [
   { label: 'Street View heights', hint: 'Measure heights from panoramas for this region', view: 'heights' },
   { label: 'Photo solve', hint: 'Place your own photo and read heights from it', view: 'photo' },
   { label: 'Plate align', hint: 'Line a printed plate up with the map', view: 'plate' },
   { label: 'Benchmark', hint: 'Score heights against LiDAR / 3D Tiles', view: 'benchmark' },
 ];
-const TOOL_VIEWS: string[] = TOOLS.map((t) => t.view).filter((v): v is string => !!v);
-function openTool(t: { view?: string }) {
-  if (!t.view) return;            // "coming soon": the menu stays open, nothing happens
+const TOOL_VIEWS: string[] = TOOLS.map((t) => t.view);
+function openTool(t: { view: string }) {
   toolsOpen.value = false;
   (window as any).switchView?.(t.view);
 }
@@ -607,10 +604,7 @@ async function saveTilePath() {
 .tools-btn.on { outline: 2px solid #0a84ff; }
 .tools-btn:focus-visible { outline: 2px solid #0a84ff; }
 .tools-dropdown { width: 310px; }
-.help-item.soon { opacity: 0.55; cursor: default; }
-.help-item.soon:hover { background: none; }
 .help-item.on { background: #3a3a3c; }
-.soon-tag { margin-left: auto; font-size: 10px; color: var(--text-muted); border: 1px solid #3a3a3c; border-radius: 999px; padding: 1px 7px; }
 #helpMenuBtn { font-weight: 700; font-size: 15px; }
 .help-dropdown {
   position: absolute; right: 0; top: 40px; z-index: 9000; width: 300px; padding: 6px;

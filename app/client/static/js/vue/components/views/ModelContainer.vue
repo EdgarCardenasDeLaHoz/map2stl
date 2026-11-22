@@ -135,6 +135,8 @@
               </div>
             </section>
 
+            <BuildingHeightsCard v-if="isCity" />
+
             <!-- ═══ DOWNLOAD ═══ -->
             <section class="mcard">
               <div class="mcap">Download</div>
@@ -404,6 +406,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
+import BuildingHeightsCard from './BuildingHeightsCard.vue';
 import ToolSwitches from '../shared/ToolSwitches.vue';
 import { useAppStore } from '../../stores/app';
 import { useUiModeStore } from '../../stores/uiMode';

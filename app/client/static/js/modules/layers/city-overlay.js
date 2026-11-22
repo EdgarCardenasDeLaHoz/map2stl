@@ -27,6 +27,7 @@
 
 import { cityPanelOsmParams, runCityFetch, summarizeCityFetch } from './city-fetch.js';
 import { roofShapesValue } from './city-detail.js';
+import { panoramaHeightsParam, withoutSingles } from './pano-heights.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
@@ -367,6 +368,7 @@ window.loadCityData = async function loadCityData() {
             m_per_level: mPerLevel,
             detail,
             roof_shapes: roofShapesValue(document.getElementById('cityRoofShapes')?.value),
+            panorama_heights: panoramaHeightsParam(window.appState?.panoHeights),
         }, {
             signal,
             onStatus: (st) => {
@@ -399,6 +401,10 @@ window.loadCityData = async function loadCityData() {
             return;
         }
         const data = run.data;
+        // Street View heights: the server has no tier filter, so single readings come off here.
+        if (data.buildings?.features) {
+            data.buildings.features = withoutSingles(data.buildings.features, window.appState?.panoHeights?.singles ?? true);
+        }
 
         // Merge towers, churches, fortifications polygon features into buildings
         for (const key of ['towers', 'churches', 'fortifications']) {
