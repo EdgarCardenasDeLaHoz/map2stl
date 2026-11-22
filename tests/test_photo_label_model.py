@@ -4,7 +4,6 @@ true place (east-north-up at the bbox centre), on a tiny synthetic DEM and one b
 import importlib.util
 import json
 import math
-import sys
 import time
 from pathlib import Path
 
@@ -12,9 +11,7 @@ import numpy as np
 import pytest
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
-if str(TOOL) not in sys.path:
-    sys.path.insert(0, str(TOOL))
-import model_glb as mg  # noqa: E402
+from city2stl.photo_label import model_glb as mg  # noqa: E402
 
 LAT0, LON0 = 37.17, -3.60
 M_LAT = 111_320.0

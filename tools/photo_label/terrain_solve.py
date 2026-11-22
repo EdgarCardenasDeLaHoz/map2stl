@@ -5,7 +5,8 @@
 - `project_buildings`, `building_height` and the visibility-raster constants:
   `city2stl.skyline.photo_view` (beside `PinholeCamera`).
 
-Moved unchanged in F-UNIFY Phase 3 so the app and the tool share one camera-solve API;
+Moved in F-UNIFY Phase 3 (the cylindrical-strip camera, off-DEM labels and measured heights
+of the photopano branch were ported there in the merge) so the app and the tool share one camera-solve API;
 this module only keeps `import terrain_solve as ts` working for the tool and its tests.
 """
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 from city2stl.skyline import photo_view as pv  # noqa: F401
 from city2stl.skyline.camera_solver import (  # noqa: F401
     MAX_H,
+    MIN_LABELS,
     PRIOR_SIGMA_M,
     PRIOR_WEIGHT,
     ROLL_GAIN,
@@ -35,8 +37,11 @@ from city2stl.skyline.photo_view import (  # noqa: F401
     NEAR_M,
     PROJECT_RADIUS_M,
     _clip_near,
+    _cyl_polys,
     _num,
     _prism_faces,
+    _wrap_deg,
     building_height,
+    drawn_height,
     project_buildings,
 )

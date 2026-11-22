@@ -3,7 +3,6 @@ import base64
 import importlib.util
 import json
 import math
-import sys
 import threading
 import urllib.request
 from pathlib import Path
@@ -14,9 +13,7 @@ from PIL import Image
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
 SERVER = TOOLS / "server.py"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-import orient  # noqa: E402
+from city2stl.photo_label import orient  # noqa: E402
 
 CAM = {"lat": 37.0, "lon": -3.0, "elev_m": 100.0, "heading_deg": 0.0, "pitch_deg": 0.0,
        "roll_deg": 0.0, "f_px": 500.0, "width": 640, "height": 480}
@@ -206,3 +203,92 @@ def test_route_neither_source(env):
     base, _ = env
     r = _post(base, "/api/depth/orient", {"photo": "p.png", "camera": CAM})
     assert r["ok"] is False and r["reason"]
+
+
+def test_route_reuses_saved_fit(env):
+    """Without a/b in the body the photo depth is scaled by the fit an earlier call saved."""
+    base, tmp = env
+    z = _plane_z([0, -1, 0], [0, 40, 0])
+    a, b = 40.0, -1.0
+    disp = (a / np.nan_to_num(z, nan=1e6) + b).astype("<f4")
+    np.save(tmp / "photos" / "p_depth.npy", np.repeat(np.repeat(disp, 10, axis=0), 10, axis=1))
+    first = _post(base, "/api/depth/orient", {"photo": "p.png", "camera": CAM, "a": a, "b": b, "grid_w": GW})
+    assert first["ok"] and first["fit_source"] == "body"
+    again = _post(base, "/api/depth/orient", {"photo": "p.png", "camera": CAM, "grid_w": GW})
+    assert again["ok"] and again["fit_source"] == "saved" and again["photo"]
+
+
+def test_route_fits_photo_depth_to_building_distances(env):
+    """No Google depth and no saved fit: the projected buildings' distances scale the photo depth."""
+    base, tmp = env
+    a, b = 300.0, -0.5
+    dists = [20.0 + 15 * k for k in range(16)]
+    disp = np.zeros((480, 640), "<f4")
+    bld = []
+    for k, d in enumerate(dists):
+        x0, x1 = 40 * k, 40 * k + 40
+        disp[:, x0:x1] = a / d + b
+        bld.append({"id": f"b{k}", "rings": [[[x0 + 2, 10], [x1 - 2, 10], [x1 - 2, 470], [x0 + 2, 470]]], "dist": d})
+    np.save(tmp / "photos" / "p_depth.npy", disp)
+    r = _post(base, "/api/depth/orient", {"photo": "p.png", "camera": CAM, "grid_w": GW, "buildings": bld})
+    assert r["ok"] and r["fit_source"] == "buildings" and r["photo"]
+    side = json.loads((tmp / "photos" / "p_orient.json").read_text())
+    assert abs(side["a"] - a) / a < 0.05 and abs(side["b"] - b) < 0.05
+
+
+def test_full_res_refine_masks_sky_and_keeps_planes(tmp_path):
+    """roofwall: wall + pitched roof planes at full res, sky label masked, palette PNG written."""
+    from city2stl.photo_label import roofwall
+    gw, gh = 160, 120
+    cam = dict(CAM, width=gw, height=gh, f_px=125.0)
+    d, fwd = _rays(cam, gw, gh)
+    pz = lambda n, p0: _plane_z_cam(n, p0, d, fwd)       # noqa: E731
+    wall = pz([0, -1, 0], [0, 40, 0])
+    s30 = math.radians(30)
+    roof = pz([0, -math.sin(s30), math.cos(s30)], [0, 40, -3])
+    z = np.where(np.arange(gh)[:, None] < gh // 2, wall, roof)
+    lab = np.full((gh, gw), 1, np.int16)
+    lab[:10] = 2                                         # sky rows
+    res = roofwall.classify_full(z, cam, lab, radius=2)
+    c = res["cls"]
+    assert (c[:10] == 0).all()
+    assert (c[20:50, 20:140] == orient.WALL).mean() > 0.9
+    sel = c[75:110, 20:140]
+    assert (sel == orient.PITCHED).mean() > 0.8
+    # PNG + json through the folder entry point
+    with np.errstate(invalid="ignore", divide="ignore"):
+        disp = 1000.0 / z + 0.5
+    np.save(tmp_path / "photo_depth.npy", np.nan_to_num(disp, nan=0.5).astype(np.float32))
+    np.save(tmp_path / "photo_labels.npy", lab)
+    (tmp_path / "photo_orient.json").write_text(json.dumps({"camera": cam, "a": 1000.0, "b": 0.5}))
+    stats = roofwall.write_outputs(tmp_path)
+    im = Image.open(tmp_path / "photo_roofwall.png")
+    assert im.mode == "P" and im.size == (gw, gh)
+    assert im.getpalette()[12:15] == [160, 230, 150]
+    assert stats["pixels"]["wall"] > 0 and (tmp_path / "photo_roofwall.json").is_file()
+
+
+def _plane_z_cam(n, p0, d, fwd):
+    n, p0 = np.asarray(n, float), np.asarray(p0, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = (n @ p0) / (d @ n)
+    return np.where(t > 0, t, np.nan) * (d @ fwd)
+
+
+def test_building_vote_roof_majority_keeps_walls():
+    from city2stl.photo_label import roofwall
+    cls = np.full((20, 20), 3, np.uint8)
+    cls[:16, :10] = 2                                    # flat outnumbers pitched roof px in building 0
+    cls[:, 8:10] = 4                                     # wall strip stays per pixel
+    cls[:, 15:] = 2                                      # outside every footprint: untouched
+    bl = np.full((20, 20), -1, np.int32)
+    bl[:, :12] = 0
+    out = roofwall.vote(cls, bl)
+    roof = (out[:, :12] != 4)
+    assert (out[:, :12][roof] == 2).all() and (out[:, 8:10] == 4).all()
+    assert (out[:, 12:15] == 3).all() and (out[:, 15:] == 2).all()
+    small = np.full((20, 20), -1, np.int32)
+    small[:2, :2] = 0                                    # 4 roof px < MIN_ROOF_PX: no vote
+    c2 = np.full((20, 20), 3, np.uint8)
+    c2[0, 0] = 2
+    assert (roofwall.vote(c2, small) == c2).all()

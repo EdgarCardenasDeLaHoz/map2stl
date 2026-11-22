@@ -266,6 +266,7 @@ def _solve_once(obs: list[Obs], image_width: int, projection: str, search_radius
 #                                            solvePnPRansac over a focal grid, then least_squares
 
 ROLL_MIN_LABELS = 8
+MIN_LABELS = 4          # fewest labels on the DEM a fit is attempted with (api_solve asks for the same)
 ROLL_GAIN = 0.8         # free roll must cut the median residual to this fraction to be kept
 MAX_H = 120.0           # upper bound of a named label's height above the terrain, m
 PRIOR_SIGMA_M = 4.0     # roof-height prior: an unnamed label's height ~ footprint height +- this, m
@@ -294,29 +295,62 @@ def label_priors(labels: list[dict], fc: dict | None) -> tuple[np.ndarray, np.nd
     return h0, inside
 
 
-def _cam(p, k_roll: bool, w: int, h: int) -> PinholeCamera:
+def _cam(p, k_roll: bool, w: int, h: int, pano: bool = False):
+    """The camera of solver parameters [lat, lon, elev, heading, pitch, f(, roll)]: a pinhole, or with
+    `pano` a `pano_camera.PanoCamera` (heading = centre column, no roll)."""
+    if pano:
+        from .pano_camera import PanoCamera
+        return PanoCamera.from_centre(p[0], p[1], p[2], p[3], p[4], p[5], w, h)
     return PinholeCamera(p[0], p[1], p[2], p[3], p[4], p[6] if k_roll else 0.0, p[5], w, h)
 
 
 def solve_terrain(dem, labels: list[dict], w: int, h: int, seed: dict | None = None,
                   n_start: int = 8, footprints: dict | None = None,
-                  label_height: str = "prior") -> dict | None:
+                  label_height: str = "prior", pano: bool = False) -> dict | None:
     """Fit the camera with roll 0; with 8 or more labels also with roll free, kept only when it
     cuts the median residual clearly (free roll otherwise absorbs label noise: -7 deg on the
-    cathedral photo while the median gets worse)."""
+    cathedral photo while the median gets worse). With `pano` the photo is a cylindrical strip
+    (`pano_camera.PanoCamera`; labels' x, y are strip pixels, roll is never fitted).
+
+    A label off the DEM (NaN elevation) is left out of the fit instead of sinking it: the lists of
+    the result keep one slot per input label (None for the left-out ones) and `off_dem` holds
+    their indices. None when fewer than `MIN_LABELS` labels lie on the DEM."""
+    if labels:
+        zg = np.asarray(dem(np.array([float(lb["lat"]) for lb in labels]),
+                            np.array([float(lb["lon"]) for lb in labels])), float)
+        on = np.isfinite(zg)
+        if not on.all():
+            if int(on.sum()) < MIN_LABELS:
+                return None
+            keep = [i for i in range(len(labels)) if on[i]]
+            t = solve_terrain(dem, [labels[i] for i in keep], w, h, seed, n_start, footprints,
+                              label_height, pano)
+            if t is None:
+                return None
+            for k in ("residuals_px", "residuals_m", "heights_m", "h0_m", "in_footprint"):
+                if t.get(k) is not None:
+                    full = [None] * len(labels)
+                    for i, v in zip(keep, t[k], strict=True):
+                        full[i] = v
+                    t[k] = full
+            t["off_dem"] = [i for i in range(len(labels)) if not on[i]]
+            return t
     pri = label_priors(labels, footprints) if label_height == "prior" else None
-    flat = _solve_terrain_once(dem, labels, w, h, seed, n_start, False, pri)
-    if flat is None or len(labels) < ROLL_MIN_LABELS:
+    flat = _solve_terrain_once(dem, labels, w, h, seed, n_start, False, pri, pano)
+    if flat is None or pano or len(labels) < ROLL_MIN_LABELS:
         return flat
     rolled = _solve_terrain_once(dem, labels, w, h, seed, n_start, True, pri)
     return rolled if rolled and rolled["median_px"] < ROLL_GAIN * flat["median_px"] else flat
 
 
 def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | None, n_start: int,
-           roll: bool, priors: tuple[np.ndarray, np.ndarray] | None = None) -> dict | None:
+           roll: bool, priors: tuple[np.ndarray, np.ndarray] | None = None,
+           pano: bool = False) -> dict | None:
     """One fit (see `solve_terrain`). `labels`: dicts with x, y, lat, lon, label[, osm_names]. `seed`: optional
-    {lat, lon, heading_deg, f_px} from the column solve. Returns None when no label lies on the
-    DEM, else {camera, residuals, named_heights, median_px, max_px, ...}."""
+    {lat, lon, heading_deg, f_px[, pitch_deg]} from the column solve (`pano`: the strip's centre heading). Returns None when a label is off the
+    DEM (`solve_terrain` drops those first), else {camera, residuals, named_heights, median_px, max_px, ...}.
+    A label with a numeric `height_m` (a seed strip's skyline pair: the skyline report's building top) keeps that
+    height above the DEM: it is not a free parameter, so those pairs pin the pose instead of being fitted away."""
     from scipy.optimize import least_squares
 
     lat = np.array([float(lb["lat"]) for lb in labels])
@@ -327,7 +361,9 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
         return None
     named = np.array([is_named(lb) for lb in labels])
     h0, inside = priors if priors is not None else (np.zeros(len(labels)), np.zeros(len(labels), bool))
-    free = np.ones(len(labels), bool) if priors is not None else named
+    fixed = np.array([lb.get("height_m") is not None for lb in labels])
+    hfix = np.array([float(lb["height_m"]) if f else 0.0 for lb, f in zip(labels, fixed, strict=True)])
+    free = (np.ones(len(labels), bool) if priors is not None else named) & ~fixed
     ni = np.where(free)[0]
     pri_w = np.where(~named[ni], PRIOR_WEIGHT / PRIOR_SIGMA_M, 0.0) if priors is not None else None
     nbase = 7 if roll else 6
@@ -335,7 +371,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
     kx0 = M_PER_DEG_LAT * math.cos(math.radians(lat.mean()))
 
     def split(p):
-        hs = np.zeros(len(labels))
+        hs = hfix.copy()
         hs[ni] = p[nbase:]
         return hs
 
@@ -345,7 +381,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
         return np.nan_to_num(r, nan=1e4)
 
     def resid(p):
-        r = resid_cam(_cam(p, roll, w, h), split(p))
+        r = resid_cam(_cam(p, roll, w, h, pano), split(p))
         if pri_w is None:
             return r
         return np.concatenate([r, pri_w * (p[nbase:] - h0[ni])])
@@ -355,13 +391,16 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
         la0, lo0, hd0, f0 = seed["lat"], seed["lon"], seed["heading_deg"], seed["f_px"]
         offs = [-400.0, -150.0, 0.0, 150.0, 400.0]
         heads = [hd0 + d for d in (-25, -10, 0, 10, 25)]
-        fs = [f0 * s for s in (0.6, 1.0, 1.7, 2.6)]
+        fs = [f0 * s for s in ((0.9, 1.0, 1.1) if pano else (0.6, 1.0, 1.7, 2.6))]
     else:
         la0, lo0 = float(lat.mean()), float(lon.mean())
         offs = [-1500.0, -600.0, 0.0, 600.0, 1500.0]
         heads = list(range(0, 360, 30))
         fs = [0.8 * m, 1.6 * m]
     pitches = (-5.0, -15.0, -30.0)
+    if pano:
+        p0 = float((seed or {}).get("pitch_deg") or 0.0)
+        pitches = (p0, p0 - 3.0, p0 + 3.0)
     cand = []
     for dn in offs:
         for de in offs:
@@ -371,9 +410,9 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
                 for pt in pitches:
                     for f in fs:
                         p = [la, lo, el, hd, pt, f] + ([0.0] if roll else [])
-                        hs = np.zeros(len(labels))
+                        hs = hfix.copy()
                         hs[ni] = np.where(named[ni], 20.0, h0[ni])
-                        cam = _cam(p, roll, w, h)
+                        cam = _cam(p, roll, w, h, pano)
                         cand.append((float(np.median(np.abs(resid_cam(cam, hs)))), p))
     cand.sort(key=lambda c: c[0])
     starts, picked = [], []
@@ -406,7 +445,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
     if best is None:
         return None
     p = best[1].x
-    cam = _cam(p, roll, w, h)
+    cam = _cam(p, roll, w, h, pano)
     hs = split(p)
     x, y = cam.project_ll(lat, lon, zg + hs)
     px = np.hypot(x - xy[:, 0], y - xy[:, 1])
@@ -415,19 +454,24 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
                    + (zg + hs - cam.elev_m) ** 2)
     res_m = px * dist / cam.f_px
     ground = float(dem(cam.lat, cam.lon))
+    ground = ground if math.isfinite(ground) else None  # DEM miss under the camera
+    camd = {"lat": cam.lat, "lon": cam.lon, "elev_m": cam.elev_m,
+            "ground_m": ground, "heading_deg": cam.heading_deg % 360,
+            "pitch_deg": cam.pitch_deg, "roll_deg": cam.roll_deg, "f_px": cam.f_px,
+            "hfov_deg": math.degrees(2 * math.atan(w / 2 / cam.f_px)), "width": w, "height": h}
+    if pano:
+        camd.update(cam.to_dict(), ground_m=ground)
     return {
-        "camera": {"lat": cam.lat, "lon": cam.lon, "elev_m": cam.elev_m,
-                   "ground_m": ground, "heading_deg": cam.heading_deg % 360,
-                   "pitch_deg": cam.pitch_deg, "roll_deg": cam.roll_deg, "f_px": cam.f_px,
-                   "hfov_deg": math.degrees(2 * math.atan(w / 2 / cam.f_px)), "width": w, "height": h},
+        "camera": camd,
         "residuals_px": [float(v) for v in px],
         "residuals_m": [float(v) for v in res_m],
-        "heights_m": [float(hs[i]) if free[i] else None for i in range(len(labels))],
+        "heights_m": [float(hs[i]) if free[i] or fixed[i] else None for i in range(len(labels))],
         "h0_m": [float(h0[i]) for i in range(len(labels))] if priors is not None else None,
         "in_footprint": [bool(v) for v in inside] if priors is not None else None,
         "median_px": float(np.median(px)), "max_px": float(px.max()),
         "median_m": float(np.median(res_m)),
         "n_starts": len(starts),
+        "off_dem": [],
     }
 
 

@@ -56,10 +56,10 @@ def region(tmp_path, monkeypatch):
     assert google_usage.month_counts() == before
 
 
-def test_tool_is_the_standalone_module():
-    t = ps.tool()
-    assert t.__file__.replace("\\", "/").endswith("tools/photo_label/server.py")
-    assert ps.tool() is t
+def test_screening_runs_from_the_package():
+    """Screening moved into city2stl.photo_label with the merge of TM: the page no longer loads the tool server."""
+    from city2stl.photo_label import screening
+    assert ps._screening is screening and not hasattr(ps, "tool")
 
 
 def test_regions_and_photos(client, region):

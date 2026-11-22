@@ -2,7 +2,7 @@
   <!-- Photo solve page (Tools menu, F-UNIFY Phase 4 part 3): pair points on a photo with the same
        points on the map, solve the camera, read building heights from the photo. Replaces the
        standalone tools/photo_label page for these jobs; both call the same code
-       (tools/photo_label/server.py api_* functions, via app/server/core/photo_solve.py).
+       (city2stl.photo_label functions, via app/server/core/photo_solve.py).
        Hidden unless the view is 'photo' (modules/ui/view-management.js). Data: routers/photo.py. -->
   <div id="photoContainer" class="ph-page hidden">
     <aside class="ph-left" aria-label="Photos">

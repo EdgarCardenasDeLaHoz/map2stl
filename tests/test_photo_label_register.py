@@ -20,8 +20,7 @@ import pytest
 from city2stl.skyline.photo_view import M_PER_DEG_LAT, PinholeCamera
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
-sys.path.insert(0, str(TOOLS))
-import register as reg  # noqa: E402
+from city2stl.photo_label import register as reg  # noqa: E402
 
 LAT0, LON0 = 37.177, -3.592
 KX = M_PER_DEG_LAT * math.cos(math.radians(LAT0))
@@ -201,13 +200,13 @@ def test_cam_dict_accepts_both_spellings():
 
 # ----------------------------------------------------------------- the browser's projection maths
 
-INDEX = TOOLS / "index.html"
+INDEX = TOOLS / "static" / "geo.js"
 NODE = shutil.which("node")
 
 
 def _js_math() -> str:
     m = re.search(r"// <pinhole-math>(.*?)// </pinhole-math>", INDEX.read_text(encoding="utf-8"), re.S)
-    assert m, "pinhole-math region missing from index.html"
+    assert m, "pinhole-math region missing from static/geo.js"
     return m.group(1)
 
 
@@ -336,8 +335,11 @@ def test_candidates_route_uses_auto_pose(srv, monkeypatch):
     fake.candidate_poses = candidate_poses
     fake.viewpoints_from_fc = lambda fc: [(37.1801, -3.5901)]      # within SEED_MATCH_M of the candidate
     monkeypatch.setitem(sys.modules, "city2stl.photo_label.auto_pose", fake)
-    r = _post(base, "/api/register/candidates", {"photo": "a.png"})
+    # refresh: a `<stem>_guesses.json` written by an earlier test beside a.png would answer from the cache
+    # and never reach auto_pose, leaving `seen` empty
+    r = _post(base, "/api/register/candidates", {"photo": "a.png", "refresh": True})
     assert r["ok"], r
+    assert seen, "candidate_poses was not called: the answer came from a cached guesses file"
     c = r["candidates"][0]
     assert c["elev_m"] == 790.0 and c["heading_deg"] == 200.0 and c["f_px"] == 380.0 and c["width"] == 400
     assert c["source"] == "viewpoint" and r["geoid_m"] == reg.GEOID_DEFAULT_M
@@ -347,6 +349,6 @@ def test_candidates_route_uses_auto_pose(srv, monkeypatch):
 
 def test_candidates_route_without_auto_pose_is_a_clean_error(srv, monkeypatch):
     base, _ = srv
-    monkeypatch.setitem(sys.modules, "city2stl.photo_label.auto_pose", None)  # makes the import fail
+    monkeypatch.setitem(sys.modules, "city2stl.photo_label.auto_pose", None)               # makes the import fail
     r = _post(base, "/api/register/candidates", {"photo": "a.png"})
     assert r["ok"] is False and "auto_pose" in r["error"]

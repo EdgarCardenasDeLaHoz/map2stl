@@ -40,7 +40,7 @@ _Last updated: 2026-10-28._ The one place for "what's next".
 | [F-PISTES](active/F-PISTES-ski-runs-on-the-print.md) | approved 2026-10-18 | piste line width, then trails on by default where pistes exist |
 | [F-ROOFLIDAR](active/F-ROOFLIDAR-roof-shape-from-survey.md) | approved 2026-10-18 | probe a buildings-bearing 1 m Granada nDSM (REDIAM MDS − MDT), then score the plane-fit reader on Granada's tagged roofs against the GBM's 0.783 balanced accuracy before wiring |
 | [F-ROOFIMG](active/F-ROOFIMG-roof-detail-from-imagery.md) | built 2026-10-20 | ridge direction shipped (imagery 0.75 vs long axis 0.58 on the confident subset); hip and courtyards measured, gated off; retry courtyards with finer lidar |
-| [F-PHOTOVIEW](active/F-PHOTOVIEW-elevated-photo-heights.md) | approved 2026-10-23 | landmark labels on the three photos, then the single-photo adapter and the roof fit; Commons categories for Granada after |
+| [F-PHOTOVIEW](active/F-PHOTOVIEW-elevated-photo-heights.md) | approved 2026-10-23 | landmark labels on the three photos, then the single-photo adapter and the roof fit; Commons categories for Granada after. Part 2 (2026-11-15) adds G0-G5: reference set, merged heights, roof, reviewed footprint fixes, export step `with_photo_geometry`, lidar mesh for flagged buildings |
 | [F-PHOTOPANO](active/F-PHOTOPANO-pano-seeds-in-photo-tool.md) | approved 2026-10-26 | import the skyline seeds' frames, stitched panoramas and poses into the photo tool; mask, heading and heights from the pipeline |
 | [F-PHOTOCARVE](active/F-PHOTOCARVE-multi-photo-landmark-carving.md) | approved 2026-10-26 | model matcher (`register_model.py`), tested on the Cartagena Street View frames; then Commons photos and carving |
 | [F-UNIFY](active/F-UNIFY-one-app.md) | approved 2026-10-24; Phase 0 done 2026-10-28 | Phase 1 shared backend core: one job runner, one Overpass client, geo primitives, one water builder, one rasteriser, dead code out; then the Tools pages (mockups approved) |
@@ -179,7 +179,7 @@ _Last updated: 2026-10-28._ The one place for "what's next".
     opacity, dz nudge, re-measure geoid). The server builds the model with
     `city2stl/city_model.py::build_city_model` (true scale, no exaggeration, `cache=False`) from the
     app's cached OSM payload over the tool's DEM, inverts mm to lon/lat/orthometric height exactly
-    and serves a glb in east-north-up metres (`tools/photo_label/model_glb.py`, routes
+    and serves a glb in east-north-up metres (`city2stl/photo_label/model_glb.py`, routes
     `/api/model/info`, `/api/model.glb`, cache `runs/photo_label_model/`). The browser lifts it by
     a geoid offset measured live from the Google mesh (20th percentile of mesh minus DEM at 64
     ground points), never stored. Granada: 733k faces, 15.1 MB, 44 s first build.
@@ -296,6 +296,8 @@ local-filesystem state, not dependency weight.
 - **Skyline photos from Wikimedia Commons** with a solved camera (any vantage, not only Street
   View); Miami first, judged on relative heights. [F-WEB2](active/F-WEB2-commons-skyline-photos.md)
 - **Research signals into publishing** (floors as a fusion source and check, high-rise flags,
+- **Match footprints to photo blobs before reading mask heights** (Cartagena: boxes one tower
+  width off, 64 percent of readings too short): [F-MASKFIT](active/F-MASKFIT-footprint-blob-matching.md)
   satellite readings): [F-SKY26](active/F-SKY26-skyline-signals-to-publish.md)
 - All skyline open items (F-DET, F-SKY13/16/18, F-SKY5 validation, tests, depth > 1.2 km) are
   kept in one list: [skyline README → Open items](../../city2stl/skyline/README.md#open-items).

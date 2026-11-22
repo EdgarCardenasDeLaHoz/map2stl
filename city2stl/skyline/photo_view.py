@@ -384,6 +384,15 @@ def building_height(props: dict) -> float:
     return DEFAULT_BUILDING_H
 
 
+def drawn_height(props: dict, measured: bool = False) -> float:
+    """`building_height`, or with `measured` the pipeline's measured height for a footprint whose
+    published one was withheld (`height_source` "measured_withheld", `measured_m`)."""
+    m = props.get("measured_m")
+    if measured and props.get("height_source") == "measured_withheld" and m:
+        return float(m)
+    return building_height(props)
+
+
 NEAR_M = 1.0            # near plane of the visibility raster, m
 MAX_VISIBLE = 2000      # nearest footprints in view that are rasterised (150 dropped the far hillside)
 MIN_VISIBLE_PX = 30     # a building with fewer visible pixels is dropped
@@ -405,7 +414,7 @@ def _clip_near(poly: np.ndarray) -> np.ndarray:
     return np.array(out)
 
 
-def _prism_faces(pts_c: np.ndarray, zb: float, zt: float, e: np.ndarray, n: np.ndarray):
+def _prism_faces(pts_c: np.ndarray, zb: float, zt: float):
     """Visible-side faces of a prism: (kind, camera-space polygon) with kind 1 roof, 2 wall.
     `pts_c` (m, 2) ring in metres east/north of the camera, `zb`/`zt` base/top relative to the
     camera. Back-facing walls are skipped, the roof only when the camera is above it."""
@@ -424,8 +433,35 @@ def _prism_faces(pts_c: np.ndarray, zb: float, zt: float, e: np.ndarray, n: np.n
     return faces
 
 
-def project_buildings(dem, fc: dict, cam: PinholeCamera, radius_m: float = PROJECT_RADIUS_M,
-                      limit: int = MAX_VISIBLE) -> dict:
+def _cyl_polys(poly: np.ndarray, cam) -> list[np.ndarray]:
+    """A prism face (n, 3 east / north / up from the camera) on a cylindrical camera: edges are cut into
+    pieces of at most ~0.5 deg of azimuth so they bend like the strip does, columns are unwrapped to
+    stay near the first vertex, and the polygon is returned at the strip's three seam offsets
+    (-width, 0, +width) so one crossing the 0 / 360 seam is drawn on both sides."""
+    pts = [poly[0]]
+    for a, b in zip(poly, np.roll(poly, -1, axis=0), strict=True):
+        da = abs(float(_wrap_deg(math.degrees(math.atan2(b[0], b[1]) - math.atan2(a[0], a[1])))))
+        n = max(1, min(256, int(math.ceil(da / 0.5)), ))
+        for t in np.arange(1, n + 1) / n:
+            pts.append(a + t * (b - a))
+    pts = np.array(pts[:-1] if len(pts) > 1 else pts)
+    x, y = cam.project_dirs(pts)
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        return []
+    width = float(cam.width)
+    x = x[0] + (x - x[0] + width / 2) % width - width / 2           # continuous columns near vertex 0
+    if np.ptp(x) >= width * 0.6:                                     # surrounds the camera: not drawable
+        return []
+    return [np.column_stack([x + k * width, y]) for k in (-1, 0, 1)]
+
+
+def _wrap_deg(a):
+    return (a + 180.0) % 360.0 - 180.0
+
+
+def project_buildings(dem, fc: dict, cam, radius_m: float = PROJECT_RADIUS_M,
+                      limit: int = MAX_VISIBLE, measured: bool = False,
+                      min_dist_m: float | None = None) -> dict:
     """What the camera would see of the OSM footprints (prisms: base at the lowest terrain under
     the ring, top at base + height). The `limit` nearest footprints in view are rasterised as
     faces, far to near, into an id buffer (near plane `NEAR_M`; faces crossing it are clipped).
@@ -433,13 +469,23 @@ def project_buildings(dem, fc: dict, cam: PinholeCamera, radius_m: float = PROJE
     Each building: id, name, height_m, dist_m, visible_px, contours (visible outline rings, px),
     roof (visible roof rings, px). Footprints within `MIN_DIST_M` of the camera and buildings under
     `MIN_VISIBLE_PX` are dropped; the list is far
-    to near and the array indexes it."""
+    to near and the array indexes it. `cam` is a `PinholeCamera` or any camera with `cylindrical = True`
+    and `project_dirs` / `project_ll` (a `pano_camera.PanoCamera`): faces are then projected vertex by
+    vertex (edges subdivided), depth is the distance from the camera, and seam crossings are drawn twice.
+    Each building also carries `height_source`, `measured_m`, `published_m` (from the footprint) and,
+    for a `measured_withheld` one, `measured_outline`: the visible rings (px) of a prism at the measured
+    height: its silhouette minus the pixels a nearer building's drawn prism covers in the same
+    id buffer (a nearer slot owns the pixel), so the rings never run through nearer buildings. With `measured` the withheld buildings are drawn at that height. `min_dist_m` replaces `MIN_DIST_M`
+    (photo screening wants the buildings a street-level camera stands beside). Each building also has
+    `edge_m`: the distance from the camera to the footprint's nearest point."""
     import cv2
     from shapely.geometry import Point, Polygon
 
+    min_d = MIN_DIST_M if min_dist_m is None else float(min_dist_m)
     w, h = int(cam.width), int(cam.height)
     kx = M_PER_DEG_LAT * math.cos(math.radians(cam.lat))
-    right, up, fwd = cam.axes()
+    cyl = bool(getattr(cam, "cylindrical", False))
+    right, up, fwd = (None, None, None) if cyl else cam.axes()
     cand = []
     for f in fc["features"]:
         ring = np.asarray(f["geometry"]["coordinates"][0], float)
@@ -453,7 +499,7 @@ def project_buildings(dem, fc: dict, cam: PinholeCamera, radius_m: float = PROJE
         # The photographer's own terrace or rooftop would fill the frame from a few metres away.
         loc = np.column_stack([(pts[:, 0] - cam.lon) * kx, (pts[:, 1] - cam.lat) * M_PER_DEG_LAT])
         reach = float(np.hypot(*(loc - loc.mean(axis=0)).T).max())  # cheap test first
-        if d - reach >= MIN_DIST_M or Polygon(loc).buffer(0).distance(Point(0.0, 0.0)) >= MIN_DIST_M:
+        if d - reach >= min_d or Polygon(loc).buffer(0).distance(Point(0.0, 0.0)) >= min_d:
             cand.append((d, pts, f["properties"]))
     empty = {"buildings": [], "ids": np.zeros((h, w), np.uint16)}
     if not cand:
@@ -479,21 +525,53 @@ def project_buildings(dem, fc: dict, cam: PinholeCamera, radius_m: float = PROJE
     ids = np.zeros((h, w), np.int32)
     kind = np.zeros((h, w), np.uint8)
     faces = []                                                      # (mean depth, building slot, kind, poly px)
+    base = {}                                                       # slot -> (ring in metres from the camera, base z)
+
+    def face_px(poly):
+        """[(depth, px polygon)] of one camera-space prism face (several on a cylinder's seam)."""
+        if cyl:
+            dist = float(np.linalg.norm(poly, axis=1).mean())
+            return [(dist, np.clip(px, -_CLAMP, _CLAMP)) for px in _cyl_polys(poly, cam)]
+        cc = np.column_stack([poly[:, 0] * right[0] + poly[:, 1] * right[1] + poly[:, 2] * right[2],
+                              poly[:, 0] * up[0] + poly[:, 1] * up[1] + poly[:, 2] * up[2],
+                              poly[:, 0] * fwd[0] + poly[:, 1] * fwd[1] + poly[:, 2] * fwd[2]])
+        cc = _clip_near(cc)
+        if len(cc) < 3:
+            return []
+        px = np.column_stack([w / 2 + cam.f_px * cc[:, 0] / cc[:, 2], h / 2 - cam.f_px * cc[:, 1] / cc[:, 2]])
+        return [(float(cc[:, 2].mean()), np.clip(px, -_CLAMP, _CLAMP))]
+
+    def outline(slot, m):
+        """Visible rings (px) of the slot's footprint as a prism `m` metres tall: the silhouette
+        minus pixels owned by a nearer building (lower slot) in the id buffer."""
+        pc, zb = base[slot]
+        mask = np.zeros((h, w), np.uint8)
+        area = 0.5 * float(np.sum(pc[:, 0] * np.roll(pc[:, 1], -1) - np.roll(pc[:, 0], -1) * pc[:, 1]))
+        ring = pc if area >= 0 else pc[::-1]
+        polys = [pl for _kd, pl in _prism_faces(pc, zb, zb + m)]
+        polys.append(np.column_stack([ring, np.full(len(ring), zb + m)]))      # the roof, seen from below too
+        for pl in polys:
+            for _d, px in face_px(pl):
+                cv2.fillPoly(mask, [np.round(px * 16).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=4)
+        ys, xs = np.nonzero(mask.any(axis=1))[0], np.nonzero(mask.any(axis=0))[0]
+        if not len(ys):
+            return []
+        sl = (slice(ys[0], ys[-1] + 1), slice(xs[0], xs[-1] + 1))                # work on the bounding box only
+        sub, near = mask[sl], ids[sl]
+        sub[(near > 0) & (near <= slot)] = 0                                     # ids = slot + 1; nearer: ids - 1 < slot
+        cs, _ = cv2.findContours(sub, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)    # holes too: a nearer tower mid-span
+        res = [(cv2.approxPolyDP(c, 1.0, True)[:, 0, :] + [sl[1].start, sl[0].start]).tolist() for c in cs]
+        return [r for r in res if len(r) >= 3]
     for slot, (_d, k) in enumerate(keep):
         _, pts, pr = cand[k]
         zk = z[cut[k]:cut[k + 1]]
         zb = float(zk[np.isfinite(zk)].min()) - cam.elev_m
-        zt = zb + building_height(pr)
+        zt = zb + drawn_height(pr, measured)
         pc = np.column_stack([(pts[:, 0] - cam.lon) * kx, (pts[:, 1] - cam.lat) * M_PER_DEG_LAT])
-        for kd, poly in _prism_faces(pc, zb, zt, None, None):
-            cc = np.column_stack([poly[:, 0] * right[0] + poly[:, 1] * right[1] + poly[:, 2] * right[2],
-                                  poly[:, 0] * up[0] + poly[:, 1] * up[1] + poly[:, 2] * up[2],
-                                  poly[:, 0] * fwd[0] + poly[:, 1] * fwd[1] + poly[:, 2] * fwd[2]])
-            cc = _clip_near(cc)
-            if len(cc) < 3:
-                continue
-            px = np.column_stack([w / 2 + cam.f_px * cc[:, 0] / cc[:, 2], h / 2 - cam.f_px * cc[:, 1] / cc[:, 2]])
-            faces.append((float(cc[:, 2].mean()), slot, kd, np.clip(px, -_CLAMP, _CLAMP)))
+        base[slot] = (pc, zb)
+        for kd, poly in _prism_faces(pc, zb, zt):
+            for dist, px in face_px(poly):
+                faces.append((dist, slot, kd, px))
     faces.sort(key=lambda t: -t[0])
     for _, slot, kd, px in faces:
         q = np.round(px * 16).astype(np.int32)                       # shift=4: sub-pixel edges
@@ -522,8 +600,14 @@ def project_buildings(dem, fc: dict, cam: PinholeCamera, radius_m: float = PROJE
         sub, sk = ids[sl] == slot + 1, kind[sl]
         off = np.array([sl[1].start, sl[0].start])
         remap[slot + 1] = len(out) + 1
-        out.append({"id": pr.get("id"), "name": pr.get("name"),
-                    "height_m": float(building_height(pr)), "dist_m": float(d),
-                    "visible_px": int(counts[slot + 1]),
-                    "contours": rings(sub, off), "roof": rings(sub & (sk == 1), off)})
+        b = {"id": pr.get("id"), "name": pr.get("name"),
+             "height_m": float(drawn_height(pr, measured)), "dist_m": float(d),
+             "height_source": pr.get("height_source"), "measured_m": pr.get("measured_m"),
+             "published_m": pr.get("published_m"),
+             "visible_px": int(counts[slot + 1]),
+             "edge_m": float(Polygon(base[slot][0]).buffer(0).distance(Point(0.0, 0.0))),
+             "contours": rings(sub, off), "roof": rings(sub & (sk == 1), off)}
+        if pr.get("height_source") == "measured_withheld" and pr.get("measured_m") and not measured:
+            b["measured_outline"] = outline(slot, float(pr["measured_m"]))
+        out.append(b)
     return {"buildings": out, "ids": remap[ids]}

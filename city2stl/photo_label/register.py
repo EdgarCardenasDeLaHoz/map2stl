@@ -29,9 +29,6 @@ from dataclasses import replace
 
 import numpy as np
 
-from city2stl.photo_label.candidates import (
-    GEOID_DEFAULT_M,  # 50 m (Granada): the first render guess
-)
 from city2stl.skyline.camera_solver import (  # noqa: F401 - re-exported: the PnP solve moved there
     F_GRID,
     MIN_INLIERS,
@@ -50,6 +47,7 @@ from city2stl.skyline.photo_view import (  # noqa: F401
     cam_to_dict,
 )
 
+GEOID_DEFAULT_M = 50.0        # Granada; the first render needs a guess, later ones use the estimate
 GEOID_PERCENTILE = 20.0       # ground sits at the low end of (mesh - DEM): roofs and trees add to it
 MAX_PAIRS = 200
 DEPTH_STEP = 0.08             # relative depth jump across a grid cell that marks a silhouette

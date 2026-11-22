@@ -27,8 +27,8 @@ height, the same datum as every camera `elev_m` (geoid_m is not involved). Camer
 LONG_SIDE) unless a name says otherwise; the score is the fraction of visible samples within
 INLIER_PX of a photo edge.
 
-CLI: `register_model.py --region cartagena --eval-panos` perturbs the known Street View camera
-(`server.py::pano_seed`) and reports the recovered error (`evaluate`); `--eval-labels` does the same
+CLI: `python -m city2stl.photo_label.register_model --region cartagena --eval-panos` perturbs the known Street View camera
+(`seeds.pano_seed`) and reports the recovered error (`evaluate`); `--eval-labels` does the same
 with saved hand-solved cameras. Overlays go to runs/photo_label_model_register/.
 """
 from __future__ import annotations
@@ -41,15 +41,11 @@ import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-REPO_ROOT = HERE.parents[1]
-for _p in (str(REPO_ROOT), str(HERE)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+import numpy as np
 
-import numpy as np  # noqa: E402
+from city2stl.skyline.photo_view import M_PER_DEG_LAT, PinholeCamera
 
-from city2stl.skyline.photo_view import M_PER_DEG_LAT, PinholeCamera  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 CREASE_DEG = 30.0           # adjacent faces turning more than this make a wireframe edge
 LONG_SIDE = 480             # reduced image long side, px
@@ -87,7 +83,7 @@ def basis(heading: float, pitch: float, roll: float):
 
 def cam_position(cam: PinholeCamera, lon0: float, lat0: float) -> np.ndarray:
     """East, north, up (m) of the camera in the model frame at (lon0, lat0)."""
-    import model_glb
+    from . import model_glb
     return model_glb.lonlath_to_enu([cam.lon], [cam.lat], [cam.elev_m], lon0, lat0)[0]
 
 
@@ -388,7 +384,8 @@ class PhotoFeatures:
 def photo_features(rgb: np.ndarray, long_side: int = LONG_SIDE) -> PhotoFeatures:
     """Edges, their distance transform and the sky line of an RGB photo, at the reduced scale."""
     import cv2
-    from auto_pose import photo_skyline
+
+    from .auto_pose import photo_skyline
 
     rgb = np.ascontiguousarray(rgb[..., :3]).astype(np.uint8)
     h0, w0 = rgb.shape[:2]
@@ -582,7 +579,7 @@ def refine(rgb_or_feats, scene: ModelScene, cam0: PinholeCamera, *, bounds=None,
 
     starts = [np.zeros(7)]
     if search:
-        starts = [np.zeros(7)] + [q for q in _grid_search(scene, feats, small0, pos0, dts[0], lo, hi, say,
+        starts = [np.zeros(7)] + [q for q in _grid_search(scene, small0, pos0, dts[0], lo, hi, say,
                                                                   h_range, h_step, n_keep)
                                   if abs(q[0]) >= 4.0 or abs(q[3]) >= 0.15]
     n0 = len(_view_data(scene, small0, pos0, None)[0])
@@ -603,7 +600,7 @@ def refine(rgb_or_feats, scene: ModelScene, cam0: PinholeCamera, *, bounds=None,
     return Fit(full, p, sc, cost, n, sky, {"starts": len(starts), "seconds": round(time.time() - t_start, 1)})
 
 
-def _grid_search(scene, feats, small0, pos0, dt0, lo, hi, say, h_range: float = 14.0, h_step: float = 2.0,
+def _grid_search(scene, small0, pos0, dt0, lo, hi, say, h_range: float = 14.0, h_step: float = 2.0,
                  n_keep: int = 2) -> list[np.ndarray]:
     """Coarse heading grid at the start focal length (samples chosen once in a frame wide enough to rotate through)."""
     half = math.atan(small0.width / 2 / small0.f_px) + math.radians(h_range + 3.0)
@@ -786,33 +783,33 @@ PHOTO_BUDGET_S = 60.0
 def commons_items(cfg, picks=COMMONS_PICKS, log=print) -> list[dict]:
     """The Commons photos to register, each {name, path, guesses: [PinholeCamera], labels, f35}. Skips (and logs,
     one line each) flagged photos, stitched panoramas / street-level screens, photos without cached start
-    guesses, and any not in `picks`. Guesses: cached `<stem>_guesses.json` (`server.api_register_candidates`),
+    guesses, and any not in `picks`. Guesses: cached `<stem>_guesses.json` (`solve.register_candidates`),
     the title-pinned one first, then the best-ranked, three in all."""
-    import server
-    from register import cam_from_dict  # noqa: F401  (kept: same dict shape as the labels)
-    flags = {}
-    fp = Path(cfg.annotations_dir) / f"{cfg.region}_photo_flags.json"
-    if fp.is_file():
-        flags = json.loads(fp.read_text(encoding="utf-8"))
+    from . import paths, photos, screen, seeds
+    flags = photos.load_flags(cfg)
     items = []
-    for _key, _root, p in server._photo_files(cfg):
+    for _key, _root, p in paths.photo_files(cfg):
         name = p.parent.name
-        scr = p.with_name(p.stem + "_screen.json")
+        scr = screen.screen_path(p)
+        screen_reason = ""
+        if scr.is_file():
+            screen_reason = (json.loads(scr.read_text(encoding="utf-8")).get("reason") or "").strip()
+        guesses = paths._guess_cache_path(p)
         reason = ""
         if any(k.endswith(f"/{name}/{p.name}") for k in flags):
             reason = "flagged"
-        elif scr.is_file() and (json.loads(scr.read_text(encoding="utf-8")).get("reason") or "").strip():
-            reason = "screen: " + json.loads(scr.read_text(encoding="utf-8"))["reason"]
-        elif not p.with_name(p.stem + "_guesses.json").is_file():
+        elif screen_reason:
+            reason = "screen: " + screen_reason
+        elif not guesses.is_file():
             reason = "no cached start guesses"
         elif not any(name.startswith(pk) for pk in picks):
             continue
         if reason:
             log(f"skip {name[:50]}: {reason}")
             continue
-        cands = json.loads(p.with_name(p.stem + "_guesses.json").read_text(encoding="utf-8"))["response"]["candidates"]
+        cands = json.loads(guesses.read_text(encoding="utf-8"))["response"]["candidates"]
         order = sorted(range(len(cands)), key=lambda i: (cands[i].get("source") != "title", i))[:3]
-        items.append({"name": name, "path": p, "cands": [cands[i] for i in order], "f35": server.photo_focal_35mm(p)})
+        items.append({"name": name, "path": p, "cands": [cands[i] for i in order], "f35": seeds.photo_focal_35mm(p)})
     return items
 
 
@@ -872,19 +869,20 @@ def _load_rgb(path) -> np.ndarray:
 
 def scene_for(cfg) -> ModelScene:
     """The region's cached (or freshly built) model as a `ModelScene`."""
-    import model_glb
+    from . import model_glb
     meta = model_glb.build_or_load(cfg.dem(), cfg.dem_path, cfg.region, cfg.model_dir,
-                                   footprints=cfg.footprints, osm_path=cfg.osm_path)
+                                   footprints=cfg.footprints, osm_path=cfg.osm_path,
+                                   heights_path=cfg.heights_path)
     return ModelScene.from_glb(meta["glb_path"], meta["origin"]["lon"], meta["origin"]["lat"])
 
 
 def pano_items(cfg) -> list[tuple[str, np.ndarray, PinholeCamera]]:
-    """Street View frames of the region with their known cameras (`server.py::pano_seed`)."""
-    import server
-    from register import cam_from_dict
+    """Street View frames of the region with their known cameras (`seeds.pano_seed`)."""
+    from . import paths, seeds
+    from .register import cam_from_dict
     items = []
-    for _key, _root, p in server._photo_files(cfg):
-        seed = server.pano_seed(p, cfg)
+    for _key, _root, p in paths.photo_files(cfg):
+        seed = seeds.pano_seed(p, cfg)
         if seed is not None:
             items.append((p.stem, _load_rgb(p), cam_from_dict(seed)))
     return items
@@ -892,8 +890,8 @@ def pano_items(cfg) -> list[tuple[str, np.ndarray, PinholeCamera]]:
 
 def label_items(cfg) -> list[tuple[str, np.ndarray, PinholeCamera]]:
     """Photos whose saved label file carries a hand-solved pinhole `camera`."""
-    import server
-    from register import cam_from_dict
+    from . import paths
+    from .register import cam_from_dict
     items = []
     for lp in sorted(Path(cfg.annotations_dir).glob(f"{cfg.region}_*.json")):
         try:
@@ -902,7 +900,7 @@ def label_items(cfg) -> list[tuple[str, np.ndarray, PinholeCamera]]:
             continue
         if not d.get("camera") or d.get("projection", "pinhole") != "pinhole" or not d.get("file"):
             continue
-        p = server.safe_photo(cfg, d["file"])
+        p = paths.safe_photo(cfg, d["file"])
         if p is not None:
             rgb = _load_rgb(p)
             items.append((Path(d["file"]).parent.name or p.stem, rgb,
@@ -925,8 +923,8 @@ def main() -> int:
     ap.add_argument("--out", default=str(OUT_DIR))
     ap.add_argument("--ram-gb", type=float, default=HEAVY_JOB_MIN_FREE_GB, help="free RAM to wait for")
     a = ap.parse_args()
-    import server
-    cfg = server.build_regions(a.region).get(a.region)
+    from . import regions
+    cfg = regions.build_regions(a.region).get(a.region)
     scene = scene_for(cfg)
     cases = [c for c in CASES if not a.cases or c[0] in a.cases.split(",")]
     print(f"model: {len(scene.tris)} faces, {len(scene.seg)} wire segments", flush=True)
