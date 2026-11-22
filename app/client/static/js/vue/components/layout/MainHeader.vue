@@ -242,6 +242,20 @@
             </div>
           </template>
           <p v-else class="keys-msg-err">Failed to load diagnostics.</p>
+          <!-- Settings as JSON: the whole Edit panel's settings, for copying or pasting back
+               (was the hidden "{ } JSON" strip button, F-UNIFY phase 6b). -->
+          <hr class="keys-divider" />
+          <div class="keys-service" id="settingsJsonView">
+            <div class="keys-service-header"><span class="keys-service-name">{ } Settings as JSON</span></div>
+            <p class="keys-hint">Edit the current settings as text, then Apply to update the form.</p>
+            <textarea id="settingsJsonEditor" v-model="jsonText" class="diag-json" spellcheck="false"
+                      aria-label="Settings JSON editor" @focus="jsonLoadOnce"></textarea>
+            <p v-if="jsonError" id="settingsJsonError" class="keys-msg-err">{{ jsonError }}</p>
+            <div class="diag-json-btns">
+              <button type="button" id="loadJsonSettingsBtn" class="keys-copy-btn" @click="jsonLoad">Reload from the form</button>
+              <button type="button" id="applyJsonSettingsBtn" class="keys-copy-btn" @click="jsonApply">Apply</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -419,9 +433,27 @@ async function completeEeAuth() {
 const diagOpen = ref(false);
 const diag = ref<any>(null);
 
+const jsonText = ref('');
+const jsonError = ref('');
+function jsonLoad() {
+  jsonError.value = '';
+  jsonText.value = JSON.stringify((window as any).collectAllSettings?.() ?? {}, null, 2);
+}
+function jsonLoadOnce() { if (!jsonText.value) jsonLoad(); }
+function jsonApply() {
+  try {
+    (window as any).applyAllSettings?.(JSON.parse(jsonText.value));
+    jsonError.value = '';
+    (window as any).showToast?.('Settings applied from JSON', 'success');
+  } catch (e: any) {
+    jsonError.value = 'Invalid JSON: ' + e.message;
+  }
+}
+
 async function openDiag() {
   diagOpen.value = true;
   diag.value = null;
+  jsonLoad();
   // Include the selected region's bbox so the server can add a coverage probe.
   let qs = '';
   try {
@@ -754,4 +786,7 @@ async function saveTilePath() {
   flex-wrap: wrap;
 }
 .diag-line .keys-badge { margin: 0; }
+.diag-json { width: 100%; min-height: 160px; box-sizing: border-box; background: #1c1c1e; color: #ddd;
+  border: 1px solid #3a3a3c; border-radius: 8px; padding: 8px; font: 11px/1.4 monospace; resize: vertical; }
+.diag-json-btns { display: flex; gap: 8px; margin-top: 6px; }
 </style>

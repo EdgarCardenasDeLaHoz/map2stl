@@ -3,14 +3,13 @@
   <div id="settingsPanelResizeHandle" class="settings-resize-handle" title="Drag to resize settings panel"></div>
   <div class="dem-right-panel" id="demRightPanel">
 
-    <!-- Strip: the guide and hiding the panel. The JSON editor's toggle stays here (hidden) as
-         the target of the Terrain panel's "Settings as JSON" link. -->
+    <!-- Strip: the guide on the left, hiding the panel on the right (mockup 01). The settings
+         JSON editor lives under ? > Diagnostics. -->
     <div class="dem-strip" id="demStrip">
-      <div style="flex:1"></div>
       <a class="dem-strip-btn guide-link" :href="guideLink" target="_blank" rel="noopener"
          title="Open the step-by-step guide for this part (new tab)">? Guide</a>
+      <div style="flex:1"></div>
       <button class="dem-strip-btn" id="settingsHideBtn" title="Hide settings panel">◀ Hide</button>
-      <button v-show="false" class="dem-strip-btn" id="jsonViewToggleBtn" title="Toggle between form and JSON editor">{ } JSON</button>
     </div>
 
     <!-- Main scrollable settings area -->
@@ -55,16 +54,6 @@
 
       </div><!-- /dem-controls-inner -->
 
-      <!-- JSON settings editor (hidden by default, toggled by { } JSON button) -->
-      <div id="settingsJsonView" class="settings-json-view hidden">
-        <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">Edit settings as JSON. Click Apply to update the form.</div>
-        <textarea id="settingsJsonEditor" class="settings-json-editor" spellcheck="false" aria-label="Settings JSON editor"></textarea>
-        <div id="settingsJsonError" class="settings-json-error hidden"></div>
-        <div class="row-gap6" style="margin-top:6px;">
-          <button id="applyJsonSettingsBtn" class="btn btn-primary" style="flex:1;font-size:11px;">✓ Apply</button>
-          <button id="cancelJsonSettingsBtn" class="btn btn-secondary" style="font-size:11px;">✕ Cancel</button>
-        </div>
-      </div>
     </div><!-- /dem-controls -->
 
   </div><!-- /dem-right-panel -->

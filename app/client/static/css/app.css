@@ -983,7 +983,7 @@
         .dem-controls {
             width: 100%;
             flex: 1;
-            background-color: var(--bg-mid);
+            background-color: #1c1c1e;
             overflow: hidden;
             box-sizing: border-box;
             display: flex;

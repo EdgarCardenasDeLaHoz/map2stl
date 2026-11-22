@@ -111,45 +111,4 @@ window._setupSettingsJsonToggle = function _setupSettingsJsonToggle() {
             btn.textContent = '🗑️';
         }
     });
-
-    const jsonToggleBtn = document.getElementById('jsonViewToggleBtn');
-    const jsonView = document.getElementById('settingsJsonView');
-    const demControlsInner = document.getElementById('demControlsInner');
-
-    if (jsonToggleBtn && jsonView) {
-        let jsonViewOpen = false;
-        jsonToggleBtn.addEventListener('click', () => {
-            jsonViewOpen = !jsonViewOpen;
-            jsonToggleBtn.classList.toggle('active', jsonViewOpen);
-            if (jsonViewOpen) {
-                const editor = document.getElementById('settingsJsonEditor');
-                if (editor) editor.value = JSON.stringify(window.collectAllSettings?.() ?? {}, null, 2);
-                jsonView.classList.remove('hidden');
-                if (demControlsInner) demControlsInner.classList.add('hidden');
-            } else {
-                jsonView.classList.add('hidden');
-                if (demControlsInner) demControlsInner.classList.remove('hidden');
-                document.getElementById('settingsJsonError')?.classList.add('hidden');
-            }
-        });
-    }
-
-    document.getElementById('applyJsonSettingsBtn')?.addEventListener('click', () => {
-        const editor = document.getElementById('settingsJsonEditor');
-        const errorEl = document.getElementById('settingsJsonError');
-        try {
-            window.applyAllSettings?.(JSON.parse(editor.value));
-            document.getElementById('jsonViewToggleBtn')?.click();
-            window.showToast?.('Settings applied from JSON', 'success');
-        } catch (e) {
-            if (errorEl) {
-                errorEl.textContent = 'Invalid JSON: ' + e.message;
-                errorEl.classList.remove('hidden');
-            }
-        }
-    });
-
-    document.getElementById('cancelJsonSettingsBtn')?.addEventListener('click', () => {
-        document.getElementById('jsonViewToggleBtn')?.click();
-    });
 };

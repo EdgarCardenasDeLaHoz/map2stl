@@ -357,10 +357,6 @@ window.switchDemSubtab = function switchDemSubtab(subtab) {
     document.getElementById('combinedContainer')?.classList.add('hidden');
     document.getElementById('demControlsInner')?.classList.remove('hidden');
 
-    // Close JSON editor if open
-    const jsonViewToggleBtn = document.getElementById('jsonViewToggleBtn');
-    if (jsonViewToggleBtn?.classList.contains('active')) jsonViewToggleBtn.click();
-
     // Show selected container
     switch (subtab) {
         case 'dem':
