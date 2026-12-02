@@ -2,6 +2,36 @@
 
 How a DEM plus vector layers becomes one printable solid: the two-stage pipeline, the city model's scale rules, export formats, build speed and caches. Related: [architecture.md](architecture.md), [terrain-dem.md](terrain-dem.md).
 
+### 2026-12-01 — The print-time estimate assumes 3 mm3/s of plastic, measured against CuraEngine
+- **Decision:** `app/server/core/preflight.py::FLOW_MM3_S` is 3.0 (was 8.0). The filament part of
+  the estimate (shell + 15% of the rest, 1.24 g/cm3) is unchanged.
+- **Why:** three Breckenridge puzzle pieces (r0c0, r1c1, r2c2) sliced in CuraEngine 5.12 with the
+  Ender-3 Pro definition and the app's own assumptions (0.2 mm layers, 15% cubic infill, two 0.45 mm
+  walls) averaged 3.5, 3.1 and 2.5 mm3/s. At 8.0 the app said 18.1 / 11.8 / 5.5 h where Cura said
+  42.9 / 31.9 / 20.0 h. Plastic agreed within 5-11% (app 521 / 339 / 160 cm3, Cura 545 / 358 / 177),
+  so only the rate was wrong. 8 mm3/s is near the nozzle's peak, not a print's average: walls run
+  at half speed, and travel, retraction and acceleration add time with no plastic.
+- **Rejected:** a per-feature time model (walls, skin, infill at their own speeds) - one constant
+  is within the spread of the three pieces, and the panel already labels the figure "rough".
+- **Caveat:** the CuraEngine CLI does not evaluate Cura's setting formulas, so derived values
+  (`infill_line_distance`, `top_layers`, speeds) must be passed explicitly or it slices at raw
+  defaults (about 44% fill here).
+- **Supersedes / superseded by:** - / -
+
+### 2026-12-01 — OSM city layers are fetched raw and stored per bbox; simplify tolerance and min_area apply on read
+- **Decision:**
+  - `app/server/core/city_data.py::get_city_layers` asks Overpass at `RAW_TOLERANCE` / `RAW_MIN_AREA` (0 / 0: unsimplified, no area filter) and stores the layers under `city_data.py::raw_cache_key` (`_write_raw` merges new layers into a current raw entry).
+  - The request's tolerance and min_area are applied by `city_data.py::derive_city_payload` and the result is written under the request's own key, as before.
+  - `city_data.py::lookup_city_layers` serves any request from entries at the same or an enclosing bbox with tolerance and min_area no larger than requested (raw always qualifies; entries written under their own settings before this still do). It now gathers layers across several such entries and fetches only layers none has.
+  - `/api/cities/cached` (`app/server/routers/cities.py::check_city_cache`, `city_data.py::city_cache_state`) reports `cached` true when any such entry exists, and adds `source_key`.
+- **Why:** the key was bbox + tolerance + min_area, so Breckenridge cached at min_area 1200 was refetched in full (9 layers, minutes of Overpass) when the app asked for 5; an entry coarser than the request cannot be refined. Fetching raw makes every later setting derivable (seconds of shapely).
+- **Rejected:**
+  - A bbox-only key with no settings in it — the existing key and params-sidecar scheme already finds finer entries, so old entries keep working and nothing is rewritten.
+  - Fetching at the first request's settings — the cause of the bug.
+- **Cost:** the raw entry holds every small building and unsimplified outline (larger file; height enhancement runs over all buildings). The fetch dissolves touching same-height buildings after the area filter in the old scheme and before it now, so a small building touching a big one merges into it.
+- **Supersedes / superseded by:** extends the OSM-derivation bullet of [2026-09-27](#2026-09-27--city-builds-are-fast-through-print-layer-merging-content-keyed-caches-and-no-triangle-in-draped-slabs); superseded by —.
+- **Source:** `tests/test_city_data_cache.py::TestRawFetch`.
+
 ### 2026-10-23 — Buildings on slopes stand on level pads cut into the terrain heightfield, option `level_ground` (default on)
 - **Decision:** before the terrain TIN is built, `city2stl/city_model.py::level_pads` flattens the
   heightfield under every extruded footprint (buildings, churches, towers; not parts on a tower,
