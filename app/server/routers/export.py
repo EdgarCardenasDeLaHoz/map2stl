@@ -31,6 +31,7 @@ from app.server.core.export_tasks import (  # noqa: E402
     start_export_task,
 )
 from app.server.core.preflight import preflight  # noqa: E402
+from app.server.core.terrain_height import terrain_height  # noqa: E402
 
 
 async def _off_loop(fn, data):
@@ -84,6 +85,16 @@ async def export_preflight(request: Request):
     size vs bed, scale, pieces, per-layer counts, faces, filament, time, warnings."""
     result = await _off_loop(preflight, await request.json())
     if isinstance(result, JSONResponse):   # a ValueError, already a 400
+        return result
+    return JSONResponse(content=result)
+
+
+@router.post("/api/export/terrain-height")
+async def export_terrain_height(request: Request):
+    """The final terrain height grid (water, rivers, sea cap, optional canopy) as base64
+    float32 mm, for the Edit tab's "Final height" layer."""
+    result = await _off_loop(terrain_height, await request.json())
+    if isinstance(result, JSONResponse):
         return result
     return JSONResponse(content=result)
 

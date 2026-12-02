@@ -12,14 +12,14 @@
 
 /** Default draw order, bottom → top. */
 export const DEFAULT_LAYER_ORDER = Object.freeze([
-    'Dem', 'CompositeDem', 'WaterHydrology', 'Sat', 'SatImg', 'CityRaster', 'CityOverlay',
+    'Dem', 'CompositeDem', 'FinalHeight', 'WaterHydrology', 'Sat', 'SatImg', 'CityRaster', 'CityOverlay',
     'Trails', 'MeshImport', 'Borders',
 ]);
 
 /** Default per-layer opacity on the map (0–1). */
 export const DEFAULT_LAYER_OPACITY = Object.freeze({
     Dem: 1, WaterHydrology: 0.75, Sat: 0.7, SatImg: 0.8, CityRaster: 0.7, CityOverlay: 0.85,
-    Trails: 0.9, MeshImport: 0.8, CompositeDem: 1, Borders: 0.9,
+    Trails: 0.9, MeshImport: 0.8, CompositeDem: 1, Borders: 0.9, FinalHeight: 1,
 });
 
 /**

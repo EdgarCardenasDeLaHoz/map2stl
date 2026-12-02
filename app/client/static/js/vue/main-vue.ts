@@ -50,7 +50,7 @@ const ALL_KEYS = [
     'landCoverConfig', 'landCoverConfigDefaults',
     'waterOpacity', 'viewRotation', 'curvePoints', 'activeCurvePreset',
     'originalDemValues', 'curveDataVmin', 'curveDataVmax',
-    'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas',
+    'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas', 'finalHeightSourceCanvas', 'finalHeightStatus',
     'compositeCityRaster',
     'satImgSourceCanvas', '_satImgRawCanvas', '_satImgBbox',
     'generatedModelData', 'terrainMesh',
@@ -62,7 +62,7 @@ const ALL_KEYS = [
 const RAW_KEYS = new Set([
     'map', 'globeScene', 'globe',
     'drawnItems', 'preloadedLayer', 'editMarkersLayer', 'boundingBox',
-    'cityRasterSourceCanvas', 'compositeDemSourceCanvas',
+    'cityRasterSourceCanvas', 'compositeDemSourceCanvas', 'finalHeightSourceCanvas',
     'satImgSourceCanvas', '_satImgRawCanvas',
     'terrainMesh',
     // Tens of thousands of features: deep reactivity put a Vue proxy on every read of

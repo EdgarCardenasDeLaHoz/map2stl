@@ -30,6 +30,7 @@ const LAYERS = [
   { key: 'Trails',         icon: '🥾', short: 'Trails',    hint: 'Ski and hiking trails' },
   { key: 'MeshImport',     icon: '📐', short: 'Mesh',      hint: 'Imported STL/OBJ mesh layer' },
   { key: 'Borders',        icon: '🗺', short: 'Borders',   hint: 'Country and state borders' },
+  { key: 'FinalHeight',    icon: '📈', short: 'Final',     hint: 'Final terrain height (water, rivers, trees)' },
   { key: 'CompositeDem',   icon: '★',  short: 'Composite', hint: 'Composite DEM' },
 ];
 

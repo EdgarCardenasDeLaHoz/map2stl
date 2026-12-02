@@ -379,6 +379,16 @@ export const GROUPS: Record<string, LayerGroups> = {
     note: 'View only: borders are drawn on the map, not printed. Natural Earth 1:10m.',
   },
 
+  finalHeight: {
+    fetch: [],
+    view: [
+      { kind: 'select', label: 'Colours', icon: '🎨', color: '#636366', id: 'finalHeightColormap', options: COLORMAPS,
+        hint: 'Colours of the height picture' },
+    ],
+    composite: [],
+    note: 'View only: the height grid the terrain is built from. Buildings and roads are not in it.',
+  },
+
   mesh: {
     fetch: [{ kind: 'sub', label: 'Import a mesh', icon: '📐', color: '#5e5ce6', sub: 'mesh', hint: 'STL or OBJ: upload, library, convert' }],
     view: [],

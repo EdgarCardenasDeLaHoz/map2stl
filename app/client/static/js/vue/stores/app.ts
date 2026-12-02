@@ -75,6 +75,8 @@ export const useAppStore = defineStore('app', {
         osmCityData: null as OsmCityData | null,
         cityRasterSourceCanvas: null as HTMLCanvasElement | null,
         compositeDemSourceCanvas: null as HTMLCanvasElement | null,
+        finalHeightSourceCanvas: null as HTMLCanvasElement | null,
+        finalHeightStatus: '' as string,
         compositeCityRaster: null as unknown,
         satImgSourceCanvas: null as HTMLCanvasElement | null,
         _satImgRawCanvas: null as HTMLCanvasElement | null,

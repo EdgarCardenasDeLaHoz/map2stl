@@ -11,7 +11,7 @@
 import { defineStore } from 'pinia';
 import { checked, num, setChecked, setField, val } from '../dom-fields';
 
-export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders';
+export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders' | 'finalHeight';
 
 export interface EditLayer {
   id: EditLayerId;
@@ -92,6 +92,13 @@ export const EDIT_LAYERS: EditLayer[] = [
     inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('Borders'),
     setInModel: () => {},
     pictures: () => [w().appState?.bordersSourceCanvas],
+  },
+  {
+    id: 'finalHeight', name: 'Final height', icon: '📈', stack: 'FinalHeight',
+    // View only: the height grid the terrain prints from (water, rivers, sea cap, trees).
+    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('FinalHeight'),
+    setInModel: () => {},
+    pictures: () => [w().appState?.finalHeightSourceCanvas],
   },
   {
     id: 'trails', name: 'Trails', icon: '🥾', stack: 'Trails',

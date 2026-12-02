@@ -3,6 +3,31 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-01 — The Edit tab shows the printed terrain height as a view-only "Final height" layer from the server
+- **Decision:** the "Final height" row draws the float32 mm grid the printed terrain is built
+  from, computed by the server (`app/server/core/terrain_height.py::terrain_height`, `POST
+  /api/export/terrain-height`) from the same body as the city export: water subtraction, raster
+  river carve, sea cap, plus the tree canopy when Trees is on. Buildings and roads are not drawn.
+  It is off by default, never autoloaded, and switching it on by hand raises it to the top of the
+  stack (`stacked-layers.js::RAISE_ON_SHOW`), because under Land cover or Satellite it was hidden
+  and looked broken. A settings panel with content in only one tab shows no tab bar.
+- **Why:** user asked (2026-12-01) to see "what the heightmap of the composite layer is"; the
+  browser-side composite canvas is not what the mesh export uses, so only the server's grid is
+  honest. On Breckenridge: 600 × 550 cells, 10.0–87.6 mm; trees raise 14 % of cells by up to 1.5 mm.
+- **Rejected:** redrawing the browser composite (`#layerCompositeDemCanvas`): it skips the carve,
+  sea cap and canopy. Rasterising buildings and roads into it: they are separate solids.
+- **Supersedes / superseded by:** —
+- **Source:** [plans/done/F-FINALHEIGHT-final-height-layer.md](../plans/done/F-FINALHEIGHT-final-height-layer.md)
+
+### 2026-12-01 — The Extrude size control is the model's longest side, typed or slid
+- **Decision:** "Width" became "Max size": a number input and a slider that set the longest side
+  (width or depth) in mm, written to `#mmPerPixel`
+  (`app/client/static/js/vue/components/views/ModelContainer.vue::onWidthChange`).
+- **Why:** user, 2026-12-01: "width should be max width and correspond to the maximum of the
+  dimensions and also be input". A region taller than wide came out deeper than the bed.
+- **Rejected:** separate width and depth fields: the aspect ratio is fixed by the region.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-01 — Edit view rotation is display-only: a CSS transform on the stack, snapped to 15°
 - **Decision:** the Edit tab's 2D map can be turned (`#viewRotateControl`: a compass dial, a slider,
   the angle in degrees, "Reset north"). `#layersStack` gets `rotate(θ) scale(fit)` about its

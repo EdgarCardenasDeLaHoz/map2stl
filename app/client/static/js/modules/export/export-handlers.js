@@ -203,8 +203,8 @@ function _demSettings() {
 function _exportParams() {
     const md = window.appState?.generatedModelData;
     const params = {
-        ...(md.demSettings || _demSettings()),
-        ...(md.buildParams || window._readBuildParams?.() || {}),
+        ...(md?.demSettings || _demSettings()),
+        ...(md?.buildParams || window._readBuildParams?.() || {}),
         name: _regionName(),
     };
     // Smooth river channels: read now, not from the preview. The preview always shows

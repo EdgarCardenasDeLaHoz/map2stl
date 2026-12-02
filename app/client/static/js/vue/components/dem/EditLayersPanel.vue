@@ -31,7 +31,7 @@
           <div class="el-meta" :title="status(l)"><span class="el-dot" :class="dotClass(l)"></span>{{ status(l) }}</div>
         </div>
         <input v-if="l.stack" type="checkbox" role="switch" class="el-switch"
-               :aria-label="l.id === 'terrain' ? 'Show the terrain on the map' : `${l.name} in the model`"
+               :aria-label="l.id === 'terrain' ? 'Show the terrain on the map' : l.id === 'finalHeight' ? 'Show the final height on the map' : `${l.name} in the model`"
                :title="switchTitle(l)"
                :checked="on(l)" :disabled="blocked(l)" @click.stop @change="toggle(l, $event)">
       </div>
@@ -101,6 +101,7 @@ function blocked(l: EditLayer): boolean {
 function switchTitle(l: EditLayer): string {
   if (blocked(l)) return 'City data covers areas up to 25 km across';
   if (l.id === 'terrain') return 'Show the terrain on the map (it is always in the print)';
+  if (l.id === 'finalHeight') return 'Show the printed terrain height on the map (view only: it changes nothing in the model)';
   if (l.id === 'landcover') return 'Show land cover on the map (preview only: not carved into the model yet)';
   return `Put ${l.name.toLowerCase()} in the model and show it here`;
 }
@@ -170,6 +171,8 @@ function status(l: EditLayer): string {
       return on(l) ? 'Preview only' : 'Off';
     case 'mesh':
       return on(l) ? 'Shown on the map' : 'Off';
+    case 'finalHeight':
+      return (window as any).finalHeightSubtitle?.() ?? 'Off';
     case 'borders': {
       if (!on(l)) return 'Off';
       const c = (window as any).appState?.lastBordersData?.counts;

@@ -51,6 +51,13 @@
             <input type="color" id="bordersStateColor" value="#ffd60a" aria-label="State border colour">
             <button type="button" id="reloadBordersBtn" @click="reloadBorders">Reload borders</button>
           </div>
+          <!-- Final height layer (view only): read by modules/layers/final-height.js -->
+          <select id="finalHeightColormap" aria-label="Final height colours">
+            <option value="gray" selected>Gray</option>
+            <option value="terrain">Terrain</option>
+            <option value="viridis">Viridis</option>
+            <option value="rainbow">Rainbow</option>
+          </select>
         </div>
 
       </div><!-- /dem-controls-inner -->

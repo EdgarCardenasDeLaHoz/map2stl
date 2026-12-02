@@ -63,6 +63,8 @@ window.setGridPixelMode = function setGridPixelMode(on) {
 // NOTE: Water and Hydrology are combined into WaterHydrology for unified rendering
 const _layerOrder = [...DEFAULT_LAYER_ORDER];
 const LAYER_STACK = _layerOrder;  // alias kept for backward compat
+// Layers that only exist to be looked at (F-FINALHEIGHT): raised to the top when shown.
+const RAISE_ON_SHOW = new Set(['FinalHeight']);
 
 /**
  * Maps each layer mode key to its DOM canvas element ID.
@@ -80,6 +82,7 @@ const LAYER_CANVAS_IDS = {
     MeshImport: 'layerMeshImportCanvas',
     CompositeDem: 'layerCompositeDemCanvas',
     Borders: 'layerBordersCanvas',
+    FinalHeight: 'layerFinalHeightCanvas',
 };
 
 /**
@@ -343,6 +346,12 @@ window.setLayerVisible = function setLayerVisible(mode, on, opts = {}) {
     let autoload = null;
     if (on) {
         _activeLayers.add(mode);
+        // A view-only layer switched on by hand goes to the top: below Land cover or
+        // Satellite it would be hidden and look broken. Saved settings keep their order.
+        if (RAISE_ON_SHOW.has(mode) && opts.autoload !== false) {
+            _layerOrder.splice(_layerOrder.indexOf(mode), 1);
+            _layerOrder.push(mode);
+        }
         const entry = LAYER_AUTOLOAD[mode];
         if (opts.autoload !== false && entry && !entry.ready()) autoload = entry.load;
     } else {
@@ -543,6 +552,7 @@ const LAYER_SOURCES = {
     CityRaster: () => window.appState?.cityRasterSourceCanvas || null,
     Trails: () => window.appState?.trailsSourceCanvas || null,
     Borders: () => window.appState?.bordersSourceCanvas || null,
+    FinalHeight: () => window.appState?.finalHeightSourceCanvas || null,
     MeshImport: () => window.appState?.meshSourceCanvas || null,
     CompositeDem: () => window.appState?.compositeDemSourceCanvas || null,
 };
