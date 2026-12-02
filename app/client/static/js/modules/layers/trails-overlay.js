@@ -45,10 +45,14 @@ const HIKING_RGB = [235, 130, 40];
 // the server sends that list as `difficulty_classes` so the legend never has to
 // hardcode it, but the palette does have to line up with it by index.
 //
-// The hues follow the European piste convention where one exists (green, blue,
-// red, black), with the ungraded off-piste categories given distinct hues of
-// their own rather than reusing black, which is unreadable over dark terrain.
-const DIFFICULTY_RGB = [
+// Two palettes, because the colour of a grade is regional. Europe grades
+// green, blue, red, black. North America (and Australia / New Zealand, which
+// follow it) grades green circle, blue square, black diamond, double black, so
+// there "easy" is green and "intermediate" blue: on the European palette a
+// Colorado beginner run drew blue and every blue run drew red (2026-12-01).
+// The ungraded off-piste categories keep distinct hues of their own rather than
+// reusing black, which is unreadable over dark terrain.
+const DIFFICULTY_RGB_EUROPE = [
     null,                 // 0 — untagged, falls back to the ski colour
     [102, 211, 110],      // novice
     [61, 142, 245],       // easy
@@ -58,6 +62,31 @@ const DIFFICULTY_RGB = [
     [245, 179, 1],        // freeride
     [255, 94, 196],       // extreme
 ];
+const DIFFICULTY_RGB_NORTH_AMERICA = [
+    null,                 // 0 — untagged
+    [102, 211, 110],      // novice — green circle
+    [46, 170, 70],        // easy — green circle
+    [61, 142, 245],       // intermediate — blue square
+    [32, 32, 32],         // advanced — black diamond
+    [0, 0, 0],            // expert — double black diamond
+    [245, 179, 1],        // freeride
+    [255, 94, 196],       // extreme
+];
+
+/**
+ * Pick the piste palette for the current region from the centre of its box.
+ * North America and Australia / New Zealand use the green-blue-black scheme;
+ * everywhere else, and a page with no region yet, uses the European one.
+ */
+function _difficultyPalette() {
+    const box = window.appState?.selectedRegion;
+    const lat = box ? (Number(box.north) + Number(box.south)) / 2 : NaN;
+    const lon = box ? (Number(box.east) + Number(box.west)) / 2 : NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return DIFFICULTY_RGB_EUROPE;
+    const northAmerica = lon >= -170 && lon <= -50 && lat >= 15 && lat <= 75;
+    const oceania = lon >= 110 && lon <= 180 && lat >= -50 && lat <= -10;
+    return (northAmerica || oceania) ? DIFFICULTY_RGB_NORTH_AMERICA : DIFFICULTY_RGB_EUROPE;
+}
 
 /** Parse a `#rrggbb` colour input into an [r, g, b] triple, or null. */
 function _hexRgb(hex) {
@@ -113,8 +142,12 @@ function _viewSettings() {
  *     retained payload so checkbox toggles can repaint without a refetch.
  */
 // Exposed so the Trails Display legend is built from the same palette the
-// renderer uses, rather than a second copy that can drift out of step.
-window.TRAILS_DIFFICULTY_RGB = DIFFICULTY_RGB;
+// renderer uses, rather than a second copy that can drift out of step. A getter,
+// because the palette depends on the region selected when it is read.
+Object.defineProperty(window, 'TRAILS_DIFFICULTY_RGB', {
+    configurable: true,
+    get: _difficultyPalette,
+});
 
 window.renderTrails = function renderTrails(data) {
     const payload = data || window.appState?.lastTrailsData;
@@ -138,6 +171,7 @@ window.renderTrails = function renderTrails(data) {
     // and only usable when the payload came from a server new enough to send it.
     const difficulty = (show.ski && show.byDifficulty)
         ? window.decodeSkiDifficultyValues(payload) : null;
+    const palette = _difficultyPalette();
 
     // A separate offscreen canvas, never the DOM canvas: updateStackedLayers()
     // uses the DOM canvas as its destination buffer, and drawing a canvas onto
@@ -183,7 +217,7 @@ window.renderTrails = function renderTrails(data) {
         let rgb = useSki ? skiRgb : hikingRgb;
         if (useSki && difficulty) {
             const cls = Math.round(difficulty[i]);
-            if (cls > 0 && DIFFICULTY_RGB[cls]) rgb = DIFFICULTY_RGB[cls];
+            if (cls > 0 && palette[cls]) rgb = palette[cls];
         }
         const t = Math.min(1, Math.abs(useSki ? s : k) / peak);
         px[base] = rgb[0];

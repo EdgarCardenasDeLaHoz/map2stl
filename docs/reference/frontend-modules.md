@@ -32,6 +32,7 @@ Where each piece of browser code lives, and a one-line index of its functions.
 | `app/client/static/js/modules/export/export-poll.js` | `export-handlers.js` |
 | `app/client/static/js/modules/layers/composite-spec.js` | `composite-dem.js`, `export-handlers.js` |
 | `app/client/static/js/modules/layers/hydrology-print.js` | `composite-dem.js`, `water-hydrology-combined.js`, Vue (`layerGroups.ts`, `EditLayersPanel.vue`) |
+| `app/client/static/js/modules/layers/view-rotation.js` | `stacked-layers.js`, `city-overlay.js`, `city-render.js`, `river-lines.js`, Vue (`ViewRotateControl.vue`) |
 | `app/client/static/js/modules/layers/river-style.js` | `water-hydrology-combined.js`, `river-lines.js` |
 | `app/client/static/js/modules/layers/city-fetch.js` | `city-overlay.js`, `export-handlers.js`, Vue |
 | `app/client/static/js/modules/layers/building-heights.js` | `export-handlers.js`, Vue |
@@ -99,6 +100,7 @@ flowchart LR
 | `trails-overlay.js` | `loadTrails`, `renderTrails`, `refreshTrailsCategories`, `clearTrails`, `cancelTrailsLoad` | Ski + hiking grids from `/api/terrain/trails`; retains `appState.lastTrailsData` so display controls repaint without refetching |
 | `river-style.js` | `RIVER_RGB`, `RIVER_EDGE_RGB`, `RIVER_EDGE_ALPHA`, `HYDRO_ORDER_COLORS`, `orderColor`, `riverPixelColor`, `riverEdgeMask`, `riverLineWidthPx`, `rgb` | Pure: how rivers look on the Edit map (light cyan with a dark edge; Size colouring by Strahler order), for the carve layer and the river lines |
 | `river-lines.js` | `window.drawRiverLines`, `window.riverLinesCSSDelta`; pure `decodeRiverLines`, `projectLines`, `visibleFrac`, `fracInside`, `fracToBbox`, `riverLinesQuery`, `strokeRiverLines` | River lines over the Edit map (`#hydroShowLines`, view only): `/api/terrain/river-lines` for the visible part of the region plus 25 %, refetched when the view leaves it or the zoom changes ×1.6; drawn screen-space on `#riverLinesCanvas` like the grid (stacked-layers.js `applyStackedTransform` / `_applyTransformCSS` call it); status key `layerStatus.riverLines` |
+| `view-rotation.js` | `window.setViewRotation`, `resetViewRotation`, `applyViewRotation`, `restoreViewRotation`; pure `normalizeAngle`, `snapAngle`, `fitScale`, `rotationCss`, `unrotateClientPoint`, `angleFromPointer`, `ROTATE_SNAP_DEG`; DOM `stackLayoutRect`, `stackPoint`, `currentRotation` | Display-only rotation of the Edit map (CSS `rotate() scale()` on `#layersStack`, angle in `appState.viewRotation` + localStorage). Pointer code uses `stackPoint`, sizing code `stackLayoutRect`; control is `vue/components/dem/ViewRotateControl.vue` |
 | `borders-overlay.js` | `loadBorders`, `renderBorders`, `clearBorders` | Border grid from `/api/terrain/borders` (view only); `loadBorders({activate, bbox, dim})` can fetch before the DEM lands (dim defaults to the DEM request's); keeps the grid so the Countries / States switches and colours repaint without refetching |
 | `city-overlay.js` | `loadCityData`, `cancelCityFetch`, `clearCityOverlay`, `selectCityBuilding`, `enhanceBuildingHeights`, `_drawCityCanvas` | OSM fetch (via `city-fetch.js`), terrain Z, feature pre-bake, building picking |
 | `city-render.js` | `renderCityOverlay`, `renderCityOnDEM`, `_renderViaWorker`, `loadCityRaster` | City overlay painting (off-thread in `app/client/static/js/workers/city-worker.js` when OffscreenCanvas is available; each view keeps its last picture) + `/api/cities/raster` layer |
@@ -318,7 +320,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | Function | Purpose |
 |---|---|
 | `loadTrails({activate})` | Fetch `/api/terrain/trails`, retain payload, render. `activate` (default true) switches the layer on; `loadAllLayers` and `LAYER_AUTOLOAD` pass false |
-| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty; fires `trails-rendered` |
+| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty (palette by region: green/blue/black in North America and Australia/NZ, green/blue/red/black elsewhere; `window.TRAILS_DIFFICULTY_RGB` is a getter for the legend); fires `trails-rendered` |
 | `_viewSettings()` (private) | Read every Trails Display control in one place |
 | `refreshTrailsCategories()` | Repaint from the retained payload; never refetches |
 | `clearTrails()` / `cancelTrailsLoad()` | Clear / abort |

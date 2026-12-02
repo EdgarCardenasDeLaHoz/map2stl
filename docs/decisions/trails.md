@@ -4,6 +4,19 @@ The ski and hiking trails layer: sources, grids, display, and how trails reach t
 [osm-water-hydrology.md](osm-water-hydrology.md) (fetch failure vs empty), [frontend.md](frontend.md),
 [composite.md](composite.md).
 
+### 2026-12-01 — Piste colours follow the region's grading convention
+- **Decision:** colour-by-difficulty picks its palette from the centre of the selected region
+  (`app/client/static/js/modules/layers/trails-overlay.js::_difficultyPalette`). North America
+  (lon -170 to -50, lat 15 to 75) and Australia / New Zealand get novice and easy green,
+  intermediate blue, advanced and expert black; everywhere else keeps green, blue, red, black. The
+  legend reads the same palette through the `window.TRAILS_DIFFICULTY_RGB` getter.
+- **Why:** with only the European palette, Breckenridge's easy runs drew blue and its intermediate
+  runs red. User: "i dont see green where there should be green."
+- **Rejected:** a user setting for the convention - the region already says which one applies.
+  Mapping OSM tags differently per region on the server - the tag values are the same worldwide;
+  only their colour differs.
+- **Supersedes / superseded by:** - / -
+
 ### 2026-10-18 — Downhill runs print 30 m wide and turn the trails layer on by themselves
 - **Decision:** a downhill piste mapped as a line is buffered by `PISTE_LINE_WIDTH_M = 30`
   (`city2stl/city_model.py::_line_width_m`, `is_downhill_piste`); paths, nordic and skitour lines
