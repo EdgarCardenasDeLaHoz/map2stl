@@ -475,3 +475,60 @@ class TestEptLaspy:
         shallow = nodes_for_bounds("b", ept, (1.0, 1.0, 10.0, 10.0), max_depth=1,
                                    get_json=files.__getitem__)
         assert shallow == ["0-0-0-0", "1-0-0-0"]
+
+
+def test_ept_resolution_limit_reads_full_density_only_for_fine_grids():
+    from city2stl.height.providers.lidar_3dep_ept import _ept_resolution_limit
+
+    assert _ept_resolution_limit(1.0, 39.47) is None          # building-scale grid: every point
+    # Breckenridge canopy grid, 2 m cells at 39.5 deg: half a cell in EPSG:3857 metres
+    lim = _ept_resolution_limit(2.0, 39.47)
+    assert lim == pytest.approx(1.0 / np.cos(np.radians(39.47)), abs=1e-3)
+
+
+def test_grid_points_ndsm_coarse_ground_matches_fine(monkeypatch):
+    """Above _GROUND_GRID_SIDE the ground is averaged onto a coarse grid first; on a
+    tilted plane with a box building on it the heights must match the fine path."""
+    from city2stl.height.providers import lidar_3dep_copc as copc
+
+    rng = np.random.default_rng(0)
+    bbox = (39.501, 39.500, -106.099, -106.100)              # ~110 x 86 m
+    n, s, e, w = bbox
+    lon = rng.uniform(w, e, 60_000)
+    lat = rng.uniform(s, n, 60_000)
+    z = 3000 + (lon - w) * 2e4 + (lat - s) * 1e4             # tilted bare earth
+    cls = np.full(lon.size, 2)
+    roof = (lon > w + 0.0004) & (lon < w + 0.0006) & (lat > s + 0.0004) & (lat < s + 0.0006)
+    z = np.where(roof, z + 12.0, z)
+    cls = np.where(roof, 6, cls)
+    chunks = [(lon, lat, z, cls)]
+    fine, _ = copc.grid_points_ndsm(chunks, bbox, 1.0)
+    monkeypatch.setattr(copc, "_GROUND_GRID_SIDE", 16)
+    coarse, _ = copc.grid_points_ndsm(chunks, bbox, 1.0)
+    both = np.isfinite(fine) & np.isfinite(coarse)
+    assert both.mean() > 0.9
+    assert np.nanmedian(np.abs(fine[both] - coarse[both])) < 0.3
+    assert np.nanmax(coarse) == pytest.approx(12.0, abs=1.0)
+
+
+def test_cached_ndsm_fetches_once_for_concurrent_requests():
+    """The app's preview and zip exports ask for the same canopy grid together; the
+    second must wait for the first fetch and read its cache entry, not fetch again."""
+    import threading
+    import time
+
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        time.sleep(0.2)
+        return np.ones((4, 4), np.float32), Affine(1, 0, 0, 0, -1, 4)
+
+    out = []
+    threads = [threading.Thread(target=lambda: out.append(
+        _survey.cached_ndsm("test_lock", BOSTON, 2.0, fetch))) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(calls) == 1 and len(out) == 2 and all(o is not None for o in out)

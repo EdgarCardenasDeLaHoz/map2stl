@@ -412,6 +412,10 @@ the rest below.
   `{north, …}` to `covers()`, and `lidar_3dep.py::_is_in_us` unpacked it into its key strings
   ("'<' not supported between 'str' and 'float'"); every US build with trees failed. It now
   uses `_survey.intersects`.
+- **US trees hung on large regions — fixed 2026-12-01:** Breckenridge (8.2 x 8.8 km) sat at
+  "Loading tree canopy" for 10+ minutes; `lidar_3dep_copc.py::grid_points_ndsm` ran one Delaunay
+  over ~10M ground returns after reading 111 tiles one at a time, twice (preview and zip). Tiles are now read eight at a time, one fetch per grid, and ground is interpolated on a coarse grid (decision in
+  [decisions/survey-lidar.md](decisions/survey-lidar.md)).
 - **Cartagena's sea renders as flat green land:** no water part and no sea colour on the 5 km
   box. Not investigated.
 

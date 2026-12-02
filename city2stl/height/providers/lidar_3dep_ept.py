@@ -59,6 +59,21 @@ def _ndsm_cache_path(N, S, E, W, resolution) -> Path:
     return Path(_geo_cache.CACHE_ROOT) / "ndsm_ept" / f"{hashlib.md5(key.encode()).hexdigest()[:16]}.npz"
 
 
+def _ept_resolution_limit(cell_m: float, lat: float) -> float | None:
+    """``readers.ept`` ``resolution`` for a grid of ``cell_m`` ground metres, or None
+    (read every octree level) when cells are fine enough to want every point.
+
+    Without a limit PDAL reads every point in the box: Breckenridge's 8.2 x 8.8 km canopy
+    grid (2 m cells) is about a billion points and ran for over ten minutes. Max-Z per
+    cell needs only a few points per cell, so the octree is read down to the depth whose
+    spacing is half a cell. The EPT is EPSG:3857, whose metres are stretched by
+    1 / cos(lat), so the limit is converted to those units.
+    """
+    if cell_m <= 1.5:
+        return None
+    return round(cell_m / 2 / float(np.cos(np.radians(lat))), 3)
+
+
 def _find_ept_url(N, S, E, W):
     """Best-effort lookup of a 3DEP EPT resource covering the bbox centre."""
     try:
@@ -114,10 +129,15 @@ def get_ndsm(bbox, resolution: int = 512, cache: bool = True, ept_url: str | Non
     try:
         # --- DSM via PDAL: crop EPT to bbox, keep first returns, grid max-Z ---
         # EPT is EPSG:3857; bbox is lon/lat — PDAL reprojects via the bounds filter.
+        cell_m = (E - W) * m_per_deg_lon((N + S) / 2) / resolution
+        reader = {"type": "readers.ept", "filename": ept,
+                  "bounds": f"([{W},{E}],[{S},{N}])", "spatialreference": "EPSG:4326"}
+        limit = _ept_resolution_limit(cell_m, (N + S) / 2)
+        if limit is not None:
+            reader["resolution"] = limit
         pipeline = {
             "pipeline": [
-                {"type": "readers.ept", "filename": ept,
-                 "bounds": f"([{W},{E}],[{S},{N}])", "spatialreference": "EPSG:4326"},
+                reader,
                 {"type": "filters.range", "limits": "ReturnNumber[1:1]"},
                 {"type": "filters.reprojection", "out_srs": "EPSG:4326"},
             ]
@@ -137,7 +157,6 @@ def get_ndsm(bbox, resolution: int = 512, cache: bool = True, ept_url: str | Non
         dsm = dsm.T
 
         # --- DEM via py3dep (bare earth) on the same grid ---
-        cell_m = (E - W) * m_per_deg_lon((N + S) / 2) / resolution
         dem_da = py3dep.get_dem((W, S, E, N), resolution=max(1, int(cell_m)))
         import rioxarray  # noqa: F401
         dem = dem_da.rio.reproject(
