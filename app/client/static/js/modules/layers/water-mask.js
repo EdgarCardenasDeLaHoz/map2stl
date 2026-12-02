@@ -202,6 +202,9 @@ async function loadEsaLandCover() {
         const { data, error: esaErr } = reused
             ? { data: reused, error: null }
             : await window.api.dem.esaLandCover(params, signal);
+        // A newer load aborted this one: the api wrapper reports that as an error
+        // string, not an AbortError, and it toasted "signal is aborted" on every reload.
+        if (esaErr && signal?.aborted) return;
         if (esaErr) {
             window.setLayerStatus?.('landCover', 'error');
             window.showToast('Failed to load ESA land cover: ' + esaErr, 'error');
