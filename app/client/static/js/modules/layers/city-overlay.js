@@ -27,6 +27,7 @@
 
 import { cityPanelOsmParams, runCityFetch, summarizeCityFetch } from './city-fetch.js';
 import { roofShapesValue } from './city-detail.js';
+import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
@@ -1057,10 +1058,22 @@ function _initCityOverlaySubscriptions() {
         const city = window.appState?.osmCityData;
         if (!city?.buildings?.features?.length) return;
         _ensurePickBuffers(canvas);
-        const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const stack = document.getElementById('layersStack');
+        let x, y;
+        if (currentRotation() && stack?.contains(canvas)) {
+            // Rotated view: the canvas rect is the bounding box of the turned canvas, so go
+            // through stack pixels and undo the pan/zoom the canvas carries as CSS.
+            if (!canvas.offsetWidth || !canvas.offsetHeight) return;
+            const p = stackPoint(e, stack);
+            const z = window.appState?.stackZoom || { scale: 1, offsetX: 0, offsetY: 0 };
+            x = ((p.x - z.offsetX) / z.scale) * (canvas.width / canvas.offsetWidth);
+            y = ((p.y - z.offsetY) / z.scale) * (canvas.height / canvas.offsetHeight);
+        } else {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        }
         const picked = _pickCityBuildingAtPx(x, y);
         if (picked >= 0) window.selectCityBuilding(picked);
     });

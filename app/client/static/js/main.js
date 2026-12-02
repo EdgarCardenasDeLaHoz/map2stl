@@ -23,6 +23,7 @@ import './modules/ui/curve-editor-state.js';
 import './modules/ui/curve-editor.js';
 import './modules/layers/city-overlay.js';
 import './modules/layers/city-render.js';
+import './modules/layers/view-rotation.js';
 import './modules/layers/stacked-layers.js';
 import './modules/layers/composite-dem.js';
 import './modules/layers/mesh-layer.js';

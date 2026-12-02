@@ -3,6 +3,24 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-01 — Edit view rotation is display-only: a CSS transform on the stack, snapped to 15°
+- **Decision:** the Edit tab's 2D map can be turned (`#viewRotateControl`: a compass dial, a slider,
+  the angle in degrees, "Reset north"). `#layersStack` gets `rotate(θ) scale(fit)` about its
+  centre (`app/client/static/js/modules/layers/view-rotation.js::applyViewRotation`); the scale
+  keeps the turned box inside its footprint. Drag and slider snap to multiples of 15°, Shift gives
+  any whole degree. The angle is `appState.viewRotation` (Pinia) plus localStorage per viewer.
+  The model, the exports and the server never see it.
+- **Why:** user asked to rotate the canvas; chose "2D Edit view only", "free angle with 15° snap"
+  and a reset button. A CSS transform leaves every canvas drawing routine untouched; only code
+  that turns a pointer into stack pixels (`view-rotation.js::stackPoint`: hover readout, pan,
+  wheel zoom, building pick in `city-overlay.js`) or reads the stack's size
+  (`view-rotation.js::stackLayoutRect`) changed, because a rotated element's
+  `getBoundingClientRect()` is the bounding box of the turned shape.
+- **Rejected:** rotating inside the draw code — every layer, the grid and the city worker would
+  need a rotated projection; rotating the model/export — not asked, and prints stay north-up.
+- **Supersedes / superseded by:** —
+- **Source:** user request 2026-12-01.
+
 ### 2026-10-23 — The satellite image drapes the finished model's ground parts; steep faces stay soil colour
 - **Decision:** with Colours = Satellite image, the City Model's terrain, roads, railways, trails
   and green take the image through planar top-down UVs (`city-fullmodel.js::satelliteUVs`).

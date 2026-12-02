@@ -99,6 +99,7 @@ Paths in this part are relative to `map2stl/`.
   - `.vue`/`.ts` edits need `npm run build`; `modules/**` is served raw.
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
+  - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
 - Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.
 - Shared state: `window.appState` (bridged into the Pinia store `app/client/static/js/vue/stores/app.ts`) — [reference/frontend.md](reference/frontend.md).
 

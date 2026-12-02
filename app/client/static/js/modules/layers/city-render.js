@@ -25,6 +25,7 @@
  *   a render whose key is already being drawn waits for that reply; older replies are dropped.
  *   Falls back to the synchronous _drawCityCanvas path if workers are unavailable.
  */
+import { stackLayoutRect } from './view-rotation.js';
 
 // ---------------------------------------------------------------------------
 // PERF6B — Web Worker singleton
@@ -275,7 +276,7 @@ function _doRenderCityOverlay() {
     }
 
     // Size the overlay to match the stack's full pixel dimensions
-    const stackRect = stack.getBoundingClientRect();
+    const stackRect = stackLayoutRect(stack);
     const W = Math.round(stackRect.width) || 600;
     const H = Math.round(stackRect.height) || 400;
 

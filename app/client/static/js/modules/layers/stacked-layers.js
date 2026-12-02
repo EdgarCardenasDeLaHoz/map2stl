@@ -20,6 +20,7 @@
 import {
     DEFAULT_LAYER_OPACITY, DEFAULT_LAYER_ORDER, groupOf, parseLayerState, serializeLayerState,
 } from './layer-stack-state.js';
+import { stackLayoutRect, stackPoint, applyViewRotation, restoreViewRotation } from './view-rotation.js';
 import { frameAspect, graticuleLines, niceDegreeStep, projectedFrac } from '../dem/graticule.js';
 import {
     projectionPreviewFrame, projectionPreviewSource, settleProjectionPreview,
@@ -563,7 +564,8 @@ window.updateStackedLayers = function updateStackedLayers() {
     const stack = document.getElementById('layersStack');
     if (!stack) return;
 
-    const stackRect = stack.getBoundingClientRect();
+    applyViewRotation();   // a freshly built stack picks up the saved angle
+    const stackRect = stackLayoutRect(stack);
     const stackWidth = stackRect.width || 600;
     const stackHeight = stackRect.height || 400;
 
@@ -723,7 +725,7 @@ window.drawLayerGrid = function drawLayerGrid() {
     const xAxis = document.getElementById('layersXAxis');
     if (!gridCanvas || !stack) return;
 
-    const rect = stack.getBoundingClientRect();
+    const rect = stackLayoutRect(stack);
     const gw = rect.width;
     const gh = rect.height;
     if (gw === 0 || gh === 0) return;
@@ -1077,6 +1079,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     let isPanning = false;
     let startX, startY;
+    restoreViewRotation();
 
     stack.classList.add('stack-cursor-grab', 'stack-overflow-hidden');
 
@@ -1097,20 +1100,19 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     stack.addEventListener('mousemove', (e) => {
         if (isPanning) {
-            stackZoom.offsetX = e.clientX - startX;
-            stackZoom.offsetY = e.clientY - startY;
+            const pt = stackPoint(e, stack);   // rotation undone: pan follows the pointer on screen
+            stackZoom.offsetX = pt.x - startX;
+            stackZoom.offsetY = pt.y - startY;
             _applyCSSTransformOnly();  // CSS only — grid redraws on mouseup
             stackTooltip.classList.add('hidden');
             return;
         }
 
-        const rect = stack.getBoundingClientRect();
         const demCanvas = _cachedDemCanvas;
         const { lastDemData, demLayout, currentDemBbox } = window.appState || {};
         if (!demCanvas || !lastDemData) { stackTooltip.classList.add('hidden'); return; }
 
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        const { x: mouseX, y: mouseY } = stackPoint(e, stack);
         // Undo zoom/pan to get position in unscaled container space
         const canvasX = (mouseX - stackZoom.offsetX) / stackZoom.scale;
         const canvasY = (mouseY - stackZoom.offsetY) / stackZoom.scale;
@@ -1167,8 +1169,9 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
     stack.addEventListener('mousedown', (e) => {
         if (e.button === 0) {
             isPanning = true;
-            startX = e.clientX - stackZoom.offsetX;
-            startY = e.clientY - stackZoom.offsetY;
+            const pt = stackPoint(e, stack);
+            startX = pt.x - stackZoom.offsetX;
+            startY = pt.y - stackZoom.offsetY;
             stack.classList.remove('stack-cursor-grab');
             stack.classList.add('stack-cursor-grabbing');
             stackTooltip.classList.add('hidden');
@@ -1186,9 +1189,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     stack.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const rect = stack.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        const { x: mouseX, y: mouseY } = stackPoint(e, stack);
         const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
         const newScale = Math.max(0.5, Math.min(5, stackZoom.scale * zoomFactor));
         const scaleChange = newScale / stackZoom.scale;

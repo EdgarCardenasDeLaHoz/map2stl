@@ -1739,6 +1739,12 @@
             /* Do not set CSS width/height to avoid stretching */
         }
 
+        /* Rotated Edit view: the axis ticks name unrotated edges, so hide them (view-rotation.js). */
+        .layers-container.view-rotated .layers-x-axis,
+        .layers-container.view-rotated .layers-y-axis {
+            visibility: hidden;
+        }
+
         .layers-x-axis {
             height: 22px;
             position: relative;

@@ -58,6 +58,9 @@ export const useAppStore = defineStore('app', {
         landCoverConfig: JSON.parse(JSON.stringify(DEFAULT_LAND_COVER)) as LandCoverConfig,
         landCoverConfigDefaults: JSON.parse(JSON.stringify(DEFAULT_LAND_COVER)) as LandCoverConfig,
         waterOpacity: 0.7,
+        // Edit-tab view rotation, degrees clockwise in (-180, 180]; display only
+        // (modules/layers/view-rotation.js). Saved per viewer in localStorage.
+        viewRotation: 0,
         // Smooth river channels (export request vector_rivers / _min_depth_mm), as the
         // last export sent them; the controls are #compositeVectorRivers(MinDepthMm).
         vectorRivers: 'auto' as 'auto' | boolean,

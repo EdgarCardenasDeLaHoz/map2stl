@@ -48,6 +48,8 @@
               </div>
               <div class="layers-x-axis" id="layersXAxis"></div>
             </div>
+            <!-- Rotate the view (display only); outside #layersStack so it never turns -->
+            <ViewRotateControl />
           </div>
         </div>
       </div>
@@ -153,5 +155,6 @@
 import DemSettingsPanel from '../dem/DemSettingsPanel.vue';
 import CityBuildingsPanel from '../dem/CityBuildingsPanel.vue';
 import EditLayersPanel from '../dem/EditLayersPanel.vue';
+import ViewRotateControl from '../dem/ViewRotateControl.vue';
 // All canvas elements are never conditionally unmounted — JS modules hold direct refs
 </script>

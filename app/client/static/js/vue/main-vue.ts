@@ -48,7 +48,7 @@ const ALL_KEYS = [
     'lastDemData', 'currentDemBbox', 'lastWaterMaskData',
     'layerBboxes', 'layerStatus', 'demParams',
     'landCoverConfig', 'landCoverConfigDefaults',
-    'waterOpacity', 'curvePoints', 'activeCurvePreset',
+    'waterOpacity', 'viewRotation', 'curvePoints', 'activeCurvePreset',
     'originalDemValues', 'curveDataVmin', 'curveDataVmax',
     'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas',
     'compositeCityRaster',
