@@ -2,6 +2,18 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
+### 2026-12-01 — A refused Earth Engine session is re-initialised once before the download fails
+- **Decision:** `geo2stl/sat2stl.py::_ee_download` catches an authorisation error from
+  `getThumbURL`, resets the remembered status, re-initialises and retries once; a second failure
+  marks the status not authenticated, so the Keys panel stops saying "Authenticated". The water
+  notes in `geo2stl/dem.py` now say WorldCover "could not be read from Earth Engine" and that the
+  city model still cuts in the OpenStreetMap rivers and lakes.
+- **Why:** 2026-12-01 the Keys panel said Authenticated while land cover failed with "Please
+  authorize": `initialize_earth_engine` memoises success forever, and the server-side session had
+  lapsed.
+- **Rejected:** dropping the memo: every tile would pay an initialise round trip.
+- **Supersedes / superseded by:** —
+
 ### 2026-10-13 — Every DEM source subtracts water, and water subtraction is on by default
 - **Decision:** depth scaling and water subtraction have one definition,
   `geo2stl/dem.py::apply_water_and_depth`, and `geo2stl/dem.py::fetch_dem` runs it on the grid

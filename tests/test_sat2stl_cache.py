@@ -114,3 +114,52 @@ def test_satellite_tiles_degree_grid(monkeypatch):
     dw, dh = _jpeg_size(sat.fetch_satellite_tiles(n, s, e, w, dim=300, degree_grid=True))
     assert dw == 300 and abs(dh - 300 * 0.6 / 0.96) <= 1
     assert gw / gh == pytest.approx(ground.shape[1] / ground.shape[0], rel=0.02)
+
+
+def test_refused_session_is_reinitialised_once(monkeypatch, tmp_path):
+    """A memoized-good Earth Engine session refused mid-run ("Please authorize")
+    is reset, initialised again and retried once (2026-12-01: the Keys panel said
+    Authenticated while ESA land cover failed)."""
+    import sys
+    import types
+
+    import numpy as np
+    from PIL import Image
+
+    calls = {"thumb": 0, "init": 0, "reset": 0}
+
+    class _Img:
+        def select(self, band): return self
+        def toUint8(self): return self
+        def clip(self, region): return self
+        def getThumbURL(self, params):
+            calls["thumb"] += 1
+            if calls["thumb"] == 1:
+                raise Exception("Please authorize access to your Earth Engine account")
+            return "http://fake/thumb"
+
+    fake = types.SimpleNamespace(
+        Initialize=lambda: calls.__setitem__("init", calls["init"] + 1),
+        Reset=lambda: calls.__setitem__("reset", calls["reset"] + 1),
+        Image=lambda _id: _Img(),
+        Geometry=types.SimpleNamespace(Rectangle=lambda *a, **k: None),
+    )
+    monkeypatch.setitem(sys.modules, "ee", fake)
+    sat.reset_earth_engine_status_cache()
+    monkeypatch.setitem(sat._ee_status_cache, "ok", True)    # remembered-good session
+
+    import io
+    buf = io.BytesIO()
+    Image.fromarray(np.zeros((4, 4), np.uint8)).save(buf, format="TIFF")
+
+    class _Resp:
+        status_code = 200
+        content = buf.getvalue()
+
+    import requests
+    monkeypatch.setattr(requests, "get", lambda url, timeout=30: _Resp())
+    out = sat._ee_download(1, 0, 1, 0, 10, "esa", False,
+                           tmp_path / "x.joblib", tmp_path / "x.meta")
+    assert out.shape == (4, 4)
+    assert calls == {"thumb": 2, "init": 1, "reset": 1}
+    sat.reset_earth_engine_status_cache()

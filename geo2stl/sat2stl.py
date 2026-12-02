@@ -505,12 +505,27 @@ def _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path):
     else:
         image = img.toInt16().clip(region)
 
-    url = image.getThumbURL({
-        "scale": scale,
-        "region": region,
-        "format": "GEO_TIFF",
-        "crs": crs,
-    })
+    thumb = {"scale": scale, "region": region, "format": "GEO_TIFF", "crs": crs}
+    try:
+        url = image.getThumbURL(thumb)
+    except Exception as e:
+        # A remembered-good session can still be refused ("Please authorize ...")
+        # when its token refresh fails, while the Keys panel keeps reporting
+        # "Authenticated" from the memoized success (2026-12-01, Breckenridge land
+        # cover). Forget the session, initialise again and retry once.
+        msg = str(e).lower()
+        if "authoriz" not in msg and "authenticat" not in msg:
+            raise
+        logger.warning("Earth Engine refused a remembered session; re-initialising: %s", e)
+        reset_earth_engine_status_cache()
+        ee.Reset()
+        initialize_earth_engine()
+        try:
+            url = image.getThumbURL(thumb)
+        except Exception as e2:
+            # Still refused: make the Keys panel say so instead of "Authenticated".
+            _ee_status_cache.update(ok=False, error=str(e2), checked_at=time.time())
+            raise
 
     response = requests.get(url, timeout=30)
     if response.status_code != 200:

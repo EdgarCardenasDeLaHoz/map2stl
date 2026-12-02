@@ -345,16 +345,17 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
 _EE_MAX_PX = 50_331_648 // 2
 _EE_MAX_AXIS_PX = 32768
 
-#: Shown when ESA WorldCover cannot be read (Earth Engine not set up and no
-#: cached image): lakes and rivers stay at land height.
+#: Shown when ESA WorldCover cannot be read (Earth Engine not set up or refused,
+#: and no cached image): land-cover lakes and rivers stay at land height. The city
+#: model's OpenStreetMap water is cut in separately, so the notes say so.
 WATER_NOTE_SEA_ONLY = (
-    "Water subtraction: lakes and rivers were not lowered, because ESA WorldCover "
-    "needs Earth Engine (not set up on this server; see the Keys panel). Only the "
-    "sea, read from the elevation data, was lowered.")
+    "Water subtraction: ESA WorldCover could not be read from Earth Engine (see the "
+    "Keys panel), so only the sea, read from the elevation data, was lowered. The city "
+    "model still cuts in the OpenStreetMap rivers and lakes.")
 WATER_NOTE_NONE = (
-    "Water subtraction found no water: ESA WorldCover needs Earth Engine (not set "
-    "up on this server; see the Keys panel), and the elevation data has no sea in "
-    "this box. Lakes and rivers were not lowered.")
+    "Water subtraction skipped: ESA WorldCover could not be read from Earth Engine "
+    "(see the Keys panel) and the elevation data has no sea in this box. The city "
+    "model still cuts in the OpenStreetMap rivers and lakes.")
 
 
 def _ee_scale_floor(north, south, east, west) -> int:
