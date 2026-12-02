@@ -7,6 +7,7 @@ Tracks progress, stores results in temp files, handles cleanup.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 
@@ -117,4 +118,11 @@ def start_export_task(data: dict, fmt: str) -> str:
         else:
             _run_export_pipeline(data, fmt, task)
 
-    return _registry.start(lambda tid: ExportTask(task_id=tid), work).task_id
+    # A city build identical to a running one joins it: the viewer and the Download
+    # button can both ask for the same model a moment apart, and two identical builds
+    # at once double the wait. The body nests dicts, so its JSON is the key.
+    # Other formats never join: their download pops the task, which would leave a
+    # second caller with nothing to fetch.
+    params = {"body": json.dumps(data, sort_keys=True)} if fmt == "city" else {}
+    return _registry.start(lambda tid: ExportTask(task_id=tid, params=params), work,
+                           join_identical=params if fmt == "city" else None).task_id

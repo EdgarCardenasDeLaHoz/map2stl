@@ -75,3 +75,31 @@ def test_status_route_includes_heartbeat(client):
     finally:
         _unregister(task)
     assert client.get("/api/export/status/nope").status_code == 404
+
+
+def test_identical_city_build_joins_the_running_one(monkeypatch):
+    """The viewer and the Download button can ask for the same city model a second
+    apart; the second request must join the running build, not start another."""
+    import app.server.core.city_model_task as cmt
+    release = threading.Event()
+    started = []
+
+    def fake_run(data, task):
+        started.append(task.task_id)
+        release.wait(5)
+        task.complete(__file__, "x.stl")
+
+    monkeypatch.setattr(cmt, "run_city_model", fake_run)
+    body = {"layers": {"trees": {"enabled": True}}, "mmPerPixel": 0.5}
+    a = et.start_export_task(dict(body), "city")
+    b = et.start_export_task({"mmPerPixel": 0.5, "layers": {"trees": {"enabled": True}}}, "city")
+    c = et.start_export_task({**body, "mmPerPixel": 0.6}, "city")
+    try:
+        assert a == b
+        assert c != a
+    finally:
+        release.set()
+        for tid in {a, c}:
+            et._registry.get(tid).thread.join(5)
+            et._registry.pop(tid)
+    assert len(started) == 2

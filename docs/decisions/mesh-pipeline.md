@@ -2,6 +2,16 @@
 
 How a DEM plus vector layers becomes one printable solid: the two-stage pipeline, the city model's scale rules, export formats, build speed and caches. Related: [architecture.md](architecture.md), [terrain-dem.md](terrain-dem.md).
 
+### 2026-12-01 — An identical city build joins the one already running
+- **Decision:** `app/server/core/export_tasks.py::start_export_task` passes the city body's sorted
+  JSON as `join_identical`, so a second request for the same model gets the running task's id.
+  Other formats never join: their download pops the task.
+- **Why:** two identical Breckenridge builds ran at once (viewer and Download a moment apart),
+  doubling the wait.
+- **Rejected:** deduplicating in the client only: the cause there was not pinned down, and the
+  server check covers every caller.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-01 — The print-time estimate assumes 3 mm3/s of plastic, measured against CuraEngine
 - **Decision:** `app/server/core/preflight.py::FLOW_MM3_S` is 3.0 (was 8.0). The filament part of
   the estimate (shell + 15% of the rest, 1.24 g/cm3) is unchanged.
