@@ -145,7 +145,7 @@ refresh them). A red outline marks the control each step talks about.
    roof shapes) first; click a row for its editor.*
 
 5. **Model** (Extrude → *Printed size* and *Model* cards): *Printed size* gives W × D × H,
-   whether it fits the printer bed ("⚠ Bigger than the … bed: lower the width, or split
+   whether it fits the printer bed ("⚠ Bigger than the … bed: lower the max size, or split
    into C × R pieces") and the scale; the line under the preview repeats "1 mm = X m ·
    scale 1 : N". In the *Model* card:
    - **Printer**: your bed (default Ender 220 × 220); remembered in this browser.

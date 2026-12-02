@@ -93,10 +93,14 @@
               </div>
 
               <div class="mctl">
-                <div class="mlbl"><label for="modelWidthSlider">Width</label>
-                  <span class="mval">{{ widthMm ? Math.round(widthMm) + ' mm' : '—' }}
+                <div class="mlbl"><label for="modelWidthSlider"
+                    title="Length of the model's longest side, width or depth">Max size</label>
+                  <span class="mval">
+                    <input id="modelSizeInput" type="number" class="ctrl-input-sm mnum" step="1"
+                           :min="widthMin" :value="Math.round(widthMm || 0)" :disabled="!demCols"
+                           aria-label="Longest side (mm)" @change="onWidthChange"> mm
                     <button type="button" class="mlink" title="Size the model to fill the printer bed" @click="fillBed">Fill bed</button></span></div>
-                <!-- Writes #mmPerPixel (width ÷ DEM columns); the exact mm/px is under Vertical & surface. -->
+                <!-- Writes #mmPerPixel, scaled so the longest side is this size; the exact mm/px is under Vertical & surface. -->
                 <input id="modelWidthSlider" type="range" class="mrange" :min="widthMin" :max="widthMax" step="1"
                        :value="Math.round(widthMm || 0)" :disabled="!demCols"
                        @input="onWidthInput" @change="onWidthChange">
@@ -517,7 +521,7 @@ const fitText = computed(() => {
   if (!f) return '';
   return f.fits
     ? `✓ Fits the ${bedName.value} bed`
-    : `⚠ Bigger than the ${bedName.value} bed: lower the width, or split into ${f.cols} × ${f.rows} pieces`;
+    : `⚠ Bigger than the ${bedName.value} bed: lower the max size, or split into ${f.cols} × ${f.rows} pieces`;
 });
 
 // Ranges of the Vertical & surface fields. The Width and Height sliders write those
@@ -532,22 +536,33 @@ const FIELD_RANGE = {
 const DEFAULT_FIT_HEIGHT_MM = 20;
 const DEFAULT_BASE_MM = 5;
 
-// ── Width (writes mm/px) ─────────────────────────────────────────────────────
+// ── Max size: the longest side, width or depth (writes mm/px) ────────────────
+// The user asked for the size control to mean the largest dimension, typed or slid
+// (2026-12-01): a tall region set by width alone came out deeper than expected.
+const longestMm = computed(() => Math.max(scale.value?.widthMm ?? 0, scale.value?.depthMm ?? 0));
 const widthDraft = ref<number | null>(null);
-const widthMm = computed(() => widthDraft.value ?? scale.value?.widthMm ?? 0);
-// The narrowest model the mm/px field allows (its min x DEM columns).
-const widthMin = computed(() => Math.max(1, Math.ceil(FIELD_RANGE.mmPerPx.min * (demCols.value || 0))));
+const widthMm = computed(() => widthDraft.value ?? longestMm.value);
+// mm of longest side per mm/px: both sides are linear in mm/px.
+const longestPerMmPx = computed(() => {
+  const mmPx = _num('mmPerPixel', 1);
+  return mmPx > 0 ? longestMm.value / mmPx : 0;
+});
+// The smallest model the mm/px field allows.
+const widthMin = computed(() => Math.max(1, Math.ceil(FIELD_RANGE.mmPerPx.min * longestPerMmPx.value)));
 const widthMax = computed(() => {
   const b = _bed();
-  return Math.max(4 * Math.max(b.w, b.h), Math.ceil(scale.value?.widthMm ?? 0));
+  return Math.max(4 * Math.max(b.w, b.h), Math.ceil(longestMm.value));
 });
 function onWidthInput(e: Event) {
   widthDraft.value = Number((e.target as HTMLInputElement).value);
 }
 function onWidthChange(e: Event) {
-  const w = Number((e.target as HTMLInputElement).value);
+  const size = Number((e.target as HTMLInputElement).value);
   widthDraft.value = null;
-  if (demCols.value && w > 0) _setField('mmPerPixel', String(Math.round((w / demCols.value) * 10000) / 10000));
+  const k = longestPerMmPx.value;
+  if (!(k > 0) || !(size > 0)) return;
+  const mmPx = Math.min(FIELD_RANGE.mmPerPx.max, Math.max(FIELD_RANGE.mmPerPx.min, size / k));
+  _setField('mmPerPixel', String(Math.round(mmPx * 10000) / 10000));
 }
 function fillBed() {
   const d = dem.value;
