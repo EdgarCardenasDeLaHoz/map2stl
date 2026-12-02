@@ -5,15 +5,20 @@ payload cached for three layers used to be served as-is to a request for nine an
 the extra layers silently never arrived. Here the missing layers are fetched and
 merged into the cached payload instead.
 
-When the exact entry is missing, a *finer* entry is reused before going to
-Overpass (:func:`lookup_city_layers`): one written with a simplification
-tolerance and min_area no larger than the requested ones, for the same bbox or
-one enclosing it. Its features are cut to the requested bbox (features that
-intersect it, as an Overpass bbox query returns them), buildings under the
-requested min_area are dropped, and buildings / waterways are re-simplified at the
-requested tolerance: a few seconds of vectorised shapely instead of minutes of
-Overpass. A city build used to refetch every layer (979 s for Granada) because
-the panel had loaded the region at other settings.
+Overpass is asked for the *raw* layers (:data:`RAW_TOLERANCE`, :data:`RAW_MIN_AREA`:
+unsimplified, no area filter), stored under the raw key (:func:`raw_cache_key`).
+The requested simplification tolerance and min_area are applied on read
+(:func:`derive_city_payload`) and the result is written under the request's own key,
+so changing either setting never refetches: a request is served from any cached entry
+for the same or an enclosing bbox whose tolerance and min_area are no larger than the
+requested ones (:func:`lookup_city_layers`; the raw entry always qualifies, and so
+do entries written before this scheme under their own settings). Features are cut to
+the requested bbox (those that intersect it, as an Overpass bbox query returns them),
+buildings under the requested min_area are dropped, and buildings / waterways are
+re-simplified at the requested tolerance: a few seconds of vectorised shapely instead
+of minutes of Overpass. An entry *coarser* than the request is never used. Layers come
+from several entries when one lacks some (a 3-layer entry plus the raw one); only
+layers no entry has are fetched.
 """
 
 from __future__ import annotations
@@ -49,6 +54,17 @@ logger = logging.getLogger(__name__)
 CITY_LAYERS_MAX_DIAGONAL_KM = 25.0
 
 
+#: Settings the Overpass fetch runs at: no simplification, no area filter. What is
+#: stored under :func:`raw_cache_key`; every request is derived from it on read.
+RAW_TOLERANCE = 0.0
+RAW_MIN_AREA = 0.0
+
+
+def raw_cache_key(north: float, south: float, east: float, west: float) -> str:
+    """Key of the raw (unsimplified, unfiltered) OSM entry for a bbox."""
+    return osm_cache_key(north, south, east, west, RAW_TOLERANCE, RAW_MIN_AREA)
+
+
 class CityAreaTooLarge(ValueError):
     """City layers were requested for a bbox beyond CITY_LAYERS_MAX_DIAGONAL_KM."""
 
@@ -74,8 +90,9 @@ def get_city_layers(north: float, south: float, east: float, west: float,
                     roof_shapes="auto", roof_progress=None) -> dict:
     """Return {layer: FeatureCollection, ...} for ``layers`` (plus whatever else is cached).
 
-    Cached layers come from :func:`lookup_city_layers` (the exact entry, or one
-    derived from a finer / enclosing entry); only layers neither has are fetched.
+    Cached layers come from :func:`lookup_city_layers` (the exact entry, or ones
+    derived from finer / enclosing entries); only layers none has are fetched, at the
+    raw settings, stored under :func:`raw_cache_key`, and derived for this request.
 
     Optional hooks, for the background fetch (``core/city_fetch_tasks.py``):
     ``progress(layer, state)`` gets "cached" for layers served from disk, then
@@ -112,7 +129,7 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     hooks = {k: v for k, v in (("progress", progress), ("on_mirror", on_mirror),
                                ("should_cancel", should_cancel)) if v}
     try:
-        fetched = fetch_osm_data(north, south, east, west, missing, simplify_tolerance, min_area,
+        fetched = fetch_osm_data(north, south, east, west, missing, RAW_TOLERANCE, RAW_MIN_AREA,
                                  **hooks)
     except OverpassUpstreamError as exc:
         return _serve_stale_or_raise(exc, north, south, east, west, layers,
@@ -134,14 +151,32 @@ def get_city_layers(north: float, south: float, east: float, west: float,
         if progress:
             progress("heights", "done")
 
-    result = {**cached, **fetched, "cache_key": key}
+    ok = not any("error" in v for v in fetched.values() if isinstance(v, dict))
+    if ok:
+        _write_raw(fetched, north, south, east, west)
+    served = derive_city_payload(fetched, RAW_TOLERANCE, RAW_MIN_AREA, north, south, east, west,
+                                 float(simplify_tolerance), float(min_area))
+    result = {**cached, **served, "cache_key": key}
     result.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
-    if not any("error" in v for v in fetched.values() if isinstance(v, dict)):
+    if ok:
         write_osm_cache(key, result, _params(north, south, east, west,
                                              simplify_tolerance, min_area))
     return with_roof_shapes(
         with_survey_heights(with_low_default_heights(result), north, south, east, west),
         north, south, east, west, roof_shapes, roof_progress)
+
+
+def _write_raw(fetched: dict, north, south, east, west) -> None:
+    """Store freshly fetched raw layers under the raw key, merged into a current raw
+    entry's other layers (an outdated one is replaced)."""
+    raw_key = raw_cache_key(north, south, east, west)
+    base = read_osm_cache(raw_key) or {}
+    if not _usable(base):
+        base = {}
+    raw = {**base, **fetched, "cache_key": raw_key}
+    raw.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
+    write_osm_cache(raw_key, raw, _params(north, south, east, west,
+                                          RAW_TOLERANCE, RAW_MIN_AREA))
 
 
 def with_survey_heights(payload: dict, north: float, south: float, east: float,
@@ -602,19 +637,25 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
     if cached and not _usable(cached):
         logger.info("Ignoring stale OSM cache payload: %s", key)
         cached, status = {}, "stale"
-    if cached:
+    if cached and all(n in cached for n in layers):
         return cached, status
+    base = dict(cached)
+    supplier = None   # key of the first candidate that added a layer
     for cand in _candidates(north, south, east, west, simplify_tolerance, min_area):
+        if base and all(n in base for n in layers):
+            break
         if cand["key"] == key:
             continue
         src = read_osm_cache(cand["key"]) or {}
         partial = (bool(src) and not city_cache_missing_height_source(src)
                    and city_cache_stale_buildings_only(src))
         if partial:   # its other layers are current: use them, refetch buildings
+            if base:
+                continue
             src = {k: v for k, v in src.items() if k not in ("buildings", "city_pipeline_version")}
         elif not _usable(src):
             continue
-        if not any(_is_fc(src.get(n)) for n in layers):
+        if not any(_is_fc(src.get(n)) for n in layers if n not in base):
             continue
         if cand.pop("legacy", False):
             write_osm_cache_params(cand["key"], cand)   # found by probing: record it
@@ -629,11 +670,36 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
                     cand["min_area"], min_area, ", clipped" if clipped else "")
         if partial:
             return derived, "stale_buildings"   # the caller refetches buildings and writes
-        if write:
-            write_osm_cache(key, derived, _params(north, south, east, west, simplify_tolerance,
-                                                  min_area, derived_from=cand["key"]))
-        return derived, "derived"
-    return {}, status
+        if not base:
+            base, status = derived, "derived"
+        else:   # this candidate adds the layers the others lack
+            for n in layers:
+                if n not in base and _is_fc(derived.get(n)):
+                    base[n] = derived[n]
+        supplier = supplier or cand["key"]
+    if supplier is None:
+        return cached, status
+    if write:
+        write_osm_cache(key, base, _params(north, south, east, west, simplify_tolerance,
+                                           min_area, derived_from=supplier))
+    return base, status
+
+
+def city_cache_state(north: float, south: float, east: float, west: float,
+                     simplify_tolerance: float, min_area: float) -> tuple[str, bool, str | None]:
+    """``(cache_key, cached, source_key)`` for ``/api/cities/cached``: whether a request
+    at these settings is served without Overpass. ``cached`` is true when the
+    request's own entry exists, or when an entry that :func:`lookup_city_layers`
+    would derive it from does (finer or equal settings, same or enclosing bbox, the
+    raw entry included); ``source_key`` is the entry used (the request's own key when
+    exact). Reads no payload, so it does not check pipeline-version staleness."""
+    key = osm_cache_key(north, south, east, west, simplify_tolerance, min_area)
+    if (_gc.CACHE_ROOT / "osm" / f"{key}.json.gz").exists():
+        return key, True, key
+    cands = _candidates(north, south, east, west, simplify_tolerance, min_area)
+    if cands:
+        return key, True, cands[0]["key"]
+    return key, False, None
 
 
 def read_city_layers_any_tolerance(north: float, south: float, east: float, west: float,

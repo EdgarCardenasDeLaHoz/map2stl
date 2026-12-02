@@ -55,6 +55,29 @@ class TestCitiesCached:
         assert resp.json()["cached"] is True
         assert resp.json()["cache_key"] == key
 
+    def test_true_for_other_settings_when_a_finer_entry_exists(self, client, tmp_data_dir):
+        from app.server.core.cache import write_osm_cache
+        b = self.BBOX
+        raw_key = _osm_key(b, 0.0, 0.0)
+        write_osm_cache(raw_key, {"buildings": {"type": "FeatureCollection", "features": []}},
+                        {**b, "tol": 0.0, "min_area": 0.0})
+        # Any coarser settings are derived from the raw entry ...
+        resp = client.get("/api/cities/cached", params={**b, "simplify_tolerance": 3.0,
+                                                        "min_area": 1200.0})
+        assert resp.json()["cached"] is True
+        assert resp.json()["source_key"] == raw_key
+        assert resp.json()["cache_key"] == _osm_key(b, 3.0, 1200.0)
+
+    def test_false_when_only_a_coarser_entry_exists(self, client, tmp_data_dir):
+        from app.server.core.cache import write_osm_cache
+        b = self.BBOX
+        write_osm_cache(_osm_key(b, 3.0, 1200.0),
+                        {"buildings": {"type": "FeatureCollection", "features": []}},
+                        {**b, "tol": 3.0, "min_area": 1200.0})
+        resp = client.get("/api/cities/cached", params={**b, "simplify_tolerance": 3.0,
+                                                        "min_area": 5.0})
+        assert resp.json()["cached"] is False
+
 
 # ---------------------------------------------------------------------------
 # POST /api/cities — size guard
@@ -130,17 +153,19 @@ class TestCitiesCoarseDetailTier:
         assert "walls" not in called_layers
 
     def test_coarse_detail_raises_min_area(self, client, tmp_data_dir):
-        """Coarse tier should filter to large buildings only (min_area floor)."""
+        """Coarse tier keeps large buildings only (min_area floor), applied on read:
+        Overpass is asked for the raw layers, the response is filtered."""
         from app.server.config import COARSE_MIN_BUILDING_AREA_M2
+        from app.server.core.city_data import RAW_MIN_AREA
         empty_fc = {"type": "FeatureCollection", "features": []}
         mock_result = {"buildings": empty_fc, "roads": empty_fc, "waterways": empty_fc}
 
         with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
-            client.post("/api/cities", json={
+            resp = client.post("/api/cities", json={
                 **self.MID_BBOX, "detail": "coarse", "min_area": 5.0,
             })
-        called_min_area = mock_fn.call_args[0][6]
-        assert called_min_area >= COARSE_MIN_BUILDING_AREA_M2
+        assert mock_fn.call_args[0][6] == RAW_MIN_AREA
+        assert resp.json()["cache_key"] == _osm_key(self.MID_BBOX, 0.5, COARSE_MIN_BUILDING_AREA_M2)
 
     def test_full_and_coarse_use_different_cache_entries(self, client, tmp_data_dir):
         """A bbox under 15km could be requested in either tier — the two
@@ -154,10 +179,8 @@ class TestCitiesCoarseDetailTier:
             full_resp = client.post("/api/cities", json={**small_bbox, "detail": "full"})
             coarse_again = client.post("/api/cities", json={**small_bbox, "detail": "coarse"})
 
-        # Full is finer than coarse: it cannot be served from the coarse entry, but
-        # coarse can be derived from it (city_data.lookup_city_layers) - and was
-        # already cached under its own key.
-        assert mock_fn.call_count == 2
+        # One raw fetch serves both tiers (derived on read, each under its own key).
+        assert mock_fn.call_count == 1
         assert full_resp.json()["cache_key"] != coarse_resp.json()["cache_key"]
         assert coarse_again.json()["cache_key"] == coarse_resp.json()["cache_key"]
 

@@ -15,8 +15,12 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.server.core import city_fetch_tasks
-from app.server.core.cache import CACHE_ROOT, osm_cache_key
-from app.server.core.city_data import get_city_layers, read_city_layers_any_tolerance
+from app.server.core.cache import CACHE_ROOT
+from app.server.core.city_data import (
+    city_cache_state,
+    get_city_layers,
+    read_city_layers_any_tolerance,
+)
 from app.server.core.responses import error_response
 from app.server.core.validation import b64_encode, run_sync, validate_bbox_diagonal
 from app.server.schemas import (
@@ -41,10 +45,15 @@ async def check_city_cache(
     north: float, south: float, east: float, west: float,
     simplify_tolerance: float = 2.0, min_area: float = 20.0,
 ):
-    """Check whether OSM city data for this bbox is already cached locally."""
-    key = osm_cache_key(north, south, east, west, simplify_tolerance, min_area)
-    cached = (CACHE_ROOT / "osm" / f"{key}.json.gz").exists()
-    return JSONResponse(content={"cached": cached, "cache_key": key})
+    """Whether a city request at these settings is served from the local OSM cache.
+
+    True for the request's own entry or for one it is derived from (raw, finer or equal
+    settings, same or enclosing bbox: ``city_data.city_cache_state``), so changing
+    ``simplify_tolerance`` / ``min_area`` does not make a cached bbox look uncached.
+    ``cache_key`` is the request's own key; ``source_key`` the entry that serves it."""
+    key, cached, source = await run_sync(city_cache_state, north, south, east, west,
+                                         simplify_tolerance, min_area)
+    return JSONResponse(content={"cached": cached, "cache_key": key, "source_key": source})
 
 
 def _resolve_city_request(city_req: CityRequest):
