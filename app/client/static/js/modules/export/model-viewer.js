@@ -12,6 +12,10 @@
  *   window.setViewerAutoRotate(val)             — orbit the camera around the model
  *   window.resetViewerCamera()                  — fit camera to everything shown
  *   window.rebuildViewerColors(cmap)            — recolor mesh from a colormap name
+ *   window.viewerColorbar()                     — {ramp, minMm, maxMm, cmap} for the Model view's
+ *                                                 colour bar (null without a mesh); window event
+ *                                                 'viewer-colors-changed' fires after every recolour
+ *                                                 or mesh build
  *   window.setViewerNormals(bool)               — toggle normals-debug material (every mesh)
  *   window.setViewerWireframe(bool)             — toggle wireframe (every mesh)
  *   window.refreshCityLayers()                  — City model layer edited: quick view now,
@@ -732,6 +736,7 @@ async function previewModelIn3D() {
 
         const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
         _replaceMesh(_buildMeshFromPreview(data, cmap));
+        _emitColorsChanged();
         if (cmap === 'satellite') _applySatelliteTexture();
         _updateHud(data);
         _updateSceneOverlays(data);
@@ -1376,6 +1381,7 @@ function _paintFullParts(cmap) {
         _swapMaterial(mesh, mats);
     });
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /** Replace a mesh's own material(s), freeing the old ones; Normals keeps its stand-in. */
@@ -1394,6 +1400,49 @@ function _dropPartsTexture() {
 
 /** Recolor the current mesh with a new colormap (no server round-trip). */
 function _rebuildColors(cmap) {
+    try { _recolor(cmap); } finally { _emitColorsChanged(); }
+}
+
+/** Tell the Model-view colour bar (ModelContainer.vue) to re-read viewerColorbar(). */
+function _emitColorsChanged() {
+    window.dispatchEvent(new CustomEvent('viewer-colors-changed'));
+}
+
+/**
+ * Data for the Model view's colour bar: the active height ramp and the displayed mesh's z
+ * range in mm. Display y is mm * SCALE (_buildMeshFromPreview, _full.frame), and
+ * _heightColors normalises over the mesh's own min/max y, so mm = y / SCALE. The finished
+ * model's terrain part is preferred over the preview mesh when it is shown.
+ * @returns {{ramp: number[][], minMm: number, maxMm: number, cmap: string}|null}
+ *   ramp = [[t, r, g, b], ...] (t 0..1, rgb 0..255); null while there is no mesh.
+ */
+function viewerColorbar() {
+    let mesh = terrainMesh;
+    let scale = geometry_scale_for_overlays?.scale;
+    if (cityFullGroup) {
+        cityFullGroup.traverse(m => { if (m.isMesh && m.name === 'terrain') mesh = m; });
+        scale = cityFullGroup.userData.frame?.scale ?? scale;
+    }
+    if (!mesh || !(scale > 0)) return null;
+    const pos = mesh.geometry?.attributes?.position?.array;
+    if (!pos || !pos.length) return null;
+    let yMin = Infinity, yMax = -Infinity;
+    for (let i = 1; i < pos.length; i += 3) {
+        if (pos[i] < yMin) yMin = pos[i];
+        if (pos[i] > yMax) yMax = pos[i];
+    }
+    const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
+    const name = cmap === 'satellite' ? 'terrain' : cmap;
+    const ramp = [];
+    for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
+        const rgb = _elevColor(t, name);
+        ramp.push([t, ...rgb.map(c => Math.round(Math.max(0, Math.min(1, c)) * 255))]);
+    }
+    return { ramp, minMm: yMin / scale, maxMm: yMax / scale, cmap };
+}
+
+function _recolor(cmap) {
     _satToken++;                 // a satellite drape still fetching was for the previous choice
     // The finished model's parts show the ramp (terrain) and flat colours until the
     // satellite image is in; with it already loaded they take it at once.
@@ -1822,6 +1871,7 @@ window._readBuildParams     = _readBuildParams;
 window.setViewerAutoRotate  = setViewerAutoRotate;
 window.resetViewerCamera    = resetViewerCamera;
 window.rebuildViewerColors  = _rebuildColors;
+window.viewerColorbar       = viewerColorbar;
 window.setViewerSatRoofs    = setViewerSatRoofs;
 window.setViewerNormals     = setViewerNormals;
 window.setViewerWireframe   = setViewerWireframe;

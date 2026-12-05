@@ -15,6 +15,49 @@
           <span v-if="scaleText" id="modelScaleInfo" class="model-scale-info"
                 title="Horizontal scale from the DEM bbox and Resolution (mm/px); vertical relative to that scale (1× = true scale)">{{ scaleText }}</span>
         </div>
+
+        <!-- Model | Pieces | Print views (F-VIEWMODES). Wrappers let drags through to the orbit
+             controls; only the controls take pointer events. Hidden while there is no mesh. -->
+        <div v-show="hasMesh" class="vm-layer">
+          <div class="vm-switch vm-chip" role="radiogroup" aria-label="View">
+            <button v-for="m in VIEW_MODES" :key="m.id" type="button" role="radio"
+                    :aria-checked="viewMode === m.id" :class="{ on: viewMode === m.id }"
+                    @click="viewMode = m.id">{{ m.label }}</button>
+          </div>
+
+          <div v-if="viewMode !== 'model'" class="vm-placeholder vm-chip">
+            {{ viewMode === 'pieces' ? 'Pieces' : 'Print' }} view — coming next
+          </div>
+
+          <template v-if="viewMode === 'model'">
+            <div class="vm-toolbar vm-chip" role="toolbar" aria-label="Model style">
+              <button type="button" :class="{ on: styleKind === 'height' }" title="Colour by height"
+                      @click="setStyle('height')"><span class="vm-ic">▲</span>Height</button>
+              <button type="button" :class="{ on: styleKind === 'satellite' }" title="Drape the satellite image"
+                      @click="setStyle('satellite')"><span class="vm-ic">◉</span>Satellite</button>
+              <button type="button" :class="{ on: styleKind === 'plain' }" title="One flat colour"
+                      @click="setStyle('plain')"><span class="vm-ic">○</span>Plain</button>
+              <button type="button" :class="{ on: wireOn }" :aria-pressed="wireOn" title="Overlay the mesh wireframe"
+                      @click="toggleWire"><span class="vm-ic">#</span>Wireframe</button>
+            </div>
+
+            <div v-if="styleKind === 'height' && colorbar" class="vm-bar vm-chip" aria-label="Height in mm">
+              <div class="vm-bar-grad" :style="{ background: colorbar.css }"></div>
+              <div class="vm-bar-labels"><span v-for="(t, i) in colorbar.ticks" :key="i">{{ t }}</span></div>
+            </div>
+
+            <div class="vm-info vm-chip">
+              <label v-if="styleKind === 'height'" class="vm-ramp">Ramp
+                <select aria-label="Height ramp" :value="lastRamp" @change="onRamp">
+                  <option value="terrain">Terrain</option>
+                  <option value="viridis">Viridis</option>
+                  <option value="gray">Gray</option>
+                </select>
+              </label>
+              <span v-if="scaleText" class="vm-scale">{{ scaleText }}</span>
+            </div>
+          </template>
+        </div>
       </div>
 
       <div id="modelSidebarResizeHandle" class="settings-resize-handle" title="Drag to resize panel"></div>
@@ -476,7 +519,7 @@
   </div><!-- /modelContainer -->
 </template>
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
 import { useAppStore } from '../../stores/app';
 import { useUiModeStore, type UiTool } from '../../stores/uiMode';
@@ -484,6 +527,7 @@ import { guideHref } from '../../../modules/ui/guide-links.js';
 import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
 } from '../../dom-fields';
+import { colorbarTicks, rampToCss } from '../../../modules/export/colorbar-utils.js';
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
   parseBedSize, piecesNeeded,
@@ -748,6 +792,56 @@ const viewerCmap = ref('terrain');
 function onSatRoofs(e: Event) {
   (window as any).setViewerSatRoofs?.((e.target as HTMLInputElement).checked);
 }
+
+// ── Model | Pieces | Print views (F-VIEWMODES, phase A: Model) ───────────────────
+// Local state; #modelContainer carries it as data-view-mode. The Model toolbar drives the real
+// #viewerColormap / #viewerWireframe controls (More › 3D view) and fires bubbling `change`
+// events, so the existing listeners run and both places stay in step.
+const VIEW_MODES = [
+  { id: 'model', label: 'Model' }, { id: 'pieces', label: 'Pieces' }, { id: 'print', label: 'Print' },
+] as const;
+const viewMode = ref<'model' | 'pieces' | 'print'>('model');
+watch(viewMode, (m) => _el('modelContainer')?.setAttribute('data-view-mode', m), { immediate: false });
+onMounted(() => _el('modelContainer')?.setAttribute('data-view-mode', viewMode.value));
+const hasMesh = computed(() => store.modelPreviewState === 'ready');
+
+const RAMPS = ['terrain', 'viridis', 'gray'];
+const lastRamp = ref('terrain');
+watch(viewerCmap, (c) => { if (RAMPS.includes(c)) lastRamp.value = c; }, { immediate: true });
+const styleKind = computed(() => (RAMPS.includes(viewerCmap.value) ? 'height'
+  : viewerCmap.value === 'satellite' ? 'satellite' : 'plain'));
+function _setCmap(v: string) {
+  const sel = _el('viewerColormap') as HTMLSelectElement | null;
+  if (!sel || sel.value === v) return;
+  sel.value = v;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function setStyle(k: 'height' | 'satellite' | 'plain') {
+  _setCmap(k === 'height' ? lastRamp.value : k === 'satellite' ? 'satellite' : 'none');
+}
+function onRamp(e: Event) {
+  lastRamp.value = (e.target as HTMLSelectElement).value;
+  _setCmap(lastRamp.value);
+}
+// formTick bumps on every change inside the view, including the wireframe checkbox.
+const wireOn = computed(() => { void formTick.value; return _checked('viewerWireframe'); });
+function toggleWire() {
+  const cb = _el('viewerWireframe') as HTMLInputElement | null;
+  if (!cb) return;
+  cb.checked = !cb.checked;
+  cb.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+// Colour bar: ramp and mm range from window.viewerColorbar() (model-viewer.js), re-read when the
+// viewer says it recoloured or rebuilt.
+const colorbar = ref<{ css: string; ticks: string[] } | null>(null);
+function refreshColorbar() {
+  const d = (window as any).viewerColorbar?.();
+  colorbar.value = d ? { css: rampToCss(d.ramp), ticks: colorbarTicks(d.minMm, d.maxMm, 5) } : null;
+}
+onMounted(() => window.addEventListener('viewer-colors-changed', refreshColorbar));
+onBeforeUnmount(() => window.removeEventListener('viewer-colors-changed', refreshColorbar));
+watch([viewerCmap, () => store.modelPreviewState], () => nextTick(refreshColorbar));
 function onBedChange() {
   bedValue.value = _val('bedSizeSelect') || DEFAULT_BED;
   if (!pieceTouched.value) _setField('cityPieceMm', String(defaultPieceMm(_bed())));
@@ -948,4 +1042,28 @@ function cancelExport() {
 .model-scale-info { display: block; font-size: 11px; color: #9cc; margin-top: 2px; }
 /* Cards sit on the page background (guidelines §4: background steps, no frame around cards). */
 #modelRightPanel.model-sidebar { background: transparent; border: 0; box-shadow: none; padding: 0; }
+
+/* Model | Pieces | Print overlays (F-VIEWMODES). Wrappers pass drags to the orbit controls. */
+.vm-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; font-size: 12px; color: #f5f5f7; }
+.vm-chip { background: rgba(44, 44, 46, 0.92); border-radius: 10px; pointer-events: auto; }
+/* Top right and below the viewer's stats lines (top left), so neither covers the other. */
+.vm-switch { position: absolute; top: 10px; right: 10px; display: flex; padding: 3px; gap: 2px; }
+.vm-switch button, .vm-toolbar button {
+  border: 0; background: none; color: var(--text-muted, #98989d); cursor: pointer; border-radius: 8px; font-size: 12px;
+}
+.vm-switch button { padding: 5px 14px; }
+.vm-switch button.on, .vm-toolbar button.on { background: #3a3a3c; color: #f5f5f7; font-weight: 600; }
+.vm-toolbar { position: absolute; left: 10px; top: 92px; display: flex; flex-direction: column; padding: 4px; gap: 2px; }
+.vm-toolbar button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; text-align: left; }
+.vm-toolbar button.on { color: #0a84ff; }
+.vm-ic { width: 14px; text-align: center; }
+.vm-bar { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; padding: 8px; height: 220px; }
+.vm-bar-grad { width: 12px; border-radius: 6px; }
+.vm-bar-labels { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; font-variant-numeric: tabular-nums; }
+/* Above the preview status box at the bottom left. */
+.vm-info { position: absolute; left: 10px; bottom: 72px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 11px; max-width: 70%; }
+.vm-ramp { display: flex; align-items: center; gap: 6px; }
+.vm-ramp select { background: #3a3a3c; color: inherit; border: 0; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
+.vm-scale { color: var(--text-muted, #98989d); }
+.vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
 </style>
