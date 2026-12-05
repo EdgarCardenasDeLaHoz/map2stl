@@ -34,8 +34,8 @@ The app's job: **turn a box on the map into a printable 3D model.**
 - Region settings save themselves; the header shows "✓ Saved" (`modules/ui/presets.js`).
 
 - No separate Settings panel and no Beginner / Custom / Everything mode (user, 2026-10-02):
-  Extrude's right-hand panel ends with "More settings", one switch per optional section,
-  shown in that panel. Account & help is a "?" menu in the header. Overrides shared §1.4 / §3.
+  Extrude's right-hand panel ends with a "More" card: one row per optional section, opened in
+  place, one at a time (2026-12-05, F-EXTRUDEPANEL). Account & help is a "?" menu in the header. Overrides shared §1.4 / §3.
 
 ## Brand and style
 

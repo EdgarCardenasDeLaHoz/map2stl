@@ -19,10 +19,10 @@
 
       <div id="modelSidebarResizeHandle" class="settings-resize-handle" title="Drag to resize panel"></div>
 
-      <!-- Right panel: Beginner cards (printed size, model, download), then one card per
-           tool switched on in ⚙ Settings (stores/uiMode.ts). Design guidelines §1.4 / §1.7,
-           mockup claude/mockups/2026-10-01/extrude.html. Control ids are the interface the
-           modules read (model-viewer.js auto-rebuild, export-handlers.js): keep them. -->
+      <!-- Right panel, top to bottom: Printed size, Size, Pieces, Layers (city), Download, More
+           (F-EXTRUDEPANEL; docs/plans/active/F-EXTRUDEPANEL-extrude-panel-cleanup.md). Drill-ins and
+           More sections hide with v-show, never v-if: control ids are the interface the modules read
+           (model-viewer.js auto-rebuild, export-handlers.js): every id stays in the DOM. -->
       <div id="modelRightPanel" class="dem-right-panel model-sidebar">
         <div class="dem-controls" id="modelControls">
           <div class="dem-controls-inner model-cards">
@@ -48,23 +48,24 @@
                 <a class="mcap-link" :href="guideLink" target="_blank" rel="noopener"
                    title="Open the step-by-step guide (new tab)">? Guide</a></div>
               <div id="modelPrintSize" class="mbig">{{ sizeText || '—' }}</div>
-              <div v-if="bedFit" class="mfit" :class="bedFit.fits ? 'ok' : 'warn'">{{ fitText }}</div>
               <div v-if="scaleText" class="mhint">{{ scaleText }}</div>
-              <!-- Footprint / scale / peak / bed-fit readouts and the bed optimizer, written
-                   by dem-main.js; shown with the Vertical & surface tool. -->
-              <div v-show="ui.shows('vertical')" id="printDimensions" class="print-dimensions-panel hidden">
-                <div class="dim-row"><span class="dim-label">Real area:</span><span id="dimRealArea">—</span></div>
-                <div class="dim-row"><span class="dim-label">Footprint:</span><span id="dimFootprint">—</span></div>
-                <div class="dim-row"><span class="dim-label">Scale:</span><span id="dimScale">—</span></div>
-                <div class="dim-row"><span class="dim-label">Peak height:</span><span id="dimHeight">—</span></div>
-                <div class="dim-row" id="dimBedFitRow"><span class="dim-label">Bed fit:</span><span id="dimBedFitText">—</span></div>
-                <div id="bedOptimizerResult" class="mhint"></div>
+              <!-- The one fit line: green when it fits, else an amber badge with the two ways out. -->
+              <div v-if="bedFit && bedFit.fits" class="mfit ok">✓ Fits the {{ bedName }} bed</div>
+              <div v-else-if="bedFit && splitOn" class="mfit">Printed in {{ gridText }} pieces</div>
+              <div v-else-if="bedFit" class="mbadge">
+                <span>Bigger than the {{ bedName }} bed</span>
+                <span class="mbadge-links">
+                  <button type="button" class="alink" title="Size the model to fill the printer bed" @click="fillBed">Fit bed</button>
+                  ·
+                  <button type="button" class="alink" title="Cut the model into pieces that fit the bed"
+                          @click="setSplit(true)">Split {{ bedFit.cols }} × {{ bedFit.rows }}</button>
+                </span>
               </div>
             </section>
 
-            <!-- ═══ MODEL ═══ -->
+            <!-- ═══ SIZE ═══ -->
             <section class="mcard">
-              <div class="mcap">Model
+              <div class="mcap">Size
                 <button type="button" class="mcap-link" title="Fill the bed, true-scale height, 5 mm base"
                         @click="resetModel">Reset</button></div>
 
@@ -122,20 +123,162 @@
                 <input type="range" id="exportBaseHeight" class="mrange" value="5" min="0" max="30" step="0.5"
                        title="Solid base plate under the terrain">
               </div>
+            </section>
 
-              <div class="mrow mswitch-row">
-                <div><div class="mname">Split into pieces</div>
-                  <div class="mhint">{{ splitHint }}</div></div>
-                <input type="checkbox" class="mswitch" role="switch" aria-label="Split into pieces"
-                       :checked="splitOn" @change="onSplitToggle">
+            <!-- ═══ PIECES ═══ -->
+            <!-- #puzzleControlsSection is the card. The two puzzle checkboxes stay in the DOM for the
+                 export modules; the Split switch drives them. The Joints drill-in swaps the card body
+                 (v-show), so every id stays present. -->
+            <section class="mcard mgroup" id="puzzleControlsSection">
+              <div class="mcap">Pieces</div>
+              <div hidden>
+                <input type="checkbox" id="puzzleEnabled">
+                <input type="checkbox" id="cityPuzzleEnabled">
               </div>
-              <div v-if="splitOn" class="mrow">
-                <div class="mname">Cut lines</div>
-                <div class="mseg mseg-inline" role="radiogroup" aria-label="Cut lines in the preview">
-                  <button v-for="v in CUT_VIEWS" :key="v.id" type="button" role="radio"
-                          :aria-checked="store.cutView === v.id" :class="{ on: store.cutView === v.id }"
-                          :title="v.title" @click="setCutView(v.id)">{{ v.label }}</button>
+              <div v-show="!jointsOpen">
+                <div class="grow">
+                  <div class="mname">Split into pieces</div>
+                  <input type="checkbox" class="mswitch" role="switch" aria-label="Split into pieces"
+                         :checked="splitOn" @change="onSplitToggle">
                 </div>
+                <div v-show="splitOn" id="puzzleParams">
+                  <!-- Terrain grid: #splitCols x #splitRows. City grid: the largest piece, #cityPieceMm. -->
+                  <div v-show="!isCity" class="grow">
+                    <div class="mname">Grid</div>
+                    <span>
+                      <input type="number" id="splitCols" class="ctrl-input-sm mnum mnum-sm" value="3" min="1" max="20" aria-label="Columns (X)"
+                             title="Number of columns in the puzzle grid">
+                      ×
+                      <input type="number" id="splitRows" class="ctrl-input-sm mnum mnum-sm" value="3" min="1" max="20" aria-label="Rows (Y)"
+                             title="Number of rows in the puzzle grid">
+                      <button type="button" class="alink" title="Set the grid to the fewest pieces that fit the bed"
+                              @click="useBedGrid">Auto</button>
+                    </span>
+                  </div>
+                  <div v-show="isCity" class="grow">
+                    <label for="cityPieceMm" class="mname" title="Largest piece size; the grid is chosen so pieces fit (your bed)">Largest piece</label>
+                    <span>
+                      <input id="cityPieceMm" type="number" class="ctrl-input-sm mnum" value="200" min="30" max="1000" step="10"
+                             @input="onPieceInput"> mm
+                      <span v-if="bedFit" class="mhint">→ {{ bedFit.cols }} × {{ bedFit.rows }} pieces</span>
+                    </span>
+                  </div>
+                  <div class="grow">
+                    <div class="mname">Cut lines</div>
+                    <div class="mseg mseg-inline" role="radiogroup" aria-label="Cut lines in the preview">
+                      <button v-for="v in CUT_VIEWS" :key="v.id" type="button" role="radio"
+                              :aria-checked="store.cutView === v.id" :class="{ on: store.cutView === v.id }"
+                              :title="v.title" @click="setCutView(v.id)">{{ v.label }}</button>
+                    </div>
+                  </div>
+                  <button type="button" class="grow grow-btn" @click="jointsOpen = true">
+                    <span class="mname">Joints</span>
+                    <span class="chev">{{ jointSummary }} ›</span>
+                  </button>
+                  <div class="grow">
+                    <label for="puzzleLayout" class="mname"
+                           title="Also write one 3MF per print bed with the pieces laid out side by side">Lay out on plates</label>
+                    <input type="checkbox" id="puzzleLayout" class="mswitch" role="switch" checked>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Joints drill-in -->
+              <div v-show="jointsOpen">
+                <button type="button" class="grow grow-back" @click="jointsOpen = false">‹ Pieces</button>
+                <div class="grow">
+                  <label for="splitKnobShape" class="mname" title="Tongue outline: notched (one wide tab across most of the edge: sturdiest, but it does not lock), dovetail (locks), classic rounded knob, or a plain rectangular tab">Knob shape</label>
+                  <select id="splitKnobShape" class="mselect">
+                    <option value="notched" selected>Notched (wide tab)</option>
+                    <option value="dovetail">Dovetail</option>
+                    <option value="classic">Classic (rounded)</option>
+                    <option value="rectangular">Rectangular</option>
+                  </select>
+                </div>
+                <div class="grow">
+                  <label for="splitKnobWidth" class="mname" title="Width of the tongue on each shared edge (mm). Blank: 30% of the smallest piece">Knob width</label>
+                  <span><input type="number" id="splitKnobWidth" class="ctrl-input-sm mnum" value="" placeholder="Auto" min="0" max="200" step="1"> mm</span>
+                </div>
+                <div class="grow">
+                  <label for="splitKnobDepth" class="mname" title="How far the tongue reaches into the neighbouring piece (mm). Blank: 15% of the smallest piece">Knob depth</label>
+                  <span><input type="number" id="splitKnobDepth" class="ctrl-input-sm mnum" value="" placeholder="Auto" min="0" max="50" step="0.5"> mm</span>
+                </div>
+                <div class="grow">
+                  <label for="splitClearance" class="mname" title="Gap taken off the groove side so printed pieces fit (mm). 0.45 suits a 0.4 mm nozzle; print the fit test to check yours">Clearance</label>
+                  <span><input type="number" id="splitClearance" class="ctrl-input-sm mnum" value="0.45" min="0" max="2" step="0.05"> mm</span>
+                </div>
+                <div class="grow">
+                  <label for="puzzleEngrave" class="mname"
+                         title="Engrave the piece id (r1c2) and a north arrow into each piece's underside, 0.6 mm deep">Engrave ids + north arrow</label>
+                  <input type="checkbox" id="puzzleEngrave" class="mswitch" role="switch" checked>
+                </div>
+                <div class="grow">
+                  <button id="puzzleFitTestBtn" type="button" class="alink"
+                          title="Download an STL with one two-piece joint per clearance (0.2 to 0.5 mm), each labelled underneath">Print a fit-test joint</button>
+                </div>
+                <div class="grow grow-note">
+                  <span class="mhint">{{ store.cutView === 'edit' ? 'Drag a red line in the preview to move that cut.'
+                    : 'Choose Move under Cut lines to drag the cuts in the preview.' }}</span>
+                  <button type="button" class="alink" title="Back to equal pieces" @click="resetCuts">Reset dragged cuts</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ═══ LAYERS (city regions) ═══ -->
+            <!-- Every layer's real inputs stay rendered: export-handlers.js::_cityLayerSettings
+                 queries [id^="cityLayer_"] and event-listeners-export.js listens by id. The segmented
+                 Mode buttons set the state, then fire `change` on the real (hidden) controls. -->
+            <section v-show="isCity" class="mcard mgroup">
+              <div class="mcap">Layers
+                <button type="button" class="mcap-link" title="Back to the default layers" @click="resetLayers">Reset</button></div>
+              <div v-show="!layerOpen">
+                <button v-for="l in topLayers" :key="l.id" type="button" class="grow grow-btn" @click="layerOpen = l.id">
+                  <span class="lbl"><span class="ic">{{ l.icon }}</span><span class="mname">{{ l.label }}</span></span>
+                  <span class="chev">{{ layerSummary(l) }} ›</span>
+                </button>
+                <div class="mhint mnote">Tap a layer for its mode and amount. Buildings also opens
+                  Fortifications, City walls, Towers and Churches.</div>
+              </div>
+              <div v-for="l in topLayers" :key="l.id" v-show="layerOpen === l.id">
+                <button type="button" class="grow grow-back" @click="layerOpen = null">‹ Layers <span class="grow-title">{{ l.label }}</span></button>
+                <div class="grow">
+                  <div class="mname">Mode</div>
+                  <div class="mseg mseg-inline mseg-auto" role="radiogroup" :aria-label="l.label + ' mode'">
+                    <button v-for="m in l.modes" :key="m" type="button" role="radio"
+                            :aria-checked="l.enabled && l.mode === m" :class="{ on: l.enabled && l.mode === m }"
+                            @click="setLayerMode(l, m)">{{ MODE_LABEL[m] }}</button>
+                    <button type="button" role="radio" :aria-checked="!l.enabled" :class="{ on: !l.enabled }"
+                            @click="setLayerOff(l)">Off</button>
+                  </div>
+                  <!-- The real controls: kept in the DOM for the modules, out of sight. -->
+                  <input :id="'cityLayer_' + l.id + '_enabled'" v-model="l.enabled" type="checkbox" class="vh" tabindex="-1" aria-hidden="true">
+                  <select :id="'cityLayer_' + l.id + '_mode'" v-model="l.mode" class="vh" tabindex="-1" aria-hidden="true">
+                    <option v-for="m in l.modes" :key="m" :value="m">{{ m }}</option>
+                  </select>
+                </div>
+                <div class="grow">
+                  <label :for="'cityLayer_' + l.id + '_value'" class="mname">Amount</label>
+                  <span>
+                    <input :id="'cityLayer_' + l.id + '_value'" v-model.number="l.value" type="number"
+                           :disabled="!l.enabled" min="0" step="0.1" class="ctrl-input-sm mnum">
+                    <span class="mhint">{{ l.mode === 'extrude' ? '× height' : 'mm' }}</span>
+                  </span>
+                </div>
+                <template v-if="l.id === 'buildings'">
+                  <div v-for="s in subLayers" :key="s.id" class="grow">
+                    <label :for="'cityLayer_' + s.id + '_enabled'" class="mname">{{ s.label }}</label>
+                    <span class="msub">
+                      <input :id="'cityLayer_' + s.id + '_value'" v-model.number="s.value" type="number"
+                             :disabled="!s.enabled" min="0" step="0.1" class="ctrl-input-sm mnum"
+                             :aria-label="s.label + ' amount (× height)'">
+                      <input :id="'cityLayer_' + s.id + '_enabled'" v-model="s.enabled" type="checkbox"
+                             class="mswitch" role="switch">
+                      <select :id="'cityLayer_' + s.id + '_mode'" v-model="s.mode" class="vh" tabindex="-1" aria-hidden="true">
+                        <option v-for="m in s.modes" :key="m" :value="m">{{ m }}</option>
+                      </select>
+                    </span>
+                  </div>
+                </template>
               </div>
             </section>
 
@@ -165,237 +308,164 @@
               <PreflightPanel :form-tick="formTick" />
             </section>
 
-            <!-- More settings: switches for the sections below (F-DESIGN, user 2026-10-02). -->
-            <ToolSwitches page="extrude" />
+            <!-- ═══ MORE ═══ -->
+            <!-- One row per optional section; the open one shows right under its row (v-show, so every
+                 id stays in the DOM). One open at a time: stores/uiMode.ts::openOnly. -->
+            <section class="mcard mgroup">
+              <div class="mcap">More</div>
 
-            <!-- ═══ Vertical & surface (tool) ═══ -->
-            <section v-show="ui.shows('vertical')" class="mcard">
-              <div class="mcap">Vertical &amp; surface</div>
-              <div class="param-grid">
-                <label for="mmPerPixel" title="Horizontal scale: millimetres per DEM pixel. Width above sets it.">Resolution (mm/px)</label>
-                <!-- Ranges come from FIELD_RANGE, which the Width and Height sliders share. -->
-                <input type="number" id="mmPerPixel" value="1.0" :min="FIELD_RANGE.mmPerPx.min" :max="FIELD_RANGE.mmPerPx.max" step="0.01" class="ctrl-input-sm">
+              <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('vertical')" @click="toggleMore('vertical')">
+                <span class="lbl"><span class="ic">↕</span><span class="mname">Vertical &amp; surface</span></span>
+                <span class="chev">{{ ui.shows('vertical') ? '⌄' : '›' }}</span>
+              </button>
+              <div v-show="ui.shows('vertical')" class="msection">
+                <div class="param-grid">
+                  <label for="mmPerPixel" title="Horizontal scale: millimetres per DEM pixel. Max size above sets it.">Resolution (mm/px)</label>
+                  <!-- Ranges come from FIELD_RANGE, which the Max size and Height sliders share. -->
+                  <input type="number" id="mmPerPixel" value="1.0" :min="FIELD_RANGE.mmPerPx.min" :max="FIELD_RANGE.mmPerPx.max" step="0.01" class="ctrl-input-sm">
 
-                <label for="exportExaggeration" title="Vertical exaggeration multiplier (1 = true scale). Height above sets it.">Exaggeration</label>
-                <input type="number" id="exportExaggeration" value="1.0" :step="FIELD_RANGE.exaggeration.step" :min="FIELD_RANGE.exaggeration.min" :max="FIELD_RANGE.exaggeration.max" class="ctrl-input-sm">
+                  <label for="exportExaggeration" title="Vertical exaggeration multiplier (1 = true scale). Height above sets it.">Exaggeration</label>
+                  <input type="number" id="exportExaggeration" value="1.0" :step="FIELD_RANGE.exaggeration.step" :min="FIELD_RANGE.exaggeration.min" :max="FIELD_RANGE.exaggeration.max" class="ctrl-input-sm">
 
-                <label for="exportModelHeight" title="Relief height in mm when the vertical scale is Fit (and Auto on regions over 20 km diagonal).">Fit height (mm)</label>
-                <input type="number" id="exportModelHeight" value="20" :min="FIELD_RANGE.fitHeight.min" :max="FIELD_RANGE.fitHeight.max" :step="FIELD_RANGE.fitHeight.step" class="ctrl-input-sm">
+                  <label for="exportModelHeight" title="Relief height in mm when the vertical scale is Fit (and Auto on regions over 20 km diagonal).">Fit height (mm)</label>
+                  <input type="number" id="exportModelHeight" value="20" :min="FIELD_RANGE.fitHeight.min" :max="FIELD_RANGE.fitHeight.max" :step="FIELD_RANGE.fitHeight.step" class="ctrl-input-sm">
 
-                <label for="exportZMode" title="Auto: true scale x exaggeration when the region diagonal is under 20 km (buildings and terrain share it), otherwise the relief is fitted to Fit height.">Vertical</label>
-                <select id="exportZMode" class="ctrl-input-sm" style="width:auto;">
-                  <option value="auto" selected>Auto</option>
-                  <option value="true">True scale × exag.</option>
-                  <option value="fit">Fit to height</option>
-                </select>
+                  <label for="exportZMode" title="Auto: true scale x exaggeration when the region diagonal is under 20 km (buildings and terrain share it), otherwise the relief is fitted to Fit height.">Vertical</label>
+                  <select id="exportZMode" class="ctrl-input-sm" style="width:auto;">
+                    <option value="auto" selected>Auto</option>
+                    <option value="true">True scale × exag.</option>
+                    <option value="fit">Fit to height</option>
+                  </select>
 
-                <label for="exportMedian" title="Median filter on the DEM: removes the blocky steps of an upsampled DEM.">Smoothing</label>
-                <select id="exportMedian" class="ctrl-input-sm" style="width:auto;">
-                  <option value="0">Off</option>
-                  <option value="3" selected>3×3 median</option>
-                  <option value="5">5×5 median</option>
-                </select>
-              </div>
-              <div class="mchecks">
-                <label title="Clamp all ocean surfaces to z=0 (prevents deep-trench artefacts).">
-                  <input type="checkbox" id="exportSeaLevelCap"> Sea-level cap
-                </label>
-                <label title="Render the full solid mesh (walls + floor) — matches what export will produce. Slower.">
-                  <input type="checkbox" id="viewerSolidPreview" checked> Solid mesh
-                </label>
-              </div>
-            </section>
-
-            <!-- ═══ City model layers (tool) ═══ -->
-            <section v-show="ui.shows('cityLayers')" class="mcard">
-              <div class="mcap">City model layers</div>
-              <div class="mhint" style="margin-bottom:6px;">Extrude multiplies the real height; raised,
-                engraved and water are in mm.</div>
-              <table class="city-layer-table">
-                <tr v-for="l in cityLayers" :key="l.id">
-                  <td style="white-space:nowrap;">
-                    <input :id="'cityLayer_' + l.id + '_enabled'" v-model="l.enabled" type="checkbox">
-                    <label :for="'cityLayer_' + l.id + '_enabled'" style="cursor:pointer;">{{ l.label }}</label>
-                  </td>
-                  <td>
-                    <select :id="'cityLayer_' + l.id + '_mode'" v-model="l.mode" :disabled="!l.enabled"
-                            class="ctrl-input-sm" style="width:auto;">
-                      <option v-for="m in l.modes" :key="m" :value="m">{{ m }}</option>
-                    </select>
-                  </td>
-                  <td style="white-space:nowrap;">
-                    <input :id="'cityLayer_' + l.id + '_value'" v-model.number="l.value" type="number"
-                           :disabled="!l.enabled" min="0" step="0.1" class="ctrl-input-sm" style="width:52px;">
-                    <span class="mhint">{{ l.mode === 'extrude' ? '× height' : 'mm' }}</span>
-                  </td>
-                </tr>
-              </table>
-            </section>
-
-            <!-- ═══ Puzzle details (tool) ═══ -->
-            <section v-show="ui.shows('puzzle')" class="mcard" id="puzzleControlsSection">
-              <div class="mcap">Puzzle details</div>
-              <div class="param-group">
-                <label for="puzzleEnabled" title="Terrain-only regions: split the terrain into interlocking pieces">Terrain puzzle:</label>
-                <input type="checkbox" id="puzzleEnabled">
-              </div>
-              <div class="param-group">
-                <label for="cityPuzzleEnabled" title="City regions: cut the merged model into interlocking jigsaw pieces">City puzzle:</label>
-                <input id="cityPuzzleEnabled" type="checkbox">
-                <label for="cityPieceMm" title="Largest piece size; the grid is chosen so pieces fit (your bed)">max</label>
-                <input id="cityPieceMm" type="number" value="200" min="30" max="1000" step="10" style="width:56px;"
-                       @input="onPieceInput"> mm
-              </div>
-              <div v-if="bedFit" class="mhint" :class="bedFit.fits ? 'ok' : 'warn'">
-                {{ bedFitText }}
-                <button v-if="!bedFit.fits" type="button" class="btn btn-xs" style="margin-left:4px;"
-                        title="Set Columns and Rows to this grid" @click="useBedGrid">Use</button>
-              </div>
-              <div id="puzzleParams">
-                <div class="param-group">
-                  <label for="splitCols" title="Number of columns in the puzzle grid">Columns (X):</label>
-                  <input type="number" id="splitCols" value="3" min="1" max="20">
-                </div>
-                <div class="param-group">
-                  <label for="splitRows" title="Number of rows in the puzzle grid">Rows (Y):</label>
-                  <input type="number" id="splitRows" value="3" min="1" max="20">
-                </div>
-                <div class="param-group">
-                  <label for="splitKnobWidth" title="Width of the tongue on each shared edge (mm). Blank: 30% of the smallest piece">Knob width (mm):</label>
-                  <input type="number" id="splitKnobWidth" value="" placeholder="Auto" min="0" max="200" step="1">
-                </div>
-                <div class="param-group">
-                  <label for="splitKnobDepth" title="How far the tongue reaches into the neighbouring piece (mm). Blank: 15% of the smallest piece">Knob depth (mm):</label>
-                  <input type="number" id="splitKnobDepth" value="" placeholder="Auto" min="0" max="50" step="0.5">
-                </div>
-                <div class="param-group">
-                  <label for="splitClearance" title="Gap taken off the groove side so printed pieces fit (mm). 0.45 suits a 0.4 mm nozzle; print the fit test to check yours">Clearance (mm):</label>
-                  <input type="number" id="splitClearance" value="0.45" min="0" max="2" step="0.05">
-                </div>
-                <div class="mhint">
-                  Pieces too tight or too loose? Print a small test joint at 0.2 to 0.5 mm.
-                  <button id="puzzleFitTestBtn" type="button" class="btn btn-xs" style="margin-left:4px;"
-                          title="Download an STL with one two-piece joint per clearance, each labelled underneath">Fit test</button>
-                </div>
-                <div class="param-group">
-                  <label for="splitKnobShape" title="Tongue outline: notched (one wide tab across most of the edge: sturdiest, but it does not lock), dovetail (locks), classic rounded knob, or a plain rectangular tab">Knob shape:</label>
-                  <select id="splitKnobShape" class="ctrl-input-sm" style="width:auto;">
-                    <option value="notched" selected>Notched (wide tab)</option>
-                    <option value="dovetail">Dovetail</option>
-                    <option value="classic">Classic (rounded)</option>
-                    <option value="rectangular">Rectangular</option>
+                  <label for="exportMedian" title="Median filter on the DEM: removes the blocky steps of an upsampled DEM.">Smoothing</label>
+                  <select id="exportMedian" class="ctrl-input-sm" style="width:auto;">
+                    <option value="0">Off</option>
+                    <option value="3" selected>3×3 median</option>
+                    <option value="5">5×5 median</option>
                   </select>
                 </div>
                 <div class="mchecks">
-                  <label title="Engrave the piece id (r1c2) and a north arrow into each piece's underside, 0.6 mm deep">
-                    <input type="checkbox" id="puzzleEngrave" checked> Engrave ids + north arrow
+                  <label title="Clamp all ocean surfaces to z=0 (prevents deep-trench artefacts).">
+                    <input type="checkbox" id="exportSeaLevelCap"> Sea-level cap
                   </label>
-                  <label title="Also write one 3MF per print bed with the pieces laid out side by side">
-                    <input type="checkbox" id="puzzleLayout" checked> Lay out on plates
+                  <label title="Render the full solid mesh (walls + floor) — matches what export will produce. Slower.">
+                    <input type="checkbox" id="viewerSolidPreview" checked> Solid mesh
                   </label>
                 </div>
-                <div class="mhint">
-                  {{ store.cutView === 'edit' ? 'Drag a red line in the preview to move that cut.'
-                     : 'Choose Move to drag the cuts in the preview.' }}
-                  <button type="button" class="btn btn-xs" style="margin-left:4px;"
-                          title="Back to equal pieces" @click="resetCuts">Reset cuts</button>
+                <!-- Footprint / scale / peak / bed-fit readouts and the bed optimizer, written
+                     by dem-main.js (updatePrintDimensions). -->
+                <div id="printDimensions" class="print-dimensions-panel hidden">
+                  <div class="dim-row"><span class="dim-label">Real area:</span><span id="dimRealArea">—</span></div>
+                  <div class="dim-row"><span class="dim-label">Footprint:</span><span id="dimFootprint">—</span></div>
+                  <div class="dim-row"><span class="dim-label">Scale:</span><span id="dimScale">—</span></div>
+                  <div class="dim-row"><span class="dim-label">Peak height:</span><span id="dimHeight">—</span></div>
+                  <div class="dim-row" id="dimBedFitRow"><span class="dim-label">Bed fit:</span><span id="dimBedFitText">—</span></div>
+                  <div id="bedOptimizerResult" class="mhint"></div>
                 </div>
               </div>
-            </section>
 
-            <!-- ═══ Engraving & contours (tool) ═══ -->
-            <section v-show="ui.shows('engraving')" class="mcard">
-              <div class="mcap">Engraving &amp; contours</div>
-              <div class="mchecks">
-                <label title="Engrave region name into the base.">
-                  <input type="checkbox" id="exportEngraveLabel"> Engrave label
-                </label>
-                <label title="Add topo contour lines engraved into model.">
-                  <input type="checkbox" id="exportContours"> Contours
-                </label>
-              </div>
-              <div id="exportLabelTextRow" style="display:none;margin-top:6px;">
-                <input type="text" id="exportLabelText" aria-label="Label text" placeholder="Label text (blank = region name)" class="ctrl-input" style="width:100%;box-sizing:border-box;">
-              </div>
-              <div id="exportContoursParams" style="display:none;margin-top:6px;">
-                <div class="param-grid">
-                  <label for="exportContourInterval" title="Contour interval in metres.">Interval (m)</label>
-                  <select id="exportContourInterval" class="ctrl-input-sm" style="width:auto;">
-                    <option value="50">50 m</option>
-                    <option value="100" selected>100 m</option>
-                    <option value="250">250 m</option>
-                    <option value="500">500 m</option>
-                    <option value="1000">1000 m</option>
-                  </select>
-                  <label for="exportContourStyle" title="Raised or engraved contours.">Style</label>
-                  <select id="exportContourStyle" class="ctrl-input-sm" style="width:auto;">
-                    <option value="engraved" selected>Engraved</option>
-                    <option value="raised">Raised</option>
-                  </select>
-                </div>
-              </div>
-            </section>
-
-            <!-- ═══ Cross-section (tool) ═══ -->
-            <section v-show="ui.shows('crossSection')" class="mcard" id="crossSectionSection">
-              <div class="mcap">Cross-section</div>
-              <div class="param-group">
-                <label for="crossSectionAxis" title="Cut along a latitude or longitude line">Cut along:</label>
-                <select id="crossSectionAxis">
-                  <option value="lat">Latitude (horizontal)</option>
-                  <option value="lon">Longitude (vertical)</option>
-                </select>
-              </div>
-              <div class="param-group">
-                <label for="crossSectionValue" title="Exact coordinate value for the cut">Cut at:</label>
-                <input type="number" id="crossSectionValue" step="0.0001" placeholder="e.g. 40.7128" style="width:120px;">
-                <button id="crossSectionMidBtn" type="button" class="btn btn-xs" style="margin-left:4px;"
-                        title="Cut through the middle of the region">Mid</button>
-              </div>
-              <div class="param-group">
-                <label for="crossSectionThickness" title="Thickness of the slab in mm">Slab depth (mm):</label>
-                <input type="number" id="crossSectionThickness" value="5" min="2" max="20" step="1" style="width:60px;">
-              </div>
-              <button id="downloadCrossSectionBtn" type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;">
-                ✂️ Download cross-section STL
+              <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('engraving')" @click="toggleMore('engraving')">
+                <span class="lbl"><span class="ic">🖋</span><span class="mname">Engraving &amp; contours</span></span>
+                <span class="chev">{{ ui.shows('engraving') ? '⌄' : '›' }}</span>
               </button>
-              <div id="crossSectionStatus" class="mhint"></div>
-            </section>
-
-            <!-- ═══ Model score (tool) ═══ -->
-            <section v-show="ui.shows('modelScore')" class="mcard">
-              <div class="mcap">Model score</div>
-              <ModelScorePanel />
-            </section>
-
-            <!-- ═══ 3D view options (tool) ═══ -->
-            <section v-show="ui.shows('viewer')" class="mcard">
-              <div class="mcap">3D view</div>
-              <div class="param-grid">
-                <label for="viewerColormap">Colours</label>
-                <select id="viewerColormap" v-model="viewerCmap" class="ctrl-input-sm" style="width:auto;">
-                  <option value="terrain" selected>Terrain</option>
-                  <option value="viridis">Viridis</option>
-                  <option value="gray">Gray</option>
-                  <option value="satellite">Satellite image</option>
-                  <option value="none">None (flat)</option>
-                </select>
-              </div>
-              <!-- Only for the Satellite image colour (F-VIEW-SATPARTS): off keeps buildings in their own colour. -->
-              <div v-if="viewerCmap === 'satellite'" class="msat">
-                <div class="mrow mswitch-row">
-                  <div><div class="mname">Satellite image on roofs</div>
-                    <div class="mhint">Off: buildings keep their own colour</div></div>
-                  <input type="checkbox" id="viewerSatRoofs" class="mswitch" role="switch" aria-label="Satellite image on roofs"
-                         :checked="store.viewerSatRoofs" @change="onSatRoofs">
+              <div v-show="ui.shows('engraving')" class="msection">
+                <div class="mchecks">
+                  <label title="Engrave region name into the base.">
+                    <input type="checkbox" id="exportEngraveLabel"> Engrave label
+                  </label>
+                  <label title="Add topo contour lines engraved into model.">
+                    <input type="checkbox" id="exportContours"> Contours
+                  </label>
                 </div>
-                <div class="mhint msat-note">Roofs in a satellite image lean and carry shadows, so they look smeared.</div>
+                <div id="exportLabelTextRow" style="display:none;margin-top:6px;">
+                  <input type="text" id="exportLabelText" aria-label="Label text" placeholder="Label text (blank = region name)" class="ctrl-input" style="width:100%;box-sizing:border-box;">
+                </div>
+                <div id="exportContoursParams" style="display:none;margin-top:6px;">
+                  <div class="param-grid">
+                    <label for="exportContourInterval" title="Contour interval in metres.">Interval (m)</label>
+                    <select id="exportContourInterval" class="ctrl-input-sm" style="width:auto;">
+                      <option value="50">50 m</option>
+                      <option value="100" selected>100 m</option>
+                      <option value="250">250 m</option>
+                      <option value="500">500 m</option>
+                      <option value="1000">1000 m</option>
+                    </select>
+                    <label for="exportContourStyle" title="Raised or engraved contours.">Style</label>
+                    <select id="exportContourStyle" class="ctrl-input-sm" style="width:auto;">
+                      <option value="engraved" selected>Engraved</option>
+                      <option value="raised">Raised</option>
+                    </select>
+                  </div>
+                </div>
               </div>
-              <div class="mchecks">
-                <label title="Overlay mesh wireframe"><input type="checkbox" id="viewerWireframe"> Wireframe</label>
-                <label title="Show vertex normals debug material"><input type="checkbox" id="viewerNormals"> Normals</label>
-                <label><input type="checkbox" id="viewerAutoRotate"> Auto-rotate</label>
-                <button id="viewerResetCamera" type="button" class="btn btn-secondary btn-sm">Reset view</button>
+
+              <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('crossSection')" @click="toggleMore('crossSection')">
+                <span class="lbl"><span class="ic">✂️</span><span class="mname">Cross-section</span></span>
+                <span class="chev">{{ ui.shows('crossSection') ? '⌄' : '›' }}</span>
+              </button>
+              <div v-show="ui.shows('crossSection')" class="msection" id="crossSectionSection">
+                <div class="param-group">
+                  <label for="crossSectionAxis" title="Cut along a latitude or longitude line">Cut along:</label>
+                  <select id="crossSectionAxis">
+                    <option value="lat">Latitude (horizontal)</option>
+                    <option value="lon">Longitude (vertical)</option>
+                  </select>
+                </div>
+                <div class="param-group">
+                  <label for="crossSectionValue" title="Exact coordinate value for the cut">Cut at:</label>
+                  <input type="number" id="crossSectionValue" step="0.0001" placeholder="e.g. 40.7128" style="width:120px;">
+                  <button id="crossSectionMidBtn" type="button" class="btn btn-xs" style="margin-left:4px;"
+                          title="Cut through the middle of the region">Mid</button>
+                </div>
+                <div class="param-group">
+                  <label for="crossSectionThickness" title="Thickness of the slab in mm">Slab depth (mm):</label>
+                  <input type="number" id="crossSectionThickness" value="5" min="2" max="20" step="1" style="width:60px;">
+                </div>
+                <button id="downloadCrossSectionBtn" type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;">
+                  ✂️ Download cross-section STL
+                </button>
+                <div id="crossSectionStatus" class="mhint"></div>
+              </div>
+
+              <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('modelScore')" @click="toggleMore('modelScore')">
+                <span class="lbl"><span class="ic">📏</span><span class="mname">Model score</span></span>
+                <span class="chev">{{ ui.shows('modelScore') ? '⌄' : '›' }}</span>
+              </button>
+              <div v-show="ui.shows('modelScore')" class="msection">
+                <ModelScorePanel />
+              </div>
+
+              <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('viewer')" @click="toggleMore('viewer')">
+                <span class="lbl"><span class="ic">👁</span><span class="mname">3D view</span></span>
+                <span class="chev">{{ ui.shows('viewer') ? '⌄' : '›' }}</span>
+              </button>
+              <div v-show="ui.shows('viewer')" class="msection">
+                <div class="param-grid">
+                  <label for="viewerColormap">Colours</label>
+                  <select id="viewerColormap" v-model="viewerCmap" class="ctrl-input-sm" style="width:auto;">
+                    <option value="terrain" selected>Terrain</option>
+                    <option value="viridis">Viridis</option>
+                    <option value="gray">Gray</option>
+                    <option value="satellite">Satellite image</option>
+                    <option value="none">None (flat)</option>
+                  </select>
+                </div>
+                <!-- Only for the Satellite image colour (F-VIEW-SATPARTS): off keeps buildings in their own colour. -->
+                <div v-if="viewerCmap === 'satellite'" class="msat">
+                  <div class="mrow mswitch-row">
+                    <div><div class="mname">Satellite image on roofs</div>
+                      <div class="mhint">Off: buildings keep their own colour</div></div>
+                    <input type="checkbox" id="viewerSatRoofs" class="mswitch" role="switch" aria-label="Satellite image on roofs"
+                           :checked="store.viewerSatRoofs" @change="onSatRoofs">
+                  </div>
+                  <div class="mhint msat-note">Roofs in a satellite image lean and carry shadows, so they look smeared.</div>
+                </div>
+                <div class="mchecks">
+                  <label title="Overlay mesh wireframe"><input type="checkbox" id="viewerWireframe"> Wireframe</label>
+                  <label title="Show vertex normals debug material"><input type="checkbox" id="viewerNormals"> Normals</label>
+                  <label><input type="checkbox" id="viewerAutoRotate"> Auto-rotate</label>
+                  <button id="viewerResetCamera" type="button" class="btn btn-secondary btn-sm">Reset view</button>
+                </div>
               </div>
             </section>
           </div><!-- /dem-controls-inner -->
@@ -406,11 +476,10 @@
   </div><!-- /modelContainer -->
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
-import ToolSwitches from '../shared/ToolSwitches.vue';
 import { useAppStore } from '../../stores/app';
-import { useUiModeStore } from '../../stores/uiMode';
+import { useUiModeStore, type UiTool } from '../../stores/uiMode';
 import { guideHref } from '../../../modules/ui/guide-links.js';
 import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
@@ -497,13 +566,12 @@ const bedName = computed(() => {
   return sel?.value === 'custom' ? `${b.w} × ${b.h} mm` : (sel?.selectedOptions[0]?.text || '');
 });
 
-const bedFitText = computed(() => {
+// "3 × 3" grid of the pieces: the terrain grid inputs, or what the city piece size works out to.
+const gridText = computed(() => {
+  void formTick.value;
   const f = bedFit.value;
-  if (!f) return '';
-  const size = `${Math.round(f.widthMm)}×${Math.round(f.depthMm)} mm`;
-  return f.fits
-    ? `✓ ${size} fits the ${f.bed.w}×${f.bed.h} bed`
-    : `⚠ ${size} needs ${f.cols} × ${f.rows} pieces (≤ ${f.pieceMm} mm each)`;
+  if (!isCity.value) return `${_val('splitCols') || 3} × ${_val('splitRows') || 3}`;
+  return f ? `${f.cols} × ${f.rows}` : '';
 });
 
 // Printed size card: "180 × 144 × 26 mm". Width/depth follow the inputs live (DEM
@@ -515,13 +583,6 @@ const sizeText = computed(() => {
   const gm = store.generatedModelData as { zMaxMm?: number } | null;
   const h = Number.isFinite(gm?.zMaxMm) ? ` × ${Math.round(gm!.zMaxMm as number)}` : '';
   return `${Math.round(f.widthMm)} × ${Math.round(f.depthMm)}${h} mm`;
-});
-const fitText = computed(() => {
-  const f = bedFit.value;
-  if (!f) return '';
-  return f.fits
-    ? `✓ Fits the ${bedName.value} bed`
-    : `⚠ Bigger than the ${bedName.value} bed: lower the max size, or split into ${f.cols} × ${f.rows} pieces`;
 });
 
 // Ranges of the Vertical & surface fields. The Width and Height sliders write those
@@ -616,18 +677,23 @@ const splitOn = computed(() => {
   void formTick.value;
   return _checked(isCity.value ? 'cityPuzzleEnabled' : 'puzzleEnabled');
 });
-const splitHint = computed(() => {
-  const f = bedFit.value;
-  if (!f) return 'Only needed when the model is bigger than the bed';
-  if (f.fits) return splitOn.value ? 'The model fits the bed; pieces are optional' : 'Only needed when the model is bigger than the bed';
-  return `Needed at this size: ${f.cols} × ${f.rows} pieces`;
-});
-function onSplitToggle(e: Event) {
-  const on = (e.target as HTMLInputElement).checked;
+/** Split on or off: drives the hidden puzzle checkbox; terrain also picks the bed-fit grid. */
+function setSplit(on: boolean) {
   _setChecked(isCity.value ? 'cityPuzzleEnabled' : 'puzzleEnabled', on);
   if (on && !isCity.value) useBedGrid();
   formTick.value++;
 }
+function onSplitToggle(e: Event) {
+  setSplit((e.target as HTMLInputElement).checked);
+}
+// Joints drill-in of the Pieces card.
+const jointsOpen = ref(false);
+const jointSummary = computed(() => {
+  void formTick.value;
+  const sel = _el('splitKnobShape') as HTMLSelectElement | null;
+  const shape = (sel?.selectedOptions[0]?.text || 'Notched').replace(/\s*\(.*\)/, '');
+  return `${shape} · ${_val('splitClearance') || '0.45'} mm`;
+});
 
 const CUT_VIEWS = [
   { id: 'hidden', label: 'Hide', title: 'No cut lines in the preview' },
@@ -710,28 +776,80 @@ watch(() => store.lastDemData, (d: any) => {
   if (!d?.width || !d?.height || splitOn.value) return;
   const f = bedFit.value;
   if (!f || f.fits) return;
-  _setChecked(isCity.value ? 'cityPuzzleEnabled' : 'puzzleEnabled', true);
-  if (!isCity.value) useBedGrid();
-  formTick.value++;
+  setSplit(true);
 });
 
-// City Model layers. Defaults mirror city2stl.city_model.DEFAULT_LAYERS; the export
-// handler reads them back from the DOM ids (cityLayer_<id>_enabled/_mode/_value).
+// ── City model layers ────────────────────────────────────────────────────────
+// Defaults mirror city2stl.city_model.DEFAULT_LAYERS; the export handler reads them back from
+// the DOM ids (cityLayer_<id>_enabled/_mode/_value).
 // value: extrude -> multiplier on real height; raised -> mm above; engraved/water -> mm deep.
+interface CityLayer {
+  id: string; label: string; icon: string; enabled: boolean; mode: string; value: number;
+  modes: string[]; sub?: boolean;
+}
 const SURFACE = ['raised', 'engraved'];
-const cityLayers = ref([
-    { id: 'buildings', label: 'Buildings', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
-    { id: 'fortifications', label: 'Fortifications', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
-    { id: 'walls', label: 'City walls', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
-    { id: 'towers', label: 'Towers', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
-    { id: 'churches', label: 'Churches', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
-    { id: 'roads', label: 'Roads', enabled: true, mode: 'raised', value: 0.4, modes: SURFACE },
-    { id: 'railways', label: 'Rail', enabled: true, mode: 'raised', value: 0.3, modes: SURFACE },
-    // Off by default: turn on for hiking / mountain models (the Mountain preset does).
-    { id: 'trails', label: 'Trails', enabled: false, mode: 'raised', value: 0.3, modes: SURFACE },
-    { id: 'green', label: 'Parks / green', enabled: true, mode: 'raised', value: 0.2, modes: SURFACE },
-    { id: 'waterways', label: 'Water', enabled: true, mode: 'water', value: 1.0, modes: ['water', 'engraved'] },
-]);
+const MODE_LABEL: Record<string, string> = {
+  extrude: 'Extrude', raised: 'Raised', engraved: 'Engraved', water: 'Cut',
+};
+const LAYER_DEFAULTS: CityLayer[] = [
+  { id: 'buildings', label: 'Buildings', icon: '🏠', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
+  // Listed inside the Buildings drill-in.
+  { id: 'fortifications', label: 'Fortifications', icon: '', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'], sub: true },
+  { id: 'walls', label: 'City walls', icon: '', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'], sub: true },
+  { id: 'towers', label: 'Towers', icon: '', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'], sub: true },
+  { id: 'churches', label: 'Churches', icon: '', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'], sub: true },
+  { id: 'roads', label: 'Roads', icon: '🛣', enabled: true, mode: 'raised', value: 0.4, modes: SURFACE },
+  { id: 'railways', label: 'Rail', icon: '🚆', enabled: true, mode: 'raised', value: 0.3, modes: SURFACE },
+  // Off by default: turn on for hiking / mountain models (the Mountain preset does).
+  { id: 'trails', label: 'Trails', icon: '🥾', enabled: false, mode: 'raised', value: 0.3, modes: SURFACE },
+  { id: 'green', label: 'Parks / green', icon: '🌳', enabled: true, mode: 'raised', value: 0.2, modes: SURFACE },
+  { id: 'waterways', label: 'Water', icon: '💧', enabled: true, mode: 'water', value: 1.0, modes: ['water', 'engraved'] },
+];
+const cityLayers = ref<CityLayer[]>(LAYER_DEFAULTS.map((l) => ({ ...l })));
+const topLayers = computed(() => cityLayers.value.filter((l) => !l.sub));
+const subLayers = computed(() => cityLayers.value.filter((l) => l.sub));
+/** The layer whose drill-in is open, or null for the list. */
+const layerOpen = ref<string | null>(null);
+
+/** Row summary: "Off", "× 1.0 height", "raised 0.4 mm", "cut 1.0 mm". */
+function layerSummary(l: CityLayer): string {
+  if (!l.enabled) return 'Off';
+  const v = Number(l.value) || 0;
+  if (l.mode === 'extrude') return `× ${v.toFixed(1)} height`;
+  return `${l.mode === 'water' ? 'cut' : l.mode} ${v} mm`;
+}
+/** Tell the export modules (document-level listeners by id) that a real control changed. */
+function _emitChange(id: string) {
+  _el(id)?.dispatchEvent(new Event('change', { bubbles: true }));
+}
+async function setLayerMode(l: CityLayer, mode: string) {
+  const wasOn = l.enabled;
+  l.mode = mode;
+  l.enabled = true;
+  await nextTick();
+  _emitChange(`cityLayer_${l.id}_mode`);
+  if (!wasOn) _emitChange(`cityLayer_${l.id}_enabled`);
+}
+async function setLayerOff(l: CityLayer) {
+  l.enabled = false;
+  await nextTick();
+  _emitChange(`cityLayer_${l.id}_enabled`);
+}
+async function resetLayers() {
+  for (const d of LAYER_DEFAULTS) {
+    const l = cityLayers.value.find((x) => x.id === d.id);
+    if (l) Object.assign(l, d);
+  }
+  await nextTick();
+  for (const l of cityLayers.value) {
+    for (const part of ['enabled', 'mode', 'value']) _emitChange(`cityLayer_${l.id}_${part}`);
+  }
+}
+
+// ── More card: one open section at a time ────────────────────────────────────
+function toggleMore(id: string) {
+  ui.openOnly(id, 'extrude' as UiTool['page']);
+}
 // Auto-rebuild wiring lives in modules/export/model-viewer.js (attached to the build
 // inputs by id and to modelContainer visibility changes).
 
@@ -799,7 +917,33 @@ function cancelExport() {
 .mdownload { width: 100%; padding: 10px 0; font-size: 14px; font-weight: 600; border-radius: 12px; margin-bottom: 8px; }
 .mchecks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 0 4px; font-size: 12px; }
 .mchecks label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-.city-layer-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+/* Grouped rows (iOS-style): a hairline above every row but the first, chevrons in muted colour. */
+.mgroup .grow {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 38px; padding: 8px 0; border-top: 1px solid var(--border-color, #2c2c31);
+  background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; text-align: left;
+}
+.grow-btn { cursor: pointer; }
+.mgroup .grow-back { border-top: 0; cursor: pointer; color: #0a84ff; font-size: 13px; font-weight: 600; }
+.grow-title { margin-left: 8px; color: var(--text, #e0e0e0); }
+.grow-note { flex-wrap: wrap; }
+.chev { color: var(--text-muted); font-size: 13px; }
+.lbl { display: flex; align-items: center; gap: 9px; }
+.ic { width: 22px; text-align: center; font-size: 13px; }
+.alink { background: none; border: 0; padding: 0; cursor: pointer; color: #0a84ff; font-size: 13px; }
+.mnum-sm { width: 44px; }
+.msub { display: flex; align-items: center; gap: 8px; }
+.msection { padding: 6px 0 10px; border-top: 1px solid var(--border-color, #2c2c31); }
+.mnote { margin-top: 8px; }
+.mseg-auto { width: auto; }
+.mbadge {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px;
+  padding: 8px 10px; border-radius: 10px; background: rgba(255, 159, 10, 0.14); color: #ff9f0a; font-size: 12px;
+}
+.mbadge-links { white-space: nowrap; font-weight: 600; }
+.mbadge .alink { font-size: 12px; font-weight: 600; }
+/* Real controls that buttons drive: out of sight, still in the DOM and the tab order is skipped. */
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
 .model-progress { margin-bottom: 0; }
 .model-scale-info { display: block; font-size: 11px; color: #9cc; margin-top: 2px; }
 /* Cards sit on the page background (guidelines §4: background steps, no frame around cards). */

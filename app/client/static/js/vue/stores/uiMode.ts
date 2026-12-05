@@ -1,9 +1,10 @@
 /**
  * Optional settings sections ("tools") per page (F-DESIGN).
  *
- * Each page's right-hand panel shows its essentials, then a "More settings" list of switches
- * (ToolSwitches.vue); a switched-on tool shows its full section in the same panel. A page asks
- * `ui.shows('<tool>')`. The Beginner / Custom / Everything mode was removed on 2026-10-02
+ * Each page's right-hand panel shows its essentials, then a "More" card of rows; opening a row
+ * shows that tool's section in place under it (Extrude: ModelContainer.vue, one open at a time
+ * through `openOnly`). A page asks `ui.shows('<tool>')`; when several are on (the
+ * `window.setUiTools` screenshot hook), all show. The Beginner / Custom / Everything mode was removed on 2026-10-02
  * (user: "get rid of Mode … that feature should be rethought"); see the roadmap.
  *
  * The switches are a per-viewer preference (like a remembered tab), so they live in
@@ -28,10 +29,6 @@ export const UI_TOOLS: UiTool[] = [
       hint: 'Fit height, vertical mode, smoothing, sea-level cap' },
     { id: 'viewer', icon: '👁', label: '3D view options', page: 'extrude',
       hint: 'Colours, wireframe, auto-rotate' },
-    { id: 'cityLayers', icon: '🏙', label: 'City model layers', page: 'extrude',
-      hint: 'Per-layer extrude, raise or engrave, and by how much' },
-    { id: 'puzzle', icon: '🧩', label: 'Puzzle details', page: 'extrude',
-      hint: 'Grid, knob shape and size, clearance, plates, dragged cuts' },
     { id: 'engraving', icon: '🖋', label: 'Engraving & contours', page: 'extrude',
       hint: 'Region name in the base, contour lines' },
     { id: 'crossSection', icon: '✂️', label: 'Cross-section', page: 'extrude',
@@ -77,6 +74,20 @@ export const useUiModeStore = defineStore('uiMode', {
         setAll(on: boolean, page?: UiTool['page']) {
             const next = { ...this.tools };
             for (const t of UI_TOOLS) if (!page || t.page === page) next[t.id] = on;
+            this.tools = next;
+            this._save();
+        },
+        /**
+         * Open one tool of a page and close the rest of that page's tools (More card rows).
+         * Calling it with the tool that is the only one open closes it (when several are on, as after
+         * `setAll(true)`, it leaves just that one).
+         */
+        openOnly(id: string, page: UiTool['page']) {
+            const onlyOpen = !!this.tools[id]
+                && !UI_TOOLS.some(t => t.page === page && t.id !== id && this.tools[t.id]);
+            const next = { ...this.tools };
+            for (const t of UI_TOOLS) if (t.page === page) next[t.id] = false;
+            next[id] = !onlyOpen;
             this.tools = next;
             this._save();
         },

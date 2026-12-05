@@ -3,6 +3,23 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-05 — Extrude's panel is grouped cards with drill-ins; "More" opens one section at a time
+- **Decision:** the Extrude panel is Printed size (one fit line, with Fit bed / Split links),
+  Size, Pieces (grid, cut lines, Joints drill-in, lay out on plates), Layers (city boxes: one row
+  per layer with a summary, drill-in for mode and amount; Buildings lists its four sub-layers),
+  Download, and a "More" card whose rows open their section in place, one at a time, all closed
+  at start (`stores/uiMode.ts::openOnly`). City layers and puzzle details are no longer optional
+  tools. Every control id stays in the DOM (drill-ins use `v-show`); buttons that drive a real
+  control dispatch a bubbling `change` so the module listeners fire.
+- **Why:** user, 2026-12-01: "clean up the menu on the right of the extrude"; named duplicated
+  controls (three size warnings), too long with everything open, a cluttered layers table, and
+  poor grouping. Mockup `docs/mockups/extrude-panel-cleanup.png`, approved 2026-12-05.
+- **Rejected:** keeping the "More settings" switch list — several sections open at once made the
+  panel long, and the list repeated the section titles under it.
+- **Supersedes / superseded by:** supersedes the Extrude half of [2026-10-02 — Page settings live
+  in the page's right-hand panel](#2026-10-02--page-settings-live-in-the-pages-right-hand-panel-no-mode-help-is-a-header-menu).
+- **Source:** [F-EXTRUDEPANEL](../plans/done/F-EXTRUDEPANEL-extrude-panel-cleanup.md)
+
 ### 2026-12-01 — The Edit tab shows the printed terrain height as a view-only "Final height" layer from the server
 - **Decision:** the "Final height" row draws the float32 mm grid the printed terrain is built
   from, computed by the server (`app/server/core/terrain_height.py::terrain_height`, `POST
@@ -350,6 +367,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Source:** [F-EDITPANEL](../plans/active/F-EDITPANEL-fetch-view-composite.md)
 
 ### 2026-10-02 — Page settings live in the page's right-hand panel; no mode; help is a header menu
+- **Note:** Extrude's switch list was replaced on 2026-12-05 (see the entry above, F-EXTRUDEPANEL).
 - **Decision:** each page's right-hand panel ends with "More settings": one switch per optional
   section (Edit: Data sources & fetch details, Display, Composite & imports, Settings as JSON;
   Extrude: Vertical & surface, 3D view, City model layers, Puzzle details, Engraving & contours,

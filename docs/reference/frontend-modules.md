@@ -182,7 +182,7 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 | Folder | Components (parent) |
 |---|---|
 | `layout/` | `AppShell` (App), `MainHeader`, `MeshRegistrationModal` (AppShell) |
-| `shared/` | `CollapsibleSection`, `ToolSwitches` (DemSettingsPanel, ModelContainer) |
+| `shared/` | `CollapsibleSection` |
 | `dem/` (F-DESIGN, F-EDITPANEL) | `EditLayersPanel` (DemContainer), `LayerSettings` + `settings/SetRow` (DemSettingsPanel) |
 | `sidebar/` | `SidebarPanel` (App); `SidebarListView`, `SidebarEditView`, `RegionListTable` (SidebarPanel) |
 | `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel` (ModelContainer) |
