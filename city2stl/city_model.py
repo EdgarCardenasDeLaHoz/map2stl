@@ -1410,6 +1410,89 @@ def _canopy_solid(canopy, terrain: Terrain, style: LayerStyle, terrain_digest: s
     return u, rep, key
 
 
+def _clear_canopy_under(u: mf.Manifold, key: str, feats: list[dict], style: LayerStyle,
+                        terrain: Terrain, cache: bool) -> tuple[mf.Manifold, str]:
+    """The canopy union ``u`` without the columns above a cut-in layer's footprints.
+
+    A groove cut 0.6 mm into the ground only removes the first millimetre above it, so a
+    crown 10 mm tall would overhang it. The footprints are extruded over the whole model
+    height and subtracted from the canopy (the canopy mask itself is not touched).
+    Returns (solid, cache key) -- the key covers the canopy key and the footprints.
+    """
+    from city2stl import model_cache as mc
+
+    polys, _props, _counts, pkey = layer_polygons("trails", feats, style, terrain, cache)
+    if not polys:
+        return u, key
+    ckey = mc.digest(mc.MODEL_CACHE_VERSION, "trees-clear", key, pkey) if cache else ""
+    hit = mc.read_mesh(mc.NS_SOLIDS, ckey) if cache else None
+    if hit is not None:
+        v, f, _meta = hit
+        return (to_manifold(v, f, strict=False) if len(f) else u), ckey
+    merged = shapely.set_precision(union_polygons(polys), SNAP_MM)
+    lo, hi = float(np.min(terrain.z)) - 1.0, float(np.max(terrain.z)) + 100.0
+    cols = [prism(p, lo, hi) for p in shapely.get_parts(merged) if p.geom_type == "Polygon"]
+    tall, _ = union([c for c in cols if c is not None])
+    out = u - tall if tall is not None else u
+    if cache:
+        v, f = from_manifold(out)
+        mc.write_mesh(mc.NS_SOLIDS, ckey, v, f, {"report": {}})
+    return out, ckey
+
+
+def viewer_parts(model: CityModel, pad_mm: float = 0.02) -> dict[str, trimesh.Trimesh]:
+    """``model.parts`` for the Extrude viewer, with the cut-in regions split out of the terrain.
+
+    Trails cut into the ground and water carved out of it have no solid of their own, so
+    the Layers view would show them as terrain. The terrain faces whose centre lies in a
+    cut footprint (the groove floor and walls) move to a part named ``trails`` / ``water``,
+    which the viewer's palette, legend and switches already know. The printed STL / 3MF is
+    unaffected: the face counts of the pieces add up to the terrain's.
+    """
+    parts = dict(model.parts)
+    terr = parts.get("terrain")
+    if terr is None or not model.cut_sources or not len(terr.faces):
+        return parts
+    v = np.asarray(terr.vertices, np.float64)
+    f = np.asarray(terr.faces, np.int64)
+    tri = v[f]
+    cx, cy = tri[:, :, 0].mean(1), tri[:, :, 1].mean(1)
+    # Side walls of the block (all three corners on one edge) and the underside are not groove.
+    free = tri[:, :, 2].mean(1) > v[:, 2].min() + 1e-6
+    for axis in (0, 1):
+        lo_, hi_ = v[:, axis].min(), v[:, axis].max()
+        free &= ~(np.all(np.abs(tri[:, :, axis] - lo_) < 1e-3, 1)
+                  | np.all(np.abs(tri[:, :, axis] - hi_) < 1e-3, 1))
+    nz = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 2]
+    free &= nz > -1e-9
+    taken = np.zeros(len(f), bool)
+    pieces: dict[str, np.ndarray] = {}
+    for group in ("trails", "water"):
+        src = model.cut_sources.get(group)
+        if src is None:
+            continue
+        polys = [p for p in src() if p is not None and not p.is_empty]
+        if not polys:
+            continue
+        area = shapely.buffer(shapely.union_all(polys), pad_mm)
+        sel = free & ~taken
+        sel[sel] = shapely.contains_xy(area, cx[sel], cy[sel])
+        if sel.any():
+            pieces[group] = sel
+            taken |= sel
+    if not pieces:
+        return parts
+
+    def sub(mask: np.ndarray) -> trimesh.Trimesh:
+        used, inv = np.unique(f[mask], return_inverse=True)
+        return trimesh.Trimesh(v[used], inv.reshape(-1, 3), process=False)
+
+    parts["terrain"] = sub(~taken)
+    for group, sel in pieces.items():
+        parts[group] = sub(sel)
+    return parts
+
+
 # ---------------------------------------------------------------------------
 # Boolean assembly
 # ---------------------------------------------------------------------------
@@ -1515,6 +1598,9 @@ class CityModel:
     parts: dict[str, trimesh.Trimesh]
     scale: ModelScale
     report: dict
+    # Viewer only: {"trails" | "water": zero-argument callable -> the footprints (mm) of the
+    # layers cut into the terrain}; see :func:`viewer_parts`.
+    cut_sources: dict = field(default_factory=dict)
 
 
 def build_city_model(
@@ -1853,6 +1939,7 @@ def build_on_terrain(
         layers_geojson = {**layers_geojson, "trails": {"type": "FeatureCollection", "features": kept}}
     adds: dict[str, mf.Manifold] = {}
     cuts: dict[str, mf.Manifold] = {}
+    cut_layers: dict[str, tuple[list[dict], LayerStyle]] = {}
     layer_keys: dict[str, str] = {}
     plan = LandmarkPlan(landmark_overrides) if landmark_overrides else None
     building_feats = (layers_geojson.get("buildings") or {}).get("features") or []
@@ -1890,6 +1977,8 @@ def build_on_terrain(
             report["layers"][name].update(trail_stats)
         if u is not None:
             (cuts if style.mode in ("engraved", "water") else adds)[name] = u
+        if style.mode in ("engraved", "water"):
+            cut_layers[name] = (feats, style)
     tstyle = styles.get("trees")
     if canopy and tstyle is not None and tstyle.enabled and bbox:
         _step(0.05 + 0.85 * done_steps / n_steps, "Building trees...")
@@ -1898,12 +1987,23 @@ def build_on_terrain(
         u, rep, layer_keys["trees"] = _canopy_solid(canopy, terrain, tstyle, terrain_digest, cache)
         rep["seconds"] = {"total": round(time.perf_counter() - t0, 2)}
         report["layers"]["trees"] = {"mode": tstyle.mode, **rep}
+        if u is not None and "trails" in cut_layers:
+            u, layer_keys["trees"] = _clear_canopy_under(
+                u, layer_keys["trees"], *cut_layers["trails"], terrain, cache)
         if u is not None:
             adds["trees"] = u
     elif canopy is not None and not canopy and getattr(canopy, "reason", ""):
         report["layers"]["trees"] = {"mode": "canopy", "off": canopy.reason}
     if plan is not None:
         report["landmarks"] = plan.report
+
+    sources = {}
+    for lname, (lfeats, lstyle) in cut_layers.items():
+        group = "trails" if lname == "trails" else "water"
+        sources.setdefault(group, []).append(
+            lambda lname=lname, lfeats=lfeats, lstyle=lstyle:
+                layer_polygons(lname, lfeats, lstyle, terrain, cache)[0])
+    sources = {g: (lambda fs=fs: [p for f in fs for p in f()]) for g, fs in sources.items()}
 
     # The whole model: with every input unchanged, assembly and the lossless
     # simplification (most of a rebuild) are skipped too.
@@ -1917,7 +2017,7 @@ def build_on_terrain(
         report["model_cached"] = True
         timings["assemble"] = 0.0
         report["seconds"] = timings
-        return CityModel(merged, parts, scale, report)
+        return CityModel(merged, parts, scale, report, sources)
 
     _step(0.05 + 0.85 * done_steps / n_steps, "Assembling the model...")
     t0 = time.perf_counter()
@@ -1950,7 +2050,7 @@ def build_on_terrain(
     if cache:
         _write_model(model_key, merged, parts,
                      {k: report[k] for k in ("merged", "parts", "lossless_simplify") if k in report})
-    return CityModel(merged, parts, scale, report)
+    return CityModel(merged, parts, scale, report, sources)
 
 
 def assemble_model(ground_m: mf.Manifold, adds: dict[str, mf.Manifold],

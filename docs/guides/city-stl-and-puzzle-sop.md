@@ -247,6 +247,8 @@ mesh.
 | Historic city (Granada) | all but trails | trails optional: turn on for the hill paths (Granada: 219 fetched, 136 kept) |
 | Coastal city (Cartagena) | buildings, landmarks, roads, water, green | cap the sea at 0 m (Extrude → *Sea level cap*), trails off |
 | Mountain town (Breckenridge) | buildings, roads, water, trails | green is 612 k faces on steep ground — leave it off |
+
+Trails can be raised or cut in (Extrude > Layers > Trails > Cut in, 0.6 mm default): a groove follows the ground, shows on the print, and trees are cleared over it. In the Layers view the groove shows as Trails (water as Water).
 | Region > 20 km | none (terrain), water | see §6 |
 
 **Trails** are off by default and fetched only when the layer is on: turn them on for

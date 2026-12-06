@@ -14,6 +14,7 @@ Locator for the city2stl library: city model layers, OSM fetch and city data, bu
 - Draped slab triangulation without Triangle (qhull + GEOS cavity recovery): `map2stl/city2stl/city_model.py::_slab` (`triangulate_polygon`, `_recover_segments`)
 - One layer → solid, landmark swaps, parts: `map2stl/city2stl/city_model.py::build_layer` (`_layer_solid`, `_slender_cap` (landmark heights uncapped), `is_part`, `assemble_parts`, `is_open_enclosure`, `MIN_LEFTOVER_WIDTH_MM`)
 - Trails in the build (town / road filter; 30 m downhill run width): `map2stl/city2stl/city_model.py::filter_trails` (`_line_width_m`, `PISTE_LINE_WIDTH_M`, `is_downhill_piste`)
+- Trails cut into the terrain (mode `engraved`), canopy cleared over them, Layers-view split of the cut faces: `map2stl/city2stl/city_model.py::_clear_canopy_under`, `viewer_parts` (tests: `tests/test_trail_groove.py`)
 - Merged watertight solid, 3MF parts, lossless simplify: `map2stl/city2stl/city_model.py::assemble_model` (`welded_watertight`, `lossless_simplify`, `_separate_contacts`)
 - Model caches (polygons, solids, terrain TIN, finished model; `MODEL_CACHE_VERSION`): `map2stl/city2stl/model_cache.py` (`polygons_key`, `solid_key`, `terrain_key`); finished model `map2stl/city2stl/city_model.py` (`_read_model`, `_write_model`)
 - Roof solids (hipped, gabled, skillion, revolved domes/spires): `map2stl/city2stl/roofs.py::building_solids` (`convex_pieces`, `_revolved`, `_skillion_plane`)

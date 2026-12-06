@@ -419,7 +419,7 @@
                   <div class="mseg mseg-inline mseg-auto" role="radiogroup" :aria-label="l.label + ' mode'">
                     <button v-for="m in l.modes" :key="m" type="button" role="radio"
                             :aria-checked="l.enabled && l.mode === m" :class="{ on: l.enabled && l.mode === m }"
-                            @click="setLayerMode(l, m)">{{ MODE_LABEL[m] }}</button>
+                            @click="setLayerMode(l, m)">{{ modeLabel(l, m) }}</button>
                     <button type="button" role="radio" :aria-checked="!l.enabled" :class="{ on: !l.enabled }"
                             @click="setLayerOff(l)">Off</button>
                   </div>
@@ -433,9 +433,19 @@
                   <label :for="'cityLayer_' + l.id + '_value'" class="mname">Amount</label>
                   <span>
                     <input :id="'cityLayer_' + l.id + '_value'" v-model.number="l.value" type="number"
-                           :disabled="!l.enabled" min="0" step="0.1" class="ctrl-input-sm mnum">
+                           :disabled="!l.enabled" :min="isTrailCut(l) ? TRAIL_CUT_MIN : 0"
+                           :max="isTrailCut(l) ? TRAIL_CUT_MAX : undefined" step="0.1" class="ctrl-input-sm mnum">
                     <span class="mhint">{{ l.mode === 'extrude' ? '× height' : 'mm' }}</span>
                   </span>
+                </div>
+                <!-- Cut-in trails: depth of the groove (the number above is the same value). -->
+                <div v-if="isTrailCut(l)" class="mctl">
+                  <div class="mlbl"><label for="cityLayer_trails_depth">Groove depth</label>
+                    <span class="mval">{{ Number(l.value).toFixed(1) }} mm</span></div>
+                  <input id="cityLayer_trails_depth" v-model.number="l.value" type="range" class="mrange"
+                         :min="TRAIL_CUT_MIN" :max="TRAIL_CUT_MAX" step="0.1" aria-label="Trail groove depth in millimetres"
+                         @change="_emitChange('cityLayer_trails_value')">
+                  <div class="mhint">Cut into the ground so the trail shows on the print. Trees are cleared over it.</div>
                 </div>
                 <template v-if="l.id === 'buildings'">
                   <div v-for="s in subLayers" :key="s.id" class="grow">
@@ -1328,6 +1338,13 @@ const SURFACE = ['raised', 'engraved'];
 const MODE_LABEL: Record<string, string> = {
   extrude: 'Extrude', raised: 'Raised', engraved: 'Engraved', water: 'Cut',
 };
+// Trails: the engraved mode is "Cut in" (a constant-depth groove, default 0.6 mm, 0.2-3 mm).
+const TRAIL_RAISED_MM = 0.3;
+const TRAIL_CUT_MM = 0.6;
+const TRAIL_CUT_MIN = 0.2;
+const TRAIL_CUT_MAX = 3;
+const isTrailCut = (l: CityLayer) => l.id === 'trails' && l.mode === 'engraved';
+const modeLabel = (l: CityLayer, m: string) => (l.id === 'trails' && m === 'engraved' ? 'Cut in' : MODE_LABEL[m]);
 const LAYER_DEFAULTS: CityLayer[] = [
   { id: 'buildings', label: 'Buildings', icon: '🏠', enabled: true, mode: 'extrude', value: 1, modes: ['extrude'] },
   // Listed inside the Buildings drill-in.
@@ -1353,7 +1370,7 @@ function layerSummary(l: CityLayer): string {
   if (!l.enabled) return 'Off';
   const v = Number(l.value) || 0;
   if (l.mode === 'extrude') return `× ${v.toFixed(1)} height`;
-  return `${l.mode === 'water' ? 'cut' : l.mode} ${v} mm`;
+  return `${l.mode === 'water' || isTrailCut(l) ? 'cut' : l.mode} ${v} mm`;
 }
 /** Tell the export modules (document-level listeners by id) that a real control changed. */
 function _emitChange(id: string) {
@@ -1363,8 +1380,13 @@ async function setLayerMode(l: CityLayer, mode: string) {
   const wasOn = l.enabled;
   l.mode = mode;
   l.enabled = true;
+  if (l.id === 'trails') {   // each mode keeps its own usual amount
+    if (mode === 'engraved' && l.value === TRAIL_RAISED_MM) l.value = TRAIL_CUT_MM;
+    else if (mode === 'raised' && l.value === TRAIL_CUT_MM) l.value = TRAIL_RAISED_MM;
+  }
   await nextTick();
   _emitChange(`cityLayer_${l.id}_mode`);
+  if (l.id === 'trails') _emitChange('cityLayer_trails_value');
   if (!wasOn) _emitChange(`cityLayer_${l.id}_enabled`);
 }
 async function setLayerOff(l: CityLayer) {
@@ -1372,6 +1394,16 @@ async function setLayerOff(l: CityLayer) {
   await nextTick();
   _emitChange(`cityLayer_${l.id}_enabled`);
 }
+/** Set one layer's row from outside (a saved region's settings, presets.js). */
+(window as any).setCityLayer = async (id: string, patch: Partial<CityLayer>) => {
+  const l = cityLayers.value.find((x) => x.id === id);
+  if (!l) return;
+  if (typeof patch.mode === 'string' && l.modes.includes(patch.mode)) l.mode = patch.mode;
+  if (typeof patch.enabled === 'boolean') l.enabled = patch.enabled;
+  if (Number.isFinite(patch.value)) l.value = Number(patch.value);
+  await nextTick();
+  for (const part of ['enabled', 'mode', 'value']) _emitChange(`cityLayer_${id}_${part}`);
+};
 async function resetLayers() {
   for (const d of LAYER_DEFAULTS) {
     const l = cityLayers.value.find((x) => x.id === d.id);

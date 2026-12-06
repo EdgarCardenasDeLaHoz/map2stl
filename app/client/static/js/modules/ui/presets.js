@@ -331,6 +331,12 @@ function collectAllSettings() {
             level_ground: _chk('cityLevelGround', true),
             reference_landmarks: _chk('cityAlhambra', false),
             simplify_terrain: true,
+            // The Trails row of the Layers card: Off / Raised / Cut in, and the amount (mm).
+            trails_layer: _get('cityLayer_trails_mode') ? {
+                enabled: _chk('cityLayer_trails_enabled', false),
+                mode: _str('cityLayer_trails_mode', 'raised'),
+                value: _flt('cityLayer_trails_value', 0.3),
+            } : null,
         },
         hydrology: {
             // River source of truth for the preview and the Composite carve.
@@ -543,6 +549,9 @@ function applyAllSettings(s) {
     if (city.road_depression_m != null) set('cityRoadDepression', city.road_depression_m);
     if (city.water_depression_m != null) set('cityWaterOffset', city.water_depression_m);
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');
+    if (city.trails_layer && typeof city.trails_layer === 'object') {
+        window.setCityLayer?.('trails', city.trails_layer);
+    }
     if (typeof city.trees === 'boolean') setChk('cityTrees', city.trees);
     if (typeof city.level_ground === 'boolean') setChk('cityLevelGround', city.level_ground);
     if (typeof city.reference_landmarks === 'boolean') setChk('cityAlhambra', city.reference_landmarks);

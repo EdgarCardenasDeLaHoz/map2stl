@@ -98,7 +98,7 @@ from app.server.core.landmarks import resolve as resolve_landmarks
 from app.server.core.preflight import build_check
 from app.server.core.puzzle import Heightfield, cut_to_zip
 from city2stl.canopy import canopy_layer
-from city2stl.city_model import build_on_terrain, is_downhill_piste, resolve_layers
+from city2stl.city_model import build_on_terrain, is_downhill_piste, resolve_layers, viewer_parts
 from city2stl.fetch import FetchCancelled
 from city2stl.landmarks import LandmarkError, parts_file_overrides, reference_landmarks
 from city2stl.panorama_heights import apply_panorama_heights
@@ -218,7 +218,7 @@ def _write_viewer_file(model, task: ExportTask) -> None:
     fd, viewer_path = tempfile.mkstemp(suffix=".parts")
     os.close(fd)
     task.viewer_path = viewer_path
-    write_parts_file(model.parts, viewer_path)
+    write_parts_file(viewer_parts(model), viewer_path)
 
 
 def run_city_model(data: dict, task: ExportTask) -> None:
