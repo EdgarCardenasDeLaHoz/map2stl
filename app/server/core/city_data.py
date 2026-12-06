@@ -319,6 +319,23 @@ def _roof_untagged(feat) -> bool:
     return str(shape or "").strip().lower() in ("", "unknown")
 
 
+def _tiles_settled(feat, roof_tiles) -> bool:
+    """True when every footprint ring of *feat* reads from cached tiles alone (see
+    ``city2stl.roof_tiles.ring_tiles_settled``); False for any geometry it cannot read."""
+    geom = (feat or {}).get("geometry") or {}
+    coords = geom.get("coordinates") or []
+    if geom.get("type") == "Polygon":
+        rings = [coords[0]] if coords else []
+    elif geom.get("type") == "MultiPolygon":
+        rings = [p[0] for p in coords if p]
+    else:
+        return True                     # the classifier skips non-polygons every time
+    try:
+        return all(roof_tiles.ring_tiles_settled(r) for r in rings)
+    except Exception:                   # noqa: BLE001 - unsure means "not final"
+        return False
+
+
 def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | None, dict]:
     """``(classified collection or None, stats)``; never raises.
 
@@ -361,12 +378,16 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
                     rows.append((keys[i], p["roof:shape"], p.get("roof_confidence"),
                                  p["roof_source"]))
                     answered.add(i)
-            if rows:
-                # Negative entries: the buildings the classifier skipped, so the next build
-                # does not run it for them again. Only stored when the classifier answered
-                # at least one building of the batch (tiles were reachable), so an outage
-                # does not mark a city's roofs as unclassifiable.
-                rows += [(keys[i], "", None, _NEGATIVE_SOURCE) for i in miss if i not in answered]
+            # Negative entries: the buildings the classifier skipped, so the next build does
+            # not run it for them again. A skip is final when the classifier answered some
+            # building of the batch (tiles were reachable), or when the building's own tiles
+            # are all on disk (roof_tiles.ring_tiles_settled: the model read it and declined).
+            # Breckenridge's 7 untagged buildings were all declined with every tile cached,
+            # so the old "at least one answered" rule re-ran them on every build. An outage
+            # (tiles missing, nothing answered) still stores nothing.
+            from city2stl import roof_tiles
+            rows += [(keys[i], "", None, _NEGATIVE_SOURCE) for i in miss
+                     if i not in answered and (answered or _tiles_settled(feats[i], roof_tiles))]
             roof_cache.store(rows)
         for i in todo:
             if keys[i] in hits and hits[keys[i]][2] != _NEGATIVE_SOURCE:

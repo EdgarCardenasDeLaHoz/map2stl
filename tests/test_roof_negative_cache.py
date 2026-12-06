@@ -8,7 +8,7 @@ import pytest
 
 import geo2stl.cache as geo_cache
 from app.server.core import city_data
-from city2stl import roof_cache, roof_classifier, roof_model
+from city2stl import roof_cache, roof_classifier, roof_model, roof_tiles
 
 
 def _bld(i):
@@ -26,7 +26,9 @@ BBOX = (37.179, 37.181, -3.601, -3.596)
 def env(monkeypatch, tmp_path):
     monkeypatch.setattr(geo_cache, "CACHE_ROOT", str(tmp_path))
     monkeypatch.setattr(roof_cache, "model_id", lambda path=None: "m")
-    st = {"loads": 0, "sent": [], "skip": {"b1"}}
+    st = {"loads": 0, "sent": [], "skip": {"b1"}, "settled": False}
+    # Tiles count as missing unless a test says otherwise (the real tile cache is not read).
+    monkeypatch.setattr(roof_tiles, "ring_tiles_settled", lambda ring, **k: st["settled"])
 
     def load(*a, **k):
         st["loads"] += 1
@@ -67,6 +69,34 @@ def test_outage_does_not_store_negatives(env):
     env["skip"] = set()
     out, stats = city_data._classify_buildings(FC, BBOX)
     assert env["sent"] == ["b0", "b1", "b2"] and stats["classified"] == 3
+
+
+def test_all_declined_with_tiles_on_disk_is_cached(env):
+    """Breckenridge: every untagged building declined by the model, every tile cached. The
+    declines are final, so the second build classifies nothing."""
+    env["skip"] = {"b0", "b1", "b2"}
+    env["settled"] = True
+    city_data._classify_buildings(FC, BBOX)
+    env["sent"].clear()
+    out, stats = city_data._classify_buildings(FC, BBOX)
+    assert env["sent"] == [] and stats["cached"] == 3
+
+
+def test_tile_window_matches_the_crop(monkeypatch, tmp_path):
+    """ring_tiles_settled checks exactly the tiles crop_for_ring reads."""
+    from geo2stl import imagery
+    monkeypatch.setattr(roof_tiles, "CACHE", str(tmp_path))
+    ring = FC["features"][0]["geometry"]["coordinates"][0]
+    assert roof_tiles.ring_tiles_settled(ring) is False
+    *_, tx0, tx1, ty0, ty1, _ = roof_tiles._ring_window(ring, 18, 1.0, 768)
+    for tx in range(tx0, tx1 + 1):
+        for ty in range(ty0, ty1 + 1):
+            path = imagery.tile_cache_path(str(tmp_path), 18, tx, ty)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x")
+    assert roof_tiles.ring_tiles_settled(ring) is True
+    huge = [[-3.7, 37.1], [-3.5, 37.1], [-3.5, 37.3], [-3.7, 37.1]]
+    assert roof_tiles.ring_tiles_settled(huge) is True        # too large to read: final too
 
 
 def test_load_is_memoised_per_process(monkeypatch, tmp_path):
