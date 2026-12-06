@@ -240,12 +240,13 @@
                   <span class="mval">
                     <input id="modelSizeInput" type="number" class="ctrl-input-sm mnum" step="1"
                            :min="widthMin" :value="Math.round(widthMm || 0)" :disabled="!demCols"
-                           aria-label="Longest side (mm)" @change="onWidthChange"> mm
+                           aria-label="Longest side (mm)" @input="onWidthType" @change="onWidthChange" @blur="widthDraft = null"> mm
                     <button type="button" class="mlink" title="Size the model to fill the printer bed" @click="fillBed">Fill bed</button></span></div>
                 <!-- Writes #mmPerPixel, scaled so the longest side is this size; the exact mm/px is under Vertical & surface. -->
                 <input id="modelWidthSlider" type="range" class="mrange" :min="widthMin" :max="widthMax" step="1"
-                       :value="Math.round(widthMm || 0)" :disabled="!demCols"
+                       :value="Math.round(widthMm || 0)" :disabled="!demCols" list="modelSizeTicks"
                        @input="onWidthInput" @change="onWidthChange">
+                <datalist id="modelSizeTicks"><option v-for="t in widthTicks" :key="t" :value="t"></option></datalist>
               </div>
 
               <!-- Height drives exaggeration while the vertical scale is true scale, and the
@@ -762,11 +763,36 @@ const widthMax = computed(() => {
   const b = _bed();
   return Math.max(4 * Math.max(b.w, b.h), Math.ceil(longestMm.value));
 });
+// Slider snap points: whole beds (1x, 2x, 3x... the longest bed side) are where the piece
+// count changes, so the slider sticks to them; elsewhere it moves in 10 mm steps.
+const widthTicks = computed(() => {
+  const side = Math.max(_bed().w, _bed().h);
+  const ticks: number[] = [];
+  for (let k = 1; side > 0 && k * side <= widthMax.value; k++) {
+    if (k * side >= widthMin.value) ticks.push(k * side);
+  }
+  return ticks;
+});
+function snapWidth(v: number): number {
+  const near = widthTicks.value.find(t => Math.abs(t - v) <= 0.02 * (widthMax.value - widthMin.value));
+  if (near != null) return near;
+  return Math.min(widthMax.value, Math.max(widthMin.value, Math.round(v / 10) * 10));
+}
 function onWidthInput(e: Event) {
-  widthDraft.value = Number((e.target as HTMLInputElement).value);
+  const el = e.target as HTMLInputElement;
+  const v = snapWidth(Number(el.value));
+  el.value = String(v);
+  widthDraft.value = v;
+}
+// Typing: keep the typed number as the draft. Vue rewrites an input's value on every
+// re-render, so without a draft any re-render mid-typing (e.g. "Saving…") put the old size back.
+function onWidthType(e: Event) {
+  const v = Number((e.target as HTMLInputElement).value);
+  widthDraft.value = Number.isFinite(v) && v > 0 ? v : widthDraft.value;
 }
 function onWidthChange(e: Event) {
-  const size = Number((e.target as HTMLInputElement).value);
+  const el = e.target as HTMLInputElement;
+  const size = el.type === 'range' ? snapWidth(Number(el.value)) : Number(el.value);
   widthDraft.value = null;
   const k = longestPerMmPx.value;
   if (!(k > 0) || !(size > 0)) return;
