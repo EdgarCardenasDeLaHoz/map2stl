@@ -16,6 +16,12 @@
  *                                                 colour bar (null without a mesh); window event
  *                                                 'viewer-colors-changed' fires after every recolour
  *                                                 or mesh build
+ *   window.viewerLayers()                       — [{name, label, color, visible, count}] for the parts
+ *                                                 drawn now (sublayers grouped under their legend
+ *                                                 label, e.g. Buildings): the Layers style's legend
+ *                                                 (colours: city-fullmodel.js LAYER_COLORS)
+ *   window.setViewerLayerVisible(label, on)     — hide/show those meshes (view only, the export is
+ *                                                 unchanged); reset when the model is rebuilt
  *   window.setViewerNormals(bool)               — toggle normals-debug material (every mesh)
  *   window.setViewerWireframe(bool)             — toggle wireframe (every mesh)
  *   window.refreshCityLayers()                  — City model layer edited: quick view now,
@@ -68,7 +74,7 @@
 import { parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
 import {
-    SOIL_COLOR, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
+    SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
 } from './city-fullmodel.js';
 import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
@@ -88,6 +94,7 @@ let modelCamera   = null;
 let modelRenderer = null;
 let terrainMesh   = null;
 let cityQuickMesh = null;      // buildings on the preview until the City Model replaces them
+const _hiddenLayers = new Set();   // legend labels switched off in the Layers legend
 let cityFullGroup = null;      // the finished City Model's parts (city-fullmodel.js)
 let piecesGroup = null;        // Pieces view: one mesh per printed piece (showPieces)
 let _piecesMode = false;       // Pieces view on: draw piecesGroup instead of the model
@@ -986,8 +993,10 @@ function _removeCityFull() {
     modelScene.remove(cityFullGroup);
     cityFullGroup.traverse(o => { if (o.isMesh) _disposeMesh(o); });
     cityFullGroup = null;
+    _hiddenLayers.clear();
     if (terrainMesh) terrainMesh.visible = true;   // hidden while the model's own terrain was shown
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /** Back to the preview terrain and the quick view when a shown finished model goes stale. */
@@ -1166,7 +1175,8 @@ function _showCityFull() {
     needsRender = true;
     _setStatusSuffix(_withoutQuickView(_full.status), _fullModelLabel(faces));
     if (cmap === 'satellite') _applySatelliteTexture();   // the parts show the ramp until the image is in
-    else if (HEIGHT_RAMPS.has(cmap)) _paintFullParts(cmap); // every part on the shared height scale
+    else if (HEIGHT_RAMPS.has(cmap) || cmap === 'none') _paintFullParts(cmap); // shared height scale / Layers palette
+    _emitColorsChanged();   // the legend now lists the finished model's parts
 }
 
 /**
@@ -1183,7 +1193,10 @@ function refreshCityLayers() {
     let quick = 0;
     if (cityFullGroup) {
         const hide = staleParts(cityFullGroup.userData.layers, req?.layers);
-        for (const m of cityFullGroup.children) m.visible = !hide.has(m.name);
+        for (const m of cityFullGroup.children) {
+            m.userData.stale = hide.has(m.name);
+            m.visible = !m.userData.stale && !_hiddenLayers.has(layerLabel(m.name));
+        }
         if (hide.has('buildings')) quick = _updateCityQuickView(last.data);
         else _removeCityQuick();
         needsRender = true;
@@ -1233,16 +1246,24 @@ function _updateCityQuickView(data) {
     geometry.setAttribute('position', new THREE.BufferAttribute(p, 3));
     geometry.setIndex(new THREE.BufferAttribute(g.indices, 1));
     geometry.computeVertexNormals();
-    const color = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
+    const color = _quickColor();
     // flatShading for the same reason as the finished parts: extruded footprints
     // share roof and wall vertices, and smooth normals round their edges away.
     cityQuickMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
         color, side: THREE.DoubleSide, flatShading: true }));
     _applyViewMode(cityQuickMesh);
+    cityQuickMesh.visible = !_hiddenLayers.has('Buildings');
     modelScene.add(cityQuickMesh);
     needsRender = true;
+    _emitColorsChanged();
     console.info(`[preview] ${g.count} buildings (quick view) in ${Math.round(performance.now() - t0)} ms`);
     return g.count;
+}
+
+/** Quick-view building colour: the palette's in the Layers style, else the Edit tab's. */
+function _quickColor() {
+    if (document.getElementById('viewerColormap')?.value === 'none') return layerColor('buildings');
+    return document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
 }
 
 function _removeCityQuick() {
@@ -1251,6 +1272,7 @@ function _removeCityQuick() {
     _disposeMesh(cityQuickMesh);
     cityQuickMesh = null;
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /**
@@ -1328,7 +1350,7 @@ const TERRAIN_DESAT = 0.4, TERRAIN_DIM = 0.85;
  * (`mapElevationToColor`).
  */
 function _elevColor(t, cmap) {
-    if (cmap === 'none') return [0.55, 0.55, 0.55];
+    if (cmap === 'none') return hexToRgb01(layerColor('terrain'));   // Layers style
     // dem-loader.js is always loaded before this file
     const rgb = window.mapElevationToColor(t, cmap);
     const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
@@ -1390,7 +1412,8 @@ function _floorEps(scale = geometry_scale_for_overlays.scale) {
 /**
  * Re-colour the finished model's parts for `cmap`, in place (no refetch). A height ramp
  * colours every part on one scale (_fullPartsRange); other choices give terrain the ramp
- * and the other parts their flat colour. In Satellite mode, once `_partsTex` exists, the parts
+ * and the other parts their flat colour; Layers ('none') gives every part, terrain included,
+ * its LAYER_COLORS colour. In Satellite mode, once `_partsTex` exists, the parts
  * `takesSatelliteImage` names take the shared image on their flat faces and a plain
  * colour on their steep ones; everything else keeps its flat colour. Called again when
  * "Satellite image on roofs" flips.
@@ -1407,7 +1430,8 @@ function _paintFullParts(cmap) {
         if (!mesh.isMesh) return;
         const g = mesh.geometry;
         if (!mesh.userData.origIndex) mesh.userData.origIndex = g.index.array;
-        const plain = partColor(mesh.name, buildingsColor);
+        const layers = cmap === 'none';   // Layers style: the palette colour for every part, terrain too
+        const plain = layers ? layerColor(mesh.name) : partColor(mesh.name, buildingsColor);
         let mats;
         if (tex && takesSatelliteImage(mesh.name, roofs)) {
             if (!mesh.userData.split) {
@@ -1434,7 +1458,7 @@ function _paintFullParts(cmap) {
             mats = new THREE.MeshStandardMaterial({ color: plain, flatShading: true });
             // Height ramps colour every part on one scale (user, 2026-12-05: "how come
             // everything is not colored by the height"); otherwise only the terrain takes it.
-            if (mesh.name === 'terrain' || (heightRange && HEIGHT_RAMPS.has(cmap))) {
+            if (!layers && (mesh.name === 'terrain' || (heightRange && HEIGHT_RAMPS.has(cmap)))) {
                 g.setAttribute('color', new THREE.BufferAttribute(
                     _heightColors(g.attributes.position.array, cmap, heightRange), 3));
                 mats.vertexColors = true;
@@ -1464,6 +1488,45 @@ function _dropPartsTexture() {
 /** Recolor the current mesh with a new colormap (no server round-trip). */
 function _rebuildColors(cmap) {
     try { _recolor(cmap); } finally { _emitColorsChanged(); }
+}
+
+/**
+ * Layers legend: the parts drawn now, grouped under their legend label. Before the finished
+ * model only the preview terrain and the quick-view buildings exist.
+ * @returns {{name: string, label: string, color: string, visible: boolean, count: number}[]}
+ */
+function viewerLayers() {
+    const tris = new Map();   // part name -> triangles
+    const add = (name, mesh) => {
+        const n = (mesh.geometry?.index?.count || 0) / 3;
+        tris.set(name, (tris.get(name) || 0) + n);
+    };
+    if (cityFullGroup) {
+        for (const m of cityFullGroup.children) if (m.isMesh && !m.userData.stale) add(m.name, m);
+    } else {
+        if (terrainMesh) add('terrain', terrainMesh);
+        if (cityQuickMesh) add('buildings', cityQuickMesh);
+    }
+    return layerLegend([...tris.keys()]).map(g => ({
+        name: g.names[0], label: g.label, color: g.color,
+        visible: !_hiddenLayers.has(g.label),
+        count: g.names.reduce((a, n) => a + tris.get(n), 0),
+    }));
+}
+
+/** Show or hide every drawn mesh of a legend label (view only; the export is unchanged). */
+function setViewerLayerVisible(label, on) {
+    if (on) _hiddenLayers.delete(label); else _hiddenLayers.add(label);
+    if (cityFullGroup) {
+        for (const m of cityFullGroup.children) {
+            if (layerLabel(m.name) === label) m.visible = !!on && !m.userData.stale;
+        }
+    } else {
+        if (label === 'Terrain' && terrainMesh) terrainMesh.visible = !!on;
+        if (label === 'Buildings' && cityQuickMesh) cityQuickMesh.visible = !!on;
+    }
+    needsRender = true;
+    _emitColorsChanged();
 }
 
 /** Tell the Model-view colour bar (ModelContainer.vue) to re-read viewerColorbar(). */
@@ -1504,6 +1567,7 @@ function viewerColorbar() {
 }
 
 function _recolor(cmap) {
+    cityQuickMesh?.material.color.set(cmap === 'none' ? layerColor('buildings') : _quickColor());
     _satToken++;                 // a satellite drape still fetching was for the previous choice
     // The finished model's parts show the ramp (terrain) and flat colours until the
     // satellite image is in; with it already loaded they take it at once.
@@ -2075,6 +2139,8 @@ window.setViewerAutoRotate  = setViewerAutoRotate;
 window.resetViewerCamera    = resetViewerCamera;
 window.rebuildViewerColors  = _rebuildColors;
 window.viewerColorbar       = viewerColorbar;
+window.viewerLayers         = viewerLayers;
+window.setViewerLayerVisible = setViewerLayerVisible;
 window.setViewerSatRoofs    = setViewerSatRoofs;
 window.setViewerNormals     = setViewerNormals;
 window.setViewerWireframe   = setViewerWireframe;

@@ -65,6 +65,54 @@ export function toViewerFrame(part, f) {
     return part;
 }
 
+/**
+ * The "Layers" view style's palette: one saturated, clearly different colour per legend
+ * entry, picked to read on the viewer's dark background (unlike the muted PART_COLORS,
+ * which keep the buildings dominant). Keyed by legend label.
+ */
+export const LAYER_COLORS = {
+    Terrain: '#b9bec7', Buildings: '#ff9f43', Roads: '#f7e463', Railways: '#c58cf0',
+    Trails: '#ff6b81', Parks: '#6fdc6f', Trees: '#16a085', Water: '#4aa3ff', Other: '#9aa0a6',
+};
+/** Legend order, top to bottom. */
+const LAYER_ORDER = Object.keys(LAYER_COLORS);
+const LAYER_LABELS = {
+    terrain: 'Terrain', roads: 'Roads', railways: 'Railways', trails: 'Trails',
+    green: 'Parks', trees: 'Trees', waterways: 'Water', water: 'Water',
+};
+
+/** Legend label of a part name: buildings, churches, towers, walls and fortifications share 'Buildings'. */
+export function layerLabel(name) {
+    return BUILDING_PARTS.has(name) ? 'Buildings' : (LAYER_LABELS[name] || 'Other');
+}
+
+/** Layers-mode colour (hex) of a part name. */
+export function layerColor(name) {
+    return LAYER_COLORS[layerLabel(name)];
+}
+
+/** '#rrggbb' -> [r, g, b] in 0..1. */
+export function hexToRgb01(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+
+/**
+ * Group part names under legend labels, in legend order, each label once.
+ * @param {string[]} names
+ * @returns {{label: string, color: string, names: string[]}[]}
+ */
+export function layerLegend(names) {
+    const groups = new Map();
+    for (const n of names) {
+        const label = layerLabel(n);
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(n);
+    }
+    return LAYER_ORDER.filter(l => groups.has(l))
+        .map(label => ({ label, color: LAYER_COLORS[label], names: groups.get(label) }));
+}
+
 /** Display colour of a model part; buildings use the Edit map's building colour. */
 export function partColor(name, buildingsColor = '#c8b89a') {
     return BUILDING_PARTS.has(name) ? buildingsColor : (PART_COLORS[name] || '#bbbbbb');

@@ -85,8 +85,8 @@
                       @click="setStyle('height')"><span class="vm-ic">▲</span>Height</button>
               <button type="button" :class="{ on: styleKind === 'satellite' }" title="Drape the satellite image"
                       @click="setStyle('satellite')"><span class="vm-ic">◉</span>Satellite</button>
-              <button type="button" :class="{ on: styleKind === 'plain' }" title="One flat colour"
-                      @click="setStyle('plain')"><span class="vm-ic">○</span>Plain</button>
+              <button type="button" :class="{ on: styleKind === 'layers' }" title="One colour per layer, with a legend"
+                      @click="setStyle('layers')"><span class="vm-ic">○</span>Layers</button>
               <button type="button" :class="{ on: wireOn }" :aria-pressed="wireOn" title="Overlay the mesh wireframe"
                       @click="toggleWire"><span class="vm-ic">#</span>Wireframe</button>
             </div>
@@ -94,6 +94,16 @@
             <div v-if="styleKind === 'height' && colorbar" class="vm-bar vm-chip" aria-label="Height in mm">
               <div class="vm-bar-grad" :style="{ background: colorbar.css }"></div>
               <div class="vm-bar-labels"><span v-for="(t, i) in colorbar.ticks" :key="i">{{ t }}</span></div>
+            </div>
+
+            <div v-if="styleKind === 'layers' && layers.length" class="vm-legend vm-chip" aria-label="Layers legend">
+              <div v-for="l in layers" :key="l.label" class="vm-legend-row">
+                <span class="vm-legend-dot" :style="{ background: l.color }"></span>
+                <span class="vm-legend-name">{{ l.label }}</span>
+                <input type="checkbox" class="mswitch" role="switch" :aria-label="'Show ' + l.label"
+                       :checked="l.visible" @change="setLayer(l.label, ($event.target as HTMLInputElement).checked)">
+              </div>
+              <button type="button" class="vm-legend-all" @click="showAllLayers">All</button>
             </div>
 
             <div class="vm-info vm-chip">
@@ -540,7 +550,7 @@
                     <option value="viridis">Viridis</option>
                     <option value="gray">Gray</option>
                     <option value="satellite">Satellite image</option>
-                    <option value="none">None (flat)</option>
+                    <option value="none">Layers (one colour each)</option>
                   </select>
                 </div>
                 <!-- Only for the Satellite image colour (F-VIEW-SATPARTS): off keeps buildings in their own colour. -->
@@ -962,14 +972,14 @@ const RAMPS = ['terrain', 'viridis', 'gray'];
 const lastRamp = ref('terrain');
 watch(viewerCmap, (c) => { if (RAMPS.includes(c)) lastRamp.value = c; }, { immediate: true });
 const styleKind = computed(() => (RAMPS.includes(viewerCmap.value) ? 'height'
-  : viewerCmap.value === 'satellite' ? 'satellite' : 'plain'));
+  : viewerCmap.value === 'satellite' ? 'satellite' : 'layers'));
 function _setCmap(v: string) {
   const sel = _el('viewerColormap') as HTMLSelectElement | null;
   if (!sel || sel.value === v) return;
   sel.value = v;
   sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
-function setStyle(k: 'height' | 'satellite' | 'plain') {
+function setStyle(k: 'height' | 'satellite' | 'layers') {
   _setCmap(k === 'height' ? lastRamp.value : k === 'satellite' ? 'satellite' : 'none');
 }
 function onRamp(e: Event) {
@@ -992,9 +1002,22 @@ function refreshColorbar() {
   const d = (window as any).viewerColorbar?.();
   colorbar.value = d ? { css: rampToCss(d.ramp), ticks: colorbarTicks(d.minMm, d.maxMm, 5) } : null;
 }
-onMounted(() => window.addEventListener('viewer-colors-changed', refreshColorbar));
-onBeforeUnmount(() => window.removeEventListener('viewer-colors-changed', refreshColorbar));
-watch([viewerCmap, () => store.modelPreviewState], () => nextTick(refreshColorbar));
+// Layers legend: window.viewerLayers() (model-viewer.js), re-read with the colour bar.
+type LayerRow = { name: string; label: string; color: string; visible: boolean; count: number };
+const layers = ref<LayerRow[]>([]);
+function refreshLayers() {
+  layers.value = (window as any).viewerLayers?.() ?? [];
+}
+function setLayer(label: string, on: boolean) {
+  (window as any).setViewerLayerVisible?.(label, on);
+}
+function showAllLayers() {
+  layers.value.forEach(l => { if (!l.visible) setLayer(l.label, true); });
+}
+function refreshViewerColors() { refreshColorbar(); refreshLayers(); }
+onMounted(() => window.addEventListener('viewer-colors-changed', refreshViewerColors));
+onBeforeUnmount(() => window.removeEventListener('viewer-colors-changed', refreshViewerColors));
+watch([viewerCmap, () => store.modelPreviewState], () => nextTick(refreshViewerColors));
 function onBedChange() {
   bedValue.value = _val('bedSizeSelect') || DEFAULT_BED;
   if (!pieceTouched.value) _setField('cityPieceMm', String(defaultPieceMm(_bed())));
@@ -1211,6 +1234,11 @@ function cancelExport() {
 .vm-toolbar button.on { color: #0a84ff; }
 .vm-ic { width: 14px; text-align: center; }
 .vm-bar { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; padding: 8px; height: 220px; }
+.vm-legend { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; min-width: 150px; }
+.vm-legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.vm-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.vm-legend-name { flex: 1; }
+.vm-legend-all { align-self: flex-end; background: none; border: 0; padding: 0; font-size: 12px; color: #0a84ff; cursor: pointer; }
 .vm-bar-grad { width: 12px; border-radius: 6px; }
 .vm-bar-labels { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; font-variant-numeric: tabular-nums; }
 /* Above the preview status box at the bottom left. */
