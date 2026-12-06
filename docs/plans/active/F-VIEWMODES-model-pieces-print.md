@@ -86,3 +86,8 @@ or a new `routers/print.py`, with tests for each.
   installed CuraEngine 5.12.1: 178 layers, 22 h 59 min, 84.2 m / 251 g. Open in Cura wrote
   `exports/cura/Breckenridge_city_r1c2.3mf` and started the Cura app. Not done: the 5% time
   match against the Cura GUI; G-code parsing runs on the main thread (no worker).
+- 2026-12-05 C: the slicer now uses Cura's own Ender-3 V3 SE profile, resolved from the
+  definition chain (`core/cura_settings.py`, 728 settings, 339 formulas) instead of the Ender-3
+  Pro hand list (f5a687b). r1c2: 20 h 04 min, 97.8 m / 292 g. Every print probes first (G29).
+  Open: acceleration stays at Cura's 500 mm/s² (the printer does 2500); the Cura app itself has
+  only a stock Ender-3 Pro machine, so Open in Cura fails until a V3 SE is added there.
