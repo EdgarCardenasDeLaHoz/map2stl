@@ -53,6 +53,11 @@
  *                                                 layer count; shows the top layer
  *   window.setGcodeLayer(n)                     — layers 1..n shown, layer n bright, the rest dimmed
  *   window.setGcodeTravel(on)                   — blue travel moves of the current layer
+ *   window.setGcodeColorBy(mode)                — 'type' (Cura's line-type colours), 'speed', 'width',
+ *                                                 'height' or 'flow' (blue-green-yellow-red ramp over the
+ *                                                 2nd-98th percentile); recolours, no re-parse
+ *   window.setGcodeTypeVisible(name, on)        — show/hide one ";TYPE:" (Line type mode); name is e.g. 'SKIN'
+ *   window.gcodeLegend()                        — legend of the current colouring (see its doc), null without gcode
  *   window.setGcodeMode(on)                     — Print view on: the model and pieces are not drawn,
  *                                                 the gcode is; camera fits the gcode. Off restores
  *   window.clearGcode()                         — drop the gcode
@@ -90,7 +95,8 @@ import {
 } from './city-fullmodel.js';
 import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
 import { topSurfaceRange } from './top-range.js';
-import { TRAVEL_COLOR, TYPE_COLORS } from './gcode-view.js';
+import { COLOR_MODES, TRAVEL_COLOR, TYPE_COLORS, TYPE_LABELS, TYPE_NAMES, legendText, percentileRange, rampColor,
+    rampCss, segmentValues } from './gcode-view.js';
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
 import {
     MIN_AUTO_PIECE_MM, evenEdges, gridKey, isCustom, jigsawCuts, minPieceMm, moveEdge,
@@ -112,10 +118,14 @@ let piecesGroup = null;        // Pieces view: one mesh per printed piece (showP
 let _piecesMode = false;       // Pieces view on: draw piecesGroup instead of the model
 let gcodeGroup = null;         // Print view: the sliced layers as line segments (showGcode)
 let _gcodeMode = false;        // Print view on: draw gcodeGroup instead of the model and pieces
-// Gcode state: draw ranges per layer (vertex index [start, end) in the extrude and travel buffers),
-// the shown layer (1-based), the travel switch, the bright/dim/travel objects and the fit box.
+// Gcode state: draw ranges per layer (extRanges: [start, end) in the shared extrude INDEX, so hidden
+// line types can be left out; trvRanges: vertex ranges of the travel buffer), the shown layer
+// (1-based), the travel switch, the bright/dim/travel objects and the fit box. `layers` keeps the
+// parsed arrays so a new colouring only rewrites the colour attribute. colorBy and hidden (line
+// types switched off) survive a new slice.
 const _gcode = { extRanges: [], trvRanges: [], layer: 0, travel: false, bright: null, dim: null,
-                 trv: null, box: null, zs: [] };
+                 trv: null, box: null, zs: [], layers: [], vBase: [], colAttr: null, idxAttr: null,
+                 range: null, colorBy: 'type', hidden: new Set() };
 // Pieces state: mesh per key, per-key switch, isolated key, selection, explode mm, axis signs.
 const _pieces = { meshes: new Map(), shown: new Map(), isolated: null, selected: null,
                   explodeMm: 0, signs: { colSign: 1, rowSign: 1 } };
@@ -2075,30 +2085,26 @@ function showGcode(parsed) {
     for (const L of layers) { nExt += L.extrude.length / 3; nTrv += L.travel.length / 3; }
     const ePos = new Float32Array(nExt * 3), eCol = new Float32Array(nExt * 3);
     const tPos = new Float32Array(nTrv * 3);
-    const pal = TYPE_COLORS.map(h => new THREE.Color(h));
     const put = (dst, o, src, i) => {
         dst[o] = (src[i] - cx) * S; dst[o + 1] = src[i + 2] * S; dst[o + 2] = -(src[i + 1] - cy) * S;
     };
     let eo = 0, to = 0;
-    _gcode.extRanges = []; _gcode.trvRanges = []; _gcode.zs = [];
+    _gcode.trvRanges = []; _gcode.zs = []; _gcode.vBase = [];
     for (const L of layers) {
-        const e0 = eo / 3, t0 = to / 3;
-        for (let i = 0; i < L.extrude.length; i += 3) {
-            put(ePos, eo, L.extrude, i);
-            const c = pal[L.types[(i / 6) | 0]] || pal[pal.length - 1];
-            eCol[eo] = c.r; eCol[eo + 1] = c.g; eCol[eo + 2] = c.b;
-            eo += 3;
-        }
+        const t0 = to / 3;
+        _gcode.vBase.push(eo / 3);
+        for (let i = 0; i < L.extrude.length; i += 3) { put(ePos, eo, L.extrude, i); eo += 3; }
         for (let i = 0; i < L.travel.length; i += 3) { put(tPos, to, L.travel, i); to += 3; }
-        _gcode.extRanges.push([e0, eo / 3]);
         _gcode.trvRanges.push([t0, to / 3]);
         _gcode.zs.push(L.z);
     }
     const posAttr = new THREE.BufferAttribute(ePos, 3), colAttr = new THREE.BufferAttribute(eCol, 3);
+    const idxAttr = new THREE.BufferAttribute(new Uint32Array(nExt), 1);
     const mkGeo = () => {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', posAttr);
         g.setAttribute('color', colAttr);
+        g.setIndex(idxAttr);
         return g;
     };
     const dim = new THREE.LineSegments(mkGeo(), new THREE.LineBasicMaterial({
@@ -2115,7 +2121,9 @@ function showGcode(parsed) {
     group.visible = _gcodeMode;
     modelScene.add(group);
     gcodeGroup = group;
-    Object.assign(_gcode, { dim, bright, trv });
+    Object.assign(_gcode, { dim, bright, trv, layers, colAttr, idxAttr });
+    _recolorGcode();
+    _rebuildGcodeIndex();
     const b = parsed.bounds;
     _gcode.box = b ? new THREE.Box3(
         new THREE.Vector3((b.min[0] - cx) * S, b.min[2] * S, -(b.max[1] - cy) * S),
@@ -2123,6 +2131,108 @@ function showGcode(parsed) {
     setGcodeLayer(layers.length);
     if (_gcodeMode) _fitCamera(_visibleBounds());
     return layers.length;
+}
+
+/** Line types shown: all but the switched-off ones, and only in Line type mode. */
+function _gcodeHiddenIds() {
+    if (_gcode.colorBy !== 'type') return null;
+    const ids = TYPE_NAMES.map((n, i) => (_gcode.hidden.has(n) ? i : -1)).filter(i => i >= 0);
+    return ids.length ? new Set(ids) : null;
+}
+
+/** Fill the shared index with the segments of the visible types and set each layer's index range. */
+function _rebuildGcodeIndex() {
+    if (!_gcode.idxAttr) return;
+    const hid = _gcodeHiddenIds(), arr = _gcode.idxAttr.array;
+    let o = 0;
+    _gcode.extRanges = [];
+    _gcode.layers.forEach((L, li) => {
+        const start = o, base = _gcode.vBase[li], n = L.types.length;
+        for (let i = 0; i < n; i++) {
+            if (hid && hid.has(L.types[i])) continue;
+            arr[o++] = base + 2 * i; arr[o++] = base + 2 * i + 1;
+        }
+        _gcode.extRanges.push([start, o]);
+    });
+    _gcode.idxAttr.needsUpdate = true;
+    if (_gcode.layer) setGcodeLayer(_gcode.layer);
+}
+
+/** Rewrite the colour attribute for the current mode (palette, or ramp over the 2nd-98th percentile). */
+function _recolorGcode() {
+    const { layers, colAttr, colorBy } = _gcode;
+    if (!colAttr) return;
+    const col = colAttr.array;
+    _gcode.range = null;
+    if (colorBy === 'type') {
+        const pal = TYPE_COLORS.map(h => new THREE.Color(h));
+        layers.forEach((L, li) => {
+            let o = _gcode.vBase[li] * 3;
+            for (let i = 0; i < L.types.length; i++) {
+                const c = pal[L.types[i]] || pal[pal.length - 1];
+                for (let k = 0; k < 2; k++, o += 3) { col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+            }
+        });
+    } else {
+        let n = 0;
+        for (const L of layers) n += L.types.length;
+        const all = new Float32Array(n);
+        let k = 0;
+        for (const L of layers) { all.set(segmentValues(L, colorBy), k); k += L.types.length; }
+        const r = percentileRange(all) || [0, 0];
+        _gcode.range = r;
+        const span = r[1] - r[0];
+        const lut = [];
+        for (let i = 0; i <= 255; i++) lut.push(rampColor(i / 255));
+        k = 0;
+        layers.forEach((L, li) => {
+            let o = _gcode.vBase[li] * 3;
+            for (let i = 0; i < L.types.length; i++, k++) {
+                const c = lut[span > 0 ? Math.round(Math.min(1, Math.max(0, (all[k] - r[0]) / span)) * 255) : 128];
+                for (let j = 0; j < 2; j++, o += 3) { col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2]; }
+            }
+        });
+    }
+    colAttr.needsUpdate = true;
+    needsRender = true;
+}
+
+/** Colour the layers by 'type' | 'speed' | 'width' | 'height' | 'flow'. No re-parse; unknown ids are ignored. */
+function setGcodeColorBy(mode) {
+    if (!COLOR_MODES.some(m => m.id === mode)) return;
+    const typeChanged = (mode === 'type') !== (_gcode.colorBy === 'type');
+    _gcode.colorBy = mode;
+    _recolorGcode();
+    if (typeChanged) _rebuildGcodeIndex();   // hidden types only apply in Line type mode
+}
+
+/** Show or hide one line type (a ";TYPE:" name such as 'SKIN'); takes effect in Line type mode. */
+function setGcodeTypeVisible(name, on) {
+    const n = String(name || '').toUpperCase();
+    if (!TYPE_NAMES.includes(n)) return;
+    if (on) _gcode.hidden.delete(n); else _gcode.hidden.add(n);
+    _rebuildGcodeIndex();
+    needsRender = true;
+}
+
+/**
+ * Legend of the current colouring, or null without gcode. Line type:
+ * { mode: 'type', items: [{ name, label, color, visible }] } for the types present in the file.
+ * Numeric: { mode, unit, min, mid, max (numbers), minText, midText, maxText, gradient (CSS) }.
+ */
+function gcodeLegend() {
+    if (!_gcode.layers.length) return null;
+    const mode = _gcode.colorBy, def = COLOR_MODES.find(m => m.id === mode);
+    if (mode === 'type') {
+        const present = new Set();
+        for (const L of _gcode.layers) for (let i = 0; i < L.types.length; i++) present.add(L.types[i]);
+        return { mode, label: def.label, unit: '', items: TYPE_NAMES.map((name, id) => ({
+            name, label: TYPE_LABELS[id], color: TYPE_COLORS[id], visible: !_gcode.hidden.has(name), id,
+        })).filter(it => present.has(it.id)) };
+    }
+    const [min, max] = _gcode.range || [0, 0], mid = (min + max) / 2;
+    return { mode, label: def.label, unit: def.unit, min, mid, max, minText: legendText(min),
+        midText: legendText(mid), maxText: legendText(max), gradient: rampCss() };
 }
 
 /** Layers 1..n are drawn (clamped to what exists); layer n is bright, the earlier ones dimmed. */
@@ -2171,7 +2281,7 @@ function clearGcode() {
         gcodeGroup = null;
     }
     Object.assign(_gcode, { extRanges: [], trvRanges: [], layer: 0, bright: null, dim: null, trv: null,
-                            box: null, zs: [] });
+                            box: null, zs: [], layers: [], vBase: [], colAttr: null, idxAttr: null, range: null });
     needsRender = true;
 }
 
@@ -2335,6 +2445,9 @@ window.clearPieces          = clearPieces;
 window.showGcode            = showGcode;
 window.setGcodeLayer        = setGcodeLayer;
 window.setGcodeTravel       = setGcodeTravel;
+window.setGcodeColorBy      = setGcodeColorBy;
+window.setGcodeTypeVisible  = setGcodeTypeVisible;
+window.gcodeLegend          = gcodeLegend;
 window.setGcodeMode         = setGcodeMode;
 window.clearGcode           = clearGcode;
 

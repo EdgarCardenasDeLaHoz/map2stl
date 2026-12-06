@@ -55,6 +55,26 @@
                        @input="onLayer">
               </label>
               <div class="vm-note vm-layer-text">{{ layerLabel }}</div>
+              <label class="vm-explode">Colour by
+                <select v-model="colorBy" aria-label="Colour the layers by" @change="onColorBy">
+                  <option v-for="m in COLOR_MODES" :key="m.id" :value="m.id">{{ m.label }}</option>
+                </select>
+              </label>
+              <div v-if="legend" class="vm-legend" aria-label="Legend">
+                <template v-if="legend.mode === 'type'">
+                  <label v-for="it in legend.items" :key="it.name" class="vm-leg-row">
+                    <i class="vm-leg-sw" :style="{ background: it.color }"></i>
+                    <span>{{ it.label }}</span>
+                    <input type="checkbox" class="mswitch" role="switch" :aria-label="'Show ' + it.label"
+                           :checked="it.visible" @change="onTypeVisible(it.name, $event)">
+                  </label>
+                </template>
+                <template v-else>
+                  <div class="vm-leg-bar" :style="{ background: legend.gradient }"></div>
+                  <div class="vm-leg-vals"><span>{{ legend.minText }}</span><span>{{ legend.midText }}</span><span>{{ legend.maxText }}</span></div>
+                  <div class="vm-note">{{ legend.label }} ({{ legend.unit }}), 2nd to 98th percentile</div>
+                </template>
+              </div>
               <label class="vm-explode vm-switch-row">Show travel
                 <input type="checkbox" class="mswitch" role="switch" aria-label="Show travel moves"
                        :checked="travelOn" @change="onTravel">
@@ -638,7 +658,7 @@ import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
 } from '../../dom-fields';
 import { colorbarTicks, rampToCss } from '../../../modules/export/colorbar-utils.js';
-import { formatFilament, formatPrintTime, layerText, parseGcode } from '../../../modules/export/gcode-view.js';
+import { COLOR_MODES, formatFilament, formatPrintTime, layerText, parseGcode } from '../../../modules/export/gcode-view.js';
 import { gridOf, piecesStale as piecesStaleCheck, sizeText as pieceSizeText } from '../../../modules/export/pieces-utils.js';
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
@@ -1064,6 +1084,8 @@ const layerCount = ref(0);
 const layerNo = ref(0);
 const layerZs = ref<number[]>([]);
 const travelOn = ref(false);
+const colorBy = ref('type');
+const legend = ref<any>(null);   // window.gcodeLegend(): line-type switches or a ramp with min / mid / max
 const curaBusy = ref(false);
 const curaNote = ref('');
 const curaFailed = ref(false);
@@ -1114,7 +1136,7 @@ function dropGcode() {
   _sliceRun++;
   _w.setGcodeMode?.(false);
   _w.clearGcode?.();
-  slice.value = null; sliceStats.value = null; layerCount.value = 0; layerNo.value = 0; layerZs.value = [];
+  slice.value = null; sliceStats.value = null; layerCount.value = 0; layerNo.value = 0; layerZs.value = []; legend.value = null;
   sliceRunning.value = false; sliceError.value = ''; curaNote.value = '';
 }
 async function sliceNow() {
@@ -1157,6 +1179,8 @@ async function sliceNow() {
         sliceStats.value = st.stats ?? null;
         slice.value = { jobId, taskId: t.taskId, piece };
         _w.setGcodeTravel?.(travelOn.value);
+        _w.setGcodeColorBy?.(colorBy.value);
+        refreshLegend();
         break;
       }
     }
@@ -1169,6 +1193,15 @@ async function sliceNow() {
 function onLayer(e: Event) {
   layerNo.value = Number((e.target as HTMLInputElement).value);
   _w.setGcodeLayer?.(layerNo.value);
+}
+function refreshLegend() { legend.value = _w.gcodeLegend?.() ?? null; }
+function onColorBy() {
+  _w.setGcodeColorBy?.(colorBy.value);
+  refreshLegend();
+}
+function onTypeVisible(name: string, e: Event) {
+  _w.setGcodeTypeVisible?.(name, (e.target as HTMLInputElement).checked);
+  refreshLegend();
 }
 function onTravel(e: Event) {
   travelOn.value = (e.target as HTMLInputElement).checked;
@@ -1504,6 +1537,12 @@ function cancelExport() {
 .vm-prog-full { width: 100%; }
 .vm-layer-row input, .vm-switch-row input { flex: 1; min-width: 0; }
 .vm-switch-row { justify-content: space-between; }
+.vm-legend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.vm-leg-row { display: flex; align-items: center; gap: 8px; }
+.vm-leg-row span { flex: 1; }
+.vm-leg-sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.vm-leg-bar { height: 10px; border-radius: 5px; }
+.vm-leg-vals { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .vm-switch-row input { flex: none; }
 .vm-layer-text { font-variant-numeric: tabular-nums; max-width: none; }
 .vm-stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-variant-numeric: tabular-nums; }

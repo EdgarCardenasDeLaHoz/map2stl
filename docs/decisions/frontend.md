@@ -635,3 +635,17 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Note:** `dist/` is gitignored and served as fallback — `.vue` edits need `npm run build`.
 - **Supersedes / superseded by:** Vue call answered by [Standardise on Vue](#2026-09-26--standardise-on-vue-and-retire-v2)
 - **Source:** decisions.md 2026-08-26 entry
+
+### 2026-12-05 — Print view colours like Cura
+- **Decision:** layers are coloured by line type with Cura 5.12's SimulationView colours (cura-light
+  `theme.json`: inset_0 #e60000, inset_x #00e600, skin #e6e600, infill #e67300, support #00e6e6,
+  support interface #3f7fff, skirt #00e6e6, prime tower #00ffff, travel #0000ff), with a "Colour by"
+  menu (speed, line width, layer height, flow) on a blue-green-yellow-red ramp over the 2nd-98th
+  percentile. The parser keeps speed and width per segment; the viewer rewrites only the colour
+  attribute, and hidden line types are left out of a shared index buffer (vertex colours cannot be transparent).
+- **Why:** the old 5-group palette did not match what users see in Cura; support and skirt were
+  both "other".
+- **Note:** Cura's support alpha (127) is not applied; line width is derived from E, so it is exact
+  only for a 1.75 mm filament (`parseGcode` option `filamentMm`).
+- **Source:** F-VIEWMODES phase C, `gcode-view.js`, `model-viewer.js::setGcodeColorBy`
+

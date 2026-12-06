@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     parseGcode, typeId, TYPE_NAMES, TYPE_COLORS, formatPrintTime, formatFilament, layerText,
+    COLOR_MODES, lineWidth, flowMm3s, segmentValues, percentileRange, rampColor, rampCss, legendText, TRAVEL_COLOR,
 } from '../../app/client/static/js/modules/export/gcode-view.js';
 
 const START = ['G28', 'M82', 'G1 X5 Y5 E5 F600', 'G92 E0', ';LAYER_COUNT:2'].join('\n');
@@ -31,7 +32,10 @@ describe('parseGcode layers', () => {
     it('maps TYPE comments', () => {
         expect(Array.from(r.layers[0].types)).toEqual([0, 0]);
         expect(Array.from(r.layers[1].types)).toEqual([3]);
-        expect(typeId('SKIRT')).toBe(4);
+        expect(typeId('SKIRT')).toBe(6);
+        expect(typeId('SUPPORT')).toBe(4);
+        expect(typeId('SUPPORT-INTERFACE')).toBe(5);
+        expect(typeId('MYSTERY')).toBe(TYPE_NAMES.length - 1);
         expect(typeId('WALL-INNER')).toBe(1);
         expect(typeId('SKIN')).toBe(2);
         expect(TYPE_NAMES.length).toBe(TYPE_COLORS.length);
@@ -113,5 +117,82 @@ describe('formatting', () => {
     it('layer text', () => {
         expect(layerText(12, 80, 2.4)).toBe('Layer 12 / 80 · z 2.40 mm');
         expect(layerText(1, 2, undefined)).toBe('Layer 1 / 2');
+    });
+});
+
+describe('Cura palette', () => {
+    it('uses Cura 5 line-type colours', () => {
+        expect(TYPE_COLORS[typeId('WALL-OUTER')]).toBe('#e60000');
+        expect(TYPE_COLORS[typeId('WALL-INNER')]).toBe('#00e600');
+        expect(TYPE_COLORS[typeId('SKIN')]).toBe('#e6e600');
+        expect(TYPE_COLORS[typeId('FILL')]).toBe('#e67300');
+        expect(TYPE_COLORS[typeId('SUPPORT-INTERFACE')]).toBe('#3f7fff');
+        expect(TRAVEL_COLOR).toBe('#0000ff');
+    });
+});
+
+describe('per-segment parameters', () => {
+    // 0.4 wide, 0.2 high bead, 10 mm long at 50 mm/s: E = 0.4*0.2*10 / (pi*0.875^2).
+    const e = 0.4 * 0.2 * 10 / (Math.PI * 0.875 ** 2);
+    const g = [';LAYER:0', ';TYPE:WALL-OUTER', 'G0 X0 Y0 Z0.2 F6000', `G1 X10 Y0 E${e} F3000`,
+        ';LAYER:1', 'G0 X0 Y0 Z0.4', `G1 X10 Y0 E${e} F1800`, `G1 X10 Y10 E${2 * e}`].join('\n');
+    const r = parseGcode(g);
+    it('speed from F in mm/s', () => {
+        expect(r.layers[0].speed[0]).toBeCloseTo(50, 3);
+        expect(r.layers[1].speed[0]).toBeCloseTo(30, 3);
+    });
+    it('width from E, layer height from the z step', () => {
+        expect(r.layers[0].height).toBeCloseTo(0.2, 6);
+        expect(r.layers[1].height).toBeCloseTo(0.2, 6);
+        expect(r.layers[0].width[0]).toBeCloseTo(0.4, 3);
+    });
+    it('relative E (M83) and G92 resets give the same width', () => {
+        const rel = parseGcode(['M83', ';LAYER:0', 'G0 X0 Y0 Z0.2', `G1 X10 Y0 E${e} F3000`].join('\n'));
+        expect(rel.layers[0].width[0]).toBeCloseTo(0.4, 3);
+        const rs = parseGcode([';LAYER:0', 'G0 X0 Y0 Z0.2', 'G92 E100', `G1 X10 Y0 E${100 + e} F3000`].join('\n'));
+        expect(rs.layers[0].width[0]).toBeCloseTo(0.4, 3);
+    });
+    it('merged collinear runs keep length-weighted values', () => {
+        const m = parseGcode([';LAYER:0', 'G0 X0 Y0 Z0.2', `G1 X5 Y0 E${e / 2} F3000`, `G1 X10 Y0 E${e} F3000`].join('\n'));
+        expect(m.layers[0].types.length).toBe(1);
+        expect(m.layers[0].width[0]).toBeCloseTo(0.4, 3);
+        expect(m.layers[0].speed[0]).toBeCloseTo(50, 3);
+    });
+    it('math helpers', () => {
+        expect(lineWidth(0.8, 10, 0.2)).toBeCloseTo(0.4);
+        expect(lineWidth(1, 0, 0.2)).toBe(0);
+        expect(flowMm3s(0.4, 0.2, 50)).toBeCloseTo(4);
+    });
+    it('segmentValues per mode', () => {
+        const L = r.layers[0];
+        expect(segmentValues(L, 'speed')[0]).toBeCloseTo(50, 3);
+        expect(segmentValues(L, 'height')[0]).toBeCloseTo(0.2, 6);
+        expect(segmentValues(L, 'flow')[0]).toBeCloseTo(0.4 * 0.2 * 50, 2);
+        expect(COLOR_MODES.map(m => m.id)).toEqual(['type', 'speed', 'width', 'height', 'flow']);
+    });
+});
+
+describe('ramp and percentile range', () => {
+    it('percentile range ignores outliers', () => {
+        const v = new Float32Array(1000).map((_, i) => i);
+        v[0] = -1e6; v[999] = 1e6;
+        const [lo, hi] = percentileRange(v);
+        expect(lo).toBeGreaterThanOrEqual(0);
+        expect(hi).toBeLessThan(1000);
+        expect(percentileRange(new Float32Array(0))).toBeNull();
+        expect(percentileRange([NaN, 4])).toEqual([4, 4]);
+    });
+    it('ramp runs blue, green, yellow, red', () => {
+        expect(rampColor(0)).toEqual([0, 0, 1]);
+        expect(rampColor(1 / 3)[1]).toBeCloseTo(1);
+        expect(rampColor(2 / 3)).toEqual([1, 1, 0]);
+        expect(rampColor(1)).toEqual([1, 0, 0]);
+        expect(rampColor(5)).toEqual([1, 0, 0]);
+        expect(rampCss()).toMatch(/^linear-gradient\(to right, rgb\(0,0,255\) 0%/);
+    });
+    it('legend text', () => {
+        expect(legendText(0.4)).toBe('0.40');
+        expect(legendText(45.67)).toBe('45.7');
+        expect(legendText(NaN)).toBe('—');
     });
 });
