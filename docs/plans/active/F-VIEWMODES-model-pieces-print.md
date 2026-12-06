@@ -91,3 +91,10 @@ or a new `routers/print.py`, with tests for each.
   Pro hand list (f5a687b). r1c2: 20 h 04 min, 97.8 m / 292 g. Every print probes first (G29).
   Open: acceleration stays at Cura's 500 mm/s² (the printer does 2500); the Cura app itself has
   only a stock Ender-3 Pro machine, so Open in Cura fails until a V3 SE is added there.
+- 2026-12-05 Compared with the user's own Cura 4.8 file `Cities_/Philadelphia/CE3_Philly_1_4.gcode`
+  (object 19 of `Philadelphia_XL_CUT_16Pieces.3mf`, custom profile "Maps_fast": 0.3 mm adaptive,
+  10% grid, 3 top / 0 bottom, support, 220/80 C). Cura 4.8: 6.1 h, 18.9 m, 123 layers. Ours,
+  default V3 SE: 6.8 h, 42.8 m, 169 layers. Ours with Maps_fast as overrides: 122 layers (same z
+  steps) but 9.7 h and 27.8 m: 8.2 m of support against Cura's 0.5 m, and infill runs at 30 mm/s
+  in layers 20-50 (cause not found). Support used to crash the engine
+  (`slicer.py::ALWAYS_SEND`, fixed). The Cura app now has an Ender-3 V3 SE machine (wizard).

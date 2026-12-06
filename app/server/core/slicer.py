@@ -42,6 +42,9 @@ MATERIAL_FILE = "generic_pla_175.xml.fdm_material"
 #: The V3 SE start gcode follows G28 with "M420 S1" (use the stored bed mesh, ~1.7 mm tilt on this
 #: machine). True makes the gcode probe the bed first; see ``probe_before_printing``.
 LEVEL_EVERY_PRINT = True
+#: Sent even when equal to the definition default: CuraEngine 5.12.1 does not find these in the
+#: definitions and exits ("Trying to retrieve setting with no value given") once support is on.
+ALWAYS_SEND = ("support_z_seam_away_from_model",)
 #: Applied under every caller's overrides. Cura's V3 SE definition keeps the generic 500 mm/s^2;
 #: the printer's firmware runs 2500 (M201/M204, Phoenix ``docs/printer.md``), so print-time
 #: estimates use the machine's value (user choice 2026-12-05).
@@ -197,7 +200,7 @@ def profile_args(profile, level_every_print: bool = True) -> tuple[list[str], li
     """``(global -s args, extruder -s args, settings passed)`` for a resolved profile.
 
     Only values that differ from the plain ``default_value`` the engine already loads from the
-    definitions are sent: that is every formula result and override, and it keeps the command line
+    definitions (plus ``ALWAYS_SEND``) are sent: that is every formula result and override, and it keeps the command line
     under Windows' 32k limit (the full list is ~50k). Per-extruder settings go to both scopes (the
     engine reads mesh-group keys such as layer height from the global one), the rest to global.
     Start/end gcode have their ``{setting}`` tokens expanded here, as Cura's front end does.
@@ -209,7 +212,8 @@ def profile_args(profile, level_every_print: bool = True) -> tuple[list[str], li
             values[key] = cs.fill_placeholders(values[key], values)
     if level_every_print and "machine_start_gcode" in values:
         values["machine_start_gcode"] = probe_before_printing(values["machine_start_gcode"])
-    changed = {k: v for k, v in values.items() if v != profile.defaults.get(k)}
+    changed = {k: v for k, v in values.items()
+               if v != profile.defaults.get(k) or k in ALWAYS_SEND}
     glob, ext = [], []
     for k, v in changed.items():
         arg = ("-s", f"{k}={cs.to_engine_value(v)}")

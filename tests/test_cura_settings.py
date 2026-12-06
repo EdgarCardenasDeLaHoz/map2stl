@@ -101,3 +101,10 @@ def test_machine_acceleration_defaults_to_firmware_value_and_caller_wins():
     assert slicer.resolve_profile(paths).global_values["machine_acceleration"] == 2500
     lowered = slicer.resolve_profile(paths, {"machine_acceleration": 500})
     assert lowered.global_values["machine_acceleration"] == 500
+
+
+@pytest.mark.skipif(slicer.cura_paths() is None, reason="Cura not installed")
+def test_support_seam_key_is_always_sent():
+    """CuraEngine 5.12.1 exits when support is on and this key is left to the definitions."""
+    glob, ext, _ = slicer.profile_args(slicer.resolve_profile(slicer.cura_paths()))
+    assert any(a.startswith("support_z_seam_away_from_model=") for a in ext)
