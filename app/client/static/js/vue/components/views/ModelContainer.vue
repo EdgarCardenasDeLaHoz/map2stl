@@ -60,7 +60,7 @@
                   <option v-for="m in COLOR_MODES" :key="m.id" :value="m.id">{{ m.label }}</option>
                 </select>
               </label>
-              <div v-if="legend" class="vm-legend" aria-label="Legend">
+              <div v-if="legend" class="vm-glegend" aria-label="Legend">
                 <template v-if="legend.mode === 'type'">
                   <label v-for="it in legend.items" :key="it.name" class="vm-leg-row">
                     <i class="vm-leg-sw" :style="{ background: it.color }"></i>
@@ -1099,7 +1099,7 @@ const printProfile = ref<string>(localStorage.getItem(PROFILE_KEY) || '');
 const profileNote = computed(() => printProfiles.value.find((p) => p.id === printProfile.value)?.note ?? '');
 watch(printProfile, (v) => { if (v) localStorage.setItem(PROFILE_KEY, v); });
 fetch('/api/print/profiles').then((r) => (r.ok ? r.json() : null)).then((j) => {
-  if (!j?.profiles?.length) return;
+  if (!j?.profiles?.length) { if (!printProfile.value) printProfile.value = 'map_open'; return; }
   printProfiles.value = j.profiles;
   if (!j.profiles.some((p: { id: string }) => p.id === printProfile.value)) printProfile.value = j.default;
 }).catch(() => { if (!printProfile.value) printProfile.value = 'map_open'; });
@@ -1537,7 +1537,8 @@ function cancelExport() {
 .vm-prog-full { width: 100%; }
 .vm-layer-row input, .vm-switch-row input { flex: 1; min-width: 0; }
 .vm-switch-row { justify-content: space-between; }
-.vm-legend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+/* Not .vm-legend: that class is the Model view's floating layers legend (absolute, right). */
+.vm-glegend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .vm-leg-row { display: flex; align-items: center; gap: 8px; }
 .vm-leg-row span { flex: 1; }
 .vm-leg-sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
