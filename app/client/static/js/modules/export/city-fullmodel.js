@@ -21,7 +21,7 @@
  */
 const PART_COLORS = {
     roads: '#b08b6a', waterways: '#6b93b0', green: '#8aa47a', railways: '#6e6e6e',
-    trails: '#a8886a', trees: '#5f8a4e',
+    trails: '#a8886a', trees: '#5f8a4e', builtup: '#a89a8c',
 };
 const BUILDING_PARTS = new Set(['buildings', 'churches', 'towers', 'walls', 'fortifications']);
 
@@ -71,14 +71,14 @@ export function toViewerFrame(part, f) {
  * which keep the buildings dominant). Keyed by legend label.
  */
 export const LAYER_COLORS = {
-    Terrain: '#b9bec7', Buildings: '#ff9f43', Roads: '#f7e463', Railways: '#c58cf0',
+    Terrain: '#b9bec7', 'Built-up': '#d98c8c', Buildings: '#ff9f43', Roads: '#f7e463', Railways: '#c58cf0',
     Trails: '#ff6b81', Parks: '#6fdc6f', Trees: '#16a085', Water: '#4aa3ff', Other: '#9aa0a6',
 };
 /** Legend order, top to bottom. */
 const LAYER_ORDER = Object.keys(LAYER_COLORS);
 const LAYER_LABELS = {
     terrain: 'Terrain', roads: 'Roads', railways: 'Railways', trails: 'Trails',
-    green: 'Parks', trees: 'Trees', waterways: 'Water', water: 'Water',
+    green: 'Parks', builtup: 'Built-up', trees: 'Trees', waterways: 'Water', water: 'Water',
 };
 
 /** Legend label of a part name: buildings, churches, towers, walls and fortifications share 'Buildings'. */
@@ -119,7 +119,7 @@ export function partColor(name, buildingsColor = '#c8b89a') {
 }
 
 /** Parts the satellite image drapes over (their tops are horizontal, so a top-down image fits). */
-const SATELLITE_PARTS = new Set(['terrain', 'roads', 'railways', 'trails', 'green']);
+const SATELLITE_PARTS = new Set(['terrain', 'roads', 'railways', 'trails', 'green', 'builtup']);
 /** Colour of faces too steep for a top-down image (the terrain block's walls, cliffs). */
 export const SOIL_COLOR = '#8a7258';
 /** A face takes the image when its normal's vertical part is at least this (cos 60 deg). */

@@ -18,6 +18,11 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                     (trails are off unless enabled here, except that where the box holds OSM
                     downhill ski runs they turn on by themselves, unless the request sets
                     layers.trails.enabled either way: wants_ski_trails; only then fetched;
+                    builtup, the OSM landuse area fill under the buildings, is off unless
+                    enabled here, except that on models finer than 1:5000 it turns on by
+                    itself unless the request sets layers.builtup.enabled either way:
+                    city_data.builtup_for_scale; report.json "builtup" has enabled, auto,
+                    features;
                     trees, the lidar canopy, only with {"trees": {"enabled": true,
                     "preview"?: bool}}, off where no survey covers the box: wants_trees)
     layer_data      {layer: FeatureCollection} to use instead of the cached OSM layer
@@ -93,6 +98,7 @@ from numpy2stl import write3MF
 from app.server.core.city_data import (
     CITY_MIN_AREA_M2,
     CityAreaTooLarge,
+    builtup_for_scale,
     check_city_area,
     coarse_min_area,
     get_city_layers,
@@ -122,7 +128,7 @@ from geo2stl.geo import GeoGrid
 logger = logging.getLogger(__name__)
 
 OSM_LAYERS = ["buildings", "roads", "waterways", "walls", "towers", "churches",
-              "fortifications", "green", "railways"]
+              "fortifications", "green", "railways", "builtup"]
 
 
 # Cities panel defaults (FetchLayersSection.vue #citySimplifyTolerance / #cityMinArea,
@@ -255,8 +261,8 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         task.fail("The city model needs the region's bbox (dem_id or bbox)")
         return
     bbox = p.bbox
-    # Horizontal scale of the model: roof shapes and the coarse building cutoff
-    # follow it.
+    # Horizontal scale of the model: roof shapes, the built-up area and the coarse
+    # building cutoff follow it.
     mm_per_m = p.mm_per_pixel / GeoGrid(bbox, (p.height, p.width)).m_per_px
     data = {**data, "mm_per_m": mm_per_m}
 
@@ -264,6 +270,11 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         layers_req = data.get("layers") or {}
         data = {**data, "layers": {**layers_req, "trails": {
             **(layers_req.get("trails") or {}), "enabled": True}}}
+    builtup_auto = builtup_for_scale(data.get("layers"), mm_per_m)
+    if builtup_auto:   # finer than 1:5000 and not set by the request: area fill on
+        layers_req = data.get("layers") or {}
+        data = {**data, "layers": {**layers_req, "builtup": {
+            **(layers_req.get("builtup") or {}), "enabled": True}}}
     styles = resolve_layers(data.get("layers"))
     enabled = [n for n, s in styles.items() if s.enabled]
     # Size guard (F-REGION): no city layers, trails included, on boxes > 25 km
@@ -283,11 +294,23 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         names += [n for n in ("buildings", "green") if n not in names]
     # Roof shapes only where a house prints big enough to show one (ROOF_MIN_MM_PER_M).
     roof_mode, roof_off_reason = roof_shapes_for_scale(data.get("roof_shapes"), mm_per_m)
-    osm = get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
-                          names, tol, min_area, allow_large=allow_large,
-                          roof_shapes=roof_mode,
-                          roof_progress=lambda d, t: task.update(
-                              5, f"Classifying roofs {d:,} of {t:,}..."))
+    def load_osm(wanted):
+        return get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
+                               wanted, tol, min_area, allow_large=allow_large,
+                               roof_shapes=roof_mode,
+                               roof_progress=lambda d, t: task.update(
+                                   5, f"Classifying roofs {d:,} of {t:,}..."))
+
+    try:
+        osm = load_osm(names)
+    except Exception as exc:
+        if not (builtup_auto and "builtup" in names):
+            raise
+        # The area fill is an extra the user did not ask for: an Overpass outage on its
+        # first fetch must not fail a model whose other layers are cached.
+        logger.warning("Built-up area skipped: %s", exc)
+        names = [n for n in names if n != "builtup"]
+        osm = load_osm(names)
     layers = {n: osm[n] for n in enabled if isinstance(osm.get(n), dict)}
     # Layers the caller edited locally (e.g. SDK roof classification, height overrides)
     # replace the cached OSM copy, which has no record of those edits; the survey
@@ -377,6 +400,8 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         report["roof_shapes"] = osm["roof_shapes"]
     elif roof_off_reason:
         report["roof_shapes"] = {"classified": 0, "reason": roof_off_reason}
+    report["builtup"] = {"enabled": bool(styles["builtup"].enabled), "auto": builtup_auto,
+                         "features": len((layers.get("builtup") or {}).get("features") or [])}
     if data.get("detail") == "coarse":
         report["coarse_buildings"] = {"min_area_m2": min_area, "mm_per_m": round(mm_per_m, 5),
                                       "mode": str(data.get("coarse_buildings") or "print")}

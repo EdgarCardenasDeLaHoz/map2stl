@@ -285,6 +285,22 @@ def coarse_min_area(mm_per_m, coarse_buildings="print") -> float:
     return float(min(large, max(CITY_MIN_AREA_M2, area)))
 
 
+#: The "Built-up" layer (OSM landuse area fill) turns on by itself on models finer than this
+#: (mm per ground metre, the roof-shape limit: 1:5000), where buildings are too small to
+#: carry the settlement alone.
+BUILTUP_AUTO_MM_PER_M = ROOF_MIN_MM_PER_M
+
+
+def builtup_for_scale(layers_req, mm_per_m: float) -> bool:
+    """Whether the Built-up layer is switched on for a model at *mm_per_m*: it is finer
+    than ``BUILTUP_AUTO_MM_PER_M`` and the request does not set ``layers.builtup.enabled``
+    either way (an explicit Off stays off)."""
+    b = (layers_req or {}).get("builtup")
+    if isinstance(b, dict) and "enabled" in b:
+        return False
+    return 0 < mm_per_m < BUILTUP_AUTO_MM_PER_M
+
+
 def _roof_key(bbox: tuple, features: list) -> tuple:
     h = hashlib.sha1()
     for f in features:

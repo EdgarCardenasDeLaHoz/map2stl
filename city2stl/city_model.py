@@ -195,6 +195,10 @@ DEFAULT_LAYERS: dict[str, LayerStyle] = {
     # town (geo2stl.trails, filter_trails); the Mountain preset turns it on.
     "trails":         LayerStyle("raised", enabled=False, offset_mm=0.3, line_width_m=3.0),
     "green":          LayerStyle("raised", offset_mm=0.2),
+    # OSM landuse residential / commercial / retail / industrial as a flat plateau under
+    # the buildings (they extrude on top). Off unless a request enables it; the city
+    # model task turns it on by itself on models finer than 1:5000 (builtup_for_scale).
+    "builtup":        LayerStyle("raised", enabled=False, offset_mm=0.5),
     "waterways":      LayerStyle("water", offset_mm=1.0, line_width_m=6.0),
     # Vector rivers (HydroRIVERS / Natural Earth reaches from the mesh export's
     # river_features, not from OSM): each reach cut to its own print depth
@@ -208,7 +212,7 @@ DEFAULT_LAYERS: dict[str, LayerStyle] = {
 }
 # Earlier layers win where layers overlap in the multi-part output.
 LAYER_PRIORITY = ["buildings", "fortifications", "walls", "towers", "churches",
-                  "waterways", "rivers", "roads", "railways", "trails", "green", "trees"]
+                  "waterways", "rivers", "roads", "railways", "trails", "green", "builtup", "trees"]
 
 # Layers whose *polygons* print as their outline ring (exterior and interior rings
 # buffered by the layer's line width), not as a filled area: a castle precinct or a

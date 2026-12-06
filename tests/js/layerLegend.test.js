@@ -26,6 +26,12 @@ describe('layer legend helpers', () => {
         expect(l[1].color).toBe(LAYER_COLORS.Buildings);
         expect(layerLegend([])).toEqual([]);
     });
+    it('the built-up plateau has its own legend entry and colour, listed under the terrain', () => {
+        expect(layerLabel('builtup')).toBe('Built-up');
+        expect(layerColor('builtup')).not.toBe(layerColor('roads'));
+        const l = layerLegend(['buildings', 'builtup', 'terrain']);
+        expect(l.map(x => x.label)).toEqual(['Terrain', 'Built-up', 'Buildings']);
+    });
     it('hexToRgb01 converts', () => {
         expect(hexToRgb01('#ff8000')).toEqual([1, 128 / 255, 0]);
     });

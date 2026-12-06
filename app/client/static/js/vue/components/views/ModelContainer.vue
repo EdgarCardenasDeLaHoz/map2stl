@@ -427,7 +427,8 @@
                   <span class="chev">{{ layerSummary(l) }} ›</span>
                 </button>
                 <div class="mhint mnote">Tap a layer for its mode and amount. Buildings also opens
-                  Fortifications, City walls, Towers and Churches.</div>
+                  Fortifications, City walls, Towers and Churches. Built-up area fills the settled land
+                  (OSM landuse) under the buildings; Auto turns it on for models finer than 1:5000.</div>
               </div>
               <div v-for="l in topLayers" :key="l.id" v-show="layerOpen === l.id">
                 <button type="button" class="grow grow-back" @click="layerOpen = null">‹ Layers <span class="grow-title">{{ l.label }}</span></button>
@@ -435,13 +436,17 @@
                   <div class="mname">Mode</div>
                   <div class="mseg mseg-inline mseg-auto" role="radiogroup" :aria-label="l.label + ' mode'">
                     <button v-for="m in l.modes" :key="m" type="button" role="radio"
-                            :aria-checked="l.enabled && l.mode === m" :class="{ on: l.enabled && l.mode === m }"
+                            :aria-checked="l.enabled && !l.auto && l.mode === m" :class="{ on: l.enabled && !l.auto && l.mode === m }"
                             @click="setLayerMode(l, m)">{{ modeLabel(l, m) }}</button>
-                    <button type="button" role="radio" :aria-checked="!l.enabled" :class="{ on: !l.enabled }"
+                    <button v-if="l.auto !== undefined" type="button" role="radio" :aria-checked="!!l.auto"
+                            :class="{ on: l.auto }" title="On by itself for models finer than 1:5000"
+                            @click="setLayerAuto(l)">Auto</button>
+                    <button type="button" role="radio" :aria-checked="!l.enabled && !l.auto" :class="{ on: !l.enabled && !l.auto }"
                             @click="setLayerOff(l)">Off</button>
                   </div>
                   <!-- The real controls: kept in the DOM for the modules, out of sight. -->
-                  <input :id="'cityLayer_' + l.id + '_enabled'" v-model="l.enabled" type="checkbox" class="vh" tabindex="-1" aria-hidden="true">
+                  <input :id="'cityLayer_' + l.id + '_enabled'" v-model="l.enabled" type="checkbox" class="vh" tabindex="-1" aria-hidden="true"
+                         :data-auto="l.auto ? '1' : null">
                   <select :id="'cityLayer_' + l.id + '_mode'" v-model="l.mode" class="vh" tabindex="-1" aria-hidden="true">
                     <option v-for="m in l.modes" :key="m" :value="m">{{ m }}</option>
                   </select>
@@ -451,7 +456,7 @@
                   <label :for="'cityLayer_' + l.id + '_value'" class="mname">Amount</label>
                   <span>
                     <input :id="'cityLayer_' + l.id + '_value'" v-model.number="l.value" type="number"
-                           :disabled="!l.enabled" :min="isTrailCut(l) ? TRAIL_CUT_MIN : 0"
+                           :disabled="!l.enabled && !l.auto" :min="isTrailCut(l) ? TRAIL_CUT_MIN : 0"
                            :max="isTrailCut(l) ? TRAIL_CUT_MAX : undefined" step="0.1" class="ctrl-input-sm mnum">
                     <span class="mhint">{{ l.mode === 'extrude' ? '× height' : 'mm' }}</span>
                   </span>
@@ -1371,6 +1376,8 @@ watch(() => store.lastDemData, (d: any) => {
 interface CityLayer {
   id: string; label: string; icon: string; enabled: boolean; mode: string; value: number;
   modes: string[]; sub?: boolean;
+  /** Left to the server (Built-up): the request leaves `enabled` out, so it turns on by itself on fine models. */
+  auto?: boolean;
 }
 const SURFACE = ['raised', 'engraved'];
 const MODE_LABEL: Record<string, string> = {
@@ -1395,6 +1402,9 @@ const LAYER_DEFAULTS: CityLayer[] = [
   // Off by default: turn on for hiking / mountain models (the Mountain preset does).
   { id: 'trails', label: 'Trails', icon: '🥾', enabled: false, mode: 'raised', value: 0.3, modes: SURFACE },
   { id: 'green', label: 'Parks / green', icon: '🌳', enabled: true, mode: 'raised', value: 0.2, modes: SURFACE },
+  // OSM landuse (residential, commercial, retail, industrial) as a flat plateau under the buildings.
+  // Auto: on by itself for models finer than 1:5000, where houses are too small to print one by one.
+  { id: 'builtup', label: 'Built-up area', icon: '🏘', enabled: false, mode: 'raised', value: 0.5, modes: ['raised'], auto: true },
   { id: 'waterways', label: 'Water', icon: '💧', enabled: true, mode: 'water', value: 1.0, modes: ['water', 'engraved'] },
 ];
 const cityLayers = ref<CityLayer[]>(LAYER_DEFAULTS.map((l) => ({ ...l })));
@@ -1413,6 +1423,7 @@ const layerOpen = ref<string | null>(null);
 
 /** Row summary: "Off", "× 1.0 height", "raised 0.4 mm", "cut 1.0 mm". */
 function layerSummary(l: CityLayer): string {
+  if (l.auto) return 'Auto';
   if (!l.enabled) return 'Off';
   const v = Number(l.value) || 0;
   if (l.mode === 'extrude') return `× ${v.toFixed(1)} height`;
@@ -1423,9 +1434,10 @@ function _emitChange(id: string) {
   _el(id)?.dispatchEvent(new Event('change', { bubbles: true }));
 }
 async function setLayerMode(l: CityLayer, mode: string) {
-  const wasOn = l.enabled;
+  const wasOn = l.enabled && !l.auto;
   l.mode = mode;
   l.enabled = true;
+  l.auto = false;
   if (l.id === 'trails') {   // each mode keeps its own usual amount
     if (mode === 'engraved' && l.value === TRAIL_RAISED_MM) l.value = TRAIL_CUT_MM;
     else if (mode === 'raised' && l.value === TRAIL_CUT_MM) l.value = TRAIL_RAISED_MM;
@@ -1437,6 +1449,14 @@ async function setLayerMode(l: CityLayer, mode: string) {
 }
 async function setLayerOff(l: CityLayer) {
   l.enabled = false;
+  if (l.auto) l.auto = false;
+  await nextTick();
+  _emitChange(`cityLayer_${l.id}_enabled`);
+}
+/** Back to "the server decides" (Built-up). */
+async function setLayerAuto(l: CityLayer) {
+  l.enabled = false;
+  l.auto = true;
   await nextTick();
   _emitChange(`cityLayer_${l.id}_enabled`);
 }
@@ -1445,7 +1465,11 @@ async function setLayerOff(l: CityLayer) {
   const l = cityLayers.value.find((x) => x.id === id);
   if (!l) return;
   if (typeof patch.mode === 'string' && l.modes.includes(patch.mode)) l.mode = patch.mode;
-  if (typeof patch.enabled === 'boolean') l.enabled = patch.enabled;
+  if (typeof patch.enabled === 'boolean') { l.enabled = patch.enabled; if (l.auto !== undefined) l.auto = false; }
+  if (typeof patch.auto === 'boolean' && l.auto !== undefined) {
+    l.auto = patch.auto;
+    if (patch.auto) l.enabled = false;
+  }
   if (Number.isFinite(patch.value)) l.value = Number(patch.value);
   await nextTick();
   for (const part of ['enabled', 'mode', 'value']) _emitChange(`cityLayer_${id}_${part}`);

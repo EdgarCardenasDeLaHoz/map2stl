@@ -270,7 +270,8 @@ function _cityLayerSettings() {
         const id = box.id.slice('cityLayer_'.length, -'_enabled'.length);
         const mode = document.getElementById(`cityLayer_${id}_mode`)?.value || 'raised';
         const value = parseFloat(document.getElementById(`cityLayer_${id}_value`)?.value);
-        const style = { enabled: box.checked, mode };
+        // data-auto (Built-up): the server decides, so the request must not say.
+        const style = box.dataset?.auto === '1' ? { mode } : { enabled: box.checked, mode };
         if (Number.isFinite(value)) {
             if (mode === 'extrude') style.height_scale = value;
             else style.offset_mm = value;

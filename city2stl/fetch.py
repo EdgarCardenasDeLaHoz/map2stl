@@ -351,7 +351,7 @@ def fetch_osm_data(
 
     Uses osmnx to query the Overpass API.  Returns a dict with one key per
     requested layer (buildings / roads / waterways / pois / walls / towers /
-    churches / fortifications / green / railways), each value being a GeoJSON FeatureCollection.
+    churches / fortifications / green / builtup / railways), each value being a GeoJSON FeatureCollection.
 
     Optional hooks (the background city fetch, ``app/server/core/city_fetch_tasks.py``):
       progress(layer, state)  state is "fetching", "done" or "failed"; a layer that
@@ -546,6 +546,11 @@ def _layer_jobs(ox, bbox, tol_deg: float, simplify_tolerance: float,
              "landuse": ["grass", "forest", "meadow", "recreation_ground", "village_green"],
              "natural": ["wood", "scrub", "grassland"]},
             0.0, 0.0, 0.0, ["name", "leisure", "landuse", "natural"], "green"),
+        # Built-up land for the city model's ``builtup`` layer: a flat plateau under
+        # the buildings where they are too small to print one by one.
+        "builtup": polygon(
+            {"landuse": ["residential", "commercial", "retail", "industrial"]},
+            0.0, 0.0, 0.0, ["name", "landuse"], "builtup"),
         # Surface rail for the city model (subways run underground and are left out).
         "railways": polygon(
             {"railway": ["rail", "light_rail", "tram", "narrow_gauge", "funicular"]},

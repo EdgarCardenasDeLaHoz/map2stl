@@ -337,6 +337,12 @@ function collectAllSettings() {
                 mode: _str('cityLayer_trails_mode', 'raised'),
                 value: _flt('cityLayer_trails_value', 0.3),
             } : null,
+            // The Built-up row: Auto (the server decides by scale), Raised or Off, and the amount (mm).
+            builtup_layer: _get('cityLayer_builtup_mode') ? {
+                auto: _get('cityLayer_builtup_enabled')?.dataset?.auto === '1',
+                enabled: _chk('cityLayer_builtup_enabled', false),
+                value: _flt('cityLayer_builtup_value', 0.5),
+            } : null,
         },
         hydrology: {
             // River source of truth for the preview and the Composite carve.
@@ -551,6 +557,9 @@ function applyAllSettings(s) {
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');
     if (city.trails_layer && typeof city.trails_layer === 'object') {
         window.setCityLayer?.('trails', city.trails_layer);
+    }
+    if (city.builtup_layer && typeof city.builtup_layer === 'object') {
+        window.setCityLayer?.('builtup', city.builtup_layer);
     }
     if (typeof city.trees === 'boolean') setChk('cityTrees', city.trees);
     if (typeof city.level_ground === 'boolean') setChk('cityLevelGround', city.level_ground);
