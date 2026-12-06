@@ -199,7 +199,11 @@
                 </select>
               </div>
               <div v-if="profileNote" class="mhint vm-pnote">{{ profileNote }}</div>
-              <div v-if="!splitTask" class="mhint vm-pnote">Split in the Pieces view first</div>
+              <template v-if="!splitTask">
+                <div v-if="splitRunning" class="mhint vm-pnote">Preparing the pieces… {{ splitPct }}% · {{ splitMsg }}</div>
+                <div v-else-if="splitError" class="mhint warn vm-pnote">{{ splitError }}
+                  <button type="button" class="mcap-link" @click="splitNow">Try again</button></div>
+              </template>
               <div v-if="sliceStale" class="mhint warn vm-pnote">The split changed — slice again</div>
               <button type="button" class="btn btn-primary mdownload vm-pbtn" :disabled="!splitTask || !printPiece || sliceRunning"
                       @click="sliceNow">{{ slice ? 'Slice again' : 'Slice' }}</button>
@@ -1023,6 +1027,12 @@ function splitNow() {
   _w.runSplitForView?.();
 }
 function cancelSplit() { _w.cancelSplitForView?.(); }
+// Print needs the split job's files: opening Print (or a new mesh arriving while in Print)
+// starts the split itself instead of sending the user back to Pieces.
+watch([viewMode, hasMesh], ([m, ready]) => {
+  refreshSplitTask();
+  if (m === 'print' && ready && !splitTask.value && !splitRunning.value) splitNow();
+});
 function onSplitProgress(e: Event) {
   const d = (e as CustomEvent).detail;
   splitPct.value = Math.round(d.pct ?? 0);
