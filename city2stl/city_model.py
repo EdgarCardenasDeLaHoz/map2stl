@@ -241,6 +241,37 @@ def is_downhill_piste(props: dict) -> bool:
     return tag("route") in ("piste", "ski")
 
 
+def trail_kind(props: dict) -> str:
+    """``"ski"`` for a ski feature (any ``piste:*`` tag, ``route=piste|ski``,
+    ``landuse=winter_sports``), else ``"hiking"``."""
+    def tag(key: str) -> str:
+        v = props.get(key)
+        return v.strip().lower() if isinstance(v, str) else ""
+    if any(str(k).startswith("piste:") and v not in (None, "") for k, v in props.items()):
+        return "ski"
+    if tag("route") in ("piste", "ski") or tag("landuse") == "winter_sports":
+        return "ski"
+    return "hiking"
+
+
+def filter_trail_kinds(features: list[dict], kinds: dict | None) -> list[dict]:
+    """The trail features the ``{ski, hiking, areas}`` switches keep (a missing or
+    non-False key keeps all of that kind). ``areas`` False drops Polygon/MultiPolygon
+    features; ski runs mapped as lines stay."""
+    k = kinds if isinstance(kinds, dict) else {}
+    ski, hiking, areas = (k.get(n) is not False for n in ("ski", "hiking", "areas"))
+    if ski and hiking and areas:
+        return list(features)
+    out = []
+    for f in features:
+        if not (ski if trail_kind(f.get("properties") or {}) == "ski" else hiking):
+            continue
+        if not areas and (f.get("geometry") or {}).get("type") in ("Polygon", "MultiPolygon"):
+            continue
+        out.append(f)
+    return out
+
+
 def resolve_layers(overrides: dict | None) -> dict[str, LayerStyle]:
     """DEFAULT_LAYERS updated with {layer: {field: value}} overrides from a request."""
     layers = dict(DEFAULT_LAYERS)

@@ -101,7 +101,13 @@ from app.server.core.landmarks import resolve as resolve_landmarks
 from app.server.core.preflight import build_check
 from app.server.core.puzzle import Heightfield, cut_to_zip
 from city2stl.canopy import canopy_layer
-from city2stl.city_model import build_on_terrain, is_downhill_piste, resolve_layers, viewer_parts
+from city2stl.city_model import (
+    build_on_terrain,
+    filter_trail_kinds,
+    is_downhill_piste,
+    resolve_layers,
+    viewer_parts,
+)
 from city2stl.fetch import FetchCancelled
 from city2stl.landmarks import LandmarkError, parts_file_overrides, reference_landmarks
 from city2stl.panorama_heights import apply_panorama_heights
@@ -198,6 +204,9 @@ def wants_ski_trails(data: dict, bbox: dict, dem_values) -> bool:
     t = (data.get("layers") or {}).get("trails")
     if isinstance(t, dict) and "enabled" in t:
         return False
+    kinds = t.get("kinds") if isinstance(t, dict) else None
+    if isinstance(kinds, dict) and kinds.get("ski") is False:
+        return False   # Ski switched off: runs are not a reason to turn trails on
     try:
         check_city_area(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
                         ["trails"], bool(data.get("allow_large_city")))
@@ -213,6 +222,8 @@ def wants_ski_trails(data: dict, bbox: dict, dem_values) -> bool:
     except Exception as exc:   # an Overpass failure must not fail the build
         logger.warning("Ski-run check skipped: %s", exc)
         return False
+    if isinstance(kinds, dict) and trails:
+        trails = {**trails, "features": filter_trail_kinds(trails.get("features") or [], kinds)}
     return has_downhill_pistes(trails)
 
 
@@ -287,6 +298,11 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         task.update(20, "Loading trails...")
         try:
             layers["trails"] = _trails(bbox)
+            kinds = ((data.get("layers") or {}).get("trails") or {}).get("kinds")
+            if layers["trails"] and isinstance(kinds, dict):
+                # The Trails Display switches (Ski / Hiking / Area fill) pick what is built.
+                layers["trails"] = {**layers["trails"], "features": filter_trail_kinds(
+                    layers["trails"]["features"], kinds)}
         except Exception as exc:
             logger.warning("Trails skipped: %s", exc)
         # Where the town is, for filter_trails, even with buildings / roads not built.

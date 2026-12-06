@@ -2426,7 +2426,7 @@ window.setViewerWireframe   = setViewerWireframe;
 window.refreshCityLayers    = refreshCityLayers;
 // The F-DETAIL switches are part of the finished model's request (cityExportBody) too.
 if (typeof document !== 'undefined') {
-    const detailControl = /^city(Alhambra|RoofShapes|Trees)$/;
+    const detailControl = /^(city(Alhambra|RoofShapes|Trees)|trailsShow(Ski|Hiking|Areas))$/;
     ['input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
         if (detailControl.test(e.target?.id || '')) refreshCityLayers();
     }));

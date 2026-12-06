@@ -350,6 +350,12 @@ function _cityExtra() {
     // F-PLINTH: level pads under buildings (server default true).
     extra.level_ground = document.getElementById('cityLevelGround')?.checked ?? true;
     extra.reference_landmarks = detail.reference_landmarks;
+    // Trails Display switches decide which trail features are built (server: filter_trail_kinds).
+    if (extra.layers.trails) {
+        const on = (id) => document.getElementById(id)?.checked ?? true;
+        extra.layers.trails = { ...extra.layers.trails, kinds: {
+            ski: on('trailsShowSki'), hiking: on('trailsShowHiking'), areas: on('trailsShowAreas') } };
+    }
     if (detail.trees) extra.layers.trees = { ...extra.layers.trees, ...detail.trees };
     // Heights edited in the Buildings panel exist only here; send the edited
     // buildings so the server uses them in place of its cached OSM copy.

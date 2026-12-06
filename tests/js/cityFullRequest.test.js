@@ -27,8 +27,8 @@ describe('_fullModelRequest key', () => {
 });
 
 describe('F-DETAIL switches schedule a rebuild', () => {
-    it('model-viewer listens for #cityAlhambra, #cityRoofShapes and #cityTrees', () => {
-        expect(source).toMatch(/\^city\(Alhambra\|RoofShapes\|Trees\)\$/);
+    it('model-viewer listens for #cityAlhambra, #cityRoofShapes, #cityTrees and the trails switches', () => {
+        expect(source).toMatch(/\^\(city\(Alhambra\|RoofShapes\|Trees\)\|trailsShow\(Ski\|Hiking\|Areas\)\)\$/);
         expect(source).toMatch(/detailControl\.test\(e\.target\?\.id \|\| ''\)\) refreshCityLayers\(\)/);
     });
 });

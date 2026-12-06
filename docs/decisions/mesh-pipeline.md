@@ -2,6 +2,13 @@
 
 How a DEM plus vector layers becomes one printable solid: the two-stage pipeline, the city model's scale rules, export formats, build speed and caches. Related: [architecture.md](architecture.md), [terrain-dem.md](terrain-dem.md).
 
+### 2026-12-06 — The Trails Display switches choose which trail features the city model builds
+- **Decision:** `layers.trails.kinds = {ski, hiking, areas}` (default all true) in the city request, read by `export-handlers.js::_cityExtra` from `#trailsShowSki`, `#trailsShowHiking`, `#trailsShowAreas`. `app/server/core/city_model_task.py::run_city_model` filters the fetched trail features with `city2stl/city_model.py::filter_trail_kinds` before the build: Ski off drops ski features, Hiking off drops the rest, Area fill off drops Polygon/MultiPolygon features (ski runs mapped as lines stay, 30 m wide). `trail_kind(props)` is "ski" for any `piste:*` tag, `route=piste|ski` or `landuse=winter_sports`. Ski off stops `wants_ski_trails` from switching trails on. Toggling a switch rebuilds the Extrude model (`model-viewer.js` listener, as for `#cityTrees`).
+- **Why:** User: "how do I turn off the ski areas as a region to subtract". The boxes only repainted the map overlay. Filtering before the build changes the feature digest, so the polygon and solid cache keys change with no extra key field.
+- **Rejected:** a `LayerStyle` field (it would reach the cache key by hand and mix a feature filter with style); reusing the overlay's per-category fetch split (a feature's category there is the Overpass query it came from, not its tags).
+- **Supersedes / superseded by:** -
+- **Source:** `tests/test_trail_kinds.py`
+
 ### 2026-12-05 — Roof shapes are skipped when a house prints under 2 mm
 - **Decision:** a city model finer than 1:5000 (`ROOF_MIN_MM_PER_M = 0.2` horizontal mm per ground metre) builds with `roof_shapes` "off" even when the request says "auto"; report.json's `roof_shapes.reason` says why. An explicit "off" is unchanged. `app/server/core/city_data.py::roof_shapes_for_scale`, called from `app/server/core/city_model_task.py::run_city_model`.
 - **Why:** at Breckenridge's 1:14,900 a 10 m house prints 0.7 mm wide, under two nozzle widths, so a gable or hip cannot print, yet the classifier still ran on every build. User: "i thnk buildings are too small here for roof models". At 1:5000 the same house is 2 mm, five 0.4 mm lines.
