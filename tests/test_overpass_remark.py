@@ -70,6 +70,29 @@ def test_osmnx_parse_response_raises_on_remark(monkeypatch):
     assert _http._parse_response(_Resp({"elements": [{"id": 1}]})) == {"elements": [{"id": 1}]}
 
 
+class _HtmlResp(_Resp):
+    """A mirror's "at capacity" page: HTTP 200, not JSON."""
+
+    def __init__(self):
+        super().__init__(None)
+        self.text = "<html>This Overpass API server is currently at capacity.</html>"
+
+    def json(self):
+        from requests.exceptions import JSONDecodeError
+        raise JSONDecodeError("Expecting value", self.text, 0)   # what requests raises on HTML
+
+
+def test_osmnx_non_json_page_is_a_failure_not_an_empty_area(monkeypatch):
+    """osmnx turns a non-JSON 200 into InsufficientResponseError, the same error as "nothing
+    matched"; the patch makes it a mirror failure (Snowbird cached empty layers this way)."""
+    ox = pytest.importorskip("osmnx")
+    from osmnx import _http
+    monkeypatch.setattr(_http, "_parse_response", _http._parse_response)  # restored afterwards
+    fetch._patch_osmnx_remark_check(ox)
+    with pytest.raises(OverpassRemarkError):
+        _http._parse_response(_HtmlResp())
+
+
 def test_layer_fetch_reports_remark_as_error_not_empty():
     class Ox:
         @staticmethod

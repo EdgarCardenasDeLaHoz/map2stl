@@ -42,7 +42,12 @@ class OverpassUpstreamError(RuntimeError):
 
 from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
-from geo2stl.osm import check_overpass_remark, mark_overpass_failure, use_overpass_endpoint  # noqa: E402
+from geo2stl.osm import (  # noqa: E402
+    OverpassRemarkError,
+    check_overpass_remark,
+    mark_overpass_failure,
+    use_overpass_endpoint,
+)
 from geo2stl.osm import healthy_overpass_endpoints as _healthy_overpass_endpoints  # noqa: E402
 from geo2stl.osm import unconfirmed_overpass_endpoints as _unconfirmed  # noqa: E402,E501
 
@@ -62,7 +67,7 @@ from .roads import get_road_width_m as _get_road_width_m  # noqa: E402
 
 
 def _patch_osmnx_remark_check(ox) -> None:
-    """Make osmnx fail on an Overpass "remark, no elements" answer, once per process.
+    """Make osmnx fail on an Overpass "remark, no elements" or non-JSON answer, once per process.
 
     osmnx 2.1 only logs the remark and returns the JSON, so an overloaded mirror's "Query timed
     out" came back as an empty result, then as ``InsufficientResponseError`` ("nothing matched"),
@@ -74,8 +79,15 @@ def _patch_osmnx_remark_check(ox) -> None:
         return
     orig = _http._parse_response
 
+    from osmnx._errors import InsufficientResponseError
+
     def parse(response):
-        body = orig(response)
+        try:
+            body = orig(response)
+        except InsufficientResponseError as exc:
+            # osmnx raises this from _parse_response only when a 200 answer is not JSON:
+            # a mirror's "at capacity" HTML page, not an area with nothing mapped.
+            raise OverpassRemarkError(f"Overpass answered a non-JSON page: {exc}"[:300]) from exc
         check_overpass_remark(body)
         return body
 
