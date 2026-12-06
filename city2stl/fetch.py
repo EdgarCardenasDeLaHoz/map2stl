@@ -382,9 +382,12 @@ def fetch_osm_data(
 
     healthy = _healthy_overpass_endpoints()
     if not healthy:
-        # A failed /status probe is not proof the mirror cannot answer queries; try them all.
         logger.warning("No Overpass mirror answered /status; trying them all anyway")
-        healthy = _unconfirmed()
+    # A failed /status probe is not proof the mirror cannot answer queries (maps.mail.ru answers
+    # /status with 504 yet serves whole cities), so the mirrors that failed it are still tried,
+    # after the ones that passed. ParkCity, 2026-12-06: private.coffee was the only mirror to
+    # pass, failed in 3 s, and the fetch gave up without trying mail.ru.
+    healthy = healthy + [e for e in _unconfirmed() if e not in healthy]
     if not healthy:
         raise RuntimeError(
             "No Overpass endpoint answered its /status probe: "

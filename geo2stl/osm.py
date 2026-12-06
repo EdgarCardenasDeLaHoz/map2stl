@@ -407,7 +407,10 @@ def guard_osmnx_responses(ox) -> None:
     and an empty layer was cached as truth (Snowbird, 2026-12). The wrapper raises instead, which
     the city and trails fetchers report as a failure and the mirror loop retries elsewhere.
     """
-    from osmnx import _http
+    try:
+        from osmnx import _http
+    except ImportError:  # a stand-in osmnx (tests) has nothing to wrap
+        return
     if getattr(_http._parse_response, "_remark_checked", False):
         return
     orig = _http._parse_response

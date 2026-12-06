@@ -30,6 +30,7 @@ def three_mirrors(monkeypatch):
     """Three healthy endpoints, and an osmnx that never touches the network."""
     mirrors = ["https://a.example/api", "https://b.example/api", "https://c.example/api"]
     monkeypatch.setattr(osm_fetch, "_healthy_overpass_endpoints", lambda: mirrors)
+    monkeypatch.setattr(osm_fetch, "_unconfirmed", lambda: mirrors)
     monkeypatch.setitem(__import__("sys").modules, "osmnx", _FakeOx())
     return mirrors
 
@@ -133,6 +134,20 @@ class TestMirrorExhaustion:
         result = osm_fetch.fetch_osm_data(37.11, 37.10, -3.59, -3.60, ["buildings"])
 
         assert len(requested) == 2 and result["buildings"]["features"]
+
+    def test_mirrors_that_failed_the_probe_are_tried_after_the_healthy_one(self, monkeypatch):
+        """ParkCity, 2026-12-06: one mirror passed /status, failed in 3 s, and the fetch gave up
+        without trying maps.mail.ru, which fails /status but serves real queries."""
+        mirrors = ["https://a.example/api", "https://b.example/api"]
+        monkeypatch.setattr(osm_fetch, "_healthy_overpass_endpoints", lambda: [mirrors[1]])
+        monkeypatch.setattr(osm_fetch, "_unconfirmed", lambda: mirrors)
+        monkeypatch.setitem(__import__("sys").modules, "osmnx", _FakeOx())
+        seen = _layers(monkeypatch, [{"buildings": _failed_fc()}, {"buildings": _full_fc()}])
+
+        result = osm_fetch.fetch_osm_data(37.11, 37.10, -3.59, -3.60, ["buildings"])
+
+        assert seen == [mirrors[1], mirrors[0]]
+        assert result["buildings"]["features"]
 
     def test_no_healthy_mirror_raises_before_querying(self, monkeypatch):
         monkeypatch.setattr(osm_fetch, "_healthy_overpass_endpoints", lambda: [])
