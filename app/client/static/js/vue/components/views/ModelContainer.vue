@@ -25,36 +25,17 @@
                     @click="viewMode = m.id">{{ m.label }}</button>
           </div>
 
-          <!-- Print view (F-VIEWMODES phase C): slice one piece with CuraEngine, step through its layers. -->
-          <div v-if="viewMode === 'print'" class="vm-pieces vm-print vm-chip" aria-label="Print">
-            <div class="vm-pieces-head"><b>{{ printTitle }}</b></div>
-            <label class="vm-explode">Piece
-              <select v-model="printPiece" aria-label="Piece to slice" :disabled="sliceRunning || !printOptions.length">
-                <option v-for="o in printOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-              </select>
-            </label>
-            <label class="vm-explode">Profile
-              <select v-model="printProfile" aria-label="Print profile" :disabled="sliceRunning"
-                      :title="profileNote">
-                <option v-for="p in printProfiles" :key="p.id" :value="p.id">{{ p.label }}</option>
-              </select>
-            </label>
-            <div v-if="profileNote" class="vm-note">{{ profileNote }}</div>
-            <div v-if="!splitTask" class="vm-note">Split in the Pieces view first</div>
-            <div v-if="sliceStale" class="vm-note vm-stale">The split changed — slice again</div>
-            <button type="button" class="vm-btn vm-primary" :disabled="!splitTask || !printPiece || sliceRunning"
-                    @click="sliceNow">{{ slice ? 'Slice again' : 'Slice' }}</button>
-            <template v-if="sliceRunning">
-              <div class="vm-prog vm-prog-full"><div :style="{ width: slicePct + '%' }"></div></div>
-              <div class="vm-note">{{ slicePct }}% · {{ sliceMsg }}</div>
-            </template>
-            <div v-if="sliceError" class="vm-note vm-err">{{ sliceError }}</div>
-            <template v-if="slice && !sliceRunning && !sliceStale">
+          <!-- Print view (F-VIEWMODES phase C): the controls are the Print and Result cards in the
+               side panel; only what belongs on the 3D view floats here (layer bar, colours, legend). -->
+          <template v-if="viewMode === 'print' && showSlice">
+            <div class="vm-printbar vm-chip" aria-label="Layer bar">
               <label class="vm-explode vm-layer-row">Layer
                 <input type="range" min="1" :max="layerCount" step="1" :value="layerNo" aria-label="Layer"
                        @input="onLayer">
+                <span class="vm-layer-text">{{ layerLabel }}</span>
               </label>
-              <div class="vm-note vm-layer-text">{{ layerLabel }}</div>
+            </div>
+            <div class="vm-pieces vm-print vm-chip" aria-label="Print colours">
               <label class="vm-explode">Colour by
                 <select v-model="colorBy" aria-label="Colour the layers by" @change="onColorBy">
                   <option v-for="m in COLOR_MODES" :key="m.id" :value="m.id">{{ m.label }}</option>
@@ -79,18 +60,8 @@
                 <input type="checkbox" class="mswitch" role="switch" aria-label="Show travel moves"
                        :checked="travelOn" @change="onTravel">
               </label>
-              <dl class="vm-stats">
-                <dt>Print time</dt><dd>{{ statTime }}</dd>
-                <dt>Filament</dt><dd>{{ statFilament }}</dd>
-                <dt>Layers</dt><dd>{{ layerCount }}</dd>
-              </dl>
-              <div class="vm-print-btns">
-                <button type="button" class="vm-btn" :disabled="curaBusy" @click="openInCura">Open in Cura ↗</button>
-                <a class="vm-btn vm-dl" :href="gcodeHref" download>⬇ G-code</a>
-              </div>
-              <div v-if="curaNote" class="vm-note" :class="{ 'vm-err': curaFailed }">{{ curaNote }}</div>
-            </template>
-          </div>
+            </div>
+          </template>
 
           <!-- Pieces view (F-VIEWMODES phase B): the split job's pieces, one colour each. -->
           <template v-if="viewMode === 'pieces'">
@@ -210,8 +181,50 @@
                       @click="cancelExport">✕ Cancel</button>
             </div>
 
+            <!-- ═══ PRINT (Print view only) ═══ -->
+            <section v-if="panelMode === 'print'" class="mcard mgroup" aria-label="Print">
+              <div class="mcap">Print</div>
+              <div class="grow"><div class="mname">Printer</div><span class="mhint">{{ PRINTER_NAME }}</span></div>
+              <div class="grow">
+                <div class="mname">Piece</div>
+                <select v-model="printPiece" class="mselect" aria-label="Piece to slice" :disabled="sliceRunning || !printOptions.length">
+                  <option v-for="o in printOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="grow">
+                <div class="mname">Profile</div>
+                <select v-model="printProfile" class="mselect" aria-label="Print profile" :disabled="sliceRunning"
+                        :title="profileNote">
+                  <option v-for="p in printProfiles" :key="p.id" :value="p.id">{{ p.label }}</option>
+                </select>
+              </div>
+              <div v-if="profileNote" class="mhint vm-pnote">{{ profileNote }}</div>
+              <div v-if="!splitTask" class="mhint vm-pnote">Split in the Pieces view first</div>
+              <div v-if="sliceStale" class="mhint warn vm-pnote">The split changed — slice again</div>
+              <button type="button" class="btn btn-primary mdownload vm-pbtn" :disabled="!splitTask || !printPiece || sliceRunning"
+                      @click="sliceNow">{{ slice ? 'Slice again' : 'Slice' }}</button>
+              <template v-if="sliceRunning">
+                <div class="vm-prog vm-prog-full"><div :style="{ width: slicePct + '%' }"></div></div>
+                <div class="mhint vm-pnote">{{ slicePct }}% · {{ sliceMsg }}</div>
+              </template>
+              <div v-if="sliceError" class="mhint vm-pnote vm-err">{{ sliceError }}</div>
+            </section>
+
+            <!-- ═══ RESULT (Print view, after a slice) ═══ -->
+            <section v-if="panelMode === 'print' && showSlice" class="mcard mgroup" aria-label="Result">
+              <div class="mcap">Result</div>
+              <div class="grow"><div class="mname">Print time</div><span class="vm-val">{{ statTime }}</span></div>
+              <div class="grow"><div class="mname">Filament</div><span class="vm-val">{{ statFilament }}</span></div>
+              <div class="grow"><div class="mname">Layers</div><span class="vm-val">{{ layerCount }}</span></div>
+              <div class="vm-print-btns">
+                <button type="button" class="vm-btn" :disabled="curaBusy" @click="openInCura">Open in Cura ↗</button>
+                <a class="vm-btn vm-dl" :href="gcodeHref" download>⬇ G-code</a>
+              </div>
+              <div v-if="curaNote" class="mhint vm-pnote" :class="{ 'vm-err': curaFailed }">{{ curaNote }}</div>
+            </section>
+
             <!-- ═══ PRINTED SIZE ═══ -->
-            <section class="mcard">
+            <section v-show="panelMode !== 'print'" class="mcard">
               <div class="mcap">Printed size
                 <a class="mcap-link" :href="guideLink" target="_blank" rel="noopener"
                    title="Open the step-by-step guide (new tab)">? Guide</a></div>
@@ -232,7 +245,7 @@
             </section>
 
             <!-- ═══ SIZE ═══ -->
-            <section class="mcard">
+            <section v-show="panelMode === 'model'" class="mcard">
               <div class="mcap">Size
                 <button type="button" class="mcap-link" title="Fill the bed, true-scale height, 5 mm base"
                         @click="resetModel">Reset</button></div>
@@ -298,7 +311,7 @@
             <!-- #puzzleControlsSection is the card. The two puzzle checkboxes stay in the DOM for the
                  export modules; the Split switch drives them. The Joints drill-in swaps the card body
                  (v-show), so every id stays present. -->
-            <section class="mcard mgroup" id="puzzleControlsSection">
+            <section v-show="panelMode === 'pieces'" class="mcard mgroup" id="puzzleControlsSection">
               <div class="mcap">Pieces</div>
               <div hidden>
                 <input type="checkbox" id="puzzleEnabled">
@@ -401,7 +414,7 @@
             <!-- Every layer's real inputs stay rendered: export-handlers.js::_cityLayerSettings
                  queries [id^="cityLayer_"] and event-listeners-export.js listens by id. The segmented
                  Mode buttons set the state, then fire `change` on the real (hidden) controls. -->
-            <section v-show="isCity" class="mcard mgroup">
+            <section v-show="isCity && panelMode === 'model'" class="mcard mgroup">
               <div class="mcap">Layers
                 <button type="button" class="mcap-link" title="Back to the default layers" @click="resetLayers">Reset</button></div>
               <div v-show="!layerOpen">
@@ -467,7 +480,7 @@
             </section>
 
             <!-- ═══ DOWNLOAD ═══ -->
-            <section class="mcard">
+            <section v-show="panelMode !== 'print'" class="mcard">
               <div class="mcap">Download</div>
               <div v-if="isCity" class="mhint" style="margin-bottom:10px;">Terrain with buildings, roads and water:
                 a .zip with one STL and a 3MF with a part per layer{{ splitOn ? ', plus the puzzle pieces' : '' }}.</div>
@@ -495,7 +508,7 @@
             <!-- ═══ MORE ═══ -->
             <!-- One row per optional section; the open one shows right under its row (v-show, so every
                  id stays in the DOM). One open at a time: stores/uiMode.ts::openOnly. -->
-            <section class="mcard mgroup">
+            <section v-show="panelMode === 'model'" class="mcard mgroup">
               <div class="mcap">More</div>
 
               <button type="button" class="grow grow-btn" :aria-expanded="ui.shows('vertical')" @click="toggleMore('vertical')">
@@ -972,6 +985,10 @@ const viewMode = ref<'model' | 'pieces' | 'print'>('model');
 watch(viewMode, (m) => _el('modelContainer')?.setAttribute('data-view-mode', m), { immediate: false });
 onMounted(() => _el('modelContainer')?.setAttribute('data-view-mode', viewMode.value));
 const hasMesh = computed(() => store.modelPreviewState === 'ready');
+/* Which cards the side panel shows: no mesh yet means the Model panel. */
+const panelMode = computed(() => (hasMesh.value ? viewMode.value : 'model'));
+/* A finished, current slice: shows the Result card and the floating layer bar and colours. */
+const showSlice = computed(() => !!slice.value && !sliceRunning.value && !sliceStale.value);
 
 // ── Pieces view (F-VIEWMODES phase B) ─────────────────────────────────────────
 // Split now runs window.runSplitForView() (export-handlers.js: the Download button's job); the
@@ -1582,7 +1599,13 @@ function cancelExport() {
 .vm-stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-variant-numeric: tabular-nums; }
 .vm-stats dt { color: var(--text-muted, #98989d); }
 .vm-stats dd { margin: 0; text-align: right; font-weight: 600; }
-.vm-print-btns { display: flex; gap: 8px; }
+.vm-print-btns { display: flex; gap: 8px; margin-top: 10px; }
+.vm-printbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(420px, calc(100% - 40px)); padding: 8px 14px; }
+.vm-layer-text { font-variant-numeric: tabular-nums; color: var(--text-muted, #98989d); white-space: nowrap; }
+.vm-pnote { margin-top: 6px; }
+.vm-pbtn { margin-top: 10px; margin-bottom: 0; }
+.vm-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mgroup .grow .mhint { text-align: right; }
 .vm-print-btns .vm-btn { flex: 1; text-align: center; text-decoration: none; }
 .vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
 </style>

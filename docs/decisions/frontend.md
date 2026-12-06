@@ -649,3 +649,15 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
   only for a 1.75 mm filament (`parseGcode` option `filamentMm`).
 - **Source:** F-VIEWMODES phase C, `gcode-view.js`, `model-viewer.js::setGcodeColorBy`
 
+
+### 2026-12-06 — Extrude side panel shows the cards for the current view
+- **Decision:** `ModelContainer.vue` computes `panelMode = hasMesh ? viewMode : 'model'` and shows
+  Model: Printed size, Size, Layers (city only), More, Download; Pieces: Printed size, Pieces,
+  Download; Print: new Print card (printer, piece, profile, Slice) and Result card (time, filament,
+  layers, Open in Cura, G-code). The existing cards are hidden with `v-show`, never `v-if`, because
+  the plain modules under `js/modules/` read their control ids from the DOM at any time. Only the
+  layer bar (bottom centre) and the colour/legend/travel card (top right) float over the 3D view.
+- **Why:** user request 2026-12-06: "when we are in model mode certain things should show, when we
+  are in print mode, other things should show".
+- **Rejected:** `v-if` on the cards (breaks id lookups); keeping the Print controls as a floating overlay.
+- **Source:** `ModelContainer.vue`, mockup `claude/mockups/2026-12-06-view-panels/`
