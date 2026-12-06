@@ -1166,6 +1166,7 @@ function _showCityFull() {
     needsRender = true;
     _setStatusSuffix(_withoutQuickView(_full.status), _fullModelLabel(faces));
     if (cmap === 'satellite') _applySatelliteTexture();   // the parts show the ramp until the image is in
+    else if (HEIGHT_RAMPS.has(cmap)) _paintFullParts(cmap); // every part on the shared height scale
 }
 
 /**
@@ -1343,11 +1344,12 @@ function _elevColor(t, cmap) {
  * @param {Float32Array} positions viewer-frame xyz triples (y up)
  * @returns {Float32Array} one rgb triple per vertex
  */
-function _heightColors(positions, cmap) {
+function _heightColors(positions, cmap, shared = null) {
     const n = positions.length / 3;
     // The top surface only: the solid's floor at y = 0 would stretch the ramp over 0..max and
     // the colour bar (viewerColorbar, same range) would read 0 mm. Floor vertices clamp to 0.
-    const { min: yMin, max: yMax } = topSurfaceRange(positions, _floorEps());
+    // `shared` ({min, max} display y) gives one scale across the finished model's parts.
+    const { min: yMin, max: yMax } = shared || topSurfaceRange(positions, _floorEps());
     const range = Math.max(yMax - yMin, 1e-6);
     const ramp = cmap === 'satellite' ? 'terrain' : cmap;
     const colors = new Float32Array(n * 3);
@@ -1359,14 +1361,36 @@ function _heightColors(positions, cmap) {
     return colors;
 }
 
+const HEIGHT_RAMPS = new Set(['terrain', 'viridis', 'gray']);
+
+/**
+ * One height scale for every part of the finished model: the lowest point of the terrain's
+ * top surface up to the highest point of any part (buildings and canopy stand above the
+ * terrain). Null when there is no finished model.
+ */
+function _fullPartsRange() {
+    if (!cityFullGroup) return null;
+    const eps = _floorEps(cityFullGroup.userData.frame?.scale);
+    let min = Infinity, max = -Infinity;
+    cityFullGroup.traverse(m => {
+        const pos = m.isMesh && m.geometry?.attributes?.position?.array;
+        if (!pos || !pos.length) return;
+        const r = topSurfaceRange(pos, eps);
+        if (m.name === 'terrain') min = Math.min(min, r.min);
+        max = Math.max(max, r.max);
+    });
+    return Number.isFinite(min) && max > min ? { min, max } : null;
+}
+
 /** Display height (y) at or below which a vertex is the solid's floor: 0.001 mm. */
 function _floorEps(scale = geometry_scale_for_overlays.scale) {
     return 1e-3 * (scale > 0 ? scale : 1);
 }
 
 /**
- * Re-colour the finished model's parts for `cmap`, in place (no refetch). Terrain takes
- * the colour ramp. In Satellite mode, once `_partsTex` exists, the parts
+ * Re-colour the finished model's parts for `cmap`, in place (no refetch). A height ramp
+ * colours every part on one scale (_fullPartsRange); other choices give terrain the ramp
+ * and the other parts their flat colour. In Satellite mode, once `_partsTex` exists, the parts
  * `takesSatelliteImage` names take the shared image on their flat faces and a plain
  * colour on their steep ones; everything else keeps its flat colour. Called again when
  * "Satellite image on roofs" flips.
@@ -1378,6 +1402,7 @@ function _paintFullParts(cmap) {
     const roofs = !!window.appState?.viewerSatRoofs;
     const tex = cmap === 'satellite' && frame ? _partsTex : null;
     if (!tex) _dropPartsTexture();
+    const heightRange = HEIGHT_RAMPS.has(cmap) ? _fullPartsRange() : null;
     cityFullGroup.traverse(mesh => {
         if (!mesh.isMesh) return;
         const g = mesh.geometry;
@@ -1407,9 +1432,11 @@ function _paintFullParts(cmap) {
             g.setIndex(new THREE.BufferAttribute(mesh.userData.origIndex, 1));   // original order, one group
             g.clearGroups();
             mats = new THREE.MeshStandardMaterial({ color: plain, flatShading: true });
-            if (mesh.name === 'terrain') {
+            // Height ramps colour every part on one scale (user, 2026-12-05: "how come
+            // everything is not colored by the height"); otherwise only the terrain takes it.
+            if (mesh.name === 'terrain' || (heightRange && HEIGHT_RAMPS.has(cmap))) {
                 g.setAttribute('color', new THREE.BufferAttribute(
-                    _heightColors(g.attributes.position.array, cmap), 3));
+                    _heightColors(g.attributes.position.array, cmap, heightRange), 3));
                 mats.vertexColors = true;
                 mats.color.set(0xffffff);
             }
@@ -1463,8 +1490,8 @@ function viewerColorbar() {
     if (!mesh || !(scale > 0)) return null;
     const pos = mesh.geometry?.attributes?.position?.array;
     if (!pos || !pos.length) return null;
-    // Same top-surface range as _heightColors, so the bar matches the colours.
-    const { min: yMin, max: yMax } = topSurfaceRange(pos, _floorEps(scale));
+    // Same range as the colours: the finished model's shared scale, else the mesh's top surface.
+    const { min: yMin, max: yMax } = _fullPartsRange() || topSurfaceRange(pos, _floorEps(scale));
     const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
     const name = cmap === 'satellite' ? 'terrain' : cmap;
     const ramp = [];
