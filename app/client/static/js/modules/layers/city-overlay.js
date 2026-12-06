@@ -25,7 +25,9 @@
  * CityFetchProgress.vue; window.cancelCityFetch() stops it.
  */
 
-import { cityPanelOsmParams, runCityFetch, summarizeCityFetch } from './city-fetch.js';
+import {
+    cityPanelOsmParams, coarseBuildingsMode, coarseFetchFields, modelMmPerM, runCityFetch, summarizeCityFetch,
+} from './city-fetch.js';
 import { roofShapesValue } from './city-detail.js';
 import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
@@ -309,8 +311,17 @@ window.loadCityData = async function loadCityData() {
             + `(city data covers up to ${maxDiagCoarse} km).`, 'info');
         return;
     }
+    // Coarse tier: buildings at least 1 mm wide on the print (needs the model's scale), or
+    // the fixed large-only floor (Buildings drill-in: Small buildings).
+    const coarseFields = coarseFetchFields(detail, modelMmPerM({
+        bbox: window.appState?.currentDemBbox || selectedRegion,
+        dem: window.appState?.lastDemData,
+        mmPerPx: parseFloat(document.getElementById('mmPerPixel')?.value) || 1,
+    }), document.getElementById('cityCoarseBuildings')?.value);
     if (detail === 'coarse') {
-        window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, large buildings only)`, 'info');
+        const sized = coarseFields.coarse_buildings === 'print' && coarseFields.mm_per_m;
+        window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, `
+            + (sized ? 'buildings at least 1 mm wide on the print)' : 'large buildings only)'), 'info');
     }
 
     // Abort any in-flight city data request for the previous region (this also
@@ -367,6 +378,7 @@ window.loadCityData = async function loadCityData() {
             min_area: minArea,
             m_per_level: mPerLevel,
             detail,
+            ...coarseFields,
             roof_shapes: roofShapesValue(document.getElementById('cityRoofShapes')?.value),
         }, {
             signal,
@@ -426,7 +438,10 @@ window.loadCityData = async function loadCityData() {
         window.appState.set('osmCityData', data);
         window.appState.osmCityDetail = detail;
         // The City Model build reads the OSM cache with these (export-handlers.js).
-        window.appState.osmCityParams = { simplify_tolerance: simplifyTol, min_area: minArea, detail };
+        window.appState.osmCityParams = {
+            simplify_tolerance: simplifyTol, min_area: minArea, detail,
+            ...(detail === 'coarse' ? { coarse_buildings: coarseBuildingsMode(coarseFields.coarse_buildings) } : {}),
+        };
         window.syncCityBuildingsTable?.();
         window.appState.selectedCityBuildingIndex = null;
         window._invalidateCityCache();   // new data → force full re-render
@@ -452,7 +467,11 @@ window.loadCityData = async function loadCityData() {
         }
 
         window.renderCityOverlay?.();
-        if (statusEl) statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km)`;
+        if (statusEl) {
+            const floor = data.coarse_min_area_m2;
+            statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km`
+                + (floor ? `, buildings from ${Math.round(floor).toLocaleString()} m²` : '') + ')';
+        }
         window.showToast?.('City data loaded', 'success');
         _updateEnhanceButton();
     } catch (e) {

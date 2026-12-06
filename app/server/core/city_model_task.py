@@ -29,6 +29,10 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                     panel's height overrides match its features). Defaults 3 m / 5 m² /
                     "full" = the panel defaults; "coarse" raises min_area as
                     /api/cities does. See city_osm_params().
+    coarse_buildings  "print" (default) | "large": with detail "coarse", the smallest building is
+                    the footprint that prints 1 mm wide at the model's scale (city_data.
+                    coarse_min_area; its own mm_per_m replaces a request's), "large" the
+                    fixed 1200 m2. report.json "coarse_buildings" holds min_area_m2
     roof_shapes     "auto" (default) | "off" (a bool also works: true = auto): classify the
                     roof shape of untagged buildings (city_data.with_roof_shapes, on read,
                     after the survey fill; never overwrites an OSM roof:shape). "off" is
@@ -86,10 +90,11 @@ import zipfile
 import numpy as np
 from numpy2stl import write3MF
 
-from app.server.config import COARSE_MIN_BUILDING_AREA_M2
 from app.server.core.city_data import (
+    CITY_MIN_AREA_M2,
     CityAreaTooLarge,
     check_city_area,
+    coarse_min_area,
     get_city_layers,
     merge_layer_data,
     roof_shapes_for_scale,
@@ -124,7 +129,6 @@ OSM_LAYERS = ["buildings", "roads", "waterways", "walls", "towers", "churches",
 # city-overlay.js fallbacks). A build used to read the OSM cache at 0.5 m / 5 m²
 # whatever the panel loaded, so the first build refetched every layer.
 CITY_SIMPLIFY_TOLERANCE_M = 3.0
-CITY_MIN_AREA_M2 = 5.0
 
 
 def _non_negative(value, default: float) -> float:
@@ -139,13 +143,16 @@ def city_osm_params(data: dict) -> tuple[float, float]:
     """``(simplify_tolerance, min_area)`` of the OSM cache entry a city build reads.
 
     The request's values (the Cities panel's, as loaded), else the panel defaults.
-    ``detail="coarse"`` raises min_area like ``/api/cities`` does, so the key matches
-    the entry a coarse load wrote.
+    ``detail="coarse"`` raises min_area like ``/api/cities`` does (to the footprint that
+    prints 1 mm wide at the request's ``mm_per_m``, or 1200 m^2 with
+    ``coarse_buildings: "large"`` / no scale: ``city_data.coarse_min_area``), so the key
+    matches the entry a coarse load wrote.
     """
     tol = _non_negative(data.get("simplify_tolerance"), CITY_SIMPLIFY_TOLERANCE_M)
     min_area = _non_negative(data.get("min_area"), CITY_MIN_AREA_M2)
     if data.get("detail") == "coarse":
-        min_area = max(min_area, COARSE_MIN_BUILDING_AREA_M2)
+        min_area = max(min_area, coarse_min_area(data.get("mm_per_m"),
+                                                 data.get("coarse_buildings")))
     return tol, min_area
 
 
@@ -248,6 +255,10 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         task.fail("The city model needs the region's bbox (dem_id or bbox)")
         return
     bbox = p.bbox
+    # Horizontal scale of the model: roof shapes and the coarse building cutoff
+    # follow it.
+    mm_per_m = p.mm_per_pixel / GeoGrid(bbox, (p.height, p.width)).m_per_px
+    data = {**data, "mm_per_m": mm_per_m}
 
     if wants_ski_trails(data, bbox, p.dem_values):   # F-PISTES: runs on by default
         layers_req = data.get("layers") or {}
@@ -271,7 +282,6 @@ def run_city_model(data: dict, task: ExportTask) -> None:
     if trees:   # the canopy mask needs the buildings (kept off) and green (kept in)
         names += [n for n in ("buildings", "green") if n not in names]
     # Roof shapes only where a house prints big enough to show one (ROOF_MIN_MM_PER_M).
-    mm_per_m = p.mm_per_pixel / GeoGrid(bbox, (p.height, p.width)).m_per_px
     roof_mode, roof_off_reason = roof_shapes_for_scale(data.get("roof_shapes"), mm_per_m)
     osm = get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
                           names, tol, min_area, allow_large=allow_large,
@@ -367,6 +377,9 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         report["roof_shapes"] = osm["roof_shapes"]
     elif roof_off_reason:
         report["roof_shapes"] = {"classified": 0, "reason": roof_off_reason}
+    if data.get("detail") == "coarse":
+        report["coarse_buildings"] = {"min_area_m2": min_area, "mm_per_m": round(mm_per_m, 5),
+                                      "mode": str(data.get("coarse_buildings") or "print")}
     if ref_stats is not None:
         report["landmarks_reference"] = ref_stats
     if panorama_report is not None:

@@ -61,7 +61,8 @@ def _resolve_city_request(city_req: CityRequest):
 
     Returns ``(layers, min_area, diag_km, None)`` or ``(None, None, None, error_response)``.
     """
-    from app.server.config import COARSE_MIN_BUILDING_AREA_M2, MAX_BBOX_DIAGONAL_KM_COARSE
+    from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
+    from app.server.core.city_data import coarse_min_area
 
     north, south, east, west = city_req.north, city_req.south, city_req.east, city_req.west
     layers = city_req.layers or ["buildings", "roads", "waterways"]
@@ -71,7 +72,7 @@ def _resolve_city_request(city_req: CityRequest):
     if is_coarse:
         # Coarse tier: infrastructure + large buildings only, no wall detail.
         layers = [lyr for lyr in layers if lyr != "walls"] or ["buildings", "roads", "waterways"]
-        min_area = max(min_area, COARSE_MIN_BUILDING_AREA_M2)
+        min_area = max(min_area, coarse_min_area(city_req.mm_per_m, city_req.coarse_buildings))
 
     # Server-side size guard (coarse tier gets a larger cap)
     if is_coarse:
@@ -109,6 +110,8 @@ async def get_city_data(city_req: CityRequest):
         logger.error(f"OSM fetch error: {e}")
         return error_response(f"OSM fetch failed: {str(e)}")
     result["diagonal_km"] = round(diag_km, 2)
+    if city_req.detail == "coarse":
+        result["coarse_min_area_m2"] = min_area
     return JSONResponse(content=result)
 
 
@@ -129,7 +132,8 @@ async def start_city_fetch(city_req: CityRequest):
     task = city_fetch_tasks.start_city_fetch(
         city_req.north, city_req.south, city_req.east, city_req.west,
         layers, city_req.simplify_tolerance, min_area, diagonal_km=diag_km,
-        roof_shapes=city_req.roof_shapes)
+        roof_shapes=city_req.roof_shapes,
+        coarse_min_area=min_area if city_req.detail == "coarse" else None)
     return JSONResponse(content=task.snapshot())
 
 

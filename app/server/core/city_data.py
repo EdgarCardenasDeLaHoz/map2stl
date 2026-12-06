@@ -32,6 +32,7 @@ import numpy as np
 import shapely
 
 import geo2stl.cache as _gc
+from app.server.config import COARSE_MIN_BUILDING_AREA_M2
 from app.server.core.cache import osm_cache_key, read_osm_cache, write_osm_cache
 from city2stl.cache_policy import (
     CITY_PIPELINE_VERSION,
@@ -249,6 +250,39 @@ def roof_shapes_for_scale(value, mm_per_m: float) -> tuple[str, str | None]:
         return "off", (f"buildings too small for roof shapes at 1:{round(1000 / mm_per_m):,} "
                        f"(a 10 m house is {house_mm:.1f} mm; needs {ROOF_MIN_MM_PER_M:g} mm/m)")
     return mode, None
+
+
+#: Smallest building area the Cities panel's min_area accepts (its default, m^2).
+CITY_MIN_AREA_M2 = 5.0
+#: In the coarse tier a building prints at least this wide (mm): its footprint is kept
+#: when (this / mm_per_m)^2 m^2 or more.
+COARSE_PRINT_MIN_MM = 1.0
+#: ``coarse_min_area`` rounds down to a multiple of this (m^2), so dragging Max size
+#: does not write a cache entry per pixel of scale.
+COARSE_AREA_STEP_M2 = 10.0
+_COARSE_LARGE_WORDS = frozenset({"large", "off", "false", "0", "no"})
+
+
+def coarse_min_area(mm_per_m, coarse_buildings="print") -> float:
+    """The smallest building footprint (m^2) the coarse tier keeps.
+
+    ``"print"`` (default): buildings at least ``COARSE_PRINT_MIN_MM`` wide on the print,
+    ``(1 mm / mm_per_m)^2`` rounded down to ``COARSE_AREA_STEP_M2``, clamped to
+    ``CITY_MIN_AREA_M2`` .. ``COARSE_MIN_BUILDING_AREA_M2`` (Breckenridge at 1:14,865,
+    0.0673 mm/m: 220 m^2). ``"large"``, or no known scale: ``COARSE_MIN_BUILDING_AREA_M2``
+    (1200 m^2), the tier's fixed floor."""
+    large = COARSE_MIN_BUILDING_AREA_M2
+    if str(coarse_buildings or "print").strip().lower() in _COARSE_LARGE_WORDS:
+        return large
+    try:
+        scale = float(mm_per_m)
+    except (TypeError, ValueError):
+        return large
+    if not math.isfinite(scale) or scale <= 0:
+        return large
+    side_m = COARSE_PRINT_MIN_MM / scale
+    area = math.floor(side_m * side_m / COARSE_AREA_STEP_M2) * COARSE_AREA_STEP_M2
+    return float(min(large, max(CITY_MIN_AREA_M2, area)))
 
 
 def _roof_key(bbox: tuple, features: list) -> tuple:

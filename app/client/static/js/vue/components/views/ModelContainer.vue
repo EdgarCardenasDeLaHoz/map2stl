@@ -479,6 +479,17 @@
                       </select>
                     </span>
                   </div>
+                  <!-- Regions over 10 km across load the coarse tier; this picks its smallest building. -->
+                  <div class="grow">
+                    <label for="cityCoarseBuildings" class="mname">Small buildings</label>
+                    <select id="cityCoarseBuildings" v-model="coarseBuildings" class="ctrl-input-sm"
+                            aria-label="Small buildings in regions over 10 km across" @change="onCoarseBuildings">
+                      <option value="print">By print size</option>
+                      <option value="large">Large only</option>
+                    </select>
+                  </div>
+                  <div class="mhint">For regions over 10 km across, which load coarse city data. By print size keeps
+                    buildings at least 1 mm wide on the print; Large only keeps footprints of 1,200 m² and up.</div>
                 </template>
               </div>
             </section>
@@ -1389,6 +1400,14 @@ const LAYER_DEFAULTS: CityLayer[] = [
 const cityLayers = ref<CityLayer[]>(LAYER_DEFAULTS.map((l) => ({ ...l })));
 const topLayers = computed(() => cityLayers.value.filter((l) => !l.sub));
 const subLayers = computed(() => cityLayers.value.filter((l) => l.sub));
+/** Coarse tier (regions over 10 km across): smallest building by print size, or the fixed large-only floor. */
+const coarseBuildings = ref<'print' | 'large'>('print');
+async function onCoarseBuildings() {
+  const w = window as any;
+  if (w.appState?.osmCityDetail !== 'coarse') return;   // a normal-size region has no such cutoff
+  await w.loadCityData?.();                             // the Edit panel's buildings follow the choice
+  _emitChange('cityLayer_buildings_value');             // and the model rebuilds with it
+}
 /** The layer whose drill-in is open, or null for the list. */
 const layerOpen = ref<string | null>(null);
 

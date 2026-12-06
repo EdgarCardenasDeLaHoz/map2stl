@@ -106,6 +106,15 @@ class CityRequest(BoundingBox):
         default="auto",
         description="'auto' classifies untagged roofs on read (city_data.with_roof_shapes); "
                     "'off' (or false) keeps OSM roof:shape only.")
+    mm_per_m: float | None = Field(
+        default=None, gt=0,
+        description="Model scale in print millimetres per ground metre. With detail='coarse' "
+                    "and coarse_buildings='print' the building floor is the footprint that "
+                    "prints 1 mm wide (city_data.coarse_min_area); omitted = 1200 m2.")
+    coarse_buildings: Literal["print", "large"] = Field(
+        default="print",
+        description="Coarse tier building floor: 'print' = by print size (needs mm_per_m), "
+                    "'large' = the fixed 1200 m2 floor.")
 
 
 class EnhanceHeightsRequest(BoundingBox):
