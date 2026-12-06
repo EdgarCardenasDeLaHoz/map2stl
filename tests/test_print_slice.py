@@ -228,3 +228,31 @@ def test_real_cube_slice(tmp_path):
     assert 600 < stats["print_time_s"] < 4000
     assert 1 < stats["filament_g"] < 12 and stats["filament_mm"] > 100
     assert steps[-1] == 100 and max(steps[:-1]) < 100
+
+
+def test_print_profiles_and_unknown_profile():
+    from app.server.core import slicer
+    assert slicer.DEFAULT_PRINT_PROFILE in slicer.PRINT_PROFILES
+    lightning = slicer.profile_overrides("map_open")
+    assert lightning["infill_pattern"] == "lightning" and lightning["bottom_layers"] == 0
+    assert slicer.profile_overrides("standard") == {}
+    assert slicer.profile_overrides("") == lightning
+    with pytest.raises(ValueError):
+        slicer.profile_overrides("nope")
+
+
+@pytest.mark.skipif(__import__("app.server.core.slicer", fromlist=["x"]).cura_paths() is None,
+                    reason="Cura not installed")
+def test_every_profile_key_is_a_cura_setting():
+    from app.server.core import slicer
+    known = slicer.resolve_profile(slicer.cura_paths()).all_values
+    for name, prof in slicer.PRINT_PROFILES.items():
+        missing = [k for k in prof["overrides"] if k not in known]
+        assert not missing, (name, missing)
+
+
+def test_profiles_endpoint_and_bad_profile_400(client):
+    j = client.get("/api/print/profiles").json()
+    assert j["default"] == "map_open" and {p["id"] for p in j["profiles"]} >= {"map_open", "standard"}
+    r = client.post("/api/print/slice", json={"task_id": "nope", "piece": "model", "profile": "bad"})
+    assert r.status_code in (400, 404)

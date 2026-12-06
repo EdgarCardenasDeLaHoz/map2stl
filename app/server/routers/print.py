@@ -61,6 +61,7 @@ _registry = JobRegistry("print", ttl=300, on_sweep=_unlink_gcode)
 class SliceRequest(BaseModel):
     task_id: str
     piece: str
+    profile: str = ""    # a slicer.PRINT_PROFILES key; blank = slicer.DEFAULT_PRINT_PROFILE
 
 
 def _err(message: str, status: int) -> JSONResponse:
@@ -117,6 +118,10 @@ async def print_slice(body: SliceRequest):
         return _err("Export task not found or not complete", 404)
     if slicer.cura_paths() is None:
         return _err("Cura is not installed (set MAP2STL_CURA_DIR)", 501)
+    try:
+        overrides = slicer.profile_overrides(body.profile)
+    except ValueError as exc:
+        return _err(str(exc), 400)
     loop = asyncio.get_running_loop()
     try:
         mesh = await loop.run_in_executor(None, resolve_mesh, task, body.piece)
@@ -133,7 +138,8 @@ async def print_slice(body: SliceRequest):
             job.update(pct, msg)
 
         try:
-            job.stats = slicer.slice_mesh(mesh, path, progress=report, cancel=job.cancel_event)
+            job.stats = slicer.slice_mesh(mesh, path, progress=report, settings_overrides=overrides,
+                                          cancel=job.cancel_event)
         except slicer.SlicerError as exc:
             job.error = str(exc)
             job.finish("error", str(exc))
@@ -143,6 +149,14 @@ async def print_slice(body: SliceRequest):
 
     job = _registry.start(lambda tid: PrintJob(task_id=tid, piece=body.piece, name=name), work)
     return {"job_id": job.task_id}
+
+
+@router.get("/api/print/profiles")
+async def print_profiles():
+    """``{default, profiles: [{id, label, note}]}``: the print profiles the slice accepts."""
+    return {"default": slicer.DEFAULT_PRINT_PROFILE,
+            "profiles": [{"id": k, "label": v["label"], "note": v["note"]}
+                         for k, v in slicer.PRINT_PROFILES.items()]}
 
 
 @router.get("/api/print/status/{job_id}")

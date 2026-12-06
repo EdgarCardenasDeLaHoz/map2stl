@@ -33,6 +33,13 @@
                 <option v-for="o in printOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
               </select>
             </label>
+            <label class="vm-explode">Profile
+              <select v-model="printProfile" aria-label="Print profile" :disabled="sliceRunning"
+                      :title="profileNote">
+                <option v-for="p in printProfiles" :key="p.id" :value="p.id">{{ p.label }}</option>
+              </select>
+            </label>
+            <div v-if="profileNote" class="vm-note">{{ profileNote }}</div>
             <div v-if="!splitTask" class="vm-note">Split in the Pieces view first</div>
             <div v-if="sliceStale" class="vm-note vm-stale">The split changed — slice again</div>
             <button type="button" class="vm-btn vm-primary" :disabled="!splitTask || !printPiece || sliceRunning"
@@ -1060,6 +1067,20 @@ const travelOn = ref(false);
 const curaBusy = ref(false);
 const curaNote = ref('');
 const curaFailed = ref(false);
+// Print profiles come from GET /api/print/profiles (slicer.py::PRINT_PROFILES); the choice is
+// remembered in localStorage. The fallback list keeps the select usable if the request fails.
+const PROFILE_KEY = 'map2stl.printProfile';
+const printProfiles = ref<{ id: string; label: string; note?: string }[]>([
+  { id: 'map_open', label: 'Map: fast, open back' }, { id: 'standard', label: 'Standard (Cura)' },
+]);
+const printProfile = ref<string>(localStorage.getItem(PROFILE_KEY) || '');
+const profileNote = computed(() => printProfiles.value.find((p) => p.id === printProfile.value)?.note ?? '');
+watch(printProfile, (v) => { if (v) localStorage.setItem(PROFILE_KEY, v); });
+fetch('/api/print/profiles').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  if (!j?.profiles?.length) return;
+  printProfiles.value = j.profiles;
+  if (!j.profiles.some((p: { id: string }) => p.id === printProfile.value)) printProfile.value = j.default;
+}).catch(() => { if (!printProfile.value) printProfile.value = 'map_open'; });
 let _sliceRun = 0;                   // latest slice request; an older one stops when it sees it moved on
 
 function refreshSplitTask() { splitTask.value = _w.splitTask?.() ?? null; }
@@ -1107,7 +1128,7 @@ async function sliceNow() {
   try {
     const r = await fetch('/api/print/slice', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ task_id: t.taskId, piece }),
+      body: JSON.stringify({ task_id: t.taskId, piece, profile: printProfile.value }),
     });
     const j = await _json(r);
     if (!r.ok || !j?.job_id) throw new Error(_apiError(r, j, 'Slice failed'));

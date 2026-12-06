@@ -45,6 +45,43 @@ LEVEL_EVERY_PRINT = True
 #: Sent even when equal to the definition default: CuraEngine 5.12.1 does not find these in the
 #: definitions and exits ("Trying to retrieve setting with no value given") once support is on.
 ALWAYS_SEND = ("support_z_seam_away_from_model",)
+
+#: Print profiles offered by the Print view: overrides on top of the resolved V3 SE profile.
+#: "map_open" is the lightning test of 2026-12-05 (variant B, decisions/mesh-pipeline.md): open
+#: back (no bottom layers), lightning infill that only holds up the top surface, no support,
+#: 0.3 mm adaptive layers. Against the user's Cura 4.8 "Maps_fast" it printed 40-60% faster
+#: (Philadelphia 1_4: 4.2 h / 22.0 m vs 9.7 h / 27.8 m; WestAmerica 1_4: 4.7 h / 27.9 m vs
+#: 10.9 h / 41.2 m; Breckenridge r1c2: 8.3 h / 39.4 m vs ~20 h on Standard).
+PRINT_PROFILES: dict[str, dict] = {
+    "map_open": {
+        "label": "Map: fast, open back",
+        "note": "Lightning infill, no bottom, 0.3 mm adaptive layers",
+        "overrides": {
+            "infill_pattern": "lightning", "infill_sparse_density": 12,
+            "lightning_infill_support_angle": 45,
+            "bottom_layers": 0, "bottom_thickness": 0, "top_layers": 3,
+            "support_enable": False,
+            "adaptive_layer_height_enabled": True, "layer_height": 0.3, "layer_height_0": 0.2,
+            "speed_wall_0": 50, "speed_print_layer_0": 20,
+            "adhesion_type": "brim", "brim_line_count": 4,
+            "material_print_temperature": 220, "material_bed_temperature": 60,
+        },
+    },
+    "standard": {
+        "label": "Standard (Cura)",
+        "note": "Cura's own V3 SE profile: 0.2 mm, 20% infill, solid bottom",
+        "overrides": {},
+    },
+}
+DEFAULT_PRINT_PROFILE = "map_open"
+
+
+def profile_overrides(name: str | None) -> dict:
+    """The settings overrides of print profile *name* (default ``DEFAULT_PRINT_PROFILE``)."""
+    key = name or DEFAULT_PRINT_PROFILE
+    if key not in PRINT_PROFILES:
+        raise ValueError(f"Unknown print profile {key!r} (have: {', '.join(PRINT_PROFILES)})")
+    return dict(PRINT_PROFILES[key]["overrides"])
 #: Applied under every caller's overrides. Cura's V3 SE definition keeps the generic 500 mm/s^2;
 #: the printer's firmware runs 2500 (M201/M204, Phoenix ``docs/printer.md``), so print-time
 #: estimates use the machine's value (user choice 2026-12-05).
