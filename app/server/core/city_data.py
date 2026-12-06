@@ -212,6 +212,8 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
 
 #: ``roof_source`` values written by ``city2stl.roof_classifier.classify_roof_shapes``.
 _CLASSIFIER_SOURCES = ("roof_model_gbm", "satellite_classify")
+#: ``roofs.source`` of a negative entry: the classifier had no answer for this footprint.
+_NEGATIVE_SOURCE = "skipped"
 _ROOF_FIELDS = ("roof:shape", "roof:height", "roof_source", "roof_confidence")
 _OFF_WORDS = {"off", "false", "0", "no", "none", "osm"}
 _roof_memo: dict = {}
@@ -321,7 +323,9 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
     """``(classified collection or None, stats)``; never raises.
 
     Answers already in the on-disk roof cache (``city2stl.roof_cache``) are applied
-    directly; only the rest go to the classifier, and its answers are stored.
+    directly, and so are negative entries (``_NEGATIVE_SOURCE``: skipped before); only the rest
+    go to the classifier, and its answers (and skips) are stored. The model checkpoint is
+    loaded only when some building is unanswered.
     ``progress(done, total)`` counts the buildings actually classified."""
     feats = fc.get("features") or []
     stats: dict = {"mode": "auto", "total": len(feats), "classified": 0, "cached": 0,
@@ -330,28 +334,42 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
         from city2stl import roof_cache, roof_model
         from city2stl.roof_classifier import classify_roof_shapes
 
-        if roof_model.load() is None:
+        try:
+            model = roof_cache.model_id()
+        except OSError:                     # no checkpoint file: load() says so (None)
+            model = None
+        if model is None and roof_model.load() is None:
             stats["reason"] = "no roof model checkpoint and no satellite image"
             return None, stats
-        model = roof_cache.model_id()
         todo = [i for i, f in enumerate(feats) if _roof_untagged(f)]
         keys = {i: roof_cache.feature_key(feats[i], model) for i in todo}
         hits = roof_cache.lookup(sorted(set(keys.values())))
         miss = [i for i in todo if keys[i] not in hits]
         out = list(feats)
         if miss:
+            # the checkpoint (4.6 s to read) is only needed when something is unanswered
+            if roof_model.load() is None:
+                stats["reason"] = "no roof model checkpoint and no satellite image"
+                return None, stats
             res = classify_roof_shapes({**fc, "features": [feats[i] for i in miss]}, None,
                                        bbox, use_model=True, progress=progress)
-            rows = []
+            rows, answered = [], set()
             for i, f in zip(miss, res.get("features") or [], strict=True):
                 out[i] = f
                 p = (f or {}).get("properties") or {}
                 if p.get("roof_source") in _CLASSIFIER_SOURCES:
                     rows.append((keys[i], p["roof:shape"], p.get("roof_confidence"),
                                  p["roof_source"]))
+                    answered.add(i)
+            if rows:
+                # Negative entries: the buildings the classifier skipped, so the next build
+                # does not run it for them again. Only stored when the classifier answered
+                # at least one building of the batch (tiles were reachable), so an outage
+                # does not mark a city's roofs as unclassifiable.
+                rows += [(keys[i], "", None, _NEGATIVE_SOURCE) for i in miss if i not in answered]
             roof_cache.store(rows)
         for i in todo:
-            if keys[i] in hits:
+            if keys[i] in hits and hits[keys[i]][2] != _NEGATIVE_SOURCE:
                 shape, conf, source = hits[keys[i]]
                 f = feats[i]
                 out[i] = {**f, "properties": {**(f.get("properties") or {}), "roof:shape": shape,

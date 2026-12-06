@@ -21,6 +21,12 @@ covers the box, no vegetation signal, nothing survives the cleanup).
     AND (inside an OSM green polygon OR ExG > 0.115)
     -> depinch -> open with a 0.8 mm disk -> drop components < 1 mm2 -> fill holes < 0.5 mm2
 
+**Disk cache** (``city_canopy``, :func:`canopy_layer`): the layer is stored under a key of the box,
+scale, providers, params, a digest of the OSM buildings / green, the zoom of the ExG image and
+the fingerprint (file, mtime, size) of the survey nDSM entries on disk. A hit skips the lidar
+load, the photo load, the ExG and the mask (19-27 s on Breckenridge). Only complete layers
+(survey + satellite ExG) are stored; ``MAP2STL_CITY_CACHE=0`` bypasses it.
+
 ExG is ``2g - r - b`` on chromaticity-normalised colours (Woebbecke); 0.115 is the study's
 Youden optimum (TPR 0.95 on tall park pixels, FPR 0.05 on roofs). The study's two signals:
 lidar is necessary, greenness adds street trees and patios OSM lacks (46 % of the canopy).
@@ -66,6 +72,8 @@ CANOPY_VERSION = 1
 TREE_PROVIDERS = ("rediam_mdhn", "ign_lidarhd", "cuzk_dmp", "usgs_3dep", "usgs_3dep_ept")
 #: Metres per cell asked of the satellite image for the ExG test.
 RGB_TARGET_M_PER_PX = 1.0
+#: Disk-cache namespace of finished layers (``geo2stl.cache.NAMESPACE_TTL``).
+NS_CANOPY = "city_canopy"
 
 
 @dataclass(frozen=True)
@@ -132,10 +140,17 @@ class CanopyFetch:
 
     ndsm: Callable[[dict, Sequence[str]], tuple[str, np.ndarray, Affine] | None] = None  # type: ignore[assignment]
     rgb: Callable[[dict], tuple[np.ndarray, dict] | None] = None  # type: ignore[assignment]
+    #: ``fingerprint(bbox, providers) -> JSON-able | None``: identifies the data ``ndsm`` / ``rgb``
+    #: would return without loading it (None = unknown, so the layer is not cached). The default
+    #: reads the survey cache files; replace it for tests that exercise the layer cache.
+    fingerprint: Callable[[dict, Sequence[str]], object] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
+        # only the default loaders can be fingerprinted: custom ones are never cached
+        custom = self.ndsm is not None or self.rgb is not None
         self.ndsm = self.ndsm or _default_ndsm
         self.rgb = self.rgb or _default_rgb
+        self.fingerprint = self.fingerprint or (None if custom else _default_fingerprint)
 
 
 def _grid_resolution_m(bbox: dict, native_m: float) -> float:
@@ -160,6 +175,73 @@ def _default_ndsm(bbox: dict, providers: Sequence[str]):
         if got is not None:
             return name, got[0], got[1]
     return None
+
+
+def _default_fingerprint(bbox: dict, providers: Sequence[str]):
+    """Survey nDSM cache files (path, mtime, size) the default loaders would read, plus the
+    ExG image's zoom and tile range; None when no nDSM is cached yet (nothing to key on)."""
+    import glob
+    import os
+
+    from city2stl.height.providers import survey
+    from geo2stl import cache as gc
+    from geo2stl.cache import make_cache_key
+    from geo2stl.imagery import choose_zoom, tile_range
+
+    n, s, e, w = (bbox[k] for k in ("north", "south", "east", "west"))
+    found = []
+    for name in providers:
+        p = survey.PROVIDERS.get(name)
+        if p is None or not p.covers(bbox):
+            continue
+        res = round(float(_grid_resolution_m(bbox, p.resolution_m)), 3)
+        for ns_dir in sorted(glob.glob(os.path.join(str(gc.CACHE_ROOT), f"survey_{name}*"))):
+            ns = os.path.basename(ns_dir)
+            key = make_cache_key(ns, n, s, e, w, {"resolution_m": res})
+            f = os.path.join(ns_dir, f"{key}.npz")
+            try:
+                st = os.stat(f)
+            except OSError:
+                continue
+            found.append([ns, key, st.st_mtime_ns, st.st_size])
+        if found:
+            break   # the first provider with data is the one ``_default_ndsm`` uses
+    if not found:
+        return None
+    zoom = choose_zoom(bbox, target_m_per_px=RGB_TARGET_M_PER_PX)
+    return {"ndsm": found, "zoom": zoom, "tiles": list(tile_range(bbox, zoom))}
+
+
+def _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fingerprint) -> str:
+    from city2stl import model_cache as mc
+
+    return mc.digest(mc.MODEL_CACHE_VERSION, CANOPY_VERSION, "canopy_layer",
+                     {k: float(bbox[k]) for k in ("north", "south", "east", "west")},
+                     round(mm_per_m, 9), bool(preview), list(providers), p.__dict__,
+                     mc.digest(buildings_fc), mc.digest(green_fc), fingerprint)
+
+
+def _layer_read(key: str, p: CanopyParams, preview: bool) -> CanopyLayer | None:
+    from geo2stl.cache import read_array_cache
+
+    got = read_array_cache(NS_CANOPY, key)
+    if got is None:
+        return None
+    arrays, meta = got
+    try:
+        return CanopyLayer(arrays["height_m"].astype(np.float32), Affine(*meta["transform"][:6]),
+                           float(meta["mm_per_m"]), meta["provider"], preview, p, meta["stats"])
+    except (KeyError, TypeError, ValueError) as exc:   # a corrupt entry is a miss
+        logger.warning("canopy cache %s unreadable: %s", key[:8], exc)
+        return None
+
+
+def _layer_write(key: str, layer: CanopyLayer) -> None:
+    from geo2stl.cache import write_array_cache
+
+    write_array_cache(NS_CANOPY, key, {"height_m": layer.height_m},
+                      {"transform": list(layer.transform)[:6], "mm_per_m": layer.mm_per_m,
+                       "provider": layer.provider, "stats": layer.stats}, keep_dtype=True)
 
 
 def _default_rgb(bbox: dict):
@@ -335,6 +417,26 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     p = p.preview() if preview else p
     mm_per_m = float(scale.mm_per_px / scale.m_per_px)
     off = CanopyLayer(preview=preview, params=p, mm_per_m=mm_per_m)
+    from city2stl import model_cache as mc
+
+    use_cache = mc.enabled() and fetch.fingerprint is not None
+
+    def _fingerprint():
+        try:
+            return fetch.fingerprint(bbox, providers)
+        except Exception as exc:  # noqa: BLE001 - an unreadable cache dir only costs the speed-up
+            logger.warning("canopy: cache fingerprint failed (%s); computing", exc)
+            return None
+
+    if use_cache:
+        fp = _fingerprint()
+        if fp is not None:
+            key = _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fp)
+            hit = _layer_read(key, p, preview)
+            if hit is not None:
+                hit.stats = {**hit.stats, "cache": "hit",
+                             "seconds": round(time.perf_counter() - t0, 2)}
+                return hit
     try:
         got = fetch.ndsm(bbox, providers)
     except (SurveyError, OSError) as exc:
@@ -373,7 +475,17 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     stats.update({"provider": provider, "exg": exg_note, "preview": preview,
                   "grid": list(ndsm.shape), "px_m": [round(v, 3) for v in px_m],
                   "seconds": round(time.perf_counter() - t0, 2)})
-    return CanopyLayer(heights, transform, mm_per_m, provider, preview, p, stats)
+    layer = CanopyLayer(heights, transform, mm_per_m, provider, preview, p, stats)
+    if use_cache and exg_note == "satellite":
+        # keyed after the load: the survey fetch may have just written its own cache entry
+        fp = _fingerprint()
+        if fp is not None:
+            try:
+                _layer_write(_layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview,
+                                        providers, p, fp), layer)
+            except OSError as exc:
+                logger.warning("canopy: cache write failed: %s", exc)
+    return layer
 
 
 # ---------------------------------------------------------------------------

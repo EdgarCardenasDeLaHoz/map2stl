@@ -86,6 +86,7 @@ NAMESPACE_TTL = {
     "city_solids":   30 * 86400,  # finished per-layer union solids
     "city_terrain":  30 * 86400,  # adaptive terrain TIN solids
     "city_models":   30 * 86400,  # finished models (merged + parts) for unchanged inputs
+    "city_canopy":   30 * 86400,  # finished canopy layers (city2stl.canopy.canopy_layer)
 }
 
 
