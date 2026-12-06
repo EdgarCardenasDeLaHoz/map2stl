@@ -19,7 +19,15 @@ covers the box, no vegetation signal, nothing survives the cleanup).
     nDSM > 2.5 m
     AND NOT within 2 m of an OSM building
     AND (inside an OSM green polygon OR ExG > 0.115)
-    -> depinch -> open with a 0.8 mm disk -> drop components < 1 mm2 -> fill holes < 0.5 mm2
+    -> majority (binary median) over a 1 mm disk -> depinch -> open with a 0.4 mm disk
+    -> drop components < 1 mm2 -> fill holes < 0.5 mm2
+
+The majority filter (:func:`majority_filter`) reads the mask as stand-level cover: a cell is
+canopy when at least half of the disk around it is. Lidar crowns of conifer forest are spiky
+(narrow crowns, ground between them on a ~2 m grid), so the study's 0.8 mm opening alone
+erased open stands and left speckle: on Breckenridge it kept 41 % of the ESA WorldCover tree
+area in 6,260 fragments; majority + a 0.4 mm opening keep 72 % in 2,341 (97 % of the mask inside
+ESA tree either way; ``docs/decisions/mesh-pipeline.md``, 2026-12-05).
 
 **Disk cache** (``city_canopy``, :func:`canopy_layer`): the layer is stored under a key of the box,
 scale, providers, params, a digest of the OSM buildings / green, the zoom of the ExG image and
@@ -66,7 +74,7 @@ logger = logging.getLogger(__name__)
 Mesh = tuple[np.ndarray, np.ndarray]
 
 #: Bump when the canopy geometry changes: part of the solid's cache key.
-CANOPY_VERSION = 1
+CANOPY_VERSION = 2
 #: Survey providers whose surface includes vegetation, in order of preference. CNIG MDSn is
 #: left out: it models buildings only.
 TREE_PROVIDERS = ("rediam_mdhn", "ign_lidarhd", "cuzk_dmp", "usgs_3dep", "usgs_3dep_ept")
@@ -83,7 +91,9 @@ class CanopyParams:
     min_height_m: float = 2.5          # nDSM above this is a crown candidate
     building_buffer_m: float = 2.0     # no canopy within this of an OSM building
     exg_min: float = 0.115             # greenness that stands in for OSM green
-    open_mm: float = 0.8               # morphological opening, disk diameter
+    majority_mm: float = 1.0           # majority (binary median) filter, disk diameter; 0 = off
+    majority_frac: float = 0.5         # share of that disk that must be canopy (0.5 = median)
+    open_mm: float = 0.4               # morphological opening, disk diameter (0 = off)
     min_area_mm2: float = 1.0          # smaller crown areas are dropped
     hole_mm2: float = 0.5              # smaller holes are filled
     clip_m: float = 30.0               # crown height cap
@@ -316,6 +326,22 @@ def _disk(radius_px: float) -> np.ndarray:
     return (x * x + y * y) <= r * r + 1e-9
 
 
+def majority_filter(mask: np.ndarray, radius_px: float, frac: float = 0.5) -> np.ndarray:
+    """``mask`` voted over a disk of ``radius_px`` cells: a cell is set when at least ``frac``
+    of the disk around it is (``frac`` 0.5 is the binary median filter). Cells past the array
+    edge do not vote, so the edge is not eroded. Removes speckle and fills the gaps between
+    crowns of a stand in one pass."""
+    from scipy.signal import fftconvolve
+
+    m = np.asarray(mask, dtype=bool)
+    disk = _disk(radius_px).astype(np.float32)
+    if disk.size == 1 or not m.any():
+        return m.copy()
+    votes = fftconvolve(m.astype(np.float32), disk, mode="same")
+    voters = fftconvolve(np.ones(m.shape, np.float32), disk, mode="same")
+    return votes >= frac * np.maximum(voters, 1e-6) - 1e-3
+
+
 def canopy_mask(ndsm: np.ndarray, *, px_m: tuple[float, float], mm_per_m: float,
                 buildings: np.ndarray | None = None, green: np.ndarray | None = None,
                 exg: np.ndarray | None = None, params: CanopyParams | None = None
@@ -342,8 +368,13 @@ def canopy_mask(ndsm: np.ndarray, *, px_m: tuple[float, float], mm_per_m: float,
 
     px_mm = (px_m[0] * mm_per_m, px_m[1] * mm_per_m)
     px_mm_mean = float(np.mean(px_mm))
-    mask = depinch(raw)
-    if mask.any():
+    mask = raw
+    if p.majority_mm > 0 and mask.any():
+        # the vote fills gaps, so a house inside a stand would be painted over: re-exclude
+        mask = majority_filter(mask, 0.5 * p.majority_mm / px_mm_mean, p.majority_frac) & ~near
+    stats["majority_ha"] = _ha(mask, px_m)
+    mask = depinch(mask)
+    if p.open_mm > 0 and mask.any():
         mask = ndi.binary_opening(mask, structure=_disk(0.5 * p.open_mm / px_mm_mean))
     cell_mm2 = px_mm[0] * px_mm[1]
     mask = _drop_small(mask, p.min_area_mm2 / cell_mm2)
@@ -596,4 +627,4 @@ def _volume(v: np.ndarray, f: np.ndarray) -> float:
 
 __all__ = ["CANOPY_VERSION", "TREE_PROVIDERS", "CanopyFetch", "CanopyLayer", "CanopyParams",
            "canopy_heights", "canopy_layer", "canopy_mask", "canopy_polygons", "canopy_solids",
-           "depinch", "exg_on_grid", "rasterize_polygons"]
+           "depinch", "exg_on_grid", "majority_filter", "rasterize_polygons"]
