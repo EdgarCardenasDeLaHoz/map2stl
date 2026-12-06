@@ -397,3 +397,32 @@ def overpass_query(
             if backoff_s > 0 and attempt + 1 < attempts:
                 overpass_backoff(attempt, backoff_s)
     raise last
+
+
+def guard_osmnx_responses(ox) -> None:
+    """Make osmnx fail on an Overpass "remark, no elements" or non-JSON answer, once per process.
+
+    osmnx 2.1 only logs the remark and returns the JSON, so an overloaded mirror's "Query timed
+    out" came back as an empty result, then as ``InsufficientResponseError`` ("nothing matched"),
+    and an empty layer was cached as truth (Snowbird, 2026-12). The wrapper raises instead, which
+    the city and trails fetchers report as a failure and the mirror loop retries elsewhere.
+    """
+    from osmnx import _http
+    if getattr(_http._parse_response, "_remark_checked", False):
+        return
+    orig = _http._parse_response
+
+    from osmnx._errors import InsufficientResponseError
+
+    def parse(response):
+        try:
+            body = orig(response)
+        except InsufficientResponseError as exc:
+            # osmnx raises this from _parse_response only when a 200 answer is not JSON:
+            # a mirror's "at capacity" HTML page, not an area with nothing mapped.
+            raise OverpassRemarkError(f"Overpass answered a non-JSON page: {exc}"[:300]) from exc
+        check_overpass_remark(body)
+        return body
+
+    parse._remark_checked = True
+    _http._parse_response = parse

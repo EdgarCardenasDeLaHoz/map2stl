@@ -142,3 +142,20 @@ def test_large_box_with_any_feature_is_served(tmp_data_dir):
     _seed(p, 0.5, 5.0, bbox=BIG)
     _, fetch_mock = _get(0.5, 5.0, bbox=BIG)
     assert fetch_mock.call_count == 0
+
+
+def test_all_empty_trails_answer_is_neither_cached_nor_served(monkeypatch):
+    """An overloaded mirror looked like a box with no trails; Snowbird cached 0 ski runs."""
+    from geo2stl import trails
+    store = {}
+    monkeypatch.setattr(trails, "read_json_cache", lambda ns, k: store.get(k))
+    monkeypatch.setattr(trails, "write_json_cache", lambda ns, k, v: store.__setitem__(k, v))
+    empty = {"ski": {"features": []}, "hiking": {"features": []}}
+    full = {"ski": {"features": [{"id": 1}]}, "hiking": {"features": []}}
+    answers = iter([empty, full])
+    layer = trails.OsmTrailsLayer()
+    monkeypatch.setattr(layer, "_fetch_uncached", lambda *a, **k: next(answers))
+    assert layer.fetch(1.0, 0.0, 1.0, 0.0) == empty
+    assert not store                                   # empty answer not cached
+    store[trails.trails_cache_key(1.0, 0.0, 1.0, 0.0)] = empty   # an entry poisoned earlier
+    assert layer.fetch(1.0, 0.0, 1.0, 0.0) == full     # treated as a miss and refetched
