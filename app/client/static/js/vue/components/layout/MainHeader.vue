@@ -165,6 +165,45 @@
       </div>
     </div>
 
+    <!-- Region tags modal: "Find ski areas" (POST /api/regions/detect-ski, polled) and a link to the
+         Explore list filtered to ski areas (#coordCategoryFilter). -->
+    <div v-if="tagsOpen" class="keys-overlay" @click.self="tagsOpen = false">
+      <div class="keys-modal">
+        <div class="keys-modal-header">
+          <span>🏷 Region tags</span>
+          <button class="keys-close-btn" aria-label="Close region tags" title="Close" @click="tagsOpen = false">✕</button>
+        </div>
+        <div class="keys-modal-body">
+          <div class="tag-row">
+            <div class="tag-row-text">
+              <div class="tag-row-title">Find ski areas</div>
+              <div class="tag-row-sub">Checks regions under 50 km for OSM ski pistes. Uses saved trail data first; asks Overpass only for the rest.</div>
+            </div>
+            <button id="detectSkiBtn" type="button" class="tag-find-btn" :disabled="skiRunning" @click="startDetectSki">
+              {{ skiRunning ? 'Finding…' : 'Find' }}
+            </button>
+          </div>
+          <div v-if="skiProgress" class="tag-progress" aria-live="polite">
+            <div id="detectSkiProgress" class="tag-progress-line">
+              <template v-if="skiProgress.status === 'error'">{{ skiProgress.error || skiProgress.message || 'Search failed.' }}</template>
+              <template v-else>
+                {{ skiProgress.status === 'done' ? 'Checked' : 'Checking' }} {{ skiProgress.checked }} of {{ skiProgress.total }} regions
+                · {{ skiProgress.found }} ski areas found · {{ skiProgress.skipped }} skipped
+              </template>
+            </div>
+            <div class="tag-bar"><div class="tag-bar-fill" :style="{ width: skiPct + '%' }"></div></div>
+          </div>
+          <div class="tag-row tag-row-link">
+            <div class="tag-row-text">
+              <div class="tag-row-title">Ski areas</div>
+              <div class="tag-row-sub">{{ skiCount }} regions tagged</div>
+            </div>
+            <button id="showSkiInExploreBtn" type="button" class="tag-link-btn" @click="showSkiInExplore">Show in Explore ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Diagnostics modal -->
     <div v-if="diagOpen" class="keys-overlay" @click.self="diagOpen = false">
       <div class="keys-modal">
@@ -244,6 +283,7 @@ onMounted(() => document.addEventListener('click', closeHelp));
 onBeforeUnmount(() => document.removeEventListener('click', closeHelp));
 const HELP = [
   { icon: '🔑', label: 'Keys & data folders', hint: 'Earth Engine, OpenTopography, local elevation tiles', action: () => openKeys() },
+  { icon: '🏷', label: 'Region tags', hint: 'Find ski areas and tag regions', action: () => openTags() },
   { icon: '🩺', label: 'Diagnostics', hint: 'Server, keys, elevation sources, cache', action: () => openDiag() },
   { icon: '📘', label: 'Guides', hint: 'Step-by-step guides with screenshots', href: '/guides' },
   { icon: '📊', label: 'Pipeline results', hint: 'Skyline and registration reports', href: '/reports' },
@@ -381,6 +421,73 @@ async function completeEeAuth() {
   }
 }
 
+// Region tags modal state
+interface SkiStatus { status: string; checked: number; total: number; found: number; skipped: number; message?: string; error?: string }
+const tagsOpen = ref(false);
+const skiRunning = ref(false);
+const skiProgress = ref<SkiStatus | null>(null);
+const skiCount = ref(0);
+let skiTimer: number | undefined;
+const skiPct = computed(() => {
+  const p = skiProgress.value;
+  return p && p.total ? Math.min(100, Math.round((100 * p.checked) / p.total)) : 0;
+});
+
+function countSkiRegions() {
+  const all = ((window as any).getCoordinatesData?.() || []) as Array<{ tags?: string[] }>;
+  skiCount.value = all.filter((r) => Array.isArray(r.tags) && r.tags.includes('ski')).length;
+}
+
+function openTags() {
+  tagsOpen.value = true;
+  countSkiRegions();
+}
+
+async function pollDetectSki(taskId: string) {
+  try {
+    const res = await fetch(`/api/regions/detect-ski/status/${encodeURIComponent(taskId)}`);
+    const data = (await res.json()) as SkiStatus;
+    skiProgress.value = data;
+    if (data.status === 'running') {
+      skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
+      return;
+    }
+    skiRunning.value = false;
+    if (data.status === 'done') {
+      await (window as any).loadCoordinates?.();
+      countSkiRegions();
+    }
+  } catch {
+    skiRunning.value = false;
+    skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: 'Lost contact with the server.' };
+  }
+}
+
+async function startDetectSki() {
+  skiRunning.value = true;
+  skiProgress.value = { status: 'running', checked: 0, total: 0, found: 0, skipped: 0 };
+  try {
+    const res = await fetch('/api/regions/detect-ski', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data.task_id) throw new Error(data.error || data.detail || 'Could not start the search.');
+    await pollDetectSki(data.task_id);
+  } catch (e: any) {
+    skiRunning.value = false;
+    skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: String(e?.message || e) };
+  }
+}
+
+function showSkiInExplore() {
+  tagsOpen.value = false;
+  (window as any).switchView?.('map');
+  const sel = document.getElementById('coordCategoryFilter') as HTMLSelectElement | null;
+  if (sel) {
+    sel.value = 'ski';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+onBeforeUnmount(() => window.clearTimeout(skiTimer));
+
 // Diagnostics modal state
 const diagOpen = ref(false);
 const diag = ref<any>(null);
@@ -501,6 +608,20 @@ async function saveTilePath() {
 </script>
 
 <style scoped>
+.tag-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tag-row-link { border-top: 1px solid var(--border); }
+.tag-row-text { flex: 1; min-width: 0; }
+.tag-row-title { font-size: 13px; font-weight: 600; }
+.tag-row-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.tag-find-btn { padding: 6px 16px; border: 0; border-radius: 8px; background: #2a6fdb; color: #fff; font-weight: 600; cursor: pointer; }
+.tag-find-btn:disabled { opacity: 0.6; cursor: default; }
+.tag-link-btn { background: transparent; border: 0; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+.tag-link-btn:hover { color: #fff; }
+.tag-progress { padding: 8px 0 12px; border-top: 1px solid var(--border); }
+.tag-progress-line { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.tag-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.tag-bar-fill { height: 100%; background: #2a6fdb; transition: width 0.3s; }
+
 .header-actions {
   display: flex;
   align-items: center;

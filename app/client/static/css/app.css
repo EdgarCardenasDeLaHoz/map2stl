@@ -3081,6 +3081,76 @@
             box-sizing: border-box;
         }
 
+        .sidebar-filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        /* Category select highlighted while a filter other than "All regions" is on */
+        .sidebar-continent-filter.filtered {
+            border-color: #4a9eff;
+            background: rgba(74, 158, 255, 0.10);
+        }
+
+        /* Small tag pill on a region row (region-ui.js) */
+        .coordinate-item-pill {
+            flex-shrink: 0;
+            padding: 1px 7px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #8fc1ff;
+            background: rgba(74, 158, 255, 0.16);
+            border-radius: 10px;
+        }
+
+        /* Tags row in the region editor (region-editor.js) */
+        .region-tags-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 5px;
+            margin-bottom: 4px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 3px;
+        }
+        .region-tags-box:focus-within { outline: 2px solid #4a9eff; outline-offset: 1px; }
+        .region-tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 4px 1px 8px;
+            font-size: 12px;
+            color: #cfe3ff;
+            background: rgba(74, 158, 255, 0.22);
+            border-radius: 10px;
+        }
+        .region-tag-chip button {
+            min-width: 18px;
+            min-height: 18px;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            color: inherit;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .region-tag-auto { font-size: 10px; color: var(--text-dim); }
+        .region-tags-input {
+            flex: 1 1 70px;
+            min-width: 60px;
+            min-height: 22px;
+            padding: 0 2px;
+            font-size: 12px;
+            color: #ddd;
+            background: transparent;
+            border: 0;
+            outline: none;
+        }
+        .region-tags-help { margin: 0 0 6px; font-size: 11px; color: var(--text-dim); }
+
         .sidebar-continent-filter {
             width: 100%;
             padding: 5px 7px;

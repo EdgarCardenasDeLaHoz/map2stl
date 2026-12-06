@@ -80,6 +80,9 @@ class RegionCreate(BoundingBox):
     label: str | None = Field(
         None, max_length=64, description="Group/continent label for sidebar grouping")
     parameters: RegionParameters | None = None
+    tags: list[str] | None = Field(None, description="Region tags (lowercase); None = unchanged")
+    tags_auto: list[str] | None = Field(None, description="Tags added by detection (subset of tags)")
+    tags_removed: list[str] | None = Field(None, description="Tags the user removed; detection never re-adds")
 
 
 # ---------------------------------------------------------------------------

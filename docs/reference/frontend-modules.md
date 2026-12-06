@@ -128,11 +128,11 @@ flowchart LR
 |---|---|---|
 | `regions.js` | `loadCoordinates`, `selectCoordinate`, `goToEdit` | Region load, selection |
 | `region-links.js` | `openRegionFromLocation`, `parseRegionHash`, `regionHash`, `findRegionIndex` | Shortcut links `#region=<name>&tab=explore\|globe\|edit\|extrude`: opens the named region on start-up and on `hashchange`; keeps the address bar in step on `EV.REGION_SELECTED` and `EV.VIEW_CHANGED` (`history.replaceState`) |
-| `region-ui.js` | `renderCoordinatesList`, `setupContinentFilter`, `groupRegionsByContinent`, `resolveRegionContinent`, `detectContinent` (from `continent.js`), `initRegionNotes`, `getRegionNote`, `setRegionNote`, `renameRegionLocalData` | Sidebar list (the map's viewport set under a "Showing N of M in view · Show all" line; a search or Show all lists every region; ✎ button per row; row ↔ box hover link), continent filter, notes in localStorage |
-| `region-boxes.js` | `drawRegionBoxes`, `refreshRegionViewSet`, `getViewportRegionSet`, `highlightRegionBox` | Saved-region boxes on the Explore map: outlines over a dark halo, selected = accent, hover = brighter + name tooltip; only the viewport set is drawn, recomputed on moveend/zoomend/resize (150 ms debounce), load, selection, continent filter; the list reads the same set |
+| `region-ui.js` | `renderCoordinatesList`, `setupContinentFilter`, `groupRegionsByContinent`, `resolveRegionContinent`, `regionMatchesCategory` (`_syncCategoryFilterOptions` fills `#coordCategoryFilter` with live counts), `detectContinent` (from `continent.js`), `initRegionNotes`, `getRegionNote`, `setRegionNote`, `renameRegionLocalData` | Sidebar list (the map's viewport set under a "Showing N of M in view · Show all" line; a search or Show all lists every region; ✎ button per row; row ↔ box hover link), continent + category (all / ski / untagged) filters, search over name, description and tags, "Ski" pill on tagged rows, notes in localStorage |
+| `region-boxes.js` | `drawRegionBoxes`, `refreshRegionViewSet`, `getViewportRegionSet`, `highlightRegionBox` | Saved-region boxes on the Explore map: outlines over a dark halo, selected = accent, hover = brighter + name tooltip; only the viewport set is drawn, recomputed on moveend/zoomend/resize (150 ms debounce), load, selection, continent and category filters; the list reads the same set |
 | `viewport-regions.js` | `selectViewportRegions`, `VIEWPORT_REGION_LIMIT` | Pure: regions that intersect and fit the view, largest first, ≤ 20, plus the selected one |
 | `region-geometry.js` | `bboxSizeKm`, `formatBboxSize`, `formatBboxDims`, `boxAround`, `placeBox`, `parseBbox`, `regionBoxStyle`, `regionHaloStyle`, `REGION_ACCENT` | Pure: box size in km ("12.4 × 8.1 km · 100 km²"), N/S/E/W parsing, Leaflet box styles |
-| `region-editor.js` | `openRegionEditor`, `setupRegionEditor` | Sidebar region editor (`SidebarEditView.vue`): name (rename), group, N/S/E/W with live size readout and map box, Save (one `PUT /api/regions/{old name}`), Delete (`deleteRegion`), Notes |
+| `region-editor.js` | `openRegionEditor`, `setupRegionEditor` | Sidebar region editor (`SidebarEditView.vue`): name (rename), group, N/S/E/W with live size readout and map box, Save (one `PUT /api/regions/{old name}`), Delete (`deleteRegion`), Tags chips (`_renderTags`, `_addTag`, `_removeTag`; auto tags removed also go to `tags_removed`), Notes |
 | `continent.js` | `detectContinent` | Pure: continent of a lat/lon for sidebar grouping. Coarse polylines: Mediterranean coast (southern Spain, Sicily, Malta, Crete are Europe), Suez / Red Sea (Sinai, Levant, Arabia are Asia), Bosphorus (Istanbul's historic centre is Europe), Caucasus crest, Urals at 60 E |
 | `regions-import-export.js` | `exportRegionsJson`, `importRegionsJsonFile` | Bulk JSON export/import |
 
@@ -186,7 +186,7 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 
 | Folder | Components (parent) |
 |---|---|
-| `layout/` | `AppShell` (App), `MainHeader`, `MeshRegistrationModal` (AppShell) |
+| `layout/` | `AppShell` (App), `MainHeader` ("?" menu; also the Region tags modal: `startDetectSki`, `pollDetectSki`, `showSkiInExplore`), `MeshRegistrationModal` (AppShell) |
 | `shared/` | `CollapsibleSection` |
 | `dem/` (F-DESIGN, F-EDITPANEL) | `EditLayersPanel` (DemContainer), `LayerSettings` + `settings/SetRow` (DemSettingsPanel) |
 | `sidebar/` | `SidebarPanel` (App); `SidebarListView`, `SidebarEditView`, `RegionListTable` (SidebarPanel) |

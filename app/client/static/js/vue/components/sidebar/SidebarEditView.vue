@@ -24,6 +24,15 @@
              maxlength="64" autocomplete="off" placeholder="e.g. City, Europe">
       <datalist id="regionLabelsList"></datalist>
 
+      <!-- Chips are drawn by region-editor.js::_renderTags into #regionTagsChips. -->
+      <label for="regionTagsInput" class="region-editor-label">Tags</label>
+      <div id="regionTagsBox" class="region-tags-box">
+        <span id="regionTagsChips" class="region-tags-chips" style="display:contents"></span>
+        <input id="regionTagsInput" type="text" class="region-tags-input" maxlength="32"
+               autocomplete="off" placeholder="Add tag…">
+      </div>
+      <p class="region-tags-help">Removing an auto tag keeps it off; “Find ski areas” won't re-add it.</p>
+
       <fieldset class="region-editor-bounds">
         <legend class="region-editor-label">Bounds (degrees)</legend>
         <div v-for="dir in dirs" :key="dir.id" class="region-editor-bound">

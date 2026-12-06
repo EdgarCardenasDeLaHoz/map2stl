@@ -15,6 +15,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.server.core.db import get_db, init_db
+from app.server.core.region_tags import (
+    dump_tags,
+    get_status,
+    parse_tags,
+    resolve_tags,
+    start_detect_ski,
+)
 from app.server.core.validation import model_to_dict
 
 logger = logging.getLogger(__name__)
@@ -30,10 +37,12 @@ from app.server.schemas import RegionCreate, RegionParameters  # noqa: E402
 # SQLite helpers
 # ---------------------------------------------------------------------------
 
+_TAG_FIELDS = ("tags", "tags_auto", "tags_removed")
 _PARAM_FIELDS = ("dim", "depth_scale", "water_scale",
                  "height", "base", "subtract_water", "sat_scale")
 # Every regions column except the `name` key (copied as-is by a rename).
-_REGION_COLUMNS = ("label", "description", "north", "south", "east", "west", *_PARAM_FIELDS)
+_REGION_COLUMNS = ("label", "description", "north", "south", "east", "west", *_PARAM_FIELDS,
+                   "tags", "tags_auto", "tags_removed")
 
 
 def _row_to_region(row) -> dict:
@@ -44,6 +53,8 @@ def _row_to_region(row) -> dict:
     if "subtract_water" in params:
         params["subtract_water"] = bool(params["subtract_water"])
     r["parameters"] = params
+    for k in _TAG_FIELDS:
+        r[k] = parse_tags(r.get(k))
     return r
 
 
@@ -144,7 +155,8 @@ async def list_regions():
         with get_db() as conn:
             rows = conn.execute(
                 "SELECT name, label, description, north, south, east, west, "
-                "dim, depth_scale, water_scale, height, base, subtract_water, sat_scale "
+                "dim, depth_scale, water_scale, height, base, subtract_water, sat_scale, "
+                "tags, tags_auto, tags_removed "
                 "FROM regions ORDER BY name"
             ).fetchall()
         regions = [_row_to_region(r) for r in rows]
@@ -154,12 +166,28 @@ async def list_regions():
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
+@router.post("/api/regions/detect-ski")
+async def detect_ski():
+    """Start (or join) the background ski-area detection; ``{"task_id"}``."""
+    return JSONResponse(content={"task_id": start_detect_ski()})
+
+
+@router.get("/api/regions/detect-ski/status/{task_id}")
+async def detect_ski_status(task_id: str):
+    """Progress of a detection run (``region_tags.get_status``); 404 for an unknown id."""
+    st = get_status(task_id)
+    if st is None:
+        return JSONResponse(content={"error": "Unknown task"}, status_code=404)
+    return JSONResponse(content=st)
+
+
 @router.post("/api/regions", status_code=201)
 async def create_region(region: RegionCreate):
     """Save a new geographic region."""
     try:
         _ensure_db()
         params = region.parameters or RegionParameters()
+        new_tags = resolve_tags(([], [], []), region.tags, region.tags_auto, region.tags_removed)
         with get_db() as conn:
             # An upsert, not INSERT OR REPLACE: REPLACE deletes the old row
             # first, and with foreign keys on that cascade-deleted the
@@ -167,8 +195,9 @@ async def create_region(region: RegionCreate):
             conn.execute(
                 "INSERT INTO regions "
                 "(name, label, description, north, south, east, west, "
-                " dim, depth_scale, water_scale, height, base, subtract_water, sat_scale) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                " dim, depth_scale, water_scale, height, base, subtract_water, sat_scale, "
+                " tags, tags_auto, tags_removed) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(name) DO UPDATE SET "
                 "label=excluded.label, description=excluded.description, "
                 "north=excluded.north, south=excluded.south, "
@@ -176,17 +205,20 @@ async def create_region(region: RegionCreate):
                 "dim=excluded.dim, depth_scale=excluded.depth_scale, "
                 "water_scale=excluded.water_scale, height=excluded.height, "
                 "base=excluded.base, subtract_water=excluded.subtract_water, "
-                "sat_scale=excluded.sat_scale",
+                "sat_scale=excluded.sat_scale, tags=excluded.tags, "
+                "tags_auto=excluded.tags_auto, tags_removed=excluded.tags_removed",
                 (
                     region.name, region.label, region.description,
                     region.north, region.south, region.east, region.west,
                     params.dim, params.depth_scale, params.water_scale,
                     params.height, params.base,
                     int(params.subtract_water), params.sat_scale,
+                    *map(dump_tags, new_tags),
                 ),
             )
             conn.commit()
         payload = model_to_dict(region)
+        payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         if payload.get("parameters") is None:
             payload["parameters"] = model_to_dict(RegionParameters())
         return JSONResponse(content=payload, status_code=201)
@@ -239,6 +271,13 @@ async def update_region(name: str, region: RegionCreate):
                         status_code=409)
                 _rename_region_rows(conn, name, new_name)
                 name = new_name
+            cur_row = conn.execute(
+                "SELECT tags, tags_auto, tags_removed FROM regions WHERE name=?", (name,)).fetchone()
+            new_tags = resolve_tags(
+                tuple(parse_tags(cur_row[k]) for k in _TAG_FIELDS),
+                region.tags, region.tags_auto, region.tags_removed)
+            conn.execute("UPDATE regions SET tags=?, tags_auto=?, tags_removed=? WHERE name=?",
+                         (*map(dump_tags, new_tags), name))
             if params is None:
                 # A rename or bbox edit sends no parameters. Writing the
                 # RegionParameters defaults here reset the region's stored
@@ -271,6 +310,7 @@ async def update_region(name: str, region: RegionCreate):
             conn.commit()
         payload = model_to_dict(region)
         payload["name"] = name
+        payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         return JSONResponse(content=payload)
     except Exception as e:
         logger.error(f"Error updating region: {e}")

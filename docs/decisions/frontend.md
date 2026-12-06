@@ -3,6 +3,13 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-06 — Regions carry tags; Explore filters by category, and ski areas are found from OSM pistes
+- **Decision:** regions get `tags`, `tags_auto` and `tags_removed` (JSON columns in data.db's `regions` table, added by `app/server/core/db.py::_migrate_regions`). Explore has a Category select beside the continent select (All / Ski areas / Untagged) that filters the list, the map boxes and the "In view" count; search matches name, description and tags. "Find ski areas" (header "?" menu > Region tags) checks regions with a diagonal up to 50 km: a cached trails answer first, else an Overpass `out count` of `piste:type` ways and relations, ski at 3 or more (`app/server/core/region_tags.py`). A tag the user removes goes to `tags_removed` and is never re-added.
+- **Why:** user asked to filter the Explore page for ski areas; form answers "Auto + editable", "Category select", search on descriptions and tags, tags in a data.db column, detection on demand under 50 km. The app has no Settings screen, so the tool sits in the header menu beside Keys and Diagnostics.
+- **Rejected:** a sidecar JSON for tags — tags would not travel with region export/import. Detection at startup — dozens of Overpass queries for every new region set. Checking regions over 50 km — a country-sized box always has pistes somewhere and one count query can time out.
+- **Supersedes / superseded by:** —
+- **Source:** mockups `claude/mockups/2026-12-06-ski-filter/`.
+
 ### 2026-12-05 — Extrude's panel is grouped cards with drill-ins; "More" opens one section at a time
 - **Decision:** the Extrude panel is Printed size (one fit line, with Fit bed / Split links),
   Size, Pieces (grid, cut lines, Joints drill-in, lay out on plates), Layers (city boxes: one row

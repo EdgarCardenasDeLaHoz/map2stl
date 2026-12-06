@@ -3,10 +3,18 @@
        class="sidebar-list-view">
     <div class="sidebar-list-filters">
       <input type="text" id="coordSearch" class="search-input sidebar-search-input"
-             placeholder="Search regions...">
-      <select id="coordContinentFilter" class="sidebar-continent-filter" aria-label="Filter regions by continent">
-        <option value="all" selected>All Continents</option>
-      </select>
+             placeholder="Search names, descriptions, tags…">
+      <div class="sidebar-filter-row">
+        <select id="coordContinentFilter" class="sidebar-continent-filter" aria-label="Filter regions by continent">
+          <option value="all" selected>All Continents</option>
+        </select>
+        <!-- Options and live counts are written by region-ui.js::_syncCategoryFilterOptions. -->
+        <select id="coordCategoryFilter" class="sidebar-continent-filter" aria-label="Filter regions by category">
+          <option value="all" selected>All regions</option>
+          <option value="ski">⛷ Ski areas</option>
+          <option value="untagged">Untagged</option>
+        </select>
+      </div>
     </div>
     <!-- region-ui.js / regions.js populate this div via innerHTML.
          Do NOT place Vue-managed children here — innerHTML replaces them and

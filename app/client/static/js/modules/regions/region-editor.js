@@ -9,6 +9,10 @@
  * server-side, moving its settings and landmark overrides with it. Delete reuses
  * view-management.js::deleteRegion (confirm + DELETE).
  *
+ * Tags: chips with × and an "Add tag…" input; removing an auto tag also records it
+ * in tags_removed (so "Find ski areas" will not re-add it). All three lists
+ * (tags, tags_auto, tags_removed) go in the same PUT.
+ *
  * Public API (on window):
  *   openRegionEditor(index)   — select the region if needed, fill and show the editor
  *   setupRegionEditor()       — wire the form once (called from event-listeners.js)
@@ -30,6 +34,40 @@ const BOUND_IDS = ['sbNorth', 'sbSouth', 'sbEast', 'sbWest'];
 let _editingName = null;
 
 const $ = (id) => document.getElementById(id);
+
+/** Working copies of the region's tag lists while the editor is open. */
+let _tags = [];
+let _tagsAuto = [];
+let _tagsRemoved = [];
+
+const _list = (v) => (Array.isArray(v) ? [...v] : []);
+
+/** Draw the tag chips: each has × and, for auto tags, a "found automatically" note. */
+function _renderTags() {
+    const host = $('regionTagsChips');
+    if (!host) return;
+    const esc = window.escapeHtml;
+    host.innerHTML = _tags.map((t) => `<span class="region-tag-chip">${esc(t)}`
+        + `<button type="button" data-tag="${esc(t)}" aria-label="Remove tag ${esc(t)}" title="Remove">×</button></span>`
+        + (_tagsAuto.includes(t) ? '<span class="region-tag-auto">found automatically</span>' : '')).join('');
+}
+
+function _addTag(raw) {
+    const tag = String(raw || '').trim().toLowerCase();
+    if (!tag) return;
+    _tagsRemoved = _tagsRemoved.filter((t) => t !== tag);
+    if (!_tags.includes(tag)) _tags.push(tag);
+    _renderTags();
+}
+
+function _removeTag(tag) {
+    _tags = _tags.filter((t) => t !== tag);
+    if (_tagsAuto.includes(tag)) {
+        _tagsAuto = _tagsAuto.filter((t) => t !== tag);
+        if (!_tagsRemoved.includes(tag)) _tagsRemoved.push(tag);
+    }
+    _renderTags();
+}
 
 function _readBox() {
     return parseBbox(...BOUND_IDS.map((id) => $(id)?.value));
@@ -60,6 +98,12 @@ function _fill(region) {
         const labels = [...new Set((window.getCoordinatesData?.() || []).map((r) => r.label).filter(Boolean))].sort();
         datalist.innerHTML = labels.map((l) => `<option value="${window.escapeHtml(l)}">`).join('');
     }
+    _tags = _list(region.tags);
+    _tagsAuto = _list(region.tags_auto);
+    _tagsRemoved = _list(region.tags_removed);
+    const tagInput = $('regionTagsInput');
+    if (tagInput) tagInput.value = '';
+    _renderTags();
     _showSize(region);
 }
 
@@ -105,11 +149,14 @@ async function _save() {
         return;
     }
     const label = $('regionLabelEdit').value.trim();
+    _addTag($('regionTagsInput')?.value);   // a tag typed but not yet confirmed with Enter
+    if ($('regionTagsInput')) $('regionTagsInput').value = '';
     const btn = $('sbSaveBtn');
     if (btn) btn.disabled = true;
     try {
         const { error } = await window.api.regions.update(oldName, {
             name, label, description: region.description ?? null, ...box,
+            tags: _tags, tags_auto: _tagsAuto, tags_removed: _tagsRemoved,
         });
         if (error) { window.showToast?.(`Save failed: ${error}`, 'error'); return; }
 
@@ -168,6 +215,14 @@ function setupRegionEditor() {
     $('sbDeleteBtn')?.addEventListener('click', () => { void _delete(); });
     $('sbBackBtn')?.addEventListener('click', _back);
     BOUND_IDS.forEach((id) => $(id)?.addEventListener('input', _onBoundsInput));
+    $('regionTagsInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); _addTag(e.target.value); e.target.value = ''; }
+        else if (e.key === 'Backspace' && !e.target.value && _tags.length) _removeTag(_tags[_tags.length - 1]);
+    });
+    $('regionTagsChips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('button[data-tag]');
+        if (btn) _removeTag(btn.dataset.tag);
+    });
     $('sidebarEditView')?.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); $('sbBackBtn')?.click(); }
     });

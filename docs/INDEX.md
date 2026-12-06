@@ -87,6 +87,7 @@ Paths in this part are relative to `map2stl/`.
 | OSM city layers, fetch tasks, city raster, height enhancement, landmarks | `cities.py` |
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
 | Saved regions, settings blob, landmark overrides | `regions.py` |
+| Region tags, ski-area detection | `core/region_tags.py` |
 | Mesh import (upload / library) → heightmap → registration | `layers.py` |
 | Plate registration packs + tasks, model critic | `registration.py` |
 | Height sources | `height.py` |
@@ -98,6 +99,7 @@ Paths in this part are relative to `map2stl/`.
   - Control ids are the interface between them: grep an `id=` before renaming it.
   - `.vue`/`.ts` edits need `npm run build`; `modules/**` is served raw.
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
+  - Region tags / ski filter: list filter `modules/regions/region-ui.js::regionMatchesCategory` (+ `region-boxes.js::_currentPool`), editor chips `modules/regions/region-editor.js::_renderTags`, Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
   - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
 - Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.

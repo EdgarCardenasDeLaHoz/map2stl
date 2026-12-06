@@ -95,8 +95,10 @@ function _applyMapSet() {
 function _currentPool() {
     const all = window.getCoordinatesData?.() || [];
     const continent = document.getElementById('coordContinentFilter')?.value || 'all';
-    if (continent === 'all' || !window.resolveRegionContinent) return all;
-    return all.filter((r) => window.resolveRegionContinent(r) === continent);
+    const category = document.getElementById('coordCategoryFilter')?.value || 'all';
+    return all.filter((r) =>
+        (continent === 'all' || !window.resolveRegionContinent || window.resolveRegionContinent(r) === continent)
+        && (category === 'all' || !window.regionMatchesCategory || window.regionMatchesCategory(r, category)));
 }
 
 /**

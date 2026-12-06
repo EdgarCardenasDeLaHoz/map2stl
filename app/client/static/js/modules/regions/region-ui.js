@@ -48,6 +48,7 @@ const LIST_PAGE_SIZE = 20;
 let _listPage = 0;
 let _lastListSearch = '';  // used to reset the page when search changes
 let _lastContinentFilter = 'all';
+let _lastCategoryFilter = 'all';
 // "Show all" lists every region instead of the map's viewport set. The map
 // keeps drawing the viewport set either way (drawing all of them is the
 // clutter the set exists to avoid).
@@ -97,6 +98,36 @@ function _syncContinentFilterOptions(coordinatesData) {
     }).join('');
 
     select.value = options.includes(selected) ? selected : 'all';
+}
+
+/** A region's tags as a lowercase list (old cached data has none). */
+function _regionTags(region) {
+    return Array.isArray(region?.tags) ? region.tags : [];
+}
+
+/**
+ * Whether a region passes the category filter.
+ * @param {object} region
+ * @param {string} category - 'all' | 'ski' | 'untagged'
+ */
+function regionMatchesCategory(region, category) {
+    if (!category || category === 'all') return true;
+    const tags = _regionTags(region);
+    if (category === 'untagged') return tags.length === 0;
+    return tags.includes(category);
+}
+
+/** Rewrite #coordCategoryFilter's options with live counts, keeping the choice. */
+function _syncCategoryFilterOptions(coordinatesData) {
+    const select = document.getElementById('coordCategoryFilter');
+    if (!select) return;
+    const selected = select.value || 'all';
+    const n = (cat) => coordinatesData.filter((r) => regionMatchesCategory(r, cat)).length;
+    select.innerHTML = [
+        ['all', 'All regions'], ['ski', '⛷ Ski areas'], ['untagged', 'Untagged'],
+    ].map(([v, label]) => `<option value="${v}">${label} (${n(v)})</option>`).join('');
+    select.value = ['all', 'ski', 'untagged'].includes(selected) ? selected : 'all';
+    select.classList.toggle('filtered', select.value !== 'all');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,6 +238,8 @@ function renderCoordinatesList() {
     const searchVal = (document.getElementById('coordSearch')?.value || '').toLowerCase();
     _syncContinentFilterOptions(coordinatesData);
     const continentFilter = document.getElementById('coordContinentFilter')?.value || 'all';
+    _syncCategoryFilterOptions(coordinatesData);
+    const categoryFilter = document.getElementById('coordCategoryFilter')?.value || 'all';
 
     // Reset to page 0 whenever the search term changes.
     if (searchVal !== _lastListSearch) {
@@ -217,6 +250,10 @@ function renderCoordinatesList() {
     if (continentFilter !== _lastContinentFilter) {
         _listPage = 0;
         _lastContinentFilter = continentFilter;
+    }
+    if (categoryFilter !== _lastCategoryFilter) {
+        _listPage = 0;
+        _lastCategoryFilter = categoryFilter;
     }
 
     // Search finds any region; otherwise the list shows the map's viewport set
@@ -229,8 +266,12 @@ function renderCoordinatesList() {
         filtered = viewSet.regions;
     } else {
         filtered = coordinatesData.filter((r) => {
-            const matchesSearch = !searchVal || r.name.toLowerCase().includes(searchVal);
+            const matchesSearch = !searchVal
+                || r.name.toLowerCase().includes(searchVal)
+                || String(r.description || '').toLowerCase().includes(searchVal)
+                || _regionTags(r).some((t) => t.includes(searchVal));
             if (!matchesSearch) return false;
+            if (!regionMatchesCategory(r, categoryFilter)) return false;
             if (continentFilter === 'all') return true;
             return _resolveRegionContinent(r) === continentFilter;
         });
@@ -296,6 +337,7 @@ function renderCoordinatesList() {
                     <span class="coordinate-item-meta">${esc([formatBboxDims(region), region.description]
                         .filter(Boolean).join(' · '))}</span>
                 </span>
+                ${_regionTags(region).includes('ski') ? '<span class="coordinate-item-pill">Ski</span>' : ''}
                 <button type="button" class="coordinate-item-edit"
                         aria-label="Edit ${esc(region.name)}" title="Edit region">✎</button>
             `;
@@ -364,7 +406,7 @@ function setupContinentFilter() {
         document.addEventListener('change', (e) => {
             const target = e.target;
             if (!(target instanceof HTMLElement)) return;
-            if (target.id !== 'coordContinentFilter') return;
+            if (target.id !== 'coordContinentFilter' && target.id !== 'coordCategoryFilter') return;
             _listPage = 0;
             // The filter narrows the map's boxes too, so recompute the shared set.
             if (window.refreshRegionViewSet) window.refreshRegionViewSet({ force: true });
@@ -432,3 +474,4 @@ window.getRegionNote = getRegionNote;
 window.setRegionNote = setRegionNote;
 window.renameRegionLocalData = renameRegionLocalData;
 window.resolveRegionContinent = _resolveRegionContinent;
+window.regionMatchesCategory = regionMatchesCategory;

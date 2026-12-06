@@ -66,6 +66,10 @@ function _validateRegionShape(region) {
             settings: region.settings && typeof region.settings === 'object'
                 ? region.settings
                 : null,
+            // Region tags (ski filter) travel with the export; older files have none.
+            tags: Array.isArray(region.tags) ? region.tags : undefined,
+            tags_auto: Array.isArray(region.tags_auto) ? region.tags_auto : undefined,
+            tags_removed: Array.isArray(region.tags_removed) ? region.tags_removed : undefined,
         },
     };
 }
