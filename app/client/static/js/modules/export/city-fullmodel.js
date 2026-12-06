@@ -71,7 +71,7 @@ export function toViewerFrame(part, f) {
  * which keep the buildings dominant). Keyed by legend label.
  */
 export const LAYER_COLORS = {
-    Terrain: '#b9bec7', 'Built-up': '#d98c8c', Buildings: '#ff9f43', Roads: '#f7e463', Railways: '#c58cf0',
+    Terrain: '#b9bec7', 'Built-up': '#6f7686', Buildings: '#ff9f43', Roads: '#f7e463', Railways: '#c58cf0',
     Trails: '#ff6b81', Parks: '#6fdc6f', Trees: '#16a085', Water: '#4aa3ff', Other: '#9aa0a6',
 };
 /** Legend order, top to bottom. */
