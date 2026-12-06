@@ -98,10 +98,10 @@ def test_city_pieces_frame_matches_parts_frame(tmp_path):
     import zipfile
 
     from numpy2stl.io import read_parts_file
+    from test_city_model import BBOX, LAYERS, _hill
 
     from app.server.core.puzzle import cut_to_zip
     from city2stl.city_model import build_city_model
-    from tests.test_city_model import BBOX, LAYERS, _hill
 
     model = build_city_model(_hill(), BBOX, LAYERS)
     path = str(tmp_path / "p.parts")
