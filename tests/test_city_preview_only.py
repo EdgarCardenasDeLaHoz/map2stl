@@ -4,12 +4,12 @@
 import os
 
 import pytest
+from test_city_model_reduce_cache import BBOX, FLAT, ROAD, _b, _fc
 
 import app.server.core.city_model_task as task_mod
 import city2stl.city_model as cm
 from app.server.core.export_tasks import ExportTask
 from city2stl.fetch import FetchCancelled
-from tests.test_city_model_reduce_cache import BBOX, FLAT, ROAD, _b, _fc
 
 
 def _terrain_args():
