@@ -1765,6 +1765,7 @@ def build_on_terrain(
     trail_context: dict | None = None,
     canopy=None,
     level_ground: bool = False,
+    progress=None,
 ) -> CityModel:
     """The feature stage: OSM layers on a finished terrain heightfield.
 
@@ -1784,6 +1785,11 @@ def build_on_terrain(
     uploaded mesh or a surveyed nDSM solid; the report's ``landmarks`` block says
     which were applied and why any was not.
 
+    ``progress(fraction, message)`` (optional): called with 0..1 before the terrain, each
+    layer's solid, the assembly and the simplification. It may raise to stop the build
+    (the city task raises ``FetchCancelled`` when its job was cancelled), so a cancel
+    takes effect between layers.
+
     ``cache``: the terrain solid, each layer's polygons and each layer's union
     solid are read from / written to the disk caches of ``city2stl.model_cache``
     (keyed by digests of everything they depend on), so a rebuild with unchanged
@@ -1799,6 +1805,11 @@ def build_on_terrain(
     """
     from city2stl import model_cache as mc
 
+    def _step(frac: float, message: str) -> None:
+        if progress is not None:
+            progress(min(max(frac, 0.0), 1.0), message)
+
+    _step(0.0, "Building terrain...")
     cache = cache and mc.enabled()
     dem_shape = z_mm.shape
     terrain = Terrain(np.asarray(z_mm, np.float64), bbox or {}, scale)
@@ -1847,6 +1858,10 @@ def build_on_terrain(
     building_feats = (layers_geojson.get("buildings") or {}).get("features") or []
     buildings_on = bool(building_feats) and getattr(styles.get("buildings"), "enabled", False)
     cover = None  # built on first use: indexing a city's footprints takes seconds
+    # Steps for the progress callback: the layers to build, the canopy, assembly, simplify.
+    n_layers = sum(1 for n in styles if styles[n].enabled and (layers_geojson.get(n) or {}).get("features"))
+    n_steps = n_layers + (1 if canopy else 0) + 2
+    done_steps = 0
     for name in LAYER_PRIORITY + [n for n in styles if n not in LAYER_PRIORITY]:
         style = styles.get(name)
         feats = (layers_geojson.get(name) or {}).get("features") or []
@@ -1862,6 +1877,8 @@ def build_on_terrain(
             if not feats:
                 report["layers"][name] = {"mode": style.mode, "building_copies_dropped": copies}
                 continue
+        _step(0.05 + 0.85 * done_steps / n_steps, f"Building {name}...")
+        done_steps += 1
         t0 = time.perf_counter()
         u, rep, layer_keys[name] = _layer_solid(name, feats, style, terrain, plan,
                                                 terrain_digest, cache)
@@ -1875,6 +1892,8 @@ def build_on_terrain(
             (cuts if style.mode in ("engraved", "water") else adds)[name] = u
     tstyle = styles.get("trees")
     if canopy and tstyle is not None and tstyle.enabled and bbox:
+        _step(0.05 + 0.85 * done_steps / n_steps, "Building trees...")
+        done_steps += 1
         t0 = time.perf_counter()
         u, rep, layer_keys["trees"] = _canopy_solid(canopy, terrain, tstyle, terrain_digest, cache)
         rep["seconds"] = {"total": round(time.perf_counter() - t0, 2)}
@@ -1900,11 +1919,13 @@ def build_on_terrain(
         report["seconds"] = timings
         return CityModel(merged, parts, scale, report)
 
+    _step(0.05 + 0.85 * done_steps / n_steps, "Assembling the model...")
     t0 = time.perf_counter()
     merged, parts = assemble_model(ground_m, adds, cuts)
     timings["assemble"] = round(time.perf_counter() - t0, 2)
     t0 = time.perf_counter()
     if simplify:
+        _step(0.05 + 0.85 * (done_steps + 1) / n_steps, "Simplifying the model...")
         before = len(merged.faces)
         # The merged model and every part are simplified separately (shared surfaces
         # simplify differently on each side, so merged cannot be rebuilt from the

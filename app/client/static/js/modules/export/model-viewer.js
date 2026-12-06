@@ -85,7 +85,7 @@
 import { parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
 import {
-    SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
+    SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
 } from './city-fullmodel.js';
 import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
@@ -123,7 +123,7 @@ const _pieces = { meshes: new Map(), shown: new Map(), isolated: null, selected:
 // 'scheduled' | 'running' | 'done' | 'error'), finished parts file, the preview
 // status line its progress is appended to, and the display frame of its preview.
 const _full = { key: '', layers: {}, state: 'idle', buffer: null, timer: null, frame: null,
-                status: '', run: null };
+                status: '', run: null, taskId: null };
 // What a City model layer edit needs from the last good preview (refreshCityLayers):
 // the few fields of its data and its status line for a given quick-view count.
 let _lastPreview = null;
@@ -1032,11 +1032,19 @@ function _setStatusSuffix(base, suffix) {
     if (el) el.textContent = base + (suffix ? ` · ${suffix}` : '');
 }
 
+/** Stop the server task of the running background build (POST /api/jobs/{id}/cancel): it stops between layers. */
+function _cancelFullTask() {
+    const id = _full.taskId;
+    _full.taskId = null;
+    if (id) fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+}
+
 /** Drop the background City Model build: a running poll returns on its next tick. */
 function _cancelFullModel() {
     clearTimeout(_full.timer);
+    _cancelFullTask();
     Object.assign(_full, { key: '', layers: {}, state: 'idle', buffer: null, timer: null,
-        status: '', run: null });
+        status: '', run: null, taskId: null });
 }
 
 /** The City Model request the Download button would send now, or null outside a city box. */
@@ -1045,6 +1053,7 @@ function _fullModelRequest() {
     const body = window.cityExportBody();
     // The key spans the whole body, so it already carries reference_landmarks / roof_shapes;
     // named here so a change to any of them can never be served the cached model.
+    delete body.puzzle;   // the viewer reads only the parts: no puzzle cut (preview_only, _runFullModel)
     const key = JSON.stringify({ ...body, reference_landmarks: !!body.reference_landmarks,
         roof_shapes: body.roof_shapes ?? 'auto', trees: body.layers?.trees?.enabled === true });
     return { key, layers: body.layers || {} };
@@ -1056,8 +1065,10 @@ function _fullModelRequest() {
  * show its parts in place of the quick view. Waits 1.5 s for the settings to settle.
  *
  * A new request takes over at once, not when its timer fires: the older build's
- * poll stops and its result is dropped, so it can never be drawn in the new
- * preview's frame (the server task still runs to its end). `keepShown` (a layer
+ * poll stops, its result is dropped (so it can never be drawn in the new preview's
+ * frame) and its server task is cancelled (it stops between layers).
+ * The request carries `preview_only` and no puzzle: the server writes only the parts
+ * file, not the STL/3MF zip or the puzzle cut (city_model_task.py::run_city_model). `keepShown` (a layer
  * edit, same preview) leaves the shown model up until the new one arrives.
  */
 function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullModelRequest() } = {}) {
@@ -1065,6 +1076,7 @@ function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullMo
     _full.timer = null;
     if (!keepShown) _removeCityFull();
     if (!req) { _cancelFullModel(); _removeCityFull(); return; }
+    if (_full.state === 'running' && _full.key !== req.key) _cancelFullTask();   // superseded: stop its server build
     const { scale, xOffset, zOffset } = geometry_scale_for_overlays;
     _full.frame = { scale, xOffset, zOffset, cols: data.cols, rows: data.rows, mmPerPx: data.mm_per_pixel ?? 1 };
     _full.status = baseStatus;
@@ -1088,6 +1100,7 @@ function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullMo
  * identical builds at once took 320 s).
  */
 window.cityFullModelRun = function cityFullModelRun(key) {
+    key = sameBuildKey(key);   // the Download body has the puzzle, the viewer's request does not
     if (_full.timer && _full.key === key) {
         clearTimeout(_full.timer);
         _full.timer = null;
@@ -1101,10 +1114,15 @@ async function _runFullModel(key) {
     _full.state = 'running';
     try {
         const start = await fetch('/api/export/start', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: key,
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: previewRequestBody(key),
         });
         if (!start.ok) throw new Error(`HTTP ${start.status}`);
         const { task_id: id } = await start.json();
+        if (_full.key !== key) {                               // superseded while the request was in flight
+            fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+            return;
+        }
+        _full.taskId = id;
         for (;;) {
             await new Promise(r => setTimeout(r, 1000));
             if (_full.key !== key) return;                     // superseded or cancelled
@@ -1112,6 +1130,7 @@ async function _runFullModel(key) {
             if (_full.key !== key) return;
             if (!st) throw new Error('the build task is gone');
             if (st.status === 'error') throw new Error(st.message);
+            if (st.status === 'cancelled') throw new Error('the build was cancelled');
             if (st.status === 'complete') break;
             _setStatusSuffix(_full.status, `finished model ${st.progress}%: ${st.message}`);
         }
@@ -1119,7 +1138,7 @@ async function _runFullModel(key) {
         if (!res.ok) throw new Error(`parts HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();
         if (_full.key !== key) return;
-        Object.assign(_full, { state: 'done', buffer });
+        Object.assign(_full, { state: 'done', buffer, taskId: null });
         _showCityFull();
     } catch (e) {
         if (_full.key !== key) return;

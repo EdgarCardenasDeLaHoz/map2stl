@@ -57,6 +57,13 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                      knob_depth_mm, knob_shape, clearance_mm, corner_radius_mm, method, engrave,
                      layout, bed_mm}   (app/server/core/puzzle.py)
     bed_mm          [w, h] print bed, for the report's ``check`` block
+    preview_only    bool, default false: the Extrude viewer's background build. Builds the model
+                    and writes only the viewer's ``.parts`` file (``GET /api/export/model-parts``):
+                    no STL / 3MF zip, no puzzle cut, no report.json; the task completes with no
+                    download (``/api/export/download`` answers 404). The model cache is still
+                    written, so the real export afterwards is a cache hit. Progress runs
+                    30-75 % layer by layer; a cancel (``POST /api/jobs/{id}/cancel``) stops
+                    the build between layers.
 
 report.json carries the build report plus ``puzzle`` (grid, method, timings) and
 ``check`` (size vs bed, faces, watertight, widened/clamped, filament and print
@@ -92,6 +99,7 @@ from app.server.core.preflight import build_check
 from app.server.core.puzzle import Heightfield, cut_to_zip
 from city2stl.canopy import canopy_layer
 from city2stl.city_model import build_on_terrain, is_downhill_piste, resolve_layers
+from city2stl.fetch import FetchCancelled
 from city2stl.landmarks import LandmarkError, parts_file_overrides, reference_landmarks
 from city2stl.panorama_heights import apply_panorama_heights
 from city2stl.panorama_heights import load_rows as load_panorama_rows
@@ -204,6 +212,15 @@ def wants_ski_trails(data: dict, bbox: dict, dem_values) -> bool:
     return has_downhill_pistes(trails)
 
 
+def _write_viewer_file(model, task: ExportTask) -> None:
+    """The model's parts for the Extrude viewer, recorded on the task so the sweep deletes it."""
+    from numpy2stl.io import write_parts_file
+    fd, viewer_path = tempfile.mkstemp(suffix=".parts")
+    os.close(fd)
+    task.viewer_path = viewer_path
+    write_parts_file(model.parts, viewer_path)
+
+
 def run_city_model(data: dict, task: ExportTask) -> None:
     data = normalize_request(data)
     name = data.get("name") or "city"
@@ -301,11 +318,25 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         canopy = canopy_layer(bbox, osm.get("buildings"), osm.get("green"), field.scale,
                               preview=bool(data["layers"]["trees"].get("preview")))
     task.update(30, "Building model...")
-    model = build_on_terrain(field.z_mm, bbox, field.scale, layers,
-                             layer_overrides=data.get("layers"),
-                             landmark_overrides=landmark_overrides,
-                             trail_context=trail_context, canopy=canopy,
-                             level_ground=bool(data.get("level_ground", True)))
+    if task.cancel_event.is_set():
+        return
+
+    def build_progress(frac: float, message: str) -> None:
+        # Between layers: stop a cancelled build (a superseded preview), else report 30-75 %.
+        if task.cancel_event.is_set():
+            raise FetchCancelled("City build cancelled")
+        task.update(30 + int(45 * frac), message)
+
+    try:
+        model = build_on_terrain(field.z_mm, bbox, field.scale, layers,
+                                 layer_overrides=data.get("layers"),
+                                 landmark_overrides=landmark_overrides,
+                                 trail_context=trail_context, canopy=canopy,
+                                 level_ground=bool(data.get("level_ground", True)),
+                                 progress=build_progress)
+    except FetchCancelled:
+        task.finish("cancelled", "Cancelled")
+        return
     report = dict(model.report)
     if osm.get("survey_fill"):
         report["survey_fill"] = osm["survey_fill"]
@@ -321,6 +352,14 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         report["vector_rivers"] = p.vector_rivers_report
     elif p.vector_rivers_note:
         report["vector_rivers"] = {"note": p.vector_rivers_note}
+
+    if data.get("preview_only"):
+        # The viewer reads only the parts file: skip the STL / 3MF zip and the puzzle cut.
+        task.update(75, "Writing the viewer file...")
+        _write_viewer_file(model, task)
+        task.progress = 100
+        task.finish("complete", "Complete")
+        return
 
     fd, zip_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
@@ -351,11 +390,7 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         report["check"] = build_check(report, model.merged, data, report.get("puzzle"))
         zf.writestr("report.json", json.dumps(report, indent=2))
 
-    fd, viewer_path = tempfile.mkstemp(suffix=".parts")
-    os.close(fd)
-    from numpy2stl.io import write_parts_file
-    write_parts_file(model.parts, viewer_path)
-    task.viewer_path = viewer_path
+    _write_viewer_file(model, task)
     task.complete(zip_path, f"{name}_city.zip",
                   {"X-City-Report": json.dumps(report["merged"]),
                    "Access-Control-Expose-Headers": "X-City-Report"})

@@ -201,3 +201,25 @@ export function staleParts(built, now) {
     }
     return hide;
 }
+
+/**
+ * A city request without the fields that only decide what the server writes (the puzzle
+ * and `preview_only`): two requests with the same sameBuildKey build the same model, so
+ * the download can wait for a viewer build of it (the server model cache then answers).
+ * Returns the JSON text unchanged when it is not JSON.
+ */
+export function sameBuildKey(json) {
+    try {
+        const body = JSON.parse(json);
+        delete body.puzzle;
+        delete body.preview_only;
+        return JSON.stringify(body);
+    } catch {
+        return json;
+    }
+}
+
+/** The viewer's request: the build key with `preview_only`, so the server writes only the parts file. */
+export function previewRequestBody(key) {
+    return JSON.stringify({ ...JSON.parse(key), preview_only: true });
+}
