@@ -12,6 +12,7 @@
         <select id="coordCategoryFilter" class="sidebar-continent-filter" aria-label="Filter regions by category">
           <option value="all" selected>All regions</option>
           <option value="ski">⛷ Ski areas</option>
+          <option value="printed">🖨 Printed</option>
           <option value="untagged">Untagged</option>
         </select>
       </div>

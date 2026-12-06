@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import type {
-    Region, DemData, WaterMaskData, BBox,
+    Region, PrintedModels, DemData, WaterMaskData, BBox,
     LayerBboxes, LayerStatus, DemParams, LandCoverConfig,
     CurvePoint, OsmCityData,
 } from './types';
@@ -35,6 +35,8 @@ export const useAppStore = defineStore('app', {
         // ── Region ────────────────────────────────────────────────────────────
         selectedRegion: null as Region | null,
         coordinatesData: [] as Region[],
+        // GET /api/regions/printed (modules/regions/printed-models.js); null until loaded.
+        printedModels: null as PrintedModels | null,
 
         // ── DEM & layers ──────────────────────────────────────────────────────
         lastDemData: null as DemData | null,

@@ -88,6 +88,7 @@ Paths in this part are relative to `map2stl/`.
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
 | Saved regions, settings blob, landmark overrides | `regions.py` |
 | Region tags, ski-area detection | `core/region_tags.py` |
+| Printed flag (files in Final3mf matched to regions, 3MF dims) | `core/printed_models.py::printed_report`, `match_name`, `read_3mf_size`; route `routers/regions.py::printed_regions` |
 | Mesh import (upload / library) → heightmap → registration | `layers.py` |
 | Plate registration packs + tasks, model critic | `registration.py` |
 | Height sources | `height.py` |
@@ -99,7 +100,7 @@ Paths in this part are relative to `map2stl/`.
   - Control ids are the interface between them: grep an `id=` before renaming it.
   - `.vue`/`.ts` edits need `npm run build`; `modules/**` is served raw.
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
-  - Region tags / ski filter: list filter `modules/regions/region-ui.js::regionMatchesCategory` (+ `region-boxes.js::_currentPool`), editor chips `modules/regions/region-editor.js::_renderTags`, Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
+  - Region tags / ski filter: list filter `modules/regions/region-ui.js::regionMatchesCategory` (+ `region-boxes.js::_currentPool`), editor chips `modules/regions/region-editor.js::_renderTags`; Printed chip and "differs" test `modules/regions/printed-models.js::printedDiff` (list row in `region-ui.js`, header chip `vue/components/layout/MainHeader.vue::printedChip`), Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
   - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
 - Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.

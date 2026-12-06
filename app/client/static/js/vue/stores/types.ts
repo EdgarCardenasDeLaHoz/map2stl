@@ -19,6 +19,14 @@ export interface Region {
     notes?: string;
 }
 
+/** GET /api/regions/printed (app/server/core/printed_models.py). */
+export interface PrintedFile { name: string; kind: string; mtime: number; size_mm: number[] | null }
+export interface PrintedModels {
+    status: 'scanning' | 'done';
+    regions: Record<string, { files: PrintedFile[]; primary: string }>;
+    unmatched: string[];
+}
+
 export interface DemData {
     values: Float32Array | number[];
     width: number;

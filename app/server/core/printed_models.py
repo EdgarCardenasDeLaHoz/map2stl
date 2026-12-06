@@ -1,0 +1,317 @@
+"""
+core/printed_models.py — which saved regions already have a printed model file.
+
+Scans the folders in ``PRINTED_DIRS`` (default: ``3D Maps/Final3mf`` beside the Code folder,
+override with ``MAP2STL_PRINTED_DIRS``, os.pathsep-separated) for ``.3mf`` / ``.stl`` / ``.gcode``
+files, reads each model's footprint and height in mm, and matches file names to region names.
+Read-only: never touches ``data.db`` or ``cache/``. Used by ``routers/regions.py``
+(``GET /api/regions/printed``).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import threading
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+KINDS = {".3mf": "3mf", ".stl": "stl", ".gcode": "gcode"}
+
+# map2stl/app/server/core/printed_models.py -> parents[3] is the map2stl package folder;
+# its parent is ``Code``, whose parent is ``3D Maps``.
+_MAP2STL_DIR = Path(__file__).resolve().parents[3]
+
+
+def _default_dirs() -> list[Path]:
+    return [_MAP2STL_DIR.parent.parent / "Final3mf"]
+
+
+def get_printed_dirs() -> list[Path]:
+    """Folders to scan: ``MAP2STL_PRINTED_DIRS`` if set, else ``<3D Maps>/Final3mf``."""
+    env = os.environ.get("MAP2STL_PRINTED_DIRS", "").strip()
+    if env:
+        return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+    return _default_dirs()
+
+
+# ---------------------------------------------------------------------------
+# Name matching
+# ---------------------------------------------------------------------------
+
+# Variant suffixes a file may add to the region name, after separators are removed.
+_VARIANT = r"(?:rtp|final|emboss(?:ed|final)?|cut|base|turned|uncut|split\d*|\d+)"
+_VARIANT_RE = re.compile(rf"^{_VARIANT}+$")
+_SEP_RE = re.compile(r"[\s_\-]+")
+
+
+def _compact(s: str) -> str:
+    return _SEP_RE.sub("", s.casefold())
+
+
+def match_name(stem: str, region: str) -> str | None:
+    """Variant remainder when file ``stem`` belongs to ``region``, else None.
+
+    ``""`` means the stem equals the region name. Case and separators are ignored:
+    ``Lake George Turned-uncut`` matches ``Lake George``; ``SnowbirdAlta`` does not match
+    ``Snowbird`` and ``Killington Small`` does not match ``Killington``.
+    """
+    s, r = _compact(stem), _compact(region)
+    if not r or not s.startswith(r):
+        return None
+    rest = s[len(r):]
+    if rest == "":
+        return ""
+    return rest if _VARIANT_RE.match(rest) else None
+
+
+def match_files(files: list[dict], region_names: list[str]) -> tuple[dict, list[str]]:
+    """Group ``files`` under region names; return ``(regions, unmatched file names)``.
+
+    A file goes to the region with the longest matching name (``Snowbird`` and
+    ``SnowbirdAlta`` both exist). ``primary`` is the exact-name file, else the newest
+    non-RTP file, else the newest file.
+    """
+    by_region: dict[str, list[tuple[str, dict]]] = {}
+    unmatched: list[str] = []
+    ordered = sorted(region_names, key=lambda n: -len(_compact(n)))
+    for f in files:
+        stem = Path(f["name"]).stem
+        hit = next(((r, m) for r in ordered if (m := match_name(stem, r)) is not None), None)
+        if hit is None:
+            unmatched.append(f["name"])
+        else:
+            by_region.setdefault(hit[0], []).append((hit[1], f))
+    out: dict[str, dict] = {}
+    for region, items in by_region.items():
+        exact = [it for it in items if it[0] == ""]
+        non_rtp = [it for it in items if "rtp" not in it[0]]
+        primary = max(exact or non_rtp or items, key=lambda it: it[1]["mtime"])[1]
+        out[region] = {
+            "files": sorted((it[1] for it in items), key=lambda f: f["name"].casefold()),
+            "primary": primary["name"],
+        }
+    return out, sorted(unmatched, key=str.casefold)
+
+
+# ---------------------------------------------------------------------------
+# Dimensions
+# ---------------------------------------------------------------------------
+
+_UNIT_MM = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0,
+            "inch": 25.4, "foot": 304.8, "meter": 1000.0}
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _parse_matrix(text: str | None):
+    """3MF ``transform`` (12 numbers, row-vector convention) as a 4x3 array, or None."""
+    if not text:
+        return None
+    try:
+        v = [float(x) for x in text.split()]
+    except ValueError:
+        return None
+    return np.array(v, dtype=float).reshape(4, 3) if len(v) == 12 else None
+
+
+def _apply(box, m):
+    """Axis-aligned box ``(lo, hi)`` after transform ``m`` (corner-wise)."""
+    if m is None:
+        return box
+    lo, hi = box
+    corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1])
+                        for z in (lo[2], hi[2])])
+    t = corners @ m[:3] + m[3]
+    return t.min(axis=0), t.max(axis=0)
+
+
+def _union(boxes):
+    boxes = [b for b in boxes if b is not None]
+    if not boxes:
+        return None
+    return (np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0))
+
+
+def read_3mf_size(path: Path) -> list[float] | None:
+    """``[width, depth, height]`` in mm of the build, streaming ``3D/3dmodel.model``."""
+    try:
+        zf = zipfile.ZipFile(path)
+    except (zipfile.BadZipFile, OSError):
+        return None
+    with zf:
+        name = next((n for n in zf.namelist() if n.lower() == "3d/3dmodel.model"), None)
+        if name is None:
+            return None
+        meshes: dict[str, tuple] = {}
+        comps: dict[str, list[tuple[str, object]]] = {}
+        items: list[tuple[str, object]] = []
+        unit = 1.0
+        cur = None            # object id being read
+        lo = hi = None        # running vertex bounds of the current object
+        parents = {}          # 'vertices' / 'triangles' elements, cleared as we stream
+        n = 0
+        with zf.open(name) as fh:
+            for ev, el in ET.iterparse(fh, events=("start", "end")):
+                tag = _local(el.tag)
+                if ev == "start":
+                    if tag == "model":
+                        unit = _UNIT_MM.get(el.get("unit", "millimeter"), 1.0)
+                    elif tag == "object":
+                        cur = el.get("id")
+                        lo = hi = None
+                    elif tag in ("vertices", "triangles"):
+                        parents[tag] = el
+                    continue
+                if tag == "vertex":
+                    try:
+                        p = (float(el.get("x")), float(el.get("y")), float(el.get("z")))
+                    except (TypeError, ValueError):
+                        p = None
+                    if p:
+                        if lo is None:
+                            lo, hi = list(p), list(p)
+                        else:
+                            for i in range(3):
+                                if p[i] < lo[i]:
+                                    lo[i] = p[i]
+                                elif p[i] > hi[i]:
+                                    hi[i] = p[i]
+                    el.clear()
+                    n += 1
+                elif tag == "triangle":
+                    el.clear()
+                    n += 1
+                elif tag == "component":
+                    comps.setdefault(cur, []).append(
+                        (el.get("objectid"), _parse_matrix(el.get("transform"))))
+                elif tag == "object":
+                    if lo is not None:
+                        meshes[cur] = (np.array(lo), np.array(hi))
+                    el.clear()
+                    cur = None
+                elif tag == "item":
+                    items.append((el.get("objectid"), _parse_matrix(el.get("transform"))))
+                if n >= 50000:
+                    n = 0
+                    for p_el in parents.values():
+                        p_el.clear()
+
+    def box_of(oid, depth=0):
+        if oid in meshes:
+            return meshes[oid]
+        if depth > 8:
+            return None
+        return _union([(_apply(b, m) if (b := box_of(c, depth + 1)) is not None else None)
+                       for c, m in comps.get(oid, [])])
+
+    box = _union([(_apply(b, m) if (b := box_of(o)) is not None else None) for o, m in items])
+    if box is None:
+        return None
+    size = (box[1] - box[0]) * unit
+    return [round(float(v), 1) for v in size]
+
+
+def read_stl_size(path: Path) -> list[float] | None:
+    """``[x, y, z]`` extent of a binary or ASCII STL, in file units (taken as mm)."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    pts = None
+    if len(data) >= 84:
+        count = int(np.frombuffer(data[80:84], dtype="<u4")[0])
+        if 84 + 50 * count == len(data) and count > 0:
+            rec = np.frombuffer(data, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)),
+                                                      ("a", "<u2")]), count=count, offset=84)
+            pts = rec["v"].reshape(-1, 3)
+    if pts is None:
+        vals = re.findall(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", data)
+        if not vals:
+            return None
+        pts = np.array(vals, dtype=float)
+    ext = pts.max(axis=0) - pts.min(axis=0)
+    return [round(float(v), 1) for v in ext]
+
+
+# ---------------------------------------------------------------------------
+# Scanning (background, cached)
+# ---------------------------------------------------------------------------
+
+_lock = threading.Lock()
+_cache: dict[tuple, list[float] | None] = {}   # (path, mtime_ns, size) -> size_mm
+_state: dict = {"status": "idle", "files": [], "sig": None}
+
+
+def _listing() -> list[tuple[Path, str, os.stat_result]]:
+    out = []
+    for d in get_printed_dirs():
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        for e in entries:
+            kind = KINDS.get(os.path.splitext(e.name)[1].lower())
+            if kind and e.is_file():
+                try:
+                    out.append((Path(e.path), kind, e.stat()))
+                except OSError:
+                    pass
+    return out
+
+
+def _signature(listing) -> tuple:
+    return tuple(sorted((str(p), st.st_mtime_ns, st.st_size) for p, _, st in listing))
+
+
+def _record(path: Path, kind: str, st) -> dict:
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _cache:
+        try:
+            if kind == "3mf":
+                _cache[key] = read_3mf_size(path)
+            elif kind == "stl":
+                _cache[key] = read_stl_size(path)
+            else:
+                _cache[key] = None
+        except Exception as exc:  # a damaged file must not stop the scan
+            logger.warning("printed_models: %s unreadable: %s", path.name, exc)
+            _cache[key] = None
+    return {"name": path.name, "kind": kind, "mtime": int(st.st_mtime),
+            "size_mm": _cache[key]}
+
+
+def _scan(listing, sig) -> None:
+    files = [_record(p, k, st) for p, k, st in listing]
+    with _lock:
+        _state.update(status="done", files=files, sig=sig)
+
+
+def scan_status() -> tuple[str, list[dict]]:
+    """``("scanning"|"done", files)``; starts or refreshes the background scan as needed."""
+    listing = _listing()
+    sig = _signature(listing)
+    with _lock:
+        if _state["status"] == "scanning":
+            return "scanning", []
+        if _state["status"] == "done" and _state["sig"] == sig:
+            return "done", list(_state["files"])
+        _state["status"] = "scanning"
+    threading.Thread(target=_scan, args=(listing, sig), daemon=True,
+                     name="printed-models-scan").start()
+    return "scanning", []
+
+
+def printed_report(region_names: list[str]) -> dict:
+    """Payload of ``GET /api/regions/printed``."""
+    status, files = scan_status()
+    regions, unmatched = match_files(files, region_names)
+    return {"status": status, "regions": regions, "unmatched": unmatched}

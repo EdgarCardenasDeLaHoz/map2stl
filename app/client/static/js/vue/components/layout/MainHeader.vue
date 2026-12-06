@@ -8,6 +8,12 @@
       <span aria-hidden="true">📍</span> <b>{{ regionPill.name }}</b>
       <span class="ctx-sub">{{ regionPill.size }}</span> <span aria-hidden="true">▾</span>
     </button>
+    <!-- A printed file exists for this region; amber when a new build would not match it
+         (size or aspect). Badge only: nothing is blocked. modules/regions/printed-models.js. -->
+    <span v-if="printedChip" class="printed-chip" id="printedChip"
+          :class="{ differs: printedChip.differs }" :title="printedChip.title">
+      {{ printedChip.differs ? 'Printed · differs' : 'Printed' }}
+    </span>
     <div class="tabs">
       <!-- data-view attributes must stay — window.switchView() reads them via querySelector -->
       <button class="tab active" data-view="map" id="tabExplore">
@@ -272,6 +278,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import {
+  printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,
+} from '../../../modules/regions/printed-models.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -296,6 +305,33 @@ const HELP = [
 const regionPill = computed(() => {
   const r = store.selectedRegion as { name: string; north: number; south: number; east: number; west: number } | null;
   return r ? { name: r.name, size: formatBboxDims(r) } : null;
+});
+
+// Longest model side in mm, as the Extrude "Max size" shows it: the longer DEM side times
+// mm/px. The mm/px field is a plain DOM control, so re-read it after any input in the page.
+const formTick = ref(0);
+function bumpFormTick() { formTick.value++; }
+onMounted(() => {
+  document.addEventListener('input', bumpFormTick);
+  document.addEventListener('change', bumpFormTick);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('input', bumpFormTick);
+  document.removeEventListener('change', bumpFormTick);
+});
+
+const printedChip = computed(() => {
+  void formTick.value;
+  const r = store.selectedRegion as { name: string; north: number; south: number; east: number; west: number } | null;
+  const entry = r ? printedEntry(r.name, store.printedModels) : null;
+  if (!r || !entry) return null;
+  const d = store.lastDemData as { width?: number; height?: number } | null;
+  const mmPx = parseFloat((document.getElementById('mmPerPixel') as HTMLInputElement | null)?.value || '');
+  const longest = d?.width && d?.height && mmPx > 0 ? Math.max(d.width, d.height) * mmPx : null;
+  const diff = printedDiff(entry, r, longest);
+  return hasDiff(diff)
+    ? { differs: true, title: printedDiffTitle(entry, diff) }
+    : { differs: false, title: printedTitle(entry) };
 });
 
 function goExplore() {
@@ -650,6 +686,15 @@ async function saveTilePath() {
 .save-status.pending { color: var(--text-muted); }
 .save-status.failed  { color: #ff6b6b; }
 
+.printed-chip {
+  flex-shrink: 0; padding: 2px 9px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: #7fd99a; background: rgba(48, 209, 88, 0.16); border-radius: 10px; cursor: default;
+}
+.printed-chip.differs { color: #ffd28a; background: rgba(255, 159, 10, 0.16); }
+.printed-chip.differs::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px;
+  vertical-align: 1px; border-radius: 50%; background: #ff9f0a;
+}
 .ctx-pill {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
   background: #1c1c1e; color: #f5f5f7; border: 0; border-radius: 999px; padding: 5px 12px;

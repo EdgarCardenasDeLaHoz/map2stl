@@ -7,6 +7,7 @@ Step 12: reads/writes SQLite via core/db.py.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import sqlite3
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.server.core.db import get_db, init_db
+from app.server.core.printed_models import printed_report
 from app.server.core.region_tags import (
     dump_tags,
     get_status,
@@ -163,6 +165,20 @@ async def list_regions():
         return JSONResponse(content={"regions": regions})
     except Exception as e:
         logger.error(f"Error reading regions: {e}")
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+
+
+@router.get("/api/regions/printed")
+async def printed_regions():
+    """Regions that have a printed model file (``core/printed_models.py``); scans in a thread."""
+    try:
+        _ensure_db()
+        with get_db() as conn:
+            names = [r[0] for r in conn.execute("SELECT name FROM regions").fetchall()]
+        loop = asyncio.get_running_loop()
+        return JSONResponse(content=await loop.run_in_executor(None, printed_report, names))
+    except Exception as e:
+        logger.error(f"Error scanning printed models: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 

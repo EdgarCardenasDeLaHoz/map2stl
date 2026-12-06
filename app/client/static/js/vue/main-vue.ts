@@ -44,7 +44,7 @@ app.mount('#vue-app');
 const ALL_KEYS = [
     'map', 'globeScene', 'globe',
     'drawnItems', 'preloadedLayer', 'editMarkersLayer', 'boundingBox',
-    'selectedRegion', 'coordinatesData',
+    'selectedRegion', 'coordinatesData', 'printedModels',
     'lastDemData', 'currentDemBbox', 'lastWaterMaskData',
     'layerBboxes', 'layerStatus', 'demParams',
     'landCoverConfig', 'landCoverConfigDefaults',

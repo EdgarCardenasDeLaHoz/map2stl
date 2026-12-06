@@ -3104,6 +3104,26 @@
             border-radius: 10px;
         }
 
+        /* "Printed" chip: a printed file exists for the region (printed-models.js) */
+        .coordinate-item-pill.printed {
+            color: #7fd99a;
+            background: rgba(48, 209, 88, 0.16);
+        }
+        .coordinate-item-pill.printed.differs {
+            color: #ffd28a;
+            background: rgba(255, 159, 10, 0.16);
+        }
+        .coordinate-item-pill.differs::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            margin-right: 4px;
+            vertical-align: 1px;
+            border-radius: 50%;
+            background: #ff9f0a;
+        }
+
         /* Tags row in the region editor (region-editor.js) */
         .region-tags-box {
             display: flex;
