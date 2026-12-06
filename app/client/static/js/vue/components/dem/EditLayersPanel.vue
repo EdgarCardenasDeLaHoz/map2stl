@@ -166,7 +166,11 @@ function status(l: EditLayer): string {
     case 'satellite':
       return on(l) ? 'Colours the 3D model' : 'Off';
     case 'trails':
-      return blocked(l) ? 'Area too large for trail data' : on(l) ? 'Raised in the model' : 'Not in the model';
+      if (blocked(l)) return 'Area too large for trail data';
+      if (!on(l)) return 'Not in the model';
+      // The Extrude panel's hidden mode select says raised or cut in ("engraved").
+      return (document.getElementById('cityLayer_trails_mode') as HTMLSelectElement | null)?.value === 'engraved'
+        ? 'Cut into the model' : 'Raised in the model';
     case 'landcover':
       return on(l) ? 'Preview only' : 'Off';
     case 'mesh':

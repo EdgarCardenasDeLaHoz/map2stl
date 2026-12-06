@@ -429,7 +429,8 @@
                     <option v-for="m in l.modes" :key="m" :value="m">{{ m }}</option>
                   </select>
                 </div>
-                <div class="grow">
+                <!-- Cut-in trails set the same value with the Groove depth slider below. -->
+                <div class="grow" :class="{ vh: isTrailCut(l) }">
                   <label :for="'cityLayer_' + l.id + '_value'" class="mname">Amount</label>
                   <span>
                     <input :id="'cityLayer_' + l.id + '_value'" v-model.number="l.value" type="number"
@@ -438,7 +439,7 @@
                     <span class="mhint">{{ l.mode === 'extrude' ? '× height' : 'mm' }}</span>
                   </span>
                 </div>
-                <!-- Cut-in trails: depth of the groove (the number above is the same value). -->
+                <!-- Cut-in trails: depth of the groove (the hidden Amount input holds the same value). -->
                 <div v-if="isTrailCut(l)" class="mctl">
                   <div class="mlbl"><label for="cityLayer_trails_depth">Groove depth</label>
                     <span class="mval">{{ Number(l.value).toFixed(1) }} mm</span></div>
