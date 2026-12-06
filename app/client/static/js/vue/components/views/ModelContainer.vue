@@ -1145,7 +1145,6 @@ const printOptions = computed(() => {
 watch(printOptions, (o) => {
   if (!o.some((x) => x.value === printPiece.value)) printPiece.value = o[0]?.value ?? '';
 }, { immediate: true });
-const printTitle = computed(() => `${printPiece.value === 'model' ? 'Whole model' : printPiece.value ? 'Piece ' + printPiece.value : 'No piece'} · ${PRINTER_NAME}`);
 const sliceStale = computed(() => !!slice.value && slice.value.taskId !== splitTask.value?.taskId);
 const gcodeHref = computed(() => (slice.value ? `/api/print/gcode/${encodeURIComponent(slice.value.jobId)}?download=1` : '#'));
 const statTime = computed(() => formatPrintTime(sliceStats.value?.print_time_s));
@@ -1600,7 +1599,7 @@ function cancelExport() {
 .vm-stats dt { color: var(--text-muted, #98989d); }
 .vm-stats dd { margin: 0; text-align: right; font-weight: 600; }
 .vm-print-btns { display: flex; gap: 8px; margin-top: 10px; }
-.vm-printbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(420px, calc(100% - 40px)); padding: 8px 14px; }
+.vm-printbar { position: absolute; left: 50%; bottom: 64px; /* above the preview status box at the bottom-left */ transform: translateX(-50%); width: min(420px, calc(100% - 40px)); padding: 8px 14px; }
 .vm-layer-text { font-variant-numeric: tabular-nums; color: var(--text-muted, #98989d); white-space: nowrap; }
 .vm-pnote { margin-top: 6px; }
 .vm-pbtn { margin-top: 10px; margin-bottom: 0; }
