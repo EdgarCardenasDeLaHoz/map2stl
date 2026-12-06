@@ -335,6 +335,30 @@ def overpass_backoff(attempt: int, backoff_s: float) -> None:
     _last_overpass_call[0] = time.monotonic()
 
 
+class OverpassRemarkError(RuntimeError):
+    """An Overpass mirror answered HTTP 200 with a ``remark`` and no elements.
+
+    That is how an overloaded mirror reports "runtime error: Query timed out" or "out of
+    memory": a valid JSON body with ``"elements": []``, indistinguishable from "nothing
+    matched" unless the remark is read. Treated as a failed request so the next mirror is tried.
+    """
+
+
+_REMARK_FAILURE_WORDS = ("error", "timed out", "timeout", "out of memory", "too many requests",
+                         "rate_limited", "exceeded")
+
+
+def check_overpass_remark(body) -> None:
+    """Raise :class:`OverpassRemarkError` for an Overpass JSON body that is a failure in
+    disguise: a ``remark`` naming an error / timeout / memory limit and no ``elements``.
+    A remark beside real elements is only a warning and passes."""
+    if not isinstance(body, dict) or body.get("elements"):
+        return
+    remark = str(body.get("remark") or "")
+    if remark and any(w in remark.lower() for w in _REMARK_FAILURE_WORDS):
+        raise OverpassRemarkError(f"Overpass remarked with no data: {remark}")
+
+
 def overpass_query(
     query: str,
     *,
@@ -365,7 +389,9 @@ def overpass_query(
             response = requests.post(url, data={"data": query},
                                      timeout=(20, timeout_s + 30), headers=headers)
             response.raise_for_status()
-            return response.json().get("elements", [])
+            body = response.json()
+            check_overpass_remark(body)
+            return body.get("elements", [])
         except Exception as exc:  # noqa: BLE001 - retried on the next mirror
             last = exc
             if backoff_s > 0 and attempt + 1 < attempts:

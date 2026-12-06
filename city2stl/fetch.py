@@ -42,8 +42,8 @@ class OverpassUpstreamError(RuntimeError):
 
 from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
+from geo2stl.osm import check_overpass_remark, mark_overpass_failure, use_overpass_endpoint  # noqa: E402
 from geo2stl.osm import healthy_overpass_endpoints as _healthy_overpass_endpoints  # noqa: E402
-from geo2stl.osm import mark_overpass_failure, use_overpass_endpoint  # noqa: E402
 from geo2stl.osm import unconfirmed_overpass_endpoints as _unconfirmed  # noqa: E402,E501
 
 # Per-request budget for the Overpass queries themselves. A city-sized
@@ -59,6 +59,28 @@ from .cache_policy import CITY_PIPELINE_VERSION  # noqa: E402
 from .heights import LANDMARK_TAG_COLS, _fill_heights, _reduce_buildings  # noqa: E402
 from .rasterize import _count_verts, _empty_fc  # noqa: E402
 from .roads import get_road_width_m as _get_road_width_m  # noqa: E402
+
+
+def _patch_osmnx_remark_check(ox) -> None:
+    """Make osmnx fail on an Overpass "remark, no elements" answer, once per process.
+
+    osmnx 2.1 only logs the remark and returns the JSON, so an overloaded mirror's "Query timed
+    out" came back as an empty result, then as ``InsufficientResponseError`` ("nothing matched"),
+    and an empty layer was cached as truth (Snowbird, 2026-12). The wrapper raises instead, which
+    the layer fetchers report as an ``error`` layer and the mirror loop retries elsewhere.
+    """
+    from osmnx import _http
+    if getattr(_http._parse_response, "_remark_checked", False):
+        return
+    orig = _http._parse_response
+
+    def parse(response):
+        body = orig(response)
+        check_overpass_remark(body)
+        return body
+
+    parse._remark_checked = True
+    _http._parse_response = parse
 
 
 def _log_fetch_failure(label: str, e: Exception) -> None:
@@ -369,6 +391,7 @@ def fetch_osm_data(
         import osmnx as ox
     except ImportError as exc:
         raise RuntimeError("osmnx is not installed. Run: pip install osmnx") from exc
+    _patch_osmnx_remark_check(ox)
 
     healthy = _healthy_overpass_endpoints()
     if not healthy:

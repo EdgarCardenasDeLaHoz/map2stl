@@ -329,3 +329,15 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   [osmnx was never blocked](#2026-08-27--osmnx-was-never-blocked-by-the-network-two-of-its-defects-were);
   the per-selector direct-POST design itself stands.
 - **Source:** decisions.md 2026-08-12 entry; `city2stl/registration/osm_water.py::_overpass`
+
+## Overpass remark with no elements is a failure (2026-12-06)
+
+- **Fault:** an overloaded mirror answers HTTP 200 with `{"elements": [], "remark": "runtime error: Query timed out"}`.
+  - osmnx 2.1 only logs the remark, so `features_from_bbox` raised `InsufficientResponseError` ("nothing matched").
+  - A 12.8 km Snowbird box came back done with 0 buildings, 0 roads, 0 waterways, and the empty layers were cached.
+- **Choice:** `geo2stl/osm.py::check_overpass_remark` raises `OverpassRemarkError` for a remark naming an error/timeout/memory limit when there are no elements.
+  - `overpass_query` calls it (the next mirror is tried); `city2stl/fetch.py` wraps `osmnx._http._parse_response` once so the layer fetchers report an `error` layer and the mirror loop retries.
+  - A remark beside real elements stays a warning.
+- **Self-heal:** a cache entry (exact, raw or candidate) with buildings, roads AND waterways all empty over a box above 2 km diagonal is treated as a miss and refetched, with a warning (`city_data._is_poisoned_empty`).
+  - Rejected: a TTL or version bump (drops good entries too); an error flag in old entries (none was ever written).
+- Errored layers were already never cached (`get_city_layers` writes only when no layer has `error`); `tests/test_overpass_remark.py` pins it.

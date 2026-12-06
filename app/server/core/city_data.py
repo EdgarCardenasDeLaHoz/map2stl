@@ -172,7 +172,7 @@ def _write_raw(fetched: dict, north, south, east, west) -> None:
     entry's other layers (an outdated one is replaced)."""
     raw_key = raw_cache_key(north, south, east, west)
     base = read_osm_cache(raw_key) or {}
-    if not _usable(base):
+    if not _usable(base) or _is_poisoned_empty(base, north, south, east, west):
         base = {}
     raw = {**base, **fetched, "cache_key": raw_key}
     raw.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
@@ -613,6 +613,31 @@ def _params(north, south, east, west, tol, min_area, **extra) -> dict:
 _ANY_TOLERANCE_M = 1000.0
 
 
+#: A cached entry for a box larger than this (diagonal km) with no buildings, roads and
+#: waterways at all is treated as poisoned. An overloaded Overpass mirror answered such boxes
+#: with a "timed out" remark that older code cached as an empty result (Snowbird, 2026-12);
+#: no real 2 km+ area is empty of all three.
+SUSPECT_EMPTY_MIN_DIAGONAL_KM = 2.0
+
+
+def _is_poisoned_empty(payload: dict, north, south, east, west) -> bool:
+    """True for a cache entry with buildings, roads AND waterways all present and empty over
+    a box above ``SUSPECT_EMPTY_MIN_DIAGONAL_KM``. Callers treat it as a miss, so the layers
+    are refetched (and the entry rewritten) rather than served; logs a warning."""
+    if not payload or bbox_diagonal_km({"north": north, "south": south, "east": east,
+                                        "west": west}) <= SUSPECT_EMPTY_MIN_DIAGONAL_KM:
+        return False
+    for name in ("buildings", "roads", "waterways"):
+        fc = payload.get(name)
+        if not _is_fc(fc) or fc.get("features"):
+            return False
+    logger.warning("Ignoring cached OSM entry %s: buildings, roads and waterways are all empty "
+                   "over a %.1f km box (likely an Overpass timeout cached as 'nothing there'); "
+                   "refetching", str(payload.get("cache_key", ""))[:8],
+                   bbox_diagonal_km({"north": north, "south": south, "east": east, "west": west}))
+    return True
+
+
 def _usable(payload: dict) -> bool:
     """A payload get_city_layers would serve as it is (no layer outdated)."""
     return (bool(payload) and not city_cache_missing_height_source(payload)
@@ -744,6 +769,8 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
     if cached and not _usable(cached):
         logger.info("Ignoring stale OSM cache payload: %s", key)
         cached, status = {}, "stale"
+    elif cached and _is_poisoned_empty(cached, north, south, east, west):
+        cached, status = {}, "stale"
     if cached and all(n in cached for n in layers):
         return cached, status
     base = dict(cached)
@@ -760,7 +787,8 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
             if base:
                 continue
             src = {k: v for k, v in src.items() if k not in ("buildings", "city_pipeline_version")}
-        elif not _usable(src):
+        elif not _usable(src) or _is_poisoned_empty(
+                src, cand["north"], cand["south"], cand["east"], cand["west"]):
             continue
         if not any(_is_fc(src.get(n)) for n in layers if n not in base):
             continue
