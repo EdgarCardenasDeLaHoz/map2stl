@@ -1014,7 +1014,7 @@ onBeforeUnmount(() => {
 // Slice runs POST /api/print/slice on the split task from the Pieces view, polls the job, then
 // parses the gcode (gcode-view.js) and hands it to the viewer (window.showGcode). A result belongs
 // to the task it was sliced from: when the split changes the drawn layers are dropped.
-const PRINTER_NAME = 'Ender-3 Pro';
+const PRINTER_NAME = 'Ender-3 V3 SE';
 const splitTask = ref<{ taskId: string; bodyKey: string } | null>(null);
 const printPiece = ref('');
 const slice = ref<{ jobId: string; taskId: string; piece: string } | null>(null);
