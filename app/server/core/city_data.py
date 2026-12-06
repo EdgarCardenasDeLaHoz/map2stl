@@ -233,6 +233,24 @@ def roof_shapes_mode(value) -> str:
     return "off" if str(value).strip().lower() in _OFF_WORDS else "auto"
 
 
+# Below this horizontal scale a 10 m house prints under 2 mm (five 0.4 mm lines), too
+# small for a gable or hip to read, so "auto" roof shapes are skipped (1:5000).
+ROOF_MIN_MM_PER_M = 0.2
+
+
+def roof_shapes_for_scale(value, mm_per_m: float) -> tuple[str, str | None]:
+    """The roof-shape mode for a model at *mm_per_m*, and why it was turned off.
+
+    ``(mode, reason)``: an "auto" request on a model finer than ``ROOF_MIN_MM_PER_M``
+    becomes ``("off", reason)``; otherwise :func:`roof_shapes_mode` with no reason."""
+    mode = roof_shapes_mode(value)
+    if mode == "auto" and 0 < mm_per_m < ROOF_MIN_MM_PER_M:
+        house_mm = 10 * mm_per_m
+        return "off", (f"buildings too small for roof shapes at 1:{round(1000 / mm_per_m):,} "
+                       f"(a 10 m house is {house_mm:.1f} mm; needs {ROOF_MIN_MM_PER_M:g} mm/m)")
+    return mode, None
+
+
 def _roof_key(bbox: tuple, features: list) -> tuple:
     h = hashlib.sha1()
     for f in features:

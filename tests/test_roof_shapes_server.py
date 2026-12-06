@@ -71,6 +71,20 @@ def test_roof_shapes_mode(value, expect):
     assert city_data.roof_shapes_mode(value) == expect
 
 
+@pytest.mark.parametrize("value,mm_per_m,expect", [
+    (None, 0.067, "off"),      # Breckenridge, 1:14,900: a house prints 0.7 mm wide
+    ("auto", 0.5, "auto"),     # 1:2000: a house is 5 mm, roofs read
+    ("auto", 0.2, "auto"),     # the threshold itself keeps roofs
+    ("off", 0.5, "off"),
+    ("auto", 0.0, "auto")])    # unknown scale never turns roofs off
+def test_roof_shapes_for_scale(value, mm_per_m, expect):
+    mode, reason = city_data.roof_shapes_for_scale(value, mm_per_m)
+    assert mode == expect
+    assert (reason is not None) == (expect == "off" and value != "off")
+    if reason:
+        assert "1:14,925" in reason and "0.7 mm" in reason
+
+
 def test_auto_classifies_untagged_never_overwrites_osm_and_reports_stats(fake_classifier):
     payload = _payload()
     before = copy.deepcopy(payload)

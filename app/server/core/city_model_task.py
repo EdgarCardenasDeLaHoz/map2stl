@@ -34,6 +34,8 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                     after the survey fill; never overwrites an OSM roof:shape). "off" is
                     the output without the classifier, byte for byte. report.json
                     "roof_shapes" holds the stats (classified, by_shape, reason)
+                    "auto" is skipped on models finer than 1:5000, where a house is too
+                    small to show a roof (city_data.roof_shapes_for_scale); reason says so
     level_ground    bool, default true (F-PLINTH): each building stands on a level pad at its
                     lowest ground (city_model.level_pads), so its top is pad + height and
                     the wall is true on every side; false: the old seating (top from the
@@ -90,6 +92,7 @@ from app.server.core.city_data import (
     check_city_area,
     get_city_layers,
     merge_layer_data,
+    roof_shapes_for_scale,
 )
 from app.server.core.export import mesh_terrain_stage
 from app.server.core.export_params import ExportContext
@@ -103,6 +106,7 @@ from city2stl.fetch import FetchCancelled
 from city2stl.landmarks import LandmarkError, parts_file_overrides, reference_landmarks
 from city2stl.panorama_heights import apply_panorama_heights
 from city2stl.panorama_heights import load_rows as load_panorama_rows
+from geo2stl.geo import GeoGrid
 
 logger = logging.getLogger(__name__)
 
@@ -255,9 +259,12 @@ def run_city_model(data: dict, task: ExportTask) -> None:
     names = [n for n in enabled if n in OSM_LAYERS]
     if trees:   # the canopy mask needs the buildings (kept off) and green (kept in)
         names += [n for n in ("buildings", "green") if n not in names]
+    # Roof shapes only where a house prints big enough to show one (ROOF_MIN_MM_PER_M).
+    mm_per_m = p.mm_per_pixel / GeoGrid(bbox, (p.height, p.width)).m_per_px
+    roof_mode, roof_off_reason = roof_shapes_for_scale(data.get("roof_shapes"), mm_per_m)
     osm = get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
                           names, tol, min_area, allow_large=allow_large,
-                          roof_shapes=data.get("roof_shapes"),
+                          roof_shapes=roof_mode,
                           roof_progress=lambda d, t: task.update(
                               5, f"Classifying roofs {d:,} of {t:,}..."))
     layers = {n: osm[n] for n in enabled if isinstance(osm.get(n), dict)}
@@ -342,6 +349,8 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         report["survey_fill"] = osm["survey_fill"]
     if osm.get("roof_shapes"):
         report["roof_shapes"] = osm["roof_shapes"]
+    elif roof_off_reason:
+        report["roof_shapes"] = {"classified": 0, "reason": roof_off_reason}
     if ref_stats is not None:
         report["landmarks_reference"] = ref_stats
     if panorama_report is not None:
