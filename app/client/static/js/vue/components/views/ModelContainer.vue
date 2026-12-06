@@ -349,6 +349,10 @@
                   <span><input type="number" id="splitClearance" class="ctrl-input-sm mnum" value="0.45" min="0" max="2" step="0.05"> mm</span>
                 </div>
                 <div class="grow">
+                  <label for="splitCornerRadius" class="mname" title="Rounds every outside corner of a piece outline (mm), so corners do not snag or split. 0: sharp corners">Corner radius</label>
+                  <span><input type="number" id="splitCornerRadius" class="ctrl-input-sm mnum" value="0.5" min="0" max="5" step="0.1"> mm</span>
+                </div>
+                <div class="grow">
                   <label for="puzzleEngrave" class="mname"
                          title="Engrave the piece id (r1c2) and a north arrow into each piece's underside, 0.6 mm deep">Engrave ids + north arrow</label>
                   <input type="checkbox" id="puzzleEngrave" class="mswitch" role="switch" checked>

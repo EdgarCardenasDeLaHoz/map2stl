@@ -187,6 +187,7 @@ window.ensureA11yLabels = function ensureA11yLabels() {
         splitKnobWidth: 'Puzzle knob width in millimetres',
         splitKnobDepth: 'Puzzle knob depth in millimetres',
         splitClearance: 'Puzzle fit clearance in millimetres',
+        splitCornerRadius: 'Puzzle piece corner radius in millimetres',
         bedSizeSelect: 'Printer bed size preset',
         bedCustomW: 'Custom printer bed width in millimetres',
         bedCustomH: 'Custom printer bed height in millimetres',

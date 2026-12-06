@@ -54,7 +54,7 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                     landmark or survey height; city2stl.panorama_heights). report.json
                     "panorama_heights" counts rows, applied and skipped
     puzzle          {piece_mm | cols+rows | col_edges_mm+row_edges_mm, knob_width_mm,
-                     knob_depth_mm, knob_shape, clearance_mm, method, engrave,
+                     knob_depth_mm, knob_shape, clearance_mm, corner_radius_mm, method, engrave,
                      layout, bed_mm}   (app/server/core/puzzle.py)
     bed_mm          [w, h] print bed, for the report's ``check`` block
 

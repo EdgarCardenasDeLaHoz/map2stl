@@ -190,7 +190,7 @@ refresh them). A red outline marks the control each step talks about.
    on the underside (on by default); *Lay out on plates* (one 3MF per bed).
 
    **Fit without sanding.** Clearance defaults to 0.45 mm per side (right for a 0.4 mm
-   nozzle in PLA; 0.3 mm needed sanding). Every piece also gets rounded corners (0.5 mm)
+   nozzle in PLA; 0.3 mm needed sanding). Every piece also gets rounded corners (**Corner radius**, 0.5 mm; 0 for sharp)
    and a 0.4 mm × 45° bevel on its bottom edge against elephant's foot. To tune the
    clearance for your printer, press **Fit test** next to Clearance: it downloads a small
    STL (66 × 174 mm, 4 mm thick) with five two-piece joints at 0.20, 0.30, 0.40, 0.45 and
