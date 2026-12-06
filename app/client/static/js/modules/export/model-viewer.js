@@ -45,6 +45,17 @@
  *   window.selectPiece(key|null)                — highlight a piece (the list calls it)
  *   window.clearPieces()                        — drop the pieces
  *   event 'pieces-selected' {detail:{key|null}} — a click on a piece (or on empty space)
+ *   Print view (F-VIEWMODES phase C; the parser is gcode-view.js):
+ *   window.showGcode(parsed)                    — draw parseGcode() output as line segments in
+ *                                                 `gcodeGroup` (bed mm -> viewer frame: x, y -> -z,
+ *                                                 z -> y, centred on the bed, model SCALE), one
+ *                                                 buffer with a draw range per layer. Returns the
+ *                                                 layer count; shows the top layer
+ *   window.setGcodeLayer(n)                     — layers 1..n shown, layer n bright, the rest dimmed
+ *   window.setGcodeTravel(on)                   — blue travel moves of the current layer
+ *   window.setGcodeMode(on)                     — Print view on: the model and pieces are not drawn,
+ *                                                 the gcode is; camera fits the gcode. Off restores
+ *   window.clearGcode()                         — drop the gcode
  *
  * Puzzle cut lines (updatePuzzlePreview) are drawn at appState.puzzleEdges when
  * they belong to the current grid, else evenly, with the jigsaw knobs the
@@ -79,6 +90,7 @@ import {
 } from './city-fullmodel.js';
 import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
 import { topSurfaceRange } from './top-range.js';
+import { TRAVEL_COLOR, TYPE_COLORS } from './gcode-view.js';
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
 import {
     MIN_AUTO_PIECE_MM, evenEdges, gridKey, isCustom, jigsawCuts, minPieceMm, moveEdge,
@@ -98,6 +110,12 @@ const _hiddenLayers = new Set();   // legend labels switched off in the Layers l
 let cityFullGroup = null;      // the finished City Model's parts (city-fullmodel.js)
 let piecesGroup = null;        // Pieces view: one mesh per printed piece (showPieces)
 let _piecesMode = false;       // Pieces view on: draw piecesGroup instead of the model
+let gcodeGroup = null;         // Print view: the sliced layers as line segments (showGcode)
+let _gcodeMode = false;        // Print view on: draw gcodeGroup instead of the model and pieces
+// Gcode state: draw ranges per layer (vertex index [start, end) in the extrude and travel buffers),
+// the shown layer (1-based), the travel switch, the bright/dim/travel objects and the fit box.
+const _gcode = { extRanges: [], trvRanges: [], layer: 0, travel: false, bright: null, dim: null,
+                 trv: null, box: null, zs: [] };
 // Pieces state: mesh per key, per-key switch, isolated key, selection, explode mm, axis signs.
 const _pieces = { meshes: new Map(), shown: new Map(), isolated: null, selected: null,
                   explodeMm: 0, signs: { colSign: 1, rowSign: 1 } };
@@ -229,7 +247,7 @@ function initModelViewer() {
         if (document.hidden || !container.isConnected || container.offsetParent === null) return;
         if (viewerAutoRotate && !_isDragging && !_cutDrag) _orbitBy(0.005, 0);
         if (needsRender) {
-            const hidden = _piecesMode ? _hideModelForPieces() : null;
+            const hidden = _piecesMode || _gcodeMode ? _hideModelForPieces() : null;
             modelRenderer.render(modelScene, modelCamera);
             hidden?.forEach(([o, v]) => { o.visible = v; });
             needsRender = false;
@@ -248,7 +266,7 @@ function _setupOrbitControls() {
     let downAt = null;   // Pieces view: a click without a drag selects a piece
     el.addEventListener('mousedown', e => {
         downAt = e.button === 0 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
-        if (!_piecesMode && e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
+        if (!_piecesMode && !_gcodeMode && e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
         _isDragging = true;
         _isPanning  = e.shiftKey || e.button === 1;
         _prevMouse  = { x: e.clientX, y: e.clientY };
@@ -258,7 +276,7 @@ function _setupOrbitControls() {
 
     el.addEventListener('mousemove', e => {
         if (_cutDrag) { _moveCutDrag(e); return; }
-        if (!_isDragging) { el.style.cursor = _piecesMode ? '' : _cutUnderMouse(e)?.cursor || ''; return; }
+        if (!_isDragging) { el.style.cursor = _piecesMode || _gcodeMode ? '' : _cutUnderMouse(e)?.cursor || ''; return; }
         const dx = e.clientX - _prevMouse.x;
         const dy = e.clientY - _prevMouse.y;
         _prevMouse = { x: e.clientX, y: e.clientY };
@@ -268,7 +286,7 @@ function _setupOrbitControls() {
 
     el.addEventListener('mouseup', e => {
         _isDragging = false; _endCutDrag();
-        if (_piecesMode && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4) _pickPiece(e);
+        if (_piecesMode && !_gcodeMode && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4) _pickPiece(e);
         downAt = null;
     });
     el.addEventListener('mouseleave', () => { _isDragging = false; _endCutDrag(); });
@@ -439,6 +457,7 @@ function _orbitPan(dx, dy) {
 /** Bounds of every displayed model mesh: the terrain or the finished model, and the buildings. */
 function _visibleBounds() {
     const box = new THREE.Box3();
+    if (_gcodeMode && gcodeGroup && _gcode.box) return _gcode.box.clone();
     if (_piecesMode && piecesGroup) {
         piecesGroup.traverseVisible(o => { if (o.isMesh) box.expandByObject(o); });
         if (!box.isEmpty()) return box;
@@ -1302,6 +1321,7 @@ function clearViewerModel() {
     // poll returns on its next tick) and cancels one that is only scheduled.
     _cancelFullModel();
     clearPieces();
+    clearGcode();
     if (!modelScene) return;
     _removeCityFull();
     _removeCityQuick();
@@ -1869,13 +1889,14 @@ function updatePuzzlePreview() {
 // Pieces view (F-VIEWMODES phase B)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Hide the normal model for one render; returns [object, previous visible] pairs to restore. */
+/** Hide the normal model for one render (Pieces and Print views); returns [object, previous visible] pairs to restore. */
 function _hideModelForPieces() {
     const saved = [];
     for (const o of [terrainMesh, cityQuickMesh, cityFullGroup, modelScene?.getObjectByName('puzzleCuts')]) {
         if (o) { saved.push([o, o.visible]); o.visible = false; }
     }
-    if (piecesGroup) { saved.push([piecesGroup, piecesGroup.visible]); piecesGroup.visible = true; }
+    if (piecesGroup) { saved.push([piecesGroup, piecesGroup.visible]); piecesGroup.visible = !_gcodeMode; }
+    if (gcodeGroup) { saved.push([gcodeGroup, gcodeGroup.visible]); gcodeGroup.visible = _gcodeMode; }
     return saved;
 }
 
@@ -2004,6 +2025,135 @@ function _pickPiece(e) {
     const key = hit ? hit.object.name : null;
     selectPiece(key);
     window.dispatchEvent(new CustomEvent('pieces-selected', { detail: { key } }));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Print view (F-VIEWMODES phase C): the sliced gcode as coloured line segments
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Bed centre in mm, from the printer select (Ender 220 x 220 by default). */
+function _bedCentre() {
+    const bed = parseBedSize(document.getElementById('bedSizeSelect')?.value,
+        document.getElementById('bedCustomW')?.value, document.getElementById('bedCustomH')?.value);
+    return { cx: bed.w / 2, cy: bed.h / 2 };
+}
+
+/**
+ * Print view: draw parseGcode() output (gcode-view.js). Two buffers hold every extrude and
+ * travel segment, layer after layer, so a layer is a draw range, not a mesh: a 50 MB gcode
+ * costs two geometries. The extrude buffer is drawn twice, sharing its attributes: dimmed up to
+ * the shown layer, bright for the shown layer. Gcode mm map to the viewer frame at the model's
+ * SCALE (bed x -> x, bed y -> -z, z -> y, bed centre at the origin). Returns the layer count.
+ */
+function showGcode(parsed) {
+    if (!modelScene) return 0;
+    clearGcode();
+    const layers = parsed?.layers || [];
+    if (!layers.length) return 0;
+    const S = _pieceFrame().scale || 1;
+    const { cx, cy } = _bedCentre();
+    let nExt = 0, nTrv = 0;
+    for (const L of layers) { nExt += L.extrude.length / 3; nTrv += L.travel.length / 3; }
+    const ePos = new Float32Array(nExt * 3), eCol = new Float32Array(nExt * 3);
+    const tPos = new Float32Array(nTrv * 3);
+    const pal = TYPE_COLORS.map(h => new THREE.Color(h));
+    const put = (dst, o, src, i) => {
+        dst[o] = (src[i] - cx) * S; dst[o + 1] = src[i + 2] * S; dst[o + 2] = -(src[i + 1] - cy) * S;
+    };
+    let eo = 0, to = 0;
+    _gcode.extRanges = []; _gcode.trvRanges = []; _gcode.zs = [];
+    for (const L of layers) {
+        const e0 = eo / 3, t0 = to / 3;
+        for (let i = 0; i < L.extrude.length; i += 3) {
+            put(ePos, eo, L.extrude, i);
+            const c = pal[L.types[(i / 6) | 0]] || pal[pal.length - 1];
+            eCol[eo] = c.r; eCol[eo + 1] = c.g; eCol[eo + 2] = c.b;
+            eo += 3;
+        }
+        for (let i = 0; i < L.travel.length; i += 3) { put(tPos, to, L.travel, i); to += 3; }
+        _gcode.extRanges.push([e0, eo / 3]);
+        _gcode.trvRanges.push([t0, to / 3]);
+        _gcode.zs.push(L.z);
+    }
+    const posAttr = new THREE.BufferAttribute(ePos, 3), colAttr = new THREE.BufferAttribute(eCol, 3);
+    const mkGeo = () => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', posAttr);
+        g.setAttribute('color', colAttr);
+        return g;
+    };
+    const dim = new THREE.LineSegments(mkGeo(), new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }));
+    const bright = new THREE.LineSegments(mkGeo(), new THREE.LineBasicMaterial({ vertexColors: true }));
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+    const trv = new THREE.LineSegments(tGeo, new THREE.LineBasicMaterial({
+        color: new THREE.Color(TRAVEL_COLOR), transparent: true, opacity: 0.7 }));
+    for (const o of [dim, bright, trv]) o.frustumCulled = false;
+    const group = new THREE.Group();
+    group.name = 'gcodeGroup';
+    group.add(dim, bright, trv);
+    group.visible = _gcodeMode;
+    modelScene.add(group);
+    gcodeGroup = group;
+    Object.assign(_gcode, { dim, bright, trv });
+    const b = parsed.bounds;
+    _gcode.box = b ? new THREE.Box3(
+        new THREE.Vector3((b.min[0] - cx) * S, b.min[2] * S, -(b.max[1] - cy) * S),
+        new THREE.Vector3((b.max[0] - cx) * S, b.max[2] * S, -(b.min[1] - cy) * S)) : null;
+    setGcodeLayer(layers.length);
+    if (_gcodeMode) _fitCamera(_visibleBounds());
+    return layers.length;
+}
+
+/** Layers 1..n are drawn (clamped to what exists); layer n is bright, the earlier ones dimmed. */
+function setGcodeLayer(n) {
+    const count = _gcode.extRanges.length;
+    if (!gcodeGroup || !count) return;
+    n = Math.min(Math.max(Math.round(Number(n)) || 1, 1), count);
+    _gcode.layer = n;
+    const [s, e] = _gcode.extRanges[n - 1];
+    _gcode.dim.geometry.setDrawRange(0, s);
+    _gcode.bright.geometry.setDrawRange(s, e - s);
+    _applyGcodeTravel();
+    needsRender = true;
+}
+
+function _applyGcodeTravel() {
+    if (!_gcode.trv || !_gcode.layer) return;
+    const [s, e] = _gcode.trvRanges[_gcode.layer - 1];
+    _gcode.trv.geometry.setDrawRange(s, e - s);
+    _gcode.trv.visible = _gcode.travel;
+}
+
+/** Show the travel (non-printing) moves of the current layer. */
+function setGcodeTravel(on) {
+    _gcode.travel = !!on;
+    _applyGcodeTravel();
+    needsRender = true;
+}
+
+/** Print view on or off: on draws the gcode instead of the model and pieces and fits the camera to it. */
+function setGcodeMode(on) {
+    on = !!on;
+    if (on === _gcodeMode) return;
+    _gcodeMode = on;
+    if (gcodeGroup) gcodeGroup.visible = on;
+    // Off: refit to what is shown again (the pieces or the model).
+    if ((on && gcodeGroup) || !on) _fitCamera(_visibleBounds());
+    needsRender = true;
+}
+
+/** Drop the gcode (no-op without any). */
+function clearGcode() {
+    if (gcodeGroup) {
+        modelScene?.remove(gcodeGroup);
+        gcodeGroup.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+        gcodeGroup = null;
+    }
+    Object.assign(_gcode, { extRanges: [], trvRanges: [], layer: 0, bright: null, dim: null, trv: null,
+                            box: null, zs: [] });
+    needsRender = true;
 }
 
 // ── Dragging cut lines ──────────────────────────────────────────────────────
@@ -2163,6 +2313,11 @@ window.setPiecesExplode     = setPiecesExplode;
 window.isolatePiece         = isolatePiece;
 window.selectPiece          = selectPiece;
 window.clearPieces          = clearPieces;
+window.showGcode            = showGcode;
+window.setGcodeLayer        = setGcodeLayer;
+window.setGcodeTravel       = setGcodeTravel;
+window.setGcodeMode         = setGcodeMode;
+window.clearGcode           = clearGcode;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auto-rebuild wiring

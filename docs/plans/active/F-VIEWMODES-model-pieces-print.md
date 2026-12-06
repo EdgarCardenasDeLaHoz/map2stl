@@ -1,6 +1,6 @@
 # F-VIEWMODES — Extrude view modes: Model, Pieces, Print
 
-Status: active (2026-12-05). Mockup approved 2026-12-05. Phase A (Model) and B (Pieces) done; C (Print) next. User request 2026-12-05: "change the way
+Status: active (2026-12-05). Mockup approved 2026-12-05. Phases A (Model), B (Pieces) and C (Print) done; leftovers below. User request 2026-12-05: "change the way
 the extrude view model is rendered … a color map showing height … trigger the split and see the
 individual objects … see how the model would be printed, a gcode viewer … open a view in cura".
 
@@ -80,3 +80,9 @@ or a new `routers/print.py`, with tests for each.
   each switchable, with explode and isolate. The Download button reuses the finished split task
   while the settings are unchanged. Not done: the camera does not refit after an explode; piece
   meshes ignore the Wireframe and Normals switches.
+- 2026-12-05 Model: "Plain" became "Layers" (one palette colour per layer, legend with
+  switches), and Height colours every part of the finished model on one scale.
+- 2026-12-05 C: Breckenridge piece r1c2 (190 x 206 x 36 mm) sliced in about 2 min with the
+  installed CuraEngine 5.12.1: 178 layers, 22 h 59 min, 84.2 m / 251 g. Open in Cura wrote
+  `exports/cura/Breckenridge_city_r1c2.3mf` and started the Cura app. Not done: the 5% time
+  match against the Cura GUI; G-code parsing runs on the main thread (no worker).

@@ -25,7 +25,45 @@
                     @click="viewMode = m.id">{{ m.label }}</button>
           </div>
 
-          <div v-if="viewMode === 'print'" class="vm-placeholder vm-chip">Print view — coming next</div>
+          <!-- Print view (F-VIEWMODES phase C): slice one piece with CuraEngine, step through its layers. -->
+          <div v-if="viewMode === 'print'" class="vm-pieces vm-print vm-chip" aria-label="Print">
+            <div class="vm-pieces-head"><b>{{ printTitle }}</b></div>
+            <label class="vm-explode">Piece
+              <select v-model="printPiece" aria-label="Piece to slice" :disabled="sliceRunning || !printOptions.length">
+                <option v-for="o in printOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </select>
+            </label>
+            <div v-if="!splitTask" class="vm-note">Split in the Pieces view first</div>
+            <div v-if="sliceStale" class="vm-note vm-stale">The split changed — slice again</div>
+            <button type="button" class="vm-btn vm-primary" :disabled="!splitTask || !printPiece || sliceRunning"
+                    @click="sliceNow">{{ slice ? 'Slice again' : 'Slice' }}</button>
+            <template v-if="sliceRunning">
+              <div class="vm-prog vm-prog-full"><div :style="{ width: slicePct + '%' }"></div></div>
+              <div class="vm-note">{{ slicePct }}% · {{ sliceMsg }}</div>
+            </template>
+            <div v-if="sliceError" class="vm-note vm-err">{{ sliceError }}</div>
+            <template v-if="slice && !sliceRunning && !sliceStale">
+              <label class="vm-explode vm-layer-row">Layer
+                <input type="range" min="1" :max="layerCount" step="1" :value="layerNo" aria-label="Layer"
+                       @input="onLayer">
+              </label>
+              <div class="vm-note vm-layer-text">{{ layerLabel }}</div>
+              <label class="vm-explode vm-switch-row">Show travel
+                <input type="checkbox" class="mswitch" role="switch" aria-label="Show travel moves"
+                       :checked="travelOn" @change="onTravel">
+              </label>
+              <dl class="vm-stats">
+                <dt>Print time</dt><dd>{{ statTime }}</dd>
+                <dt>Filament</dt><dd>{{ statFilament }}</dd>
+                <dt>Layers</dt><dd>{{ layerCount }}</dd>
+              </dl>
+              <div class="vm-print-btns">
+                <button type="button" class="vm-btn" :disabled="curaBusy" @click="openInCura">Open in Cura ↗</button>
+                <a class="vm-btn vm-dl" :href="gcodeHref" download>⬇ G-code</a>
+              </div>
+              <div v-if="curaNote" class="vm-note" :class="{ 'vm-err': curaFailed }">{{ curaNote }}</div>
+            </template>
+          </div>
 
           <!-- Pieces view (F-VIEWMODES phase B): the split job's pieces, one colour each. -->
           <template v-if="viewMode === 'pieces'">
@@ -588,6 +626,7 @@ import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
 } from '../../dom-fields';
 import { colorbarTicks, rampToCss } from '../../../modules/export/colorbar-utils.js';
+import { formatFilament, formatPrintTime, layerText, parseGcode } from '../../../modules/export/gcode-view.js';
 import { gridOf, piecesStale as piecesStaleCheck, sizeText as pieceSizeText } from '../../../modules/export/pieces-utils.js';
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
@@ -959,6 +998,7 @@ watch(() => store.modelPreviewState, (st) => {
   isolated.value = false; splitRunning.value = false;
 });
 const _pieceEvents: [string, (e: Event) => void][] = [
+  ['pieces-loaded', refreshSplitTask],
   ['pieces-progress', onSplitProgress], ['pieces-loaded', onSplitLoaded], ['pieces-failed', onSplitFailed],
   ['pieces-selected', onPiecesSelected], ['puzzle-edges-changed', refreshCurrentKey],
 ];
@@ -966,7 +1006,150 @@ onMounted(() => _pieceEvents.forEach(([t, h]) => window.addEventListener(t, h)))
 onBeforeUnmount(() => {
   _pieceEvents.forEach(([t, h]) => window.removeEventListener(t, h));
   _w.setPiecesMode?.(false);
+  _sliceRun++;
+  _w.setGcodeMode?.(false);
 });
+
+// ── Print view (F-VIEWMODES phase C) ──────────────────────────────────────────
+// Slice runs POST /api/print/slice on the split task from the Pieces view, polls the job, then
+// parses the gcode (gcode-view.js) and hands it to the viewer (window.showGcode). A result belongs
+// to the task it was sliced from: when the split changes the drawn layers are dropped.
+const PRINTER_NAME = 'Ender-3 Pro';
+const splitTask = ref<{ taskId: string; bodyKey: string } | null>(null);
+const printPiece = ref('');
+const slice = ref<{ jobId: string; taskId: string; piece: string } | null>(null);
+const sliceRunning = ref(false);
+const slicePct = ref(0);
+const sliceMsg = ref('');
+const sliceError = ref('');
+const sliceStats = ref<{ print_time_s?: number; filament_mm?: number; filament_g?: number } | null>(null);
+const layerCount = ref(0);
+const layerNo = ref(0);
+const layerZs = ref<number[]>([]);
+const travelOn = ref(false);
+const curaBusy = ref(false);
+const curaNote = ref('');
+const curaFailed = ref(false);
+let _sliceRun = 0;                   // latest slice request; an older one stops when it sees it moved on
+
+function refreshSplitTask() { splitTask.value = _w.splitTask?.() ?? null; }
+/** The pieces to pick from, plus "Whole model" when it fits the bed or there is only one piece. */
+const printOptions = computed(() => {
+  const opts = pieces.value.map((p) => ({ value: p.key, label: `Piece ${p.key} · ${p.sizeText}` }));
+  if (splitTask.value && (pieces.value.length <= 1 || bedFit.value?.fits)) {
+    opts.unshift({ value: 'model', label: 'Whole model' });
+  }
+  return opts;
+});
+watch(printOptions, (o) => {
+  if (!o.some((x) => x.value === printPiece.value)) printPiece.value = o[0]?.value ?? '';
+}, { immediate: true });
+const printTitle = computed(() => `${printPiece.value === 'model' ? 'Whole model' : printPiece.value ? 'Piece ' + printPiece.value : 'No piece'} · ${PRINTER_NAME}`);
+const sliceStale = computed(() => !!slice.value && slice.value.taskId !== splitTask.value?.taskId);
+const gcodeHref = computed(() => (slice.value ? `/api/print/gcode/${encodeURIComponent(slice.value.jobId)}?download=1` : '#'));
+const statTime = computed(() => formatPrintTime(sliceStats.value?.print_time_s));
+const statFilament = computed(() => formatFilament(sliceStats.value?.filament_mm, sliceStats.value?.filament_g));
+const layerLabel = computed(() => layerText(layerNo.value, layerCount.value, layerZs.value[layerNo.value - 1]));
+
+async function _json(r: Response) {
+  try { return await r.json(); } catch { return null; }
+}
+function _apiError(r: Response, body: any, fallback: string) {
+  if (r.status === 501) return 'Cura 5 is not installed on this PC';
+  const e = body?.error ?? body?.detail;
+  return typeof e === 'string' && e ? e : `${fallback} (HTTP ${r.status})`;
+}
+function dropGcode() {
+  _sliceRun++;
+  _w.setGcodeMode?.(false);
+  _w.clearGcode?.();
+  slice.value = null; sliceStats.value = null; layerCount.value = 0; layerNo.value = 0; layerZs.value = [];
+  sliceRunning.value = false; sliceError.value = ''; curaNote.value = '';
+}
+async function sliceNow() {
+  const t = splitTask.value;
+  if (!t || !printPiece.value || sliceRunning.value) return;
+  const run = ++_sliceRun;
+  const piece = printPiece.value;
+  _w.clearGcode?.();
+  slice.value = null; sliceStats.value = null; layerCount.value = 0; sliceError.value = ''; curaNote.value = '';
+  sliceRunning.value = true; slicePct.value = 0; sliceMsg.value = 'Starting…';
+  try {
+    const r = await fetch('/api/print/slice', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_id: t.taskId, piece }),
+    });
+    const j = await _json(r);
+    if (!r.ok || !j?.job_id) throw new Error(_apiError(r, j, 'Slice failed'));
+    const jobId: string = j.job_id;
+    for (;;) {
+      await new Promise((res) => setTimeout(res, 1000));
+      if (run !== _sliceRun) return;
+      const sr = await fetch(`/api/print/status/${encodeURIComponent(jobId)}`);
+      const st = await _json(sr);
+      if (!sr.ok || !st) throw new Error(_apiError(sr, st, 'Status failed'));
+      slicePct.value = Math.round(st.progress ?? 0);
+      sliceMsg.value = st.message ?? '';
+      if (st.status === 'error') throw new Error(st.error || 'Slicing failed');
+      if (st.status === 'cancelled') throw new Error('Cancelled');
+      if (st.status === 'complete' || st.done) {
+        sliceMsg.value = 'Reading the G-code…';
+        const gr = await fetch(`/api/print/gcode/${encodeURIComponent(jobId)}`);
+        if (!gr.ok) throw new Error(_apiError(gr, await _json(gr), 'G-code download failed'));
+        const text = await gr.text();
+        if (run !== _sliceRun) return;
+        const parsed = parseGcode(text);
+        if (!parsed.layerCount) throw new Error('The G-code has no printed layers');
+        layerZs.value = parsed.layers.map((l) => l.z);
+        layerCount.value = _w.showGcode?.(parsed) ?? parsed.layerCount;
+        layerNo.value = layerCount.value;
+        sliceStats.value = st.stats ?? null;
+        slice.value = { jobId, taskId: t.taskId, piece };
+        _w.setGcodeTravel?.(travelOn.value);
+        break;
+      }
+    }
+  } catch (e: any) {
+    if (run === _sliceRun) sliceError.value = e?.message ?? String(e);
+  } finally {
+    if (run === _sliceRun) sliceRunning.value = false;
+  }
+}
+function onLayer(e: Event) {
+  layerNo.value = Number((e.target as HTMLInputElement).value);
+  _w.setGcodeLayer?.(layerNo.value);
+}
+function onTravel(e: Event) {
+  travelOn.value = (e.target as HTMLInputElement).checked;
+  _w.setGcodeTravel?.(travelOn.value);
+}
+async function openInCura() {
+  const s = slice.value;
+  if (!s || curaBusy.value) return;
+  curaBusy.value = true; curaNote.value = ''; curaFailed.value = false;
+  try {
+    const r = await fetch('/api/print/open-in-cura', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_id: s.taskId, piece: s.piece }),
+    });
+    const j = await _json(r);
+    if (!r.ok) throw new Error(_apiError(r, j, 'Could not open Cura'));
+    curaNote.value = j?.path ? `Opened ${String(j.path).split(/[\\/]/).pop()} in Cura` : 'Opened in Cura';
+  } catch (e: any) {
+    curaFailed.value = true;
+    curaNote.value = e?.message ?? String(e);
+  } finally {
+    curaBusy.value = false;
+  }
+}
+/** The Print view draws the gcode while there is a fresh slice; otherwise the model or pieces. */
+function syncGcodeMode() {
+  _w.setGcodeMode?.(viewMode.value === 'print' && !!slice.value && !sliceStale.value && !sliceRunning.value);
+}
+watch([viewMode, slice, sliceStale, sliceRunning], syncGcodeMode);
+watch([viewMode, formTick, () => pieces.value.length], refreshSplitTask, { immediate: true });
+watch(sliceStale, (stale) => { if (stale) dropGcode(); });
+watch(() => store.modelPreviewState, (st) => { if (st === 'idle') dropGcode(); });
 
 const RAMPS = ['terrain', 'viridis', 'gray'];
 const lastRamp = ref('terrain');
@@ -1265,5 +1448,17 @@ function cancelExport() {
 .vm-psize { flex: 1; color: var(--text-muted, #98989d); font-variant-numeric: tabular-nums; font-size: 11px; }
 .vm-explode { display: flex; align-items: center; gap: 8px; }
 .vm-explode input { flex: 1; min-width: 0; }
+.vm-print select { flex: 1; min-width: 0; background: #3a3a3c; color: inherit; border: 0; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
+.vm-print .vm-btn:disabled { opacity: 0.45; cursor: default; }
+.vm-prog-full { width: 100%; }
+.vm-layer-row input, .vm-switch-row input { flex: 1; min-width: 0; }
+.vm-switch-row { justify-content: space-between; }
+.vm-switch-row input { flex: none; }
+.vm-layer-text { font-variant-numeric: tabular-nums; max-width: none; }
+.vm-stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+.vm-stats dt { color: var(--text-muted, #98989d); }
+.vm-stats dd { margin: 0; text-align: right; font-weight: 600; }
+.vm-print-btns { display: flex; gap: 8px; }
+.vm-print-btns .vm-btn { flex: 1; text-align: center; text-decoration: none; }
 .vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
 </style>

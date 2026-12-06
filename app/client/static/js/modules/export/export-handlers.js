@@ -21,6 +21,8 @@
  *                                       Download reuses it when the body is unchanged.
  *   splitBodyKey()                    — short key of the body the Download button would send now
  *                                       (compare with a loaded 'pieces-loaded' bodyKey: stale)
+ *   splitTask()                       — {taskId, bodyKey} of the finished split task (the Print view
+ *                                       slices it), or null
  *   cancelSplitForView()              — abandon a Split now in flight
  *
  * External dependencies:
@@ -491,6 +493,11 @@ function _isCityBox() {
     return window.haversineDiagKm(b.north, b.south, b.east, b.west) <= (window.CITY_COARSE_MAX_DIAG_KM ?? 25);
 }
 
+/** The finished split task the Pieces and Print views use: {taskId, bodyKey}, or null (none, or downloaded). */
+function splitTask() {
+    return _splitTask.taskId ? { taskId: _splitTask.taskId, bodyKey: _splitTask.bodyKey } : null;
+}
+
 /** Short key of the body Download would send now. */
 function splitBodyKey() {
     return bodyHash(JSON.stringify(_splitBody()));
@@ -747,3 +754,4 @@ window.cancelExport = cancelExport;
 window.runSplitForView = runSplitForView;
 window.cancelSplitForView = cancelSplitForView;
 window.splitBodyKey = splitBodyKey;
+window.splitTask = splitTask;
