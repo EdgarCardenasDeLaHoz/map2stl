@@ -5,11 +5,11 @@ import os
 
 import numpy as np
 import pytest
+from test_puzzle_export import _puzzle_request
 
 from app.server.core.export import _prepare_export_mesh, generate_puzzle
 from app.server.core.export_params import _parse_export_params
 from app.server.core.export_tasks import ExportTask, _export_tasks, _unlink_files
-from tests.test_puzzle_export import _puzzle_request
 
 
 def _job(**overrides):
