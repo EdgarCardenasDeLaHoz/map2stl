@@ -66,7 +66,7 @@ def test_cura_paths_env_override(tmp_path, monkeypatch):
     assert p["engine"] == str(tmp_path / "CuraEngine.exe") and p["app"] is None
     (tmp_path / "UltiMaker-Cura.exe").write_bytes(b"")
     assert slicer.cura_paths()["app"] == str(tmp_path / "UltiMaker-Cura.exe")
-    assert p["definition"].endswith("creality_ender3pro.def.json")
+    assert p["definition"].endswith("creality_ender3v3se.def.json")
 
 
 def test_fit_to_bed_centres_and_refuses_oversize():
@@ -78,12 +78,43 @@ def test_fit_to_bed_centres_and_refuses_oversize():
         slicer.fit_to_bed(trimesh.creation.box((230, 10, 10)))
 
 
-def test_engine_command_has_explicit_settings():
-    cmd = slicer.engine_command(FAKE_PATHS, "a.stl", "a.gcode", {"layer_height": "0.12"})
+def _fake_profile():
+    from app.server.core.cura_settings import Resolved
+    return Resolved(
+        {"layer_height": 0.12, "machine_start_gcode": "G28\nM420 S1\nM109 S{temp}", "temp": 200.0},
+        {"line_width": 0.45, "gap": 5}, {"layer_height": None, "line_width": 0.4, "temp": None, "gap": 5})
+
+
+def test_engine_command_passes_resolved_settings(monkeypatch):
+    monkeypatch.setattr(slicer, "LEVEL_EVERY_PRINT", True)
+    cmd = slicer.engine_command(FAKE_PATHS, "a.stl", "a.gcode", profile=_fake_profile(),
+                                defs_dir="D")
     assert cmd[:2] == ["X/CuraEngine.exe", "slice"]
-    assert "infill_line_distance=9" in cmd and "roofing_layer_count=0" in cmd
-    assert cmd.count("layer_height=0.12") == 2 and "layer_height=0.2" not in cmd
+    assert cmd[cmd.index("-j") + 1].replace("\\", "/").endswith("D/creality_ender3v3se.def.json")
+    e0 = cmd.index("-e0")
+    assert "layer_height=0.12" in cmd[:e0] and "layer_height=0.12" not in cmd[e0:]
+    assert "line_width=0.45" in cmd[e0:] and "line_width=0.45" in cmd[:e0]   # per-extruder: both
+    assert not any(a.startswith("gap=") for a in cmd)                       # equals default: unsent
+    start = next(a for a in cmd if a.startswith("machine_start_gcode="))
+    assert "M109 S200" in start and "G29" in start and "\n" in start       # tokens + probe
     assert cmd[-4:] == ["-l", "a.stl", "-o", "a.gcode"]
+
+
+def test_probe_before_printing_is_idempotent():
+    src = "G28 ;Home\nM420 S1; Use saved mesh\nG92 E0"
+    out = slicer.probe_before_printing(src)
+    assert out.index("G29") < out.index("M420 S1") and out.count("M420 S1") == 1
+    assert slicer.probe_before_printing(out) == out            # G29 already there
+    assert slicer.probe_before_printing("G28\nG92 E0") == "G28\nG92 E0"   # no marker
+
+
+@pytest.mark.skipif(slicer.cura_paths() is None, reason="Cura not installed")
+def test_real_profile_is_the_v3se():
+    r = slicer.resolve_profile(slicer.cura_paths())
+    v = r.all_values
+    assert (v["machine_width"], v["machine_depth"], v["machine_height"]) == (220, 220, 250)
+    assert v["layer_height"] == 0.2 and v["top_layers"] == 4 and v["speed_print"] > 100
+    assert v["material_print_temperature_layer_0"] == 200 and not r.failed
 
 
 def test_slice_unknown_task_404(client):

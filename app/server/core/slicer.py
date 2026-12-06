@@ -1,23 +1,28 @@
 """
 core/slicer.py — slice a mesh with CuraEngine and open meshes in the Cura app (F-VIEWMODES Phase C).
 
-Finds an UltiMaker Cura install (``MAP2STL_CURA_DIR`` overrides the default folder), runs its
-``CuraEngine.exe`` on one mesh with the Ender-3 Pro definition and the explicit settings of
-``PRINT_SETTINGS``, and returns the print time, filament and layer count. The CuraEngine CLI does
-not evaluate Cura's setting formulas, so every derived value is passed by hand (decision:
-docs/decisions/mesh-pipeline.md, 2026-12-05). The gcode's own ``;TIME:`` header is a placeholder;
-the time comes from the engine's "Print time (s)" log line.
+Finds an UltiMaker Cura install (``MAP2STL_CURA_DIR`` overrides the default folder) and runs its
+``CuraEngine.exe`` on one mesh with the Creality Ender-3 V3 SE profile: Cura's own definition chain,
+its default quality (Standard, 0.4 mm nozzle) and generic PLA, with every ``value`` formula
+evaluated by ``core/cura_settings.py`` (the engine CLI does not evaluate them). Returns the print
+time, filament and layer count. Decisions: docs/decisions/mesh-pipeline.md (2026-12-05). The
+gcode's own ``;TIME:`` header is a placeholder; the time comes from the engine's "Print time (s)".
 
 - ``cura_paths``      the install's engine, app and definition paths, or None
+- ``resolve_profile`` the resolved printer profile (cached) -> ``cura_settings.Resolved``
 - ``slice_mesh``      mesh -> gcode file + stats (blocking: run it in a job thread)
+- ``engine_command``  the CuraEngine argument list for a resolved profile
+- ``probe_before_printing``  rewrites the start gcode's ``M420 S1`` into ``G29`` + ``M420 S1``
 - ``parse_engine_log`` / ``parse_gcode_header``  the stats parsers
 - ``launch_cura``     start the Cura app on a file (detached, no wait)
 """
 
 from __future__ import annotations
 
+import logging
 import math
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -25,33 +30,24 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-#: Ender-3 Pro build volume (X, Y, Z in mm).
+#: Ender-3 V3 SE build volume (X, Y, Z in mm); the real value is read from the definition.
 BED_MM = (220.0, 220.0, 250.0)
 PLA_G_PER_CM3 = 1.24
 FILAMENT_DIAMETER_MM = 1.75
-MACHINE_DEFINITION = "creality_ender3pro"
-
-#: Ender-3 Pro, 0.4 mm nozzle, 0.2 mm layers, 15% cubic infill, two 0.45 mm walls, PLA.
-#: infill_line_distance = line width * 100 / density * 3 (the cubic factor); top/bottom layers and
-#: speeds are the values Cura's formulas give for the Standard profile.
-PRINT_SETTINGS: dict[str, str] = {
-    "layer_height": "0.2", "layer_height_0": "0.2",
-    "line_width": "0.45", "wall_line_width": "0.45", "wall_line_width_0": "0.45",
-    "wall_line_width_x": "0.45", "skin_line_width": "0.45", "infill_line_width": "0.45",
-    "wall_line_count": "2",
-    "infill_sparse_density": "15", "infill_pattern": "cubic", "infill_line_distance": "9",
-    "top_layers": "4", "bottom_layers": "4", "initial_bottom_layers": "4",
-    "roofing_layer_count": "0", "flooring_layer_count": "0",
-    "speed_print": "50", "speed_infill": "50", "speed_wall": "25", "speed_wall_0": "25",
-    "speed_wall_x": "50", "speed_topbottom": "25", "speed_print_layer_0": "20",
-    "adhesion_type": "skirt",
-    "machine_nozzle_size": "0.4", "material_diameter": str(FILAMENT_DIAMETER_MM),
-}
+#: The printer (M115 on COM8: "Ender-3 V3 SE", Marlin, 2026-12-05) and the Cura profile files.
+PRINTER_DEF = "creality_ender3v3se"
+EXTRUDER_DEF = "creality_base_extruder_0"
+QUALITY_FILES = ("base_global_standard.inst.cfg", "base_0.4_PLA_standard.inst.cfg")
+MATERIAL_FILE = "generic_pla_175.xml.fdm_material"
+#: The V3 SE start gcode follows G28 with "M420 S1" (use the stored bed mesh, ~1.7 mm tilt on this
+#: machine). True makes the gcode probe the bed first; see ``probe_before_printing``.
+LEVEL_EVERY_PRINT = True
 
 #: CuraEngine's ``Progress: <stage> accomplished`` lines -> percent done.
 _STAGES = {"slice": 10, "layerparts": 25, "inset+skin": 55, "support": 70,
            "export": 85, "process": 95}
 
+_log = logging.getLogger(__name__)
 ProgressCb = Callable[[int, str], None]
 
 
@@ -71,9 +67,9 @@ def _candidate_dirs() -> list[Path]:
 
 
 def cura_paths() -> dict | None:
-    """``{dir, engine, app, definition, search_path}`` of the Cura install, or None.
+    """``{dir, engine, app, resources, definition, search_path}`` of the Cura install, or None.
 
-    ``app`` is None when only the engine exists; ``definition`` is the Ender-3 Pro file.
+    ``app`` is None when only the engine exists; ``definition`` is the Ender-3 V3 SE file.
     """
     for d in _candidate_dirs():
         engine = d / "CuraEngine.exe"
@@ -83,11 +79,58 @@ def cura_paths() -> dict | None:
         app = d / "UltiMaker-Cura.exe"
         return {
             "dir": str(d), "engine": str(engine),
-            "app": str(app) if app.is_file() else None,
-            "definition": str(res / "definitions" / f"{MACHINE_DEFINITION}.def.json"),
+            "app": str(app) if app.is_file() else None, "resources": str(res),
+            "definition": str(res / "definitions" / f"{PRINTER_DEF}.def.json"),
             "search_path": os.pathsep.join([str(res / "definitions"), str(res / "extruders")]),
         }
     return None
+
+
+def probe_before_printing(text: str, marker: str = "M420 S1") -> str:
+    """Turn the start gcode's "use the saved mesh" into "probe the bed now" (G29 then M420 S1).
+
+    Marlin's G28 clears levelling; a print from the printer's SD menu probes first, a streamed or
+    copied file reusing a stale mesh lays the first layer against the bed's tilt. Idempotent, and a
+    no-op when the marker is absent or a G29 is already there.
+    """
+    if marker not in text or "G29" in text:
+        return text
+    return text.replace(marker, "G29 ; probe the bed now rather than trusting the saved mesh\n"
+                        "M420 S1 ; and use what was just measured", 1)
+
+
+_PROFILE_CACHE: dict = {}
+
+
+def resolve_profile(paths: dict, overrides: dict | None = None):
+    """The resolved Ender-3 V3 SE / Standard / generic PLA profile (``cura_settings.Resolved``),
+    with *overrides* (``{key: value}``, e.g. ``layer_height``) applied; cached per override set."""
+    from app.server.core import cura_settings as cs
+    res = Path(paths["resources"])
+    cache_key = (paths["resources"], tuple(sorted((overrides or {}).items())))
+    if cache_key not in _PROFILE_CACHE:
+        q = res / "quality" / "creality" / "base"
+        _PROFILE_CACHE[cache_key] = cs.resolve_settings(
+            res / "definitions" / f"{PRINTER_DEF}.def.json",
+            res / "extruders" / f"{EXTRUDER_DEF}.def.json",
+            [q / f for f in QUALITY_FILES], res / "materials" / MATERIAL_FILE,
+            overrides, search_dirs=[res / "definitions", res / "extruders"])
+    return _PROFILE_CACHE[cache_key]
+
+
+def _flat_defs(paths: dict) -> Path:
+    """Folder holding the definition chain flat: the engine searches ONE folder, and the machine
+    def (definitions/) names an extruder def that lives in extruders/."""
+    res = Path(paths["resources"])
+    out = Path(tempfile.gettempdir()) / "map2stl_cura_defs"
+    out.mkdir(exist_ok=True)
+    for sub in ("definitions", "extruders"):
+        for name in ("fdmprinter", "fdmextruder", "creality_base", PRINTER_DEF, EXTRUDER_DEF):
+            src = res / sub / f"{name}.def.json"
+            dst = out / src.name
+            if src.is_file() and (not dst.is_file() or dst.stat().st_size != src.stat().st_size):
+                shutil.copy2(src, dst)
+    return out
 
 
 def parse_engine_log(text: str) -> dict:
@@ -130,26 +173,54 @@ def _combine(meshes):
     return meshes[0].copy() if len(meshes) == 1 else trimesh.util.concatenate(meshes)
 
 
-def fit_to_bed(mesh):
+def fit_to_bed(mesh, bed=BED_MM):
     """Copy of *mesh* centred in XY on the origin with its base at z=0; raises SlicerError when
-    it does not fit the Ender-3 Pro bed. CuraEngine puts the origin at the bed centre."""
+    it does not fit the printer bed. CuraEngine puts the origin at the bed centre."""
     m = mesh.copy()
     lo, hi = m.bounds
     size = hi - lo
-    if any(s > b + 1e-6 for s, b in zip(size, BED_MM, strict=True)):
+    if any(s > b + 1e-6 for s, b in zip(size, bed, strict=True)):
         raise SlicerError(
             f"The model is {size[0]:.0f} x {size[1]:.0f} x {size[2]:.0f} mm, larger than the "
-            f"{BED_MM[0]:.0f} x {BED_MM[1]:.0f} x {BED_MM[2]:.0f} mm bed. Slice a smaller piece.")
+            f"{bed[0]:.0f} x {bed[1]:.0f} x {bed[2]:.0f} mm bed. Slice a smaller piece.")
     m.apply_translation([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
     return m
 
 
-def engine_command(paths: dict, stl: str, gcode: str, overrides: dict | None = None) -> list[str]:
-    """The CuraEngine argument list (settings go to the machine and to extruder 0)."""
-    settings = {**PRINT_SETTINGS, **(overrides or {})}
-    flat = [a for k, v in settings.items() for a in ("-s", f"{k}={v}")]
-    return [paths["engine"], "slice", "-p", "-j", paths["definition"], *flat,
-            "-e0", *flat, "-l", stl, "-o", gcode]
+def profile_args(profile, level_every_print: bool = True) -> tuple[list[str], list[str], int]:
+    """``(global -s args, extruder -s args, settings passed)`` for a resolved profile.
+
+    Only values that differ from the plain ``default_value`` the engine already loads from the
+    definitions are sent: that is every formula result and override, and it keeps the command line
+    under Windows' 32k limit (the full list is ~50k). Per-extruder settings go to both scopes (the
+    engine reads mesh-group keys such as layer height from the global one), the rest to global.
+    Start/end gcode have their ``{setting}`` tokens expanded here, as Cura's front end does.
+    """
+    from app.server.core import cura_settings as cs
+    values = profile.all_values
+    for key in ("machine_start_gcode", "machine_end_gcode"):
+        if key in values:
+            values[key] = cs.fill_placeholders(values[key], values)
+    if level_every_print and "machine_start_gcode" in values:
+        values["machine_start_gcode"] = probe_before_printing(values["machine_start_gcode"])
+    changed = {k: v for k, v in values.items() if v != profile.defaults.get(k)}
+    glob, ext = [], []
+    for k, v in changed.items():
+        arg = ("-s", f"{k}={cs.to_engine_value(v)}")
+        glob += arg
+        if k in profile.extruder_values:
+            ext += arg
+    return glob, ext, len(changed)
+
+
+def engine_command(paths: dict, stl: str, gcode: str, overrides: dict | None = None,
+                   profile=None, defs_dir: str | None = None) -> list[str]:
+    """The CuraEngine argument list (an argv list: gcode with newlines needs no shell quoting)."""
+    profile = profile or resolve_profile(paths, overrides)
+    defs = defs_dir or str(_flat_defs(paths))
+    glob, ext, _ = profile_args(profile, LEVEL_EVERY_PRINT)
+    return [paths["engine"], "slice", "-p", "-j", str(Path(defs) / f"{PRINTER_DEF}.def.json"),
+            *glob, "-e0", *ext, "-l", stl, "-o", gcode]
 
 
 def slice_mesh(mesh_or_meshes, out_gcode, progress: ProgressCb | None = None,
@@ -167,12 +238,18 @@ def slice_mesh(mesh_or_meshes, out_gcode, progress: ProgressCb | None = None,
     t0 = time.time()
     say = progress or (lambda pct, msg: None)
     say(2, "Preparing mesh")
-    mesh = fit_to_bed(_combine(mesh_or_meshes))
+    profile = resolve_profile(paths, settings_overrides)
+    av = profile.all_values
+    bed = (av["machine_width"], av["machine_depth"], av["machine_height"])
+    mesh = fit_to_bed(_combine(mesh_or_meshes), bed)
     with tempfile.TemporaryDirectory(prefix="map2stl_slice_") as tmp:
         stl = str(Path(tmp) / "model.stl")
         mesh.export(stl)
-        cmd = engine_command(paths, stl, str(out_gcode), settings_overrides)
-        env = {**os.environ, "CURA_ENGINE_SEARCH_PATH": paths["search_path"]}
+        defs = _flat_defs(paths)
+        cmd = engine_command(paths, stl, str(out_gcode), profile=profile, defs_dir=str(defs))
+        _log.info("CuraEngine: %d settings passed (%d formulas, %d failed)",
+                 profile_args(profile, LEVEL_EVERY_PRINT)[2], profile.formulas, len(profile.failed))
+        env = {**os.environ, "CURA_ENGINE_SEARCH_PATH": str(defs)}
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         say(5, "Slicing")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
