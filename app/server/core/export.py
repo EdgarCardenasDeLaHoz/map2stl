@@ -829,6 +829,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     """
     import zipfile
 
+    from app.server.core.export_tasks import new_pieces_path
     from app.server.core.puzzle import Heightfield, choose_method, cut_to_zip
     from city2stl.city_model import build_on_terrain, terrain_tolerance
 
@@ -860,11 +861,12 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     try:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
             info = cut_to_zip(mesh, spec, p.name, zf, progress=task.update,
-                              heightfield=heightfield)
+                              heightfield=heightfield, pieces_path=new_pieces_path(task))
     except ValueError as exc:
         os.unlink(zip_path)
         task.fail(str(exc))
         return
+    task.piece_info = info.pop("piece_info", [])
     logger.info("Puzzle %s: %d pieces, %s path, %s", p.name, info["pieces"], info["method"],
                 info["seconds"])
     task.complete(zip_path, f"{p.name}_puzzle.zip", {

@@ -86,7 +86,7 @@ from app.server.core.city_data import (
 )
 from app.server.core.export import mesh_terrain_stage
 from app.server.core.export_params import ExportContext
-from app.server.core.export_tasks import ExportTask
+from app.server.core.export_tasks import ExportTask, new_pieces_path
 from app.server.core.landmarks import resolve as resolve_landmarks
 from app.server.core.preflight import build_check
 from app.server.core.puzzle import Heightfield, cut_to_zip
@@ -345,7 +345,9 @@ def run_city_model(data: dict, task: ExportTask) -> None:
             hf = (Heightfield(field.z_mm, p.mm_per_pixel, report["tolerances_mm"]["terrain"])
                   if set(model.parts) == {"terrain"} and not cuts else None)
             report["puzzle"] = cut_to_zip(model.merged, data["puzzle"], name, zf,
-                                          progress=task.update, heightfield=hf)
+                                          progress=task.update, heightfield=hf,
+                                          pieces_path=new_pieces_path(task))
+            task.piece_info = report["puzzle"].pop("piece_info", [])
         report["check"] = build_check(report, model.merged, data, report.get("puzzle"))
         zf.writestr("report.json", json.dumps(report, indent=2))
 

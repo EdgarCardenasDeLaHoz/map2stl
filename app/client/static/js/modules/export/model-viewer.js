@@ -25,7 +25,20 @@
  *                                                 row_edges_mm} for that grid, or null
  *   window.resetPuzzleEdges()                   — back to the even split
  *   window.clearViewerModel()                   — drop the previous region's mesh,
- *                                                 overlays, HUD and dragged cuts
+ *                                                 overlays, HUD and dragged cuts, and the pieces
+ *   Pieces view (F-VIEWMODES phase B; helpers in pieces-utils.js):
+ *   window.showPieces(buffer, info)             — build one mesh per piece from a parts file
+ *                                                 (/api/export/pieces/{id}, model mm) in the group
+ *                                                 `piecesGroup`; info = [{key, bbox_mm}] or null.
+ *                                                 Returns [{key, color, size:[w,d,h] mm, col, row}]
+ *   window.setPiecesMode(on)                    — Pieces view on: the normal model and cut lines
+ *                                                 are not drawn, the pieces are; off restores it
+ *   window.setPieceVisible(key, on)             — show / hide one piece
+ *   window.setPiecesExplode(mm)                 — move each piece outward by mm per grid step
+ *   window.isolatePiece(key|null)               — only that piece, or null for all again
+ *   window.selectPiece(key|null)                — highlight a piece (the list calls it)
+ *   window.clearPieces()                        — drop the pieces
+ *   event 'pieces-selected' {detail:{key|null}} — a click on a piece (or on empty space)
  *
  * Puzzle cut lines (updatePuzzlePreview) are drawn at appState.puzzleEdges when
  * they belong to the current grid, else evenly, with the jigsaw knobs the
@@ -58,6 +71,8 @@ import {
     SOIL_COLOR, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
 } from './city-fullmodel.js';
+import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
+import { topSurfaceRange } from './top-range.js';
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
 import {
     MIN_AUTO_PIECE_MM, evenEdges, gridKey, isCustom, jigsawCuts, minPieceMm, moveEdge,
@@ -74,6 +89,11 @@ let modelRenderer = null;
 let terrainMesh   = null;
 let cityQuickMesh = null;      // buildings on the preview until the City Model replaces them
 let cityFullGroup = null;      // the finished City Model's parts (city-fullmodel.js)
+let piecesGroup = null;        // Pieces view: one mesh per printed piece (showPieces)
+let _piecesMode = false;       // Pieces view on: draw piecesGroup instead of the model
+// Pieces state: mesh per key, per-key switch, isolated key, selection, explode mm, axis signs.
+const _pieces = { meshes: new Map(), shown: new Map(), isolated: null, selected: null,
+                  explodeMm: 0, signs: { colSign: 1, rowSign: 1 } };
 // The background City Model build: its request key and layers, state ('idle' |
 // 'scheduled' | 'running' | 'done' | 'error'), finished parts file, the preview
 // status line its progress is appended to, and the display frame of its preview.
@@ -202,7 +222,9 @@ function initModelViewer() {
         if (document.hidden || !container.isConnected || container.offsetParent === null) return;
         if (viewerAutoRotate && !_isDragging && !_cutDrag) _orbitBy(0.005, 0);
         if (needsRender) {
+            const hidden = _piecesMode ? _hideModelForPieces() : null;
             modelRenderer.render(modelScene, modelCamera);
+            hidden?.forEach(([o, v]) => { o.visible = v; });
             needsRender = false;
         }
     })();
@@ -216,8 +238,10 @@ function initModelViewer() {
 function _setupOrbitControls() {
     const el = modelRenderer.domElement;
 
+    let downAt = null;   // Pieces view: a click without a drag selects a piece
     el.addEventListener('mousedown', e => {
-        if (e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
+        downAt = e.button === 0 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
+        if (!_piecesMode && e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
         _isDragging = true;
         _isPanning  = e.shiftKey || e.button === 1;
         _prevMouse  = { x: e.clientX, y: e.clientY };
@@ -227,7 +251,7 @@ function _setupOrbitControls() {
 
     el.addEventListener('mousemove', e => {
         if (_cutDrag) { _moveCutDrag(e); return; }
-        if (!_isDragging) { el.style.cursor = _cutUnderMouse(e)?.cursor || ''; return; }
+        if (!_isDragging) { el.style.cursor = _piecesMode ? '' : _cutUnderMouse(e)?.cursor || ''; return; }
         const dx = e.clientX - _prevMouse.x;
         const dy = e.clientY - _prevMouse.y;
         _prevMouse = { x: e.clientX, y: e.clientY };
@@ -235,7 +259,11 @@ function _setupOrbitControls() {
         if (_isPanning) _orbitPan(dx, dy); else _orbitRotate(dx, dy);
     });
 
-    el.addEventListener('mouseup',    () => { _isDragging = false; _endCutDrag(); });
+    el.addEventListener('mouseup', e => {
+        _isDragging = false; _endCutDrag();
+        if (_piecesMode && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4) _pickPiece(e);
+        downAt = null;
+    });
     el.addEventListener('mouseleave', () => { _isDragging = false; _endCutDrag(); });
 
     el.addEventListener('wheel', e => {
@@ -404,6 +432,10 @@ function _orbitPan(dx, dy) {
 /** Bounds of every displayed model mesh: the terrain or the finished model, and the buildings. */
 function _visibleBounds() {
     const box = new THREE.Box3();
+    if (_piecesMode && piecesGroup) {
+        piecesGroup.traverseVisible(o => { if (o.isMesh) box.expandByObject(o); });
+        if (!box.isEmpty()) return box;
+    }
     // Box3.setFromObject counts hidden children too (the preview terrain under the
     // finished model, a disabled layer's part), so only the visible meshes go in.
     for (const root of [terrainMesh, cityQuickMesh, cityFullGroup]) {
@@ -1246,6 +1278,7 @@ function clearViewerModel() {
     // writes its progress into #modelStatus; clearing the key supersedes it (the
     // poll returns on its next tick) and cancels one that is only scheduled.
     _cancelFullModel();
+    clearPieces();
     if (!modelScene) return;
     _removeCityFull();
     _removeCityQuick();
@@ -1312,20 +1345,23 @@ function _elevColor(t, cmap) {
  */
 function _heightColors(positions, cmap) {
     const n = positions.length / 3;
-    let yMin = Infinity, yMax = -Infinity;
-    for (let i = 0; i < n; i++) {
-        const y = positions[i * 3 + 1];
-        if (y < yMin) yMin = y;
-        if (y > yMax) yMax = y;
-    }
+    // The top surface only: the solid's floor at y = 0 would stretch the ramp over 0..max and
+    // the colour bar (viewerColorbar, same range) would read 0 mm. Floor vertices clamp to 0.
+    const { min: yMin, max: yMax } = topSurfaceRange(positions, _floorEps());
     const range = Math.max(yMax - yMin, 1e-6);
     const ramp = cmap === 'satellite' ? 'terrain' : cmap;
     const colors = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-        const rgb = _elevColor((positions[i * 3 + 1] - yMin) / range, ramp);
+        const t = Math.min(1, Math.max(0, (positions[i * 3 + 1] - yMin) / range));
+        const rgb = _elevColor(t, ramp);
         colors[i * 3] = rgb[0]; colors[i * 3 + 1] = rgb[1]; colors[i * 3 + 2] = rgb[2];
     }
     return colors;
+}
+
+/** Display height (y) at or below which a vertex is the solid's floor: 0.001 mm. */
+function _floorEps(scale = geometry_scale_for_overlays.scale) {
+    return 1e-3 * (scale > 0 ? scale : 1);
 }
 
 /**
@@ -1411,7 +1447,8 @@ function _emitColorsChanged() {
 /**
  * Data for the Model view's colour bar: the active height ramp and the displayed mesh's z
  * range in mm. Display y is mm * SCALE (_buildMeshFromPreview, _full.frame), and
- * _heightColors normalises over the mesh's own min/max y, so mm = y / SCALE. The finished
+ * _heightColors normalises over the mesh's top-surface min/max y (the floor at y = 0 is
+ * left out, top-range.js), so mm = y / SCALE. The finished
  * model's terrain part is preferred over the preview mesh when it is shown.
  * @returns {{ramp: number[][], minMm: number, maxMm: number, cmap: string}|null}
  *   ramp = [[t, r, g, b], ...] (t 0..1, rgb 0..255); null while there is no mesh.
@@ -1426,11 +1463,8 @@ function viewerColorbar() {
     if (!mesh || !(scale > 0)) return null;
     const pos = mesh.geometry?.attributes?.position?.array;
     if (!pos || !pos.length) return null;
-    let yMin = Infinity, yMax = -Infinity;
-    for (let i = 1; i < pos.length; i += 3) {
-        if (pos[i] < yMin) yMin = pos[i];
-        if (pos[i] > yMax) yMax = pos[i];
-    }
+    // Same top-surface range as _heightColors, so the bar matches the colours.
+    const { min: yMin, max: yMax } = topSurfaceRange(pos, _floorEps(scale));
     const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
     const name = cmap === 'satellite' ? 'terrain' : cmap;
     const ramp = [];
@@ -1739,6 +1773,148 @@ function updatePuzzlePreview() {
     needsRender = true;
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pieces view (F-VIEWMODES phase B)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Hide the normal model for one render; returns [object, previous visible] pairs to restore. */
+function _hideModelForPieces() {
+    const saved = [];
+    for (const o of [terrainMesh, cityQuickMesh, cityFullGroup, modelScene?.getObjectByName('puzzleCuts')]) {
+        if (o) { saved.push([o, o.visible]); o.visible = false; }
+    }
+    if (piecesGroup) { saved.push([piecesGroup, piecesGroup.visible]); piecesGroup.visible = true; }
+    return saved;
+}
+
+/** Display frame of the current preview, which the pieces file (model mm) is placed in. */
+function _pieceFrame() {
+    const g = geometry_scale_for_overlays;
+    return _full.frame || { scale: g.scale, xOffset: g.xOffset, zOffset: g.zOffset,
+                            cols: g.cols, rows: g.rows, mmPerPx: g.mmPerPx ?? 1 };
+}
+
+/**
+ * Pieces view: one mesh per part of a pieces file (parseModelParts), each its own palette colour,
+ * flat-shaded under the scene's lights. Replaces earlier pieces. Returns the list the overlay
+ * shows; sizes come from `info` ([{key, bbox_mm:[w,d,h]}]) or, without it, the geometry bounds.
+ */
+function showPieces(buffer, info = null) {
+    if (!modelScene) return [];
+    clearPieces();
+    const frame = _pieceFrame();
+    const sizes = new Map((info || []).map(i => [i.key, i.bbox_mm]));
+    const group = new THREE.Group();
+    group.name = 'piecesGroup';
+    const items = [];
+    const list = [];
+    parseModelParts(buffer.slice(0)).forEach((part, i) => {
+        toViewerFrame(part, frame);
+        const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({
+            color: pieceColor(i), flatShading: true }));
+        mesh.name = part.name;
+        group.add(mesh);
+        const g = mesh.geometry;
+        g.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
+        g.setIndex(new THREE.BufferAttribute(part.indices, 1));
+        g.computeVertexNormals();
+        g.computeBoundingBox();
+        const b = g.boundingBox, s = frame.scale || 1;
+        const k = parsePieceKey(part.name) || { col: i + 1, row: 1 };
+        const size = sizes.get(part.name) || [(b.max.x - b.min.x) / s, (b.max.z - b.min.z) / s,
+                                              (b.max.y - b.min.y) / s];
+        _pieces.meshes.set(part.name, mesh);
+        _pieces.shown.set(part.name, true);
+        items.push({ ...k, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 });
+        list.push({ key: part.name, color: '#' + mesh.material.color.getHexString(), size, col: k.col, row: k.row });
+    });
+    _pieces.signs = orientationSigns(items);
+    piecesGroup = group;
+    piecesGroup.userData.scale = frame.scale || 1;
+    modelScene.add(group);
+    _applyPieceState();
+    if (_piecesMode) _fitCamera(_visibleBounds());
+    needsRender = true;
+    return list;
+}
+
+/** Drop the pieces (no-op without any). */
+function clearPieces() {
+    if (piecesGroup) {
+        modelScene?.remove(piecesGroup);
+        piecesGroup.traverse(o => { if (o.isMesh) _disposeMesh(o); });
+        piecesGroup = null;
+    }
+    _pieces.meshes.clear();
+    _pieces.shown.clear();
+    _pieces.isolated = null;
+    _pieces.selected = null;
+    needsRender = true;
+}
+
+/** Pieces view on or off: on draws the pieces instead of the model, off brings the model back. */
+function setPiecesMode(on) {
+    on = !!on;
+    if (on === _piecesMode) return;
+    _piecesMode = on;
+    if (piecesGroup) piecesGroup.visible = on;
+    if (on && piecesGroup) _fitCamera(_visibleBounds());
+    needsRender = true;
+}
+
+/** Visibility, explode offset and highlight of every piece, from _pieces. */
+function _applyPieceState() {
+    if (!piecesGroup) return;
+    const scale = piecesGroup.userData.scale || 1;
+    const off = explodeOffsets([..._pieces.meshes.keys()], _pieces.explodeMm, _pieces.signs);
+    for (const [key, mesh] of _pieces.meshes) {
+        mesh.visible = _pieces.isolated ? key === _pieces.isolated : _pieces.shown.get(key) !== false;
+        mesh.position.set(off[key].dx * scale, 0, off[key].dz * scale);
+        mesh.material.emissive.set(key === _pieces.selected ? 0x444444 : 0x000000);
+    }
+    piecesGroup.visible = _piecesMode;
+    needsRender = true;
+}
+
+function setPieceVisible(key, on) {
+    if (!_pieces.meshes.has(key)) return;
+    _pieces.shown.set(key, !!on);
+    _applyPieceState();
+}
+
+/** Explode: each piece moves outward from the centre by `mm` per grid step (0 puts them back). */
+function setPiecesExplode(mm) {
+    _pieces.explodeMm = Math.max(0, Number(mm) || 0);
+    _applyPieceState();
+}
+
+/** Show only `key`; null shows every piece the list has on again. */
+function isolatePiece(key) {
+    _pieces.isolated = key && _pieces.meshes.has(key) ? key : null;
+    _applyPieceState();
+}
+
+function selectPiece(key) {
+    _pieces.selected = key && _pieces.meshes.has(key) ? key : null;
+    _applyPieceState();
+}
+
+/** A click in the Pieces view: pick the nearest visible piece under the cursor and report it. */
+function _pickPiece(e) {
+    if (!piecesGroup || !modelCamera) return;
+    const rect = modelRenderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
+                                  -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    _raycaster = _raycaster || new THREE.Raycaster();
+    _raycaster.setFromCamera(ndc, modelCamera);
+    const visible = piecesGroup.children.filter(m => m.visible);
+    const hit = _raycaster.intersectObjects(visible, false)[0];
+    const key = hit ? hit.object.name : null;
+    selectPiece(key);
+    window.dispatchEvent(new CustomEvent('pieces-selected', { detail: { key } }));
+}
+
 // ── Dragging cut lines ──────────────────────────────────────────────────────
 let _cutDrag = null;    // { axis: 'cols' | 'rows', index, grid } while a cut is dragged
 let _raycaster = null;
@@ -1887,6 +2063,13 @@ window.updateBedOutline     = updateBedOutline;
 window.puzzleEdgesFor       = puzzleEdgesFor;
 window.resetPuzzleEdges     = resetPuzzleEdges;
 window.clearViewerModel     = clearViewerModel;
+window.showPieces           = showPieces;
+window.setPiecesMode        = setPiecesMode;
+window.setPieceVisible      = setPieceVisible;
+window.setPiecesExplode     = setPiecesExplode;
+window.isolatePiece         = isolatePiece;
+window.selectPiece          = selectPiece;
+window.clearPieces          = clearPieces;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auto-rebuild wiring

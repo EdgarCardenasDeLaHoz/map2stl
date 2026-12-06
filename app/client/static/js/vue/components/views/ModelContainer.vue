@@ -25,9 +25,59 @@
                     @click="viewMode = m.id">{{ m.label }}</button>
           </div>
 
-          <div v-if="viewMode !== 'model'" class="vm-placeholder vm-chip">
-            {{ viewMode === 'pieces' ? 'Pieces' : 'Print' }} view — coming next
-          </div>
+          <div v-if="viewMode === 'print'" class="vm-placeholder vm-chip">Print view — coming next</div>
+
+          <!-- Pieces view (F-VIEWMODES phase B): the split job's pieces, one colour each. -->
+          <template v-if="viewMode === 'pieces'">
+            <div v-if="!splitOn" class="vm-placeholder vm-chip vm-card">
+              <div>Turn on Split into pieces to see the pieces</div>
+              <button type="button" class="vm-btn" @click="setSplit(true)">Turn on Split into pieces</button>
+            </div>
+            <div v-else-if="splitRunning" class="vm-placeholder vm-chip vm-card">
+              <div>Splitting… {{ splitPct }}%</div>
+              <div class="vm-prog"><div :style="{ width: splitPct + '%' }"></div></div>
+              <div class="vm-note">{{ splitMsg }}</div>
+              <button type="button" class="vm-btn" @click="cancelSplit">Cancel</button>
+            </div>
+            <div v-else-if="!pieces.length" class="vm-placeholder vm-chip vm-card">
+              <div>No pieces yet for these settings</div>
+              <button type="button" class="vm-btn vm-primary" @click="splitNow">Split now</button>
+              <div class="vm-note">Runs the same job as the download, so the download reuses it.</div>
+              <div v-if="splitError" class="vm-note vm-err">{{ splitError }}</div>
+            </div>
+            <template v-else>
+              <div class="vm-pieces vm-chip" aria-label="Pieces">
+                <div class="vm-pieces-head">
+                  <b>{{ pieces.length }} pieces · {{ gridLabel }}</b>
+                  <span><button type="button" class="vm-link" @click="setAllPieces(true)">All</button> ·
+                    <button type="button" class="vm-link" @click="setAllPieces(false)">None</button></span>
+                </div>
+                <div class="vm-pieces-list">
+                  <div v-for="p in pieces" :key="p.key" class="vm-prow" :class="{ sel: selectedPiece === p.key }"
+                       @click="pickPiece(p.key)">
+                    <span class="vm-dot" :style="{ background: p.color }"></span>
+                    <span class="vm-pkey">{{ p.key }}</span>
+                    <span class="vm-psize">{{ p.sizeText }}</span>
+                    <input type="checkbox" class="mswitch" role="switch" :aria-label="'Show ' + p.key"
+                           :checked="pieceShown[p.key] !== false" @click.stop
+                           @change="onPieceSwitch(p.key, $event)">
+                  </div>
+                </div>
+                <label class="vm-explode">Explode
+                  <input type="range" min="0" max="30" step="1" :value="explodeMm" aria-label="Explode in mm"
+                         @input="onExplode">
+                  <span>{{ explodeMm }} mm</span>
+                </label>
+                <button v-if="selectedPiece" type="button" class="vm-btn" @click="toggleIsolate">
+                  {{ isolated ? 'Show all' : 'Isolate ' + selectedPiece }}</button>
+              </div>
+              <div class="vm-info vm-chip">
+                <span class="vm-scale">Split in {{ splitSeconds }} s</span>
+                <button type="button" class="vm-link" :class="{ 'vm-stale': piecesStale }" @click="splitNow">
+                  {{ piecesStale ? 'Settings changed — Split again' : 'Split again' }}</button>
+              </div>
+            </template>
+          </template>
 
           <template v-if="viewMode === 'model'">
             <div class="vm-toolbar vm-chip" role="toolbar" aria-label="Model style">
@@ -528,6 +578,7 @@ import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
 } from '../../dom-fields';
 import { colorbarTicks, rampToCss } from '../../../modules/export/colorbar-utils.js';
+import { gridOf, piecesStale as piecesStaleCheck, sizeText as pieceSizeText } from '../../../modules/export/pieces-utils.js';
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
   parseBedSize, piecesNeeded,
@@ -805,6 +856,108 @@ watch(viewMode, (m) => _el('modelContainer')?.setAttribute('data-view-mode', m),
 onMounted(() => _el('modelContainer')?.setAttribute('data-view-mode', viewMode.value));
 const hasMesh = computed(() => store.modelPreviewState === 'ready');
 
+// ── Pieces view (F-VIEWMODES phase B) ─────────────────────────────────────────
+// Split now runs window.runSplitForView() (export-handlers.js: the Download button's job); the
+// viewer (model-viewer.js showPieces and friends) draws the pieces, this card and list drive it.
+interface PieceRow { key: string; color: string; sizeText: string }
+const pieces = ref<PieceRow[]>([]);
+const loadedKey = ref('');           // body hash the pieces were built from
+const currentKey = ref('');          // body hash the Download button would send now
+const splitRunning = ref(false);
+const splitPct = ref(0);
+const splitMsg = ref('');
+const splitError = ref('');
+const splitSeconds = ref(0);
+const selectedPiece = ref<string | null>(null);
+const isolated = ref(false);
+const explodeMm = ref(0);
+const pieceShown = ref<Record<string, boolean>>({});
+const piecesStale = computed(() => piecesStaleCheck(loadedKey.value, currentKey.value));
+const gridLabel = computed(() => {
+  const { cols, rows } = gridOf(pieces.value.map((p) => p.key));
+  return cols && rows ? `${cols} × ${rows}` : `${pieces.value.length}`;
+});
+const _w = window as any;
+function refreshCurrentKey() {
+  if (pieces.value.length) currentKey.value = _w.splitBodyKey?.() ?? '';
+}
+function splitNow() {
+  splitError.value = '';
+  splitRunning.value = true;
+  splitPct.value = 0;
+  splitMsg.value = 'Starting…';
+  _w.runSplitForView?.();
+}
+function cancelSplit() { _w.cancelSplitForView?.(); }
+function onSplitProgress(e: Event) {
+  const d = (e as CustomEvent).detail;
+  splitPct.value = Math.round(d.pct ?? 0);
+  splitMsg.value = d.message ?? '';
+}
+function onSplitLoaded(e: Event) {
+  const d = (e as CustomEvent).detail;
+  pieces.value = (d.pieces || []).map((p: any) => ({ key: p.key, color: p.color, sizeText: pieceSizeText(p.size) }));
+  pieceShown.value = Object.fromEntries(pieces.value.map((p) => [p.key, true]));
+  loadedKey.value = d.bodyKey;
+  currentKey.value = d.bodyKey;
+  splitSeconds.value = Math.round((d.ms || 0) / 100) / 10;
+  selectedPiece.value = null;
+  isolated.value = false;
+  splitRunning.value = false;
+  _w.setPiecesExplode?.(explodeMm.value);
+  syncPiecesMode();
+}
+function onSplitFailed(e: Event) {
+  splitRunning.value = false;
+  const m = (e as CustomEvent).detail?.message;
+  splitError.value = m && m !== 'Cancelled' ? m : '';
+}
+function onPiecesSelected(e: Event) {
+  selectedPiece.value = (e as CustomEvent).detail?.key ?? null;
+  if (!selectedPiece.value && isolated.value) toggleIsolate();
+}
+function pickPiece(key: string) {
+  selectedPiece.value = selectedPiece.value === key ? null : key;
+  _w.selectPiece?.(selectedPiece.value);
+}
+function onPieceSwitch(key: string, e: Event) {
+  const on = (e.target as HTMLInputElement).checked;
+  pieceShown.value = { ...pieceShown.value, [key]: on };
+  _w.setPieceVisible?.(key, on);
+}
+function setAllPieces(on: boolean) {
+  pieceShown.value = Object.fromEntries(pieces.value.map((p) => [p.key, on]));
+  pieces.value.forEach((p) => _w.setPieceVisible?.(p.key, on));
+}
+function onExplode(e: Event) {
+  explodeMm.value = Number((e.target as HTMLInputElement).value);
+  _w.setPiecesExplode?.(explodeMm.value);
+}
+function toggleIsolate() {
+  isolated.value = !isolated.value;
+  _w.isolatePiece?.(isolated.value ? selectedPiece.value : null);
+}
+/** Pieces are drawn in the Pieces view while there are some and Split is on; the model otherwise. */
+function syncPiecesMode() {
+  _w.setPiecesMode?.(viewMode.value === 'pieces' && splitOn.value && pieces.value.length > 0);
+}
+watch([viewMode, splitOn, () => pieces.value.length], syncPiecesMode);
+watch([formTick, viewMode], refreshCurrentKey);
+watch(() => store.modelPreviewState, (st) => {
+  if (st !== 'idle') return;          // idle = the region changed: the viewer dropped its pieces
+  pieces.value = []; loadedKey.value = ''; currentKey.value = ''; selectedPiece.value = null;
+  isolated.value = false; splitRunning.value = false;
+});
+const _pieceEvents: [string, (e: Event) => void][] = [
+  ['pieces-progress', onSplitProgress], ['pieces-loaded', onSplitLoaded], ['pieces-failed', onSplitFailed],
+  ['pieces-selected', onPiecesSelected], ['puzzle-edges-changed', refreshCurrentKey],
+];
+onMounted(() => _pieceEvents.forEach(([t, h]) => window.addEventListener(t, h)));
+onBeforeUnmount(() => {
+  _pieceEvents.forEach(([t, h]) => window.removeEventListener(t, h));
+  _w.setPiecesMode?.(false);
+});
+
 const RAMPS = ['terrain', 'viridis', 'gray'];
 const lastRamp = ref('terrain');
 watch(viewerCmap, (c) => { if (RAMPS.includes(c)) lastRamp.value = c; }, { immediate: true });
@@ -1065,5 +1218,24 @@ function cancelExport() {
 .vm-ramp { display: flex; align-items: center; gap: 6px; }
 .vm-ramp select { background: #3a3a3c; color: inherit; border: 0; border-radius: 6px; padding: 2px 6px; font-size: 11px; }
 .vm-scale { color: var(--text-muted, #98989d); }
+.vm-placeholder.vm-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; pointer-events: auto; }
+.vm-note { font-size: 11px; color: var(--text-muted, #98989d); max-width: 260px; }
+.vm-err { color: #ff6961; }
+.vm-btn { border: 0; background: #3a3a3c; color: #f5f5f7; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+.vm-btn.vm-primary { background: #0a84ff; font-weight: 600; }
+.vm-link { border: 0; background: none; color: #0a84ff; cursor: pointer; font-size: 12px; padding: 0; }
+.vm-stale { color: #ff9f0a; font-weight: 600; }
+.vm-prog { width: 220px; height: 6px; border-radius: 3px; background: #3a3a3c; overflow: hidden; }
+.vm-prog > div { height: 100%; background: #0a84ff; }
+.vm-pieces { position: absolute; right: 10px; top: 56px; width: 250px; max-height: calc(100% - 140px); display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.vm-pieces-head { display: flex; justify-content: space-between; align-items: center; }
+.vm-pieces-list { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.vm-prow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; cursor: pointer; }
+.vm-prow.sel { background: #3a3a3c; }
+.vm-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.vm-pkey { font-weight: 600; width: 38px; }
+.vm-psize { flex: 1; color: var(--text-muted, #98989d); font-variant-numeric: tabular-nums; font-size: 11px; }
+.vm-explode { display: flex; align-items: center; gap: 8px; }
+.vm-explode input { flex: 1; min-width: 0; }
 .vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
 </style>

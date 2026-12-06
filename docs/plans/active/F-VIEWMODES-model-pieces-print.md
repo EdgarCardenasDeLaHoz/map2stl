@@ -1,6 +1,6 @@
 # F-VIEWMODES — Extrude view modes: Model, Pieces, Print
 
-Status: active (2026-12-05). Mockup approved 2026-12-05. Phase A (Model) done; B and C next. User request 2026-12-05: "change the way
+Status: active (2026-12-05). Mockup approved 2026-12-05. Phase A (Model) and B (Pieces) done; C (Print) next. User request 2026-12-05: "change the way
 the extrude view model is rendered … a color map showing height … trigger the split and see the
 individual objects … see how the model would be printed, a gcode viewer … open a view in cura".
 
@@ -71,3 +71,12 @@ or a new `routers/print.py`, with tests for each.
 - G-code for a large piece can be 50–100 MB: draw only the layers around the slider, and decimate
   moves shorter than 0.2 mm.
 - Three.js r128 has no line-width control, so layers are drawn as thin lines.
+
+## Progress
+
+- 2026-12-05 A: toolbar and colour bar (60d39a4). The colour range covers the top surface only
+  (`modules/export/top-range.js`): the solid preview's floor at z=0 had stretched it to 0 mm.
+- 2026-12-05 B: Breckenridge 3 × 3 splits in 26.8 s; nine pieces load (keys are 0-based, `r0c0`),
+  each switchable, with explode and isolate. The Download button reuses the finished split task
+  while the settings are unchanged. Not done: the camera does not refit after an explode; piece
+  meshes ignore the Wireframe and Normals switches.

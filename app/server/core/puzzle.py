@@ -283,11 +283,19 @@ def volume_check(pieces: dict, mesh: trimesh.Trimesh | None = None,
 
 def cut_to_zip(mesh: trimesh.Trimesh | None, spec: dict, name: str, zf: zipfile.ZipFile,
                progress: Callable[[int, str], None] | None = None,
-               heightfield: Heightfield | None = None) -> dict:
+               heightfield: Heightfield | None = None,
+               pieces_path: str | None = None) -> dict:
     """Write ``puzzle/<name>_r<row>c<col>.obj``, ``<name>_puzzle.3mf`` (pieces in
-    place) and, with ``layout``, ``<name>_plate<N>.3mf`` (pieces spread on the bed)."""
+    place) and, with ``layout``, ``<name>_plate<N>.3mf`` (pieces spread on the bed).
+
+    With ``pieces_path`` the same final pieces (after engraving) are also written as one
+    parts file, part names = bare piece keys (``r1c1``), and ``info["piece_info"]`` lists
+    ``{key, bbox_mm: [w, d, h]}``. Frame: x east, y north, min corner at x = y = 0,
+    z up, base at 0."""
     t0 = time.perf_counter()
     pieces, info = cut_pieces(spec, mesh=mesh, heightfield=heightfield, progress=progress)
+    if pieces_path:
+        info["piece_info"] = write_pieces_file(pieces, pieces_path)
     if progress:
         progress(85, "Writing pieces...")
     for key, vf in pieces.items():
@@ -304,6 +312,21 @@ def cut_to_zip(mesh: trimesh.Trimesh | None, spec: dict, name: str, zf: zipfile.
                           "oversize": oversize}
     info["seconds"]["total"] = round(time.perf_counter() - t0, 2)
     return info
+
+
+def write_pieces_file(pieces: dict, path: str) -> list[dict]:
+    """Write ``{key: (vertices, faces)}`` as one parts file; return ``[{key, bbox_mm}]``."""
+    from types import SimpleNamespace
+
+    from numpy2stl.io import write_parts_file
+    write_parts_file({k: SimpleNamespace(vertices=v, faces=f) for k, (v, f) in pieces.items()},
+                     path)
+    out = []
+    for key, (v, f) in pieces.items():
+        if len(f):
+            ext = np.ptp(np.asarray(v, dtype=float), axis=0)
+            out.append({"key": key, "bbox_mm": [round(float(e), 2) for e in ext]})
+    return out
 
 
 def _write_3mf(zf: zipfile.ZipFile, arcname: str, meshes: dict) -> None:
