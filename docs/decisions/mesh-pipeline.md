@@ -2,6 +2,13 @@
 
 How a DEM plus vector layers becomes one printable solid: the two-stage pipeline, the city model's scale rules, export formats, build speed and caches. Related: [architecture.md](architecture.md), [terrain-dem.md](terrain-dem.md).
 
+### 2026-12-05 — The Print view slices with CuraEngine's CLI and an explicit Ender-3 Pro settings table
+- **Decision:** `app/server/core/slicer.py::slice_mesh` runs `CuraEngine.exe slice -p -j creality_ender3pro.def.json <PRINT_SETTINGS as -s> -e0 <same as -s> -l model.stl -o out.gcode` with `CURA_ENGINE_SEARCH_PATH` set to Cura's `definitions;extruders`. `PRINT_SETTINGS` fixes the profile: 0.2 mm layers, 0.45 mm lines, 2 walls, 15% cubic infill with `infill_line_distance=9` (0.45*100/15*3), 4 top and 4 bottom layers, `roofing_layer_count=0`, `flooring_layer_count=0`, speeds print/infill 50, walls 25 (inner 50), top/bottom 25, first layer 20, skirt, 1.75 mm filament. The mesh is moved to XY centre 0 and base z=0 (CuraEngine puts the origin at the bed centre and cuts what is below z=0); a mesh over 220 x 220 x 250 mm is refused. Stats: time from the log's "Print time (s)", filament from "Filament (mm^3)" (grams at 1.24 g/cm3), layers from `;LAYER_COUNT:`.
+- **Why:** the CLI does not evaluate Cura's formulas (see 2026-12-01), the gcode's `;TIME:` is a placeholder (6666) and its `;Filament used:` header is 0 (the real value is only in the log). A 20 mm cube slices in 0.12 s: 100 layers, 1091 s, 1205 mm (3.6 g).
+- **Rejected:** driving the Cura GUI or reading Cura's own profile files - the engine run is scriptable and needs only the install folder.
+- **Supersedes / superseded by:** extends 2026-12-01 below; -
+- **Source:** `docs/plans/active/F-VIEWMODES-model-pieces-print.md`, `tests/test_print_slice.py`
+
 ### 2026-12-01 — An identical city build joins the one already running
 - **Decision:** `app/server/core/export_tasks.py::start_export_task` passes the city body's sorted
   JSON as `join_identical`, so a second request for the same model gets the running task's id.

@@ -110,6 +110,7 @@ Paths in this part are relative to `map2stl/`.
 | Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/terrain.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
+| Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, settings in `slicer.py::PRINT_SETTINGS` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
 | Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
