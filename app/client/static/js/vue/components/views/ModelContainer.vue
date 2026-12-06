@@ -187,13 +187,13 @@
               <div class="grow"><div class="mname">Printer</div><span class="mhint">{{ PRINTER_NAME }}</span></div>
               <div class="grow">
                 <div class="mname">Piece</div>
-                <select v-model="printPiece" class="mselect" aria-label="Piece to slice" :disabled="sliceRunning || !printOptions.length">
+                <select v-model="printPiece" class="mselect vm-pselect" aria-label="Piece to slice" :disabled="sliceRunning || !printOptions.length">
                   <option v-for="o in printOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
               </div>
               <div class="grow">
                 <div class="mname">Profile</div>
-                <select v-model="printProfile" class="mselect" aria-label="Print profile" :disabled="sliceRunning"
+                <select v-model="printProfile" class="mselect vm-pselect" aria-label="Print profile" :disabled="sliceRunning"
                         :title="profileNote">
                   <option v-for="p in printProfiles" :key="p.id" :value="p.id">{{ p.label }}</option>
                 </select>
@@ -1612,6 +1612,7 @@ function cancelExport() {
 .vm-printbar { position: absolute; left: 50%; bottom: 64px; /* above the preview status box at the bottom-left */ transform: translateX(-50%); width: min(420px, calc(100% - 40px)); padding: 8px 14px; }
 .vm-layer-text { font-variant-numeric: tabular-nums; color: var(--text-muted, #98989d); white-space: nowrap; }
 .vm-pnote { margin-top: 6px; }
+.vm-pselect { flex: 0 1 auto; min-width: 0; max-width: 70%; margin-left: 10px; text-overflow: ellipsis; } /* shrinks in a narrow panel; the full text is in the open list */
 .vm-pbtn { margin-top: 10px; margin-bottom: 0; }
 .vm-val { font-weight: 600; font-variant-numeric: tabular-nums; }
 .mgroup .grow .mhint { text-align: right; }
