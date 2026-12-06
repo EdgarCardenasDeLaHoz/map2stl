@@ -42,6 +42,10 @@ MATERIAL_FILE = "generic_pla_175.xml.fdm_material"
 #: The V3 SE start gcode follows G28 with "M420 S1" (use the stored bed mesh, ~1.7 mm tilt on this
 #: machine). True makes the gcode probe the bed first; see ``probe_before_printing``.
 LEVEL_EVERY_PRINT = True
+#: Applied under every caller's overrides. Cura's V3 SE definition keeps the generic 500 mm/s^2;
+#: the printer's firmware runs 2500 (M201/M204, Phoenix ``docs/printer.md``), so print-time
+#: estimates use the machine's value (user choice 2026-12-05).
+MACHINE_OVERRIDES = {"machine_acceleration": 2500}
 
 #: CuraEngine's ``Progress: <stage> accomplished`` lines -> percent done.
 _STAGES = {"slice": 10, "layerparts": 25, "inset+skin": 55, "support": 70,
@@ -104,9 +108,11 @@ _PROFILE_CACHE: dict = {}
 
 def resolve_profile(paths: dict, overrides: dict | None = None):
     """The resolved Ender-3 V3 SE / Standard / generic PLA profile (``cura_settings.Resolved``),
-    with *overrides* (``{key: value}``, e.g. ``layer_height``) applied; cached per override set."""
+    with ``MACHINE_OVERRIDES`` then *overrides* (``{key: value}``, e.g. ``layer_height``) applied;
+    cached per override set."""
     from app.server.core import cura_settings as cs
     res = Path(paths["resources"])
+    overrides = {**MACHINE_OVERRIDES, **(overrides or {})}
     cache_key = (paths["resources"], tuple(sorted((overrides or {}).items())))
     if cache_key not in _PROFILE_CACHE:
         q = res / "quality" / "creality" / "base"

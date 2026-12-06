@@ -93,3 +93,11 @@ def test_real_ender3_v3se_values():
     assert v["infill_pattern"] == "cubic" and v["adhesion_type"] == "skirt"
     assert v["material_print_temperature"] == 200 and v["material_bed_temperature"] == 60
     assert r.formulas > 300 and len(v) > 700 and r.failed == []
+
+
+@pytest.mark.skipif(slicer.cura_paths() is None, reason="Cura not installed")
+def test_machine_acceleration_defaults_to_firmware_value_and_caller_wins():
+    paths = slicer.cura_paths()
+    assert slicer.resolve_profile(paths).global_values["machine_acceleration"] == 2500
+    lowered = slicer.resolve_profile(paths, {"machine_acceleration": 500})
+    assert lowered.global_values["machine_acceleration"] == 500
