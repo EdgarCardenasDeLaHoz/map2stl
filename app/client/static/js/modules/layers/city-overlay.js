@@ -313,11 +313,13 @@ window.loadCityData = async function loadCityData() {
     }
     // Coarse tier: buildings at least 1 mm wide on the print (needs the model's scale), or
     // the fixed large-only floor (Buildings drill-in: Small buildings).
-    const coarseFields = coarseFetchFields(detail, modelMmPerM({
+    const mmPerM = modelMmPerM({
         bbox: window.appState?.currentDemBbox || selectedRegion,
         dem: window.appState?.lastDemData,
         mmPerPx: parseFloat(document.getElementById('mmPerPixel')?.value) || 1,
-    }), document.getElementById('cityCoarseBuildings')?.value);
+    });
+    const coarseFields = coarseFetchFields(detail, mmPerM,
+        document.getElementById('cityCoarseBuildings')?.value);
     if (detail === 'coarse') {
         const sized = coarseFields.coarse_buildings === 'print' && coarseFields.mm_per_m;
         window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, `
@@ -379,6 +381,8 @@ window.loadCityData = async function loadCityData() {
             m_per_level: mPerLevel,
             detail,
             ...coarseFields,
+            // The server skips roof classification when the model is too fine for roofs.
+            ...(Number.isFinite(mmPerM) && mmPerM > 0 ? { mm_per_m: mmPerM } : {}),
             roof_shapes: roofShapesValue(document.getElementById('cityRoofShapes')?.value),
         }, {
             signal,

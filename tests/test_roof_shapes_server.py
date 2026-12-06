@@ -217,3 +217,13 @@ def test_model_is_byte_identical_off_and_changes_with_auto(monkeypatch, fake_cla
     assert off.faces.tobytes() == baseline.faces.tobytes()
     auto = build(city_data.get_city_layers(*BOX, ["buildings"], roof_shapes="auto"))
     assert auto.vertices.shape != baseline.vertices.shape or not np.array_equal(auto.vertices, baseline.vertices)
+
+
+def test_city_fetch_skips_roofs_when_the_model_is_too_fine():
+    """/api/cities (the Edit panel's load) follows the same scale gate as the model build."""
+    from types import SimpleNamespace
+
+    from app.server.routers.cities import _roof_mode
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=0.056)) == "off"
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=0.5)) == "auto"
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=None)) == "auto"

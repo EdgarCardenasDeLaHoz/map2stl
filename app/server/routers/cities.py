@@ -105,7 +105,7 @@ async def get_city_data(city_req: CityRequest):
     try:
         result = await run_sync(get_city_layers, north, south, east, west, layers,
                                 city_req.simplify_tolerance, min_area,
-                                roof_shapes=city_req.roof_shapes)
+                                roof_shapes=_roof_mode(city_req))
     except Exception as e:
         logger.error(f"OSM fetch error: {e}")
         return error_response(f"OSM fetch failed: {str(e)}")
@@ -118,6 +118,13 @@ async def get_city_data(city_req: CityRequest):
 # ---------------------------------------------------------------------------
 # Background city fetch (per-layer progress, mirror, cancel)
 # ---------------------------------------------------------------------------
+
+def _roof_mode(city_req) -> str:
+    """The request's roof_shapes, turned off when the model's scale (``mm_per_m``, sent by
+    the Edit panel) is too fine for a roof to print (city_data.roof_shapes_for_scale)."""
+    from app.server.core.city_data import roof_shapes_for_scale
+    return roof_shapes_for_scale(city_req.roof_shapes, city_req.mm_per_m or 0.0)[0]
+
 
 @router.post("/api/cities/start")
 async def start_city_fetch(city_req: CityRequest):
@@ -132,7 +139,7 @@ async def start_city_fetch(city_req: CityRequest):
     task = city_fetch_tasks.start_city_fetch(
         city_req.north, city_req.south, city_req.east, city_req.west,
         layers, city_req.simplify_tolerance, min_area, diagonal_km=diag_km,
-        roof_shapes=city_req.roof_shapes,
+        roof_shapes=_roof_mode(city_req),
         coarse_min_area=min_area if city_req.detail == "coarse" else None)
     return JSONResponse(content=task.snapshot())
 
