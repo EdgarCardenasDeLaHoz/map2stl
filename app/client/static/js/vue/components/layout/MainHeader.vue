@@ -438,8 +438,12 @@ function countSkiRegions() {
   skiCount.value = all.filter((r) => Array.isArray(r.tags) && r.tags.includes('ski')).length;
 }
 
-function openTags() {
+// The page's region list is loaded once, so tags written since (a run in another tab, or the
+// server-side run still going) only show after a reload: refresh it whenever the dialog opens.
+async function openTags() {
   tagsOpen.value = true;
+  countSkiRegions();
+  await (window as any).loadCoordinates?.();
   countSkiRegions();
 }
 
@@ -447,7 +451,13 @@ async function pollDetectSki(taskId: string) {
   try {
     const res = await fetch(`/api/regions/detect-ski/status/${encodeURIComponent(taskId)}`);
     const data = (await res.json()) as SkiStatus;
+    const foundBefore = skiProgress.value?.found ?? 0;
     skiProgress.value = data;
+    if (data.found > foundBefore) {
+      // New ski areas are saved as they are found; show them in the list straight away.
+      await (window as any).loadCoordinates?.();
+      countSkiRegions();
+    }
     if (data.status === 'running') {
       skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
       return;

@@ -408,6 +408,13 @@ function setupContinentFilter() {
             if (!(target instanceof HTMLElement)) return;
             if (target.id !== 'coordContinentFilter' && target.id !== 'coordCategoryFilter') return;
             _listPage = 0;
+            // Tags are written server-side ("Find ski areas", maybe in another tab) after the
+            // list was loaded, so a category choice re-reads the regions; loadCoordinates
+            // redraws the boxes and the list itself.
+            if (target.id === 'coordCategoryFilter' && target.value !== 'all' && window.loadCoordinates) {
+                window.loadCoordinates();
+                return;
+            }
             // The filter narrows the map's boxes too, so recompute the shared set.
             if (window.refreshRegionViewSet) window.refreshRegionViewSet({ force: true });
             else renderCoordinatesList();
