@@ -148,3 +148,29 @@ def test_primary_prefers_file_with_dimensions():
              {"name": "Hawaii.3mf", "kind": "3mf", "mtime": 1, "size_mm": [1, 2, 3]}]
     regions, _ = pm.match_files(files, ["Hawaii"])
     assert regions["Hawaii"]["primary"] == "Hawaii.3mf"
+
+
+def test_folder_models_pick_whole_named_models(tmp_path):
+    named = tmp_path / "Africa"
+    named.mkdir()
+    for n in ("Africa.3mf", "Africa.stl", "Africa_cut.3mf", "Other.stl", "CE3_Africa_1_1.gcode"):
+        (named / n).write_bytes(b"x")
+    assert [p.name for p, *_ in pm._folder_models(named)] == ["Africa.3mf"]
+    other = tmp_path / "carbe"
+    other.mkdir()
+    for n in ("Ocean.stl", "Ocean_flat.3mf", "Ocean_flat.stl", "Ocean_cut.3mf"):
+        (other / n).write_bytes(b"x")
+    assert sorted(p.name for p, *_ in pm._folder_models(other)) == ["Ocean.stl", "Ocean_flat.3mf"]
+
+
+def test_listing_tags_folder_models_with_folder_match(tmp_path, monkeypatch):
+    maps = tmp_path / "Map_files"
+    (maps / "carbe").mkdir(parents=True)
+    (maps / "carbe" / "CE3_Ocean_1_1.gcode").write_text(";G")
+    (maps / "carbe" / "Ocean.stl").write_bytes(b"x")
+    (maps / "nogcode").mkdir()
+    (maps / "nogcode" / "nogcode.stl").write_bytes(b"x")
+    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(maps))
+    monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(tmp_path / "none"))
+    listing = pm._listing()
+    assert [(p.name, m) for p, _, _, m in listing] == [("Ocean.stl", "Caribbean")]

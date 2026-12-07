@@ -45,7 +45,9 @@ def get_gcode_dirs() -> list[Path]:
 
 
 #: Map_files folder -> region name, where the folder is not spelled like the region.
-FOLDER_ALIASES = {"NorthNJ": "North Jersey", "Ibera": "Iberia"}
+FOLDER_ALIASES = {"NorthNJ": "North Jersey", "Ibera": "Iberia",
+                  # holds Ocean*.stl/3mf; footprint aspect 1.80 vs the Caribbean box 1.82
+                  "carbe": "Caribbean"}
 
 
 def get_printed_dirs() -> list[Path]:
@@ -269,7 +271,29 @@ _cache: dict[tuple, list[float] | None] = {}   # (path, mtime_ns, size) -> size_
 _state: dict = {"status": "idle", "files": [], "sig": None}
 
 
-def _listing() -> list[tuple[Path, str, os.stat_result]]:
+_PIECE_RE = re.compile(r"cut|split", re.I)
+
+
+def _folder_models(folder: Path) -> list[tuple[Path, str, os.stat_result]]:
+    """Whole-model .3mf/.stl files in a G-code tile folder (cut pieces left out).
+
+    Prefers files named like the folder (``Africa/Africa.3mf``); otherwise every whole
+    model in it (``carbe/Ocean_flat.3mf``). A .3mf hides the .stl of the same stem.
+    """
+    models = []
+    for e in os.scandir(folder):
+        kind = KINDS.get(os.path.splitext(e.name)[1].lower())
+        if kind in ("3mf", "stl") and e.is_file():
+            models.append((Path(e.path), kind, e.stat()))
+    whole = [m for m in models if not _PIECE_RE.search(m[0].stem)] or models
+    named = [m for m in whole if match_name(m[0].stem, folder.name) is not None] or whole
+    stems_3mf = {m[0].stem.casefold() for m in named if m[1] == "3mf"}
+    return [m for m in named if m[1] == "3mf" or m[0].stem.casefold() not in stems_3mf]
+
+
+def _listing() -> list[tuple]:
+    """``(path, kind, stat, match)``: Final3mf files (match None) plus each G-code tile
+    folder's whole models, matched by the folder name so their size drives "differs"."""
     out = []
     for d in get_printed_dirs():
         try:
@@ -280,9 +304,22 @@ def _listing() -> list[tuple[Path, str, os.stat_result]]:
             kind = KINDS.get(os.path.splitext(e.name)[1].lower())
             if kind and e.is_file():
                 try:
-                    out.append((Path(e.path), kind, e.stat()))
+                    out.append((Path(e.path), kind, e.stat(), None))
                 except OSError:
                     pass
+    for d in get_gcode_dirs():
+        try:
+            folders = [Path(e.path) for e in os.scandir(d) if e.is_dir()]
+        except OSError:
+            continue
+        for folder in folders:
+            try:
+                if not any(t.suffix.lower() == ".gcode" for t in folder.rglob("*")):
+                    continue
+                match = FOLDER_ALIASES.get(folder.name, folder.name)
+                out += [(*m, match) for m in _folder_models(folder)]
+            except OSError:
+                continue
     return out
 
 
@@ -310,10 +347,10 @@ def _gcode_groups() -> list[dict]:
 
 
 def _signature(listing) -> tuple:
-    return tuple(sorted((str(p), st.st_mtime_ns, st.st_size) for p, _, st in listing))
+    return tuple(sorted((str(p), st.st_mtime_ns, st.st_size) for p, _, st, _ in listing))
 
 
-def _record(path: Path, kind: str, st) -> dict:
+def _record(path: Path, kind: str, st, match: str | None = None) -> dict:
     key = (str(path), st.st_mtime_ns, st.st_size)
     if key not in _cache:
         try:
@@ -326,12 +363,15 @@ def _record(path: Path, kind: str, st) -> dict:
         except Exception as exc:  # a damaged file must not stop the scan
             logger.warning("printed_models: %s unreadable: %s", path.name, exc)
             _cache[key] = None
-    return {"name": path.name, "kind": kind, "mtime": int(st.st_mtime),
-            "size_mm": _cache[key]}
+    rec = {"name": path.name, "kind": kind, "mtime": int(st.st_mtime), "size_mm": _cache[key]}
+    if match is not None:
+        rec["name"] = f"{path.parent.parent.name}/{path.parent.name}/{path.name}"
+        rec["match"] = match
+    return rec
 
 
 def _scan(listing, sig) -> None:
-    files = [_record(p, k, st) for p, k, st in listing]
+    files = [_record(*item) for item in listing]
     with _lock:
         _state.update(status="done", files=files, sig=sig)
 
