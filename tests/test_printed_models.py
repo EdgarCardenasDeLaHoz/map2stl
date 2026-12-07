@@ -97,6 +97,7 @@ def printed_dir(tmp_path, monkeypatch):
     (d / "TestRegion.gcode").write_text("G1")
     (d / "notes.txt").write_text("x")
     monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(d))
+    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(tmp_path / "no-gcode"))
     pm._cache.clear()
     pm._state.update(status="idle", files=[], sig=None)
     return d
@@ -118,3 +119,32 @@ def test_route_matched_and_unmatched(client, printed_dir):
     primary = next(f for f in reg["files"] if f["name"] == reg["primary"])
     assert primary["size_mm"] == [20.0, 15.0, 8.0] and primary["kind"] == "3mf"
     assert body["unmatched"] == ["Nothing Here.3mf"]
+
+
+def test_gcode_tile_folders_count_as_printed(tmp_path, monkeypatch):
+    maps = tmp_path / "Map_files"
+    (maps / "GrandCanyon").mkdir(parents=True)
+    (maps / "GrandCanyon" / "CE3_GrandCanyon_1_1.gcode").write_text(";G")
+    (maps / "GrandCanyon" / "CE3_GrandCanyon_1_2.gcode").write_text(";G")
+    (maps / "NorthNJ" / "deep").mkdir(parents=True)
+    (maps / "NorthNJ" / "deep" / "CE3_NorthNJ_1_1.gcode").write_text(";G")
+    (maps / "alps").mkdir()
+    (maps / "alps" / "alps.stl").write_text("solid x\nendsolid x\n")
+    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(maps))
+    monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(tmp_path / "none"))
+    groups = pm._gcode_groups()
+    assert sorted(g["match"] for g in groups) == ["Grand Canyon".replace(" ", "") , "North Jersey"] or \
+        sorted(g["match"] for g in groups) == ["GrandCanyon", "North Jersey"]
+    regions, unmatched = pm.match_files(groups, ["Grand Canyon", "North Jersey", "Alps"])
+    assert set(regions) == {"Grand Canyon", "North Jersey"}
+    assert regions["Grand Canyon"]["files"][0]["tiles"] == 2
+    assert "match" not in regions["Grand Canyon"]["files"][0]
+    assert unmatched == []
+
+
+def test_primary_prefers_file_with_dimensions():
+    files = [{"name": "Map_files/Hawaii (9 G-code tiles)", "kind": "gcode", "mtime": 9,
+              "size_mm": None, "match": "Hawaii"},
+             {"name": "Hawaii.3mf", "kind": "3mf", "mtime": 1, "size_mm": [1, 2, 3]}]
+    regions, _ = pm.match_files(files, ["Hawaii"])
+    assert regions["Hawaii"]["primary"] == "Hawaii.3mf"

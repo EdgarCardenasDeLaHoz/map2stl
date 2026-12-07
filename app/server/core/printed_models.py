@@ -4,6 +4,9 @@ core/printed_models.py — which saved regions already have a printed model file
 Scans the folders in ``PRINTED_DIRS`` (default: ``3D Maps/Final3mf`` beside the Code folder,
 override with ``MAP2STL_PRINTED_DIRS``, os.pathsep-separated) for ``.3mf`` / ``.stl`` / ``.gcode``
 files, reads each model's footprint and height in mm, and matches file names to region names.
+Also scans the G-code tile folders in ``GCODE_DIRS`` (default ``3D Maps/Map_files``, override with
+``MAP2STL_GCODE_DIRS``): every ``<dir>/<folder>/**/*.gcode`` counts as one printed entry for the
+region named like ``<folder>`` (``FOLDER_ALIASES`` covers folders whose name differs).
 Read-only: never touches ``data.db`` or ``cache/``. Used by ``routers/regions.py``
 (``GET /api/regions/printed``).
 """
@@ -31,6 +34,18 @@ _MAP2STL_DIR = Path(__file__).resolve().parents[3]
 
 def _default_dirs() -> list[Path]:
     return [_MAP2STL_DIR.parent.parent / "Final3mf"]
+
+
+def get_gcode_dirs() -> list[Path]:
+    """Tile folders: ``MAP2STL_GCODE_DIRS`` if set, else ``<3D Maps>/Map_files``."""
+    env = os.environ.get("MAP2STL_GCODE_DIRS", "").strip()
+    if env:
+        return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+    return [_MAP2STL_DIR.parent.parent / "Map_files"]
+
+
+#: Map_files folder -> region name, where the folder is not spelled like the region.
+FOLDER_ALIASES = {"NorthNJ": "North Jersey", "Ibera": "Iberia"}
 
 
 def get_printed_dirs() -> list[Path]:
@@ -75,14 +90,15 @@ def match_files(files: list[dict], region_names: list[str]) -> tuple[dict, list[
     """Group ``files`` under region names; return ``(regions, unmatched file names)``.
 
     A file goes to the region with the longest matching name (``Snowbird`` and
-    ``SnowbirdAlta`` both exist). ``primary`` is the exact-name file, else the newest
-    non-RTP file, else the newest file.
+    ``SnowbirdAlta`` both exist); a record's ``match`` key, when set, is matched instead of
+    its file stem. ``primary`` prefers files with dimensions, then the exact-name file,
+    then the newest non-RTP file, then the newest file.
     """
     by_region: dict[str, list[tuple[str, dict]]] = {}
     unmatched: list[str] = []
     ordered = sorted(region_names, key=lambda n: -len(_compact(n)))
     for f in files:
-        stem = Path(f["name"]).stem
+        stem = f.get("match") or Path(f["name"]).stem
         hit = next(((r, m) for r in ordered if (m := match_name(stem, r)) is not None), None)
         if hit is None:
             unmatched.append(f["name"])
@@ -90,11 +106,13 @@ def match_files(files: list[dict], region_names: list[str]) -> tuple[dict, list[
             by_region.setdefault(hit[0], []).append((hit[1], f))
     out: dict[str, dict] = {}
     for region, items in by_region.items():
-        exact = [it for it in items if it[0] == ""]
-        non_rtp = [it for it in items if "rtp" not in it[0]]
-        primary = max(exact or non_rtp or items, key=lambda it: it[1]["mtime"])[1]
+        pool = [it for it in items if it[1].get("size_mm")] or items
+        exact = [it for it in pool if it[0] == ""]
+        non_rtp = [it for it in pool if "rtp" not in it[0]]
+        primary = max(exact or non_rtp or pool, key=lambda it: it[1]["mtime"])[1]
         out[region] = {
-            "files": sorted((it[1] for it in items), key=lambda f: f["name"].casefold()),
+            "files": sorted(({k: v for k, v in it[1].items() if k != "match"} for it in items),
+                            key=lambda f: f["name"].casefold()),
             "primary": primary["name"],
         }
     return out, sorted(unmatched, key=str.casefold)
@@ -268,6 +286,29 @@ def _listing() -> list[tuple[Path, str, os.stat_result]]:
     return out
 
 
+def _gcode_groups() -> list[dict]:
+    """One record per ``<gcode dir>/<folder>`` holding ``.gcode`` files (searched recursively)."""
+    out = []
+    for d in get_gcode_dirs():
+        try:
+            folders = [Path(e.path) for e in os.scandir(d) if e.is_dir()]
+        except OSError:
+            continue
+        for folder in folders:
+            try:
+                tiles = [t for t in folder.rglob("*") if t.suffix.lower() == ".gcode" and t.is_file()]
+                stats = [t.stat() for t in tiles]
+            except OSError:
+                continue
+            if not tiles:
+                continue
+            out.append({"name": f"{d.name}/{folder.name} ({len(tiles)} G-code tile{'s' * (len(tiles) != 1)})",
+                        "kind": "gcode", "mtime": int(max(st.st_mtime for st in stats)),
+                        "size_mm": None, "tiles": len(tiles),
+                        "match": FOLDER_ALIASES.get(folder.name, folder.name)})
+    return out
+
+
 def _signature(listing) -> tuple:
     return tuple(sorted((str(p), st.st_mtime_ns, st.st_size) for p, _, st in listing))
 
@@ -313,5 +354,6 @@ def scan_status() -> tuple[str, list[dict]]:
 def printed_report(region_names: list[str]) -> dict:
     """Payload of ``GET /api/regions/printed``."""
     status, files = scan_status()
+    files = files + _gcode_groups()
     regions, unmatched = match_files(files, region_names)
     return {"status": status, "regions": regions, "unmatched": unmatched}
