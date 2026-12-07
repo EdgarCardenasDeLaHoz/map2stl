@@ -109,7 +109,7 @@ function _regionTags(region) {
 /**
  * Whether a region passes the category filter.
  * @param {object} region
- * @param {string} category - 'all' | 'ski' | 'printed' | 'untagged'
+ * @param {string} category - 'all' | 'ski' | 'city' | 'printed' | 'untagged'
  */
 function regionMatchesCategory(region, category) {
     if (!category || category === 'all') return true;
@@ -126,9 +126,10 @@ function _syncCategoryFilterOptions(coordinatesData) {
     const selected = select.value || 'all';
     const n = (cat) => coordinatesData.filter((r) => regionMatchesCategory(r, cat)).length;
     select.innerHTML = [
-        ['all', 'All regions'], ['ski', '⛷ Ski areas'], ['printed', '🖨 Printed'], ['untagged', 'Untagged'],
+        ['all', 'All regions'], ['ski', '⛷ Ski areas'], ['city', '🏙 Cities'], ['printed', '🖨 Printed'],
+        ['untagged', 'Untagged'],
     ].map(([v, label]) => `<option value="${v}">${label} (${n(v)})</option>`).join('');
-    select.value = ['all', 'ski', 'printed', 'untagged'].includes(selected) ? selected : 'all';
+    select.value = ['all', 'ski', 'city', 'printed', 'untagged'].includes(selected) ? selected : 'all';
     select.classList.toggle('filtered', select.value !== 'all');
 }
 
@@ -340,6 +341,7 @@ function renderCoordinatesList() {
                         .filter(Boolean).join(' · '))}</span>
                 </span>
                 ${_regionTags(region).includes('ski') ? '<span class="coordinate-item-pill">Ski</span>' : ''}
+                ${_regionTags(region).includes('city') ? '<span class="coordinate-item-pill">City</span>' : ''}
                 ${printedEntry(region.name) ? `<span class="coordinate-item-pill printed" title="${esc(printedTitle(printedEntry(region.name)))}">Printed</span>` : ''}
                 <button type="button" class="coordinate-item-edit"
                         aria-label="Edit ${esc(region.name)}" title="Edit region">✎</button>
