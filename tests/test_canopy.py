@@ -287,3 +287,53 @@ def test_grid_resolution_stays_under_the_survey_cap():
     assert max(h, w) <= MAX_GRID_SIDE
     granada = {"north": 37.187, "south": 37.169, "east": -3.582, "west": -3.614}
     assert cn._grid_resolution_m(granada, 1.0) == 1.0   # small boxes keep native resolution
+
+
+class TestWallClearance:
+    def test_clearance_rule(self):
+        assert cn.wall_clearance_mm(0.2) == pytest.approx(1.0)      # 4 m = 0.8 mm: the 1 mm floor
+        assert cn.wall_clearance_mm(0.36) == pytest.approx(1.44)    # 4 m wins at larger scale
+
+    def test_canopy_near_a_wall_is_removed_and_the_rest_stays(self, world):
+        import shapely.geometry as sg
+
+        layer = _layer(world)
+        terrain, sc = _terrain()
+        base = cn.canopy_polygons(layer, terrain)
+        a = max(base, key=lambda q: q.area)               # one crown area
+        cx = a.centroid.x
+        wall = sg.LineString([(cx, a.bounds[1] - 5), (cx, a.bounds[3] + 5)])
+        clear = wall.buffer(cn.wall_clearance_mm(terrain.mm_per_m))
+        polys, stats = cn.canopy_solids(layer, terrain, sc.z_mm_per_m, clear)
+        got = cn.canopy_polygons(layer, terrain, clear=clear)
+        union = sg.MultiPolygon(got).buffer(0)
+        assert union.intersection(clear.buffer(-0.02)).area == pytest.approx(0.0, abs=1e-6)
+        assert union.area < sg.MultiPolygon(base).buffer(0).area
+        # crowns away from the wall are untouched
+        far = [q for q in base if q.distance(clear) > 1.0]
+        assert far and all(union.contains(q.buffer(-0.05)) for q in far)
+        assert stats["cleared_near_walls_m2"] > 0
+        assert stats["cleared_near_walls_m2"] == pytest.approx(
+            (sg.MultiPolygon(base).buffer(0).area - union.area) / terrain.mm_per_m ** 2, rel=0.05)
+
+    def test_no_clear_is_unchanged(self, world):
+        layer = _layer(world)
+        terrain, sc = _terrain()
+        assert "cleared_near_walls_m2" not in cn.canopy_solids(layer, terrain, sc.z_mm_per_m)[1]
+
+    def test_a_wall_clears_the_trees_around_it_and_reports_the_area(self, world):
+        sc = _scale()
+        plain = build_on_terrain(sc.z_mm(_dem()), BBOX, sc, {"buildings": world["buildings"]},
+                                 cache=False, canopy=_layer(world))
+        tr = world["tr"]
+        lon = tr.c + tr.a * 70                       # through the middle of tree block A
+        wall = {"type": "Feature", "properties": {"barrier": "city_wall"},
+                "geometry": {"type": "LineString", "coordinates": [
+                    [lon, tr.f + tr.e * 20], [lon, tr.f + tr.e * 120]]}}
+        layers = {"buildings": world["buildings"],
+                  "walls": {"type": "FeatureCollection", "features": [wall]}}
+        cm = build_on_terrain(sc.z_mm(_dem()), BBOX, sc, layers, cache=False, canopy=_layer(world))
+        assert "walls" in cm.parts
+        rep = cm.report["layers"]["trees"]
+        assert rep["cleared_near_walls_m2"] > 0
+        assert cm.parts["trees"].volume < plain.parts["trees"].volume

@@ -530,19 +530,49 @@ def _mm_affine(layer: CanopyLayer, terrain) -> Affine:
     return Affine(t.a * k[0], 0.0, t.c * k[0] + off[0], 0.0, t.e * k[1], t.f * k[1] + off[1])
 
 
-def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01) -> list[Polygon]:
+WALL_CLEARANCE_M = 4.0
+WALL_CLEARANCE_MIN_MM = 1.0
+
+
+def wall_clearance_mm(mm_per_m: float) -> float:
+    """How far canopy keeps from a wall, fortification or tower footprint, in model mm.
+
+    ``max(WALL_CLEARANCE_M, 1 mm at the print scale)``: 4 m of ground (a crown's reach past
+    its trunk) so the wall reads as a wall, but never under 1 mm so a small print still shows
+    a gap. ``mm_per_m`` is the model's horizontal mm per ground metre.
+    """
+    return max(WALL_CLEARANCE_M * mm_per_m, WALL_CLEARANCE_MIN_MM)
+
+
+def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01,
+                    clear=None) -> list[Polygon]:
     """The canopy outlines in model mm: one polygon per connected area, simplified to the
-    outline tolerance, clipped to the terrain, snapped; pinches opened."""
+    outline tolerance, clipped to the terrain, snapped; pinches opened.
+
+    ``clear`` (a shapely geometry in model mm, or None) is cut out of the outlines in 2D
+    before anything is triangulated: the keep-out around walls (see :func:`wall_clearance_mm`).
+    """
+    return _canopy_polygons(layer, terrain, snap_mm, clear)[0]
+
+
+def _canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float, clear
+                     ) -> tuple[list[Polygon], float]:
+    """(:func:`canopy_polygons`, canopy area in mm2 that ``clear`` removed)."""
     p = layer.params
     mask = np.isfinite(layer.height_m)
     to_mm = _mm_affine(layer, terrain)
     geoms = [shapely.geometry.shape(g) for g, v in
              shapes(mask.astype(np.uint8), mask=mask, transform=to_mm, connectivity=4) if v]
     if not geoms:
-        return []
+        return [], 0.0
     arr = np.asarray(geoms, dtype=object)
     arr = shapely.simplify(arr, p.outline_tol_mm, preserve_topology=True)
     arr = shapely.intersection(arr, terrain.rect)
+    cleared = 0.0
+    if clear is not None and not clear.is_empty:
+        before = float(shapely.area(arr).sum())
+        arr = shapely.difference(arr, clear)
+        cleared = before - float(shapely.area(arr).sum())
     arr = shapely.set_precision(arr, snap_mm)
     parts = shapely.get_parts(arr)
     parts = parts[(shapely.get_type_id(parts) == 3)]
@@ -552,7 +582,7 @@ def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01) -> list[
                                       snap_mm, join_style="mitre")
         parts = shapely.get_parts(parts)
         parts = parts[(shapely.get_type_id(parts) == 3)]
-    return [q for q in parts if q.area >= p.min_area_mm2]
+    return [q for q in parts if q.area >= p.min_area_mm2], cleared
 
 
 def _tin_vertices(field_mm: np.ndarray, p: CanopyParams) -> np.ndarray:
@@ -564,11 +594,14 @@ def _tin_vertices(field_mm: np.ndarray, p: CanopyParams) -> np.ndarray:
     return np.column_stack([cols, rows])
 
 
-def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float) -> tuple[list[Mesh], dict]:
+def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float,
+                  clear=None) -> tuple[list[Mesh], dict]:
     """Watertight solids for ``layer`` standing on ``terrain`` (a ``city_model.Terrain``).
 
     Top = terrain + crown height at the vertices of the outline and of the heightfield TIN
-    inside it; bottom = terrain - ``seat_mm`` at the same xy. Returns (meshes, counts).
+    inside it; bottom = terrain - ``seat_mm`` at the same xy. ``clear`` is a 2D keep-out
+    (model mm) cut from the outlines first. Returns (meshes, counts); ``counts`` has
+    ``cleared_near_walls_m2`` when ``clear`` is given.
     """
     from numpy2stl.core.extrude import close_surface, orient_ccw
     from scipy.ndimage import map_coordinates
@@ -578,8 +611,10 @@ def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float) -> tuple[list[
     p = layer.params
     if abs(terrain.mm_per_m - layer.mm_per_m) > 1e-6 * layer.mm_per_m:
         raise ValueError("the canopy was cleaned at a different model scale than the terrain's")
-    polys = canopy_polygons(layer, terrain)
+    polys, cleared = _canopy_polygons(layer, terrain, 0.01, clear)
     stats = {"polygons": len(polys), "dropped_slivers": 0, "failed": 0}
+    if clear is not None:
+        stats["cleared_near_walls_m2"] = round(cleared / terrain.mm_per_m ** 2, 1)
     if not polys:
         return [], stats
     mask = np.isfinite(layer.height_m)
@@ -626,5 +661,6 @@ def _volume(v: np.ndarray, f: np.ndarray) -> float:
 
 
 __all__ = ["CANOPY_VERSION", "TREE_PROVIDERS", "CanopyFetch", "CanopyLayer", "CanopyParams",
+           "WALL_CLEARANCE_M", "WALL_CLEARANCE_MIN_MM", "wall_clearance_mm",
            "canopy_heights", "canopy_layer", "canopy_mask", "canopy_polygons", "canopy_solids",
            "depinch", "exg_on_grid", "majority_filter", "rasterize_polygons"]

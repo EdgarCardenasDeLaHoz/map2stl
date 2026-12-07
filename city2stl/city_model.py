@@ -1422,20 +1422,46 @@ def _layer_solid(name: str, feats: list[dict], style: LayerStyle, terrain: Terra
     return u, rep, key
 
 
+TREE_CLEAR_LAYERS = ("walls", "fortifications", "towers")   # canopy keeps clear of these
+
+
+def _wall_keepout(layers_geojson: dict, styles: dict, terrain: Terrain, cache: bool):
+    """The 2D zone (model mm) where canopy is removed: the footprints of the enabled
+    ``TREE_CLEAR_LAYERS`` as printed (walls widened to the minimum width), grown by
+    ``canopy.wall_clearance_mm``. None when no such layer is on the model."""
+    from city2stl import canopy as cn
+
+    polys: list = []
+    for name in TREE_CLEAR_LAYERS:
+        style = styles.get(name)
+        feats = (layers_geojson.get(name) or {}).get("features") or []
+        if style is None or not style.enabled or not feats:
+            continue
+        polys += layer_polygons(name, feats, style, terrain, cache)[0]
+    if not polys:
+        return None
+    zone = shapely.buffer(union_polygons(polys), cn.wall_clearance_mm(terrain.mm_per_m))
+    return None if zone.is_empty else zone
+
+
 def _canopy_solid(canopy, terrain: Terrain, style: LayerStyle, terrain_digest: str,
-                  cache: bool) -> tuple[mf.Manifold | None, dict, str]:
-    """The ``trees`` layer's union solid, report block and cache key (``city_solids`` cache)."""
+                  cache: bool, clear=None) -> tuple[mf.Manifold | None, dict, str]:
+    """The ``trees`` layer's union solid, report block and cache key (``city_solids`` cache).
+
+    ``clear``: the keep-out from :func:`_wall_keepout`, cut from the canopy in 2D.
+    """
     from city2stl import canopy as cn
     from city2stl import model_cache as mc
 
+    clear_key = shapely.to_wkb(clear).hex() if clear is not None else ""
     key = (mc.digest(mc.MODEL_CACHE_VERSION, "trees", cn.CANOPY_VERSION, canopy.digest(),
                      terrain_digest, terrain.scale.mm_per_px, terrain.scale.z_mm_per_m,
-                     terrain.bbox, style.enabled) if cache else "")
+                     terrain.bbox, style.enabled, clear_key) if cache else "")
     hit = mc.read_mesh(mc.NS_SOLIDS, key) if cache else None
     if hit is not None:
         v, f, meta = hit
         return (to_manifold(v, f, strict=False) if len(f) else None),             {**meta["report"], "cached": True}, key
-    solids, stats = cn.canopy_solids(canopy, terrain, terrain.scale.z_mm_per_m)
+    solids, stats = cn.canopy_solids(canopy, terrain, terrain.scale.z_mm_per_m, clear)
     u, rejected = union(solids)
     rep = {**stats, "rejected": rejected, "provider": canopy.provider, "preview": canopy.preview,
            "canopy_ha": canopy.stats.get("mask_ha")}
@@ -2019,7 +2045,9 @@ def build_on_terrain(
         _step(0.05 + 0.85 * done_steps / n_steps, "Building trees...")
         done_steps += 1
         t0 = time.perf_counter()
-        u, rep, layer_keys["trees"] = _canopy_solid(canopy, terrain, tstyle, terrain_digest, cache)
+        u, rep, layer_keys["trees"] = _canopy_solid(
+            canopy, terrain, tstyle, terrain_digest, cache,
+            _wall_keepout(layers_geojson, styles, terrain, cache))
         rep["seconds"] = {"total": round(time.perf_counter() - t0, 2)}
         report["layers"]["trees"] = {"mode": tstyle.mode, **rep}
         if u is not None and "trails" in cut_layers:
