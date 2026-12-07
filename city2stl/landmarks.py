@@ -1050,6 +1050,20 @@ def load_parts_files(directory: Path | str | None = None) -> dict[str, dict]:
     return out
 
 
+def merge_reference_overrides(reference: dict, overrides: dict) -> tuple[dict, list[str]]:
+    """``reference`` units under ``overrides``, except a height-only override loses to the model.
+
+    Any other kind (mesh, ndsm, parts, osm) still wins over the reference unit for the same id.
+    A stored per-region height (e.g. Palacio de Carlos V at 17 m) would otherwise print a flat
+    slab where the reference raster has the real solid. Returns ``(merged, replaced_ids)``;
+    nothing is written back, so the stored row still applies with the reference switch off.
+    """
+    replaced = [oid for oid, ov in overrides.items()
+                if oid in reference and getattr(ov, "kind", None) == "height"]
+    kept = {oid: ov for oid, ov in overrides.items() if oid not in replaced}
+    return {**reference, **kept}, replaced
+
+
 def parts_file_overrides(features: list[dict], stored: dict | None = None,
                          directory: Path | str | None = None) -> dict[str, dict]:
     """File patches (:func:`load_parts_files`) that apply to these building ``features``,

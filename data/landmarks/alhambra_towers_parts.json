@@ -1,0 +1,25 @@
+{
+ "source": "Published tower heights; each entry's own source URL. Geometry ids: OpenStreetMap contributors (the surviving 'building' feature of each tower, towers-layer copies are dropped by drop_building_copies).",
+ "licence": "Geometry ids: OpenStreetMap contributors, ODbL. Heights: published figures (en.wikipedia CC BY-SA; ecured.cu), cited per entry.",
+ "datum": "The sources state a total tower height and do not say whether it is measured from the walk or from the base; it is applied as height above the ground at the tower base (height_m with no min_height). Towers without a sourced height are left at their OSM / survey value; Torre de los Abencerrajes (way/196485671) is covered by the reference model, so it is not listed.",
+ "landmarks": {
+  "way/196481141": {
+   "kind": "parts",
+   "name": "Torre de Comares",
+   "source": "https://en.wikipedia.org/wiki/Comares_Tower (45 m total height); also https://www.alhambra-patronato.es/en?p=10216",
+   "parts": {"way/196481141": {"height_m": 45.0, "role": "Torre de Comares", "height_from": "published"}}
+  },
+  "way/26935508": {
+   "kind": "parts",
+   "name": "Torre de la Vela",
+   "source": "https://www.ecured.cu/Torre_de_la_Vela (26.80 m high, 16 m a side)",
+   "parts": {"way/26935508": {"height_m": 26.8, "role": "Torre de la Vela", "height_from": "published"}}
+  },
+  "way/196481147": {
+   "kind": "parts",
+   "name": "Torre del Homenaje",
+   "source": "https://en.wikipedia.org/wiki/Alcazaba_of_the_Alhambra (26 m tall)",
+   "parts": {"way/196481147": {"height_m": 26.0, "role": "Torre del Homenaje", "height_from": "published"}}
+  }
+ }
+}

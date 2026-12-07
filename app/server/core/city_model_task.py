@@ -120,7 +120,12 @@ from city2stl.city_model import (
     viewer_parts,
 )
 from city2stl.fetch import FetchCancelled
-from city2stl.landmarks import LandmarkError, parts_file_overrides, reference_landmarks
+from city2stl.landmarks import (
+    LandmarkError,
+    merge_reference_overrides,
+    parts_file_overrides,
+    reference_landmarks,
+)
 from city2stl.panorama_heights import apply_panorama_heights
 from city2stl.panorama_heights import load_rows as load_panorama_rows
 from geo2stl.geo import GeoGrid
@@ -360,9 +365,11 @@ def run_city_model(data: dict, task: ExportTask) -> None:
             task.fail(str(exc))
             return
     ref_stats = None
+    replaced_heights: list[str] = []
     if data.get("reference_landmarks") and "buildings" in layers:
         ref, ref_stats = reference_landmarks(bbox, enabled=True)
-        landmark_overrides = {**ref, **landmark_overrides}   # the user's override wins
+        # The reference model wins over a height-only override; any other kind still wins.
+        landmark_overrides, replaced_heights = merge_reference_overrides(ref, landmark_overrides)
 
     task.update(25, "Terrain stage...")
     # Vector rivers (p.vector_rivers) come back as a "rivers" layer to cut.
@@ -407,6 +414,10 @@ def run_city_model(data: dict, task: ExportTask) -> None:
                                       "mode": str(data.get("coarse_buildings") or "print")}
     if ref_stats is not None:
         report["landmarks_reference"] = ref_stats
+    for oid in replaced_heights:
+        entry = (report.get("landmarks") or {}).get(oid)
+        if isinstance(entry, dict):
+            report["landmarks"][oid] = {**entry, "note": "replaced stored height override"}
     if panorama_report is not None:
         report["panorama_heights"] = panorama_report
     if p.composite_error:

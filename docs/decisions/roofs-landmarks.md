@@ -388,3 +388,22 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   (+4.8 %) with no evidence of improvement.
 - **Verdict:** refused. The mesh sets the city's pitch angle by width-binned aggregation; the
   classifier keeps the per-building call.
+
+### 2026-12-06 — The reference model wins over a stored height-only override
+- **Choice (user: "Model wins"):** with `reference_landmarks` on, an Alhambra reference unit replaces a
+  height-only override for the same id (Palacio de Carlos V, relation/2640220, stored as a flat 17 m).
+  Any other kind (mesh, ndsm, parts, osm) still wins. A request's and a region's overrides reach the task
+  as one dict, so stored vs request cannot be told apart there: the rule is reference > height-only.
+- **Why:** the 17 m slab printed instead of the reference solid.
+- **Where:** `city2stl/landmarks.py::merge_reference_overrides`; `run_city_model` adds
+  note "replaced stored height override" to report.json `landmarks[<id>]`. `data.db` is untouched, so the
+  stored height still applies with the switch off.
+
+### 2026-12-06 — Known heights file for the Alhambra towers
+- **Choice (user: "Known heights file"):** `data/landmarks/alhambra_towers_parts.json` sets `height_m` on the
+  surviving building feature of Torre de Comares (45 m), Torre de la Vela (26.8 m) and Torre del Homenaje
+  (26 m), each with a source URL. Sources give a total height, not its datum: applied as height above the
+  ground at the base.
+- **Skipped:** every other tower (no citable height found; es.wikipedia was unreachable); Torre de los
+  Abencerrajes (way/196485671) is a reference-model unit, so the reference wins.
+- **Why:** 40 of 43 tower features are dropped by `drop_building_copies`, so the towers printed at OSM 10 m.
