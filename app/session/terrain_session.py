@@ -128,7 +128,7 @@ _DEFAULT_SETTINGS: dict = {
         # polygon simplification tolerance (metres)
         "simplify_tolerance":  0.5,
         "min_area":            5.0,    # minimum building area (m²) to include
-        "building_scale":      0.5,    # mm per real metre for building heights
+        "building_scale":      1.0,    # building height multiplier (x1 = true height)
         "road_depression_m":   0.0,    # road surface depression (metres)
         "water_depression_m": -2.0,    # waterway depression (metres)
         "simplify_terrain":    True,   # reduce terrain triangle count in 3MF export

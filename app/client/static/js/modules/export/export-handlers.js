@@ -331,7 +331,7 @@ function _puzzleExtra() {
 /** Request fields of the City Model build. */
 function _cityExtra() {
     const extra = {
-        layers: _cityLayerSettings(),
+        layers: _cityLayerSettings(),   // buildings height_scale = the "Building height" slider
         bed_mm: _bedMm(),
         // The OSM cache entry the Cities panel loaded (tolerance, min area,
         // detail): without these the server read 0.5 m / 5 m² and refetched.

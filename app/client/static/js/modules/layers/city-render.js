@@ -582,7 +582,7 @@ window.loadCityRaster = async function loadCityRaster() {
     if (!cityData || !bbox) return;
 
     const dim = parseInt(document.getElementById('paramDim')?.value) || 200;
-    const buildingScale = parseFloat(document.getElementById('cityBuildingScale')?.value) || 1.0;
+    const buildingScale = parseFloat(document.getElementById('cityLayer_buildings_value')?.value) || 1.0;
     const waterOffset = parseFloat(document.getElementById('cityWaterOffset')?.value) ?? -2.0;
 
     window.setLayerStatus('cityRaster', 'loading');

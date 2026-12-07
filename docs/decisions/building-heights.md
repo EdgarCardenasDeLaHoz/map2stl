@@ -7,6 +7,13 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-06 — Building scale is a height multiplier that Extrude honours
+- **Decision:** one control, the Edit > Buildings & roads "Building height" slider (`#cityLayer_buildings_value`, x1 = true height, default 1). Extrude already sent it as the buildings layer `height_scale` (`export-handlers.js::_cityLayerSettings`); the raster path (`city-render.js::loadCityRaster`) now reads the same slider, and the presets save/restore it as `city.building_scale` (default 1.0). The hidden `#cityBuildingScale` field (0.5, "mm per metre") is removed. A saved region holding exactly 0.5 was the old default, not a choice, and loads as x1 (`presets.js::_legacyBuildingScale`); data.db is not rewritten, the value updates at the next autosave. Raster heights of such regions double against before.
+- **Why:** the Granada diagnosis found the old control fed only the raster path while Extrude ignored it; the user asked for it fixed.
+- **Rejected:** hiding the control — the multiplier is useful; a second slider or a separate Extrude multiplier — two knobs for one idea.
+- **Supersedes / superseded by:** —
+- **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
+
 ### 2026-11-17 — Photo mask heights match footprints to blobs; the depth stop is opt-in
 - **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` shifts each tower-class footprint
   (visible box at least 40 px tall) by up to 6 deg onto one SegFormer building blob, solved with

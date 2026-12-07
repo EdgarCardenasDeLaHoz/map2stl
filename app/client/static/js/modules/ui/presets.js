@@ -323,7 +323,7 @@ function collectAllSettings() {
             layers: cityLayers.length ? cityLayers : ['buildings', 'roads', 'waterways'],
             simplify_tolerance: _flt('citySimplifyTolerance', 0.5),
             min_area: _flt('cityMinArea', 5.0),
-            building_scale: _flt('cityBuildingScale', 0.5),
+            building_scale: _flt('cityLayer_buildings_value', 1.0),
             road_depression_m: _flt('cityRoadDepression', 0.0),
             water_depression_m: _flt('cityWaterOffset', -2.0),
             roof_shapes: _str('cityRoofShapes', 'auto'),
@@ -417,6 +417,14 @@ function _applyComposite(c) {
         const el = _get(id);
         if (el && v != null && el.checked !== Boolean(v)) { el.checked = Boolean(v); fire(el); }
     }
+}
+
+/**
+ * "Building height" slider (#cityLayer_buildings_value): regions saved before it became a multiplier hold 0.5, the old default
+ * (mm per metre), not a choice. Read that as ×1.
+ */
+function _legacyBuildingScale(v) {
+    return Number(v) === 0.5 ? 1.0 : v;
 }
 
 function applyAllSettings(s) {
@@ -551,7 +559,7 @@ function applyAllSettings(s) {
     // city group — road_depression_m → #cityRoadDepression
     if (city.simplify_tolerance != null) set('citySimplifyTolerance', city.simplify_tolerance);
     if (city.min_area != null) set('cityMinArea', city.min_area);
-    if (city.building_scale != null) set('cityBuildingScale', city.building_scale);
+    if (city.building_scale != null) set('cityLayer_buildings_value', _legacyBuildingScale(city.building_scale));
     if (city.road_depression_m != null) set('cityRoadDepression', city.road_depression_m);
     if (city.water_depression_m != null) set('cityWaterOffset', city.water_depression_m);
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');

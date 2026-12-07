@@ -291,8 +291,6 @@ export const GROUPS: Record<string, LayerGroups> = {
         min: 0, max: 20, step: 0.5 },
       { kind: 'number', label: 'Wall height on the map', icon: '↥', color: '#8e8e93', id: 'compositeWallScale', unit: '×', adv: true,
         min: 0, max: 5, step: 0.1 },
-      { kind: 'number', label: '3D city: building scale', icon: '↥', color: '#ff9f0a', id: 'cityBuildingScale', unit: 'mm/m', adv: true,
-        min: 0, max: 10, step: 0.1, hint: 'Edit-view 3D city only' },
       { kind: 'number', label: '3D city: road depth', icon: '⇣', color: '#636366', id: 'cityRoadDepression', unit: 'm', adv: true,
         min: -10, max: 2, step: 0.5 },
       { kind: 'number', label: '3D city: water offset', icon: '⇣', color: '#0a84ff', id: 'cityWaterOffset', unit: 'm', adv: true,

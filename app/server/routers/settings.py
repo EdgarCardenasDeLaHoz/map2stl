@@ -94,7 +94,7 @@ def _default_region_settings() -> dict:
             "min_area": 5.0,
             "roof_shapes": "auto",   # "auto" classifies untagged roofs, "off" leaves them flat
             "reference_landmarks": False,   # the Alhambra reference model (F-DETAIL D4)
-            "building_scale": 0.5,
+            "building_scale": 1.0,
             "road_depression_m": 0.0,
             "water_depression_m": -2.0,
             "simplify_terrain": True,
