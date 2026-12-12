@@ -87,7 +87,7 @@
  *   window.mapElevationToColor(t, cmap)         — from dem-loader.js (loaded first)
  */
 
-import { withCut } from './cut-state.js';
+import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
 import { parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
 import {
@@ -832,7 +832,7 @@ async function previewModelIn3D() {
         window._setExportButtonsEnabled?.(true);
         window.updatePrintDimensions?.();     // peak height from this preview's z_max
         window.appState._updateWorkflowStepper?.();
-        const w = ldd.width, h = ldd.height;
+        const w = data.cols ?? ldd.width, h = data.rows ?? ldd.height;   // a cut shows its own grid
         const warn = data.composite_error ? `  ⚠ composite failed, raw DEM shown` : '';
         const statusFor = (n) => `Preview: ${w}×${h}, `
             + `${data.face_count.toLocaleString()} faces, `
@@ -1272,14 +1272,21 @@ function _updateCityQuickView(data) {
         || haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west) > (window.CITY_COARSE_MAX_DIAG_KM ?? 25)) {
         return 0;
     }
+    // F-CUT: the preview grid is the cut's crop of the DEM, so map onto that crop.
+    let dem = _raw(st.lastDemData), box = bbox;
+    const cut = getActiveCut();
+    if (cut) {
+        const crop = cropDemToCut(dem, bbox, cut.shape);
+        if (crop !== dem) { dem = crop; box = crop.bbox; feats = featuresInBox(feats, box); }
+    }
     if (hasOverrides(st.cityHeightOverrides)) feats = buildingsWithOverrides(feats, st.cityHeightOverrides);
-    const geoToPx = window._buildGeoToPx(bbox.north, bbox.south, bbox.east, bbox.west, 0, 0, data.cols, data.rows);
+    const geoToPx = window._buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
     const g = buildingPrisms(feats, {
         // geoToPx gives pixel-edge coordinates; preview vertices sit on pixel centres.
         toPx: (lat, lon) => { const p = geoToPx(lat, lon); return { x: p.x - 0.5, y: p.y - 0.5 }; },
         // lastDemData stays reactive (vmin/vmax change in place); read its raw grid.
-        groundMm: demGroundMm(_raw(st.lastDemData), data.cols, data.rows, data.scale),
+        groundMm: demGroundMm(dem, data.cols, data.rows, data.scale),
         zMmPerM: data.scale.z_mm_per_m,
         mmPerPx: data.mm_per_pixel ?? 1,
         multiplier: parseFloat(document.getElementById('cityLayer_buildings_value')?.value) || 1,

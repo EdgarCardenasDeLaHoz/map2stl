@@ -131,6 +131,9 @@ function installAppStateBridge(): void {
     // (d) Replace window.appState
     (window as unknown as Record<string, unknown>).appState = bridgeProxy;
 
+    // The city data can arrive after the preview was built (reload): redraw the quick view.
+    _methods.on('osmCityData', (v) => { if (v) window.refreshCityLayers?.(); });
+
     console.log('[vue] appState bridge installed — backed by Pinia store');
 }
 

@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-    activeCut, bboxEqual, clampBox, cutFilename, cutPrintMm, cutReadout, cutScaleNote, cutsForSave,
+    activeCut, bboxEqual, cropDemToCut, featuresInBox, clampBox, cutFilename, cutPrintMm, cutReadout, cutScaleNote, cutsForSave,
     cutsWithActive, cutsWithAdded, cutsWithBox, cutsWithRenamed, cutsWithout, decodeRecipeHeader,
     mergeRecipeCuts, moveBox, nextCutName, normalizeCuts, resizeBox, setCuts, sidecarName, withCut,
 } from '../../app/client/static/js/modules/export/cut-state.js';
@@ -190,5 +190,31 @@ describe('collectAllSettings writes cuts', () => {
         expect(eh).toMatch(/preflight\(withCut\(/);
         const mv = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'model-viewer.js'), 'utf8');
         expect(mv).toMatch(/const body = withCut\(\{/);
+    });
+});
+
+describe('cropDemToCut / featuresInBox', () => {
+    // 10 x 10 grid over REGION, value = row * 10 + col.
+    const dem = { values: Float32Array.from({ length: 100 }, (_, i) => i), width: 10, height: 10, vmin: 0 };
+    it('crops rows and columns by the linear fraction rule', () => {
+        // lon -3.7..-3.4 -> cols 3..6 ; lat 37.4..37.6 -> rows (38-37.6)*10=4 .. 6
+        const c = cropDemToCut(dem, REGION, { north: 37.6, south: 37.4, east: -3.4, west: -3.7 });
+        expect([c.width, c.height]).toEqual([3, 2]);
+        expect(Array.from(c.values)).toEqual([43, 44, 45, 53, 54, 55]);
+        expect(c.bbox.west).toBeCloseTo(-3.7); expect(c.bbox.north).toBeCloseTo(37.6);
+        expect(c.vmin).toBe(0);
+    });
+    it('whole region or no cut leaves the grid unchanged', () => {
+        expect(cropDemToCut(dem, REGION, null)).toBe(dem);
+        const w = cropDemToCut(dem, REGION, REGION);
+        expect([w.width, w.height]).toEqual([10, 10]);
+        expect(Array.from(w.values)).toEqual(Array.from(dem.values));
+    });
+    it('keeps only buildings inside the box', () => {
+        const sq = (lon, lat) => ({ geometry: { type: 'Polygon', coordinates: [[[lon, lat], [lon + 0.01, lat], [lon + 0.01, lat + 0.01], [lon, lat]]] } });
+        const box = { north: 37.6, south: 37.4, east: -3.4, west: -3.7 };
+        const out = featuresInBox([sq(-3.5, 37.5), sq(-3.9, 37.9)], box);
+        expect(out).toHaveLength(1);
+        expect(featuresInBox([sq(-3.9, 37.9)], null)).toHaveLength(1);
     });
 });

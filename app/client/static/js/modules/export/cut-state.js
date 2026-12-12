@@ -8,7 +8,7 @@
  * (presets.js::collectAllSettings writes it, applyAllSettings reads it).
  *
  * Pure helpers (tested in tests/js/cutState.test.js): normalizeCuts, activeCut, clampBox,
- * resizeBox, moveBox, cutShare, cutPrintMm, cutReadout, cutFilename, nextCutName,
+ * resizeBox, moveBox, cropDemToCut, featuresInBox, cutShare, cutPrintMm, cutReadout, cutFilename, nextCutName,
  * decodeRecipeHeader, sidecarName, bboxEqual, mergeRecipeCuts, and the cutsWith* updaters.
  * Stateful: getCuts, setCuts, withCut (reads window.appState / window.collectAllSettings).
  */
@@ -150,6 +150,55 @@ export function moveBox(box, dLat, dLng, region) {
     const south = _clamp(box.south + dLat, region.south, Math.max(region.south, region.north - h));
     const west = _clamp(box.west + dLng, region.west, Math.max(region.west, region.east - w));
     return { north: south + h, south, east: west + w, west };
+}
+
+/** Cells [i0, i1) of n overlapping a fraction range, snapped outward (cut.py::_linear_range). */
+function _linearRange(n, loFrac, hiFrac) {
+    const i0 = Math.floor(loFrac * n + 1e-6);
+    const i1 = Math.ceil(hiFrac * n - 1e-6);
+    return [Math.max(0, i0), Math.min(n, Math.max(i1, i0 + 1))];
+}
+
+/**
+ * The part of a DEM grid ({values, width, height}, row 0 north, covering `regionBbox`) the
+ * server keeps for a cut: same linear lat/lon fraction rule as cut.py::crop_grid (exact for
+ * plate carree and the cosine projection). Returns {values, width, height, bbox} where `bbox`
+ * is the kept cells' box; the input itself when there is no usable cut.
+ */
+export function cropDemToCut(dem, regionBbox, cutBbox) {
+    if (!dem?.values || !cutBbox || !_validBox(regionBbox) || !_validBox(cutBbox)) return dem;
+    const { width, height } = dem;
+    if (!(width > 0) || !(height > 0) || dem.values.length !== width * height) return dem;
+    const dlat = regionBbox.north - regionBbox.south;
+    const dlon = regionBbox.east - regionBbox.west;
+    const [r0, r1] = _linearRange(height, (regionBbox.north - cutBbox.north) / dlat, (regionBbox.north - cutBbox.south) / dlat);
+    const [c0, c1] = _linearRange(width, (cutBbox.west - regionBbox.west) / dlon, (cutBbox.east - regionBbox.west) / dlon);
+    const w = c1 - c0, h = r1 - r0;
+    if (w < 1 || h < 1) return dem;
+    const src = dem.values;
+    const values = new (src.constructor === Array ? Array : src.constructor)(w * h);
+    for (let r = 0; r < h; r++) {
+        for (let c = 0; c < w; c++) values[r * w + c] = src[(r0 + r) * width + c0 + c];
+    }
+    const cellLon = dlon / width, cellLat = dlat / height;
+    return {
+        ...dem, values, width: w, height: h,
+        bbox: {
+            west: regionBbox.west + c0 * cellLon, east: regionBbox.west + c1 * cellLon,
+            north: regionBbox.north - r0 * cellLat, south: regionBbox.north - r1 * cellLat,
+        },
+    };
+}
+
+/** GeoJSON features with a polygon vertex inside `box` (the quick view's cut filter). */
+export function featuresInBox(features, box) {
+    if (!box) return features;
+    const inside = ([lon, lat]) => lat <= box.north && lat >= box.south && lon <= box.east && lon >= box.west;
+    return (features || []).filter((f) => {
+        const g = f?.geometry;
+        const polys = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
+        return polys.some((p) => (p?.[0] || []).some(inside));
+    });
 }
 
 /** Share of the region's width (longitude) and depth (latitude) a cut covers: {fx, fy} in 0..1. */
