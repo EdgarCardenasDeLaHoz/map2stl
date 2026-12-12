@@ -66,7 +66,7 @@ class TestPlanGrid:
         edges = np.linspace(0.0, 600.0, 4)
         w, d = knob_size(edges, edges, {"knob_shape": "notched", "clearance_mm": 0.45})
         assert d == pytest.approx(15.0)              # not the 30 mm a 200 mm cell would get
-        assert w == pytest.approx(58.2)              # two tabs: 0.9 * 100 - 30 - 1.8
+        assert w == pytest.approx(50.0)              # two tabs: 58.2 allowed, capped at 100 / 2
         assert tabs_per_edge(edges, edges, {}) == 2
 
     def test_tab_never_goes_under_10_mm_and_legacy_keeps_its_depth(self):

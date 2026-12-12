@@ -139,7 +139,7 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
     }
     const capW = Math.min(shape === 'notched'
         ? Math.max(0.9 * (piece / n) - 2 * depth - 4 * clearance, 0)
-        : 0.3 * piece, MAX_TAB_WIDTH_MM);
+        : 0.3 * piece, MAX_TAB_WIDTH_MM / n);   // n tabs share the 100 mm cap
     return { knobWidth: Math.min(knobWidth > 0 ? knobWidth : capW, capW), knobDepth: depth,
         tabsPerEdge: n };
 }
@@ -149,7 +149,8 @@ export const LEGACY_MARGIN_MM = 50;
 export const LEGACY_DEPTH_MM = 10;
 /** Shallowest tab the fit rule cuts (app/server/core/puzzle.py MIN_TAB_MM). */
 export const MIN_TAB_MM = 10;
-/** Widest tab of any shape but legacy (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
+/** Widest tab of any shape but legacy; n tabs on an edge get 1/n each
+ * (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
 export const MAX_TAB_WIDTH_MM = 100;
 /** Smallest cell that gets two notched tabs per shared edge (server TWO_TABS_MIN_MM). */
 export const TWO_TABS_MIN_MM = 120;

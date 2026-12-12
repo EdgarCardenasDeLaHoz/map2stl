@@ -425,7 +425,8 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     (`fit_depth`), never under 10 mm. A shallower notched tab gets wider, since its width is
     whatever the fit rule leaves. Example: a 600 mm model is 3 x 3 cells of 200 mm with
     15 mm tabs (not 30 mm), 215 mm pieces.
-  - No tab is wider than 100 mm (`MAX_TAB_WIDTH_MM`, the user's choice): the fit rule alone
+  - No tab is wider than 100 mm (`MAX_TAB_WIDTH_MM`, the user's choice; two tabs on an edge
+    are at most 50 mm each): the fit rule alone
     gave a 148 mm tab on a 200 mm cell. Legacy is not capped (its width follows its margin).
   - `legacy` keeps its fixed 10 mm depth (it must mate with April 2026 prints). A hand-picked
     terrain grid whose cells are already over the limit keeps the full tab: no depth makes it fit.
@@ -435,7 +436,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     (`tabs_per_edge`, spec override 1..4), both pointing the same way and centred at 1/4 and 3/4 of the
     edge, each at most `0.9 * (cell / 2) - 2 * depth - 4 * clearance` wide (user chose option C:
     same direction, which keeps the one-tab-per-axis bed fit). A 600 mm model: 3 x 3 cells of
-    200 mm, 15 mm deep, two 58.2 mm tabs per edge (`knob_size`, numpy2stl `jigsaw_outlines`).
+    200 mm, 15 mm deep, two 50 mm tabs per edge (58.2 before the 100 / 2 cap) (`knob_size`, numpy2stl `jigsaw_outlines`).
 - **Why:** the grid used to ignore the tab, so a 200 mm cell with the new 30 mm notched tab
   printed 230 mm wide on a 220 mm bed. Choices from the user: limit bed - 5 mm; shrink the tab
   rather than add pieces, down to a 10 mm floor.

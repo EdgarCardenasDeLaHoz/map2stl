@@ -123,7 +123,7 @@ describe('knobSize', () => {
         const e200 = evenEdges(600, 3);
         const { knobWidth, knobDepth } = knobSize(e200, e200, 0, 0, 'notched', 0.45, 50, 215);
         expect(knobDepth).toBe(15);
-        expect(knobWidth).toBeCloseTo(58.2, 9);   // two tabs per edge: 0.9 * 100 - 30 - 1.8
+        expect(knobWidth).toBe(50);   // two tabs: 58.2 allowed, capped at 100 / 2
         expect(knobSize(evenEdges(420, 2), evenEdges(420, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
             .toBe(10);
         // over the limit already: full tab; legacy keeps 10 mm; no limit: unchanged
@@ -163,7 +163,7 @@ describe('two tabs per edge', () => {
         const big = knobSize(e, e, 0, 0, 'notched', 0.45, 50, 215);
         expect(big.tabsPerEdge).toBe(2);
         expect(big.knobDepth).toBe(15);
-        expect(big.knobWidth).toBeCloseTo(58.2, 9);
+        expect(big.knobWidth).toBe(50);
         expect(knobSize(evenEdges(300, 3), evenEdges(300, 3)).tabsPerEdge).toBe(1);
         expect(knobSize(evenEdges(600, 3), evenEdges(600, 3), 0, 0, 'dovetail').tabsPerEdge).toBe(1);
         expect(knobSize(e, e, 0, 0, 'legacy').tabsPerEdge).toBe(1);
