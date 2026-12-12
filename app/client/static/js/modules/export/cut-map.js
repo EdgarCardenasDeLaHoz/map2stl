@@ -39,6 +39,7 @@ export function createCutMap(el, { onEdit, onDraw, tagText } = {}) {
     let draftRect = null;
     let drawStart = null;
     let moveStart = null;
+    let resizeCorner = null;   // 'nw' | 'ne' | 'sw' | 'se' while a corner is held
 
     const tag = (layer, b) => {
         if (!tagText) return;
@@ -81,13 +82,19 @@ export function createCutMap(el, { onEdit, onDraw, tagText } = {}) {
             map.dragging.disable();
             moveStart = { pt: e.latlng, box: { ...box } };
         });
+        // Corners are dragged by the map's own mouse events (like the body and drawing), not by
+        // Leaflet's marker drag: that one moved the icon only in animation frames, and re-placing
+        // the held marker from its own 'drag' event fought it, so the corner did not follow.
         for (const k of Object.keys(CORNERS)) {
             const h = L.marker(CORNERS[k](b), {
-                draggable: true, keyboard: false,
-                icon: L.divIcon({ className: 'cutmap-handle', iconSize: [12, 12] }),
+                keyboard: false, interactive: true, bubblingMouseEvents: false,
+                icon: L.divIcon({ className: `cutmap-handle cutmap-handle-${k}`, iconSize: [12, 12] }),
             }).addTo(map);
-            h.on('drag', () => paint(resizeBox(box, k, h.getLatLng(), region)));
-            h.on('dragend', () => onEdit?.({ ...box }));
+            h.on('mousedown', (e) => {
+                L.DomEvent.stop(e.originalEvent);
+                map.dragging.disable();
+                resizeCorner = k;
+            });
             handles[k] = h;
         }
     }
@@ -120,12 +127,17 @@ export function createCutMap(el, { onEdit, onDraw, tagText } = {}) {
         if (drawing && drawStart) {
             const p = pt(e);
             setDraft(clampBox({ north: Math.max(drawStart.lat, p.lat), south: Math.min(drawStart.lat, p.lat), east: Math.max(drawStart.lng, p.lng), west: Math.min(drawStart.lng, p.lng) }, region, 0));
+        } else if (resizeCorner && region && box) {
+            paint(resizeBox(box, resizeCorner, e.latlng, region));
         } else if (moveStart && region) {
             paint(moveBox(moveStart.box, e.latlng.lat - moveStart.pt.lat, e.latlng.lng - moveStart.pt.lng, region));
         }
     });
     // A drag with no mousemove in between (a fast flick) still draws: the release point closes it.
     map.on('mouseup', (e) => {
+        // The release point counts too, so a drag with few or no mousemoves still lands there.
+        if (resizeCorner && region && box) paint(resizeBox(box, resizeCorner, e.latlng, region));
+        else if (moveStart && region) paint(moveBox(moveStart.box, e.latlng.lat - moveStart.pt.lat, e.latlng.lng - moveStart.pt.lng, region));
         if (!drawing || !drawStart) return;
         const p = pt(e);
         setDraft(clampBox({ north: Math.max(drawStart.lat, p.lat), south: Math.min(drawStart.lat, p.lat), east: Math.max(drawStart.lng, p.lng), west: Math.min(drawStart.lng, p.lng) }, region, 0));
@@ -138,6 +150,11 @@ export function createCutMap(el, { onEdit, onDraw, tagText } = {}) {
                 setDraft(b);
                 onDraw?.(b);
             }
+        }
+        if (resizeCorner) {
+            resizeCorner = null;
+            map.dragging.enable();
+            if (box) onEdit?.({ ...box });
         }
         if (moveStart) {
             moveStart = null;

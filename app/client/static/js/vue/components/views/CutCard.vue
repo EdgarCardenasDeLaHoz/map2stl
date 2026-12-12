@@ -179,6 +179,7 @@ watch(() => store.selectedRegion, () => { cancelDraw(); renaming.value = false; 
 <style>
 /* Leaflet builds these outside the component's scope. */
 .cutmap-handle { background: #fff; border: 2px solid #1f6fd6; border-radius: 2px; box-sizing: border-box; cursor: nwse-resize; }
+.cutmap-handle-ne, .cutmap-handle-sw { cursor: nesw-resize; }
 .cutmap-body { cursor: move; }
 .cutmap-tag { background: none; border: 0; box-shadow: none; color: #0b4a9e; font-size: 10px; font-weight: 700; pointer-events: none; }
 .cutmap-tag::before { display: none; }
