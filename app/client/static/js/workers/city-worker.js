@@ -52,22 +52,11 @@
 'use strict';
 
 const ALPHA_BUCKETS = 8;
+const PATH_CHUNK = 32;   // footprints per canvas path (same as city-overlay.js)
 
 // ---------------------------------------------------------------------------
 // Draw helpers
 // ---------------------------------------------------------------------------
-
-/** Mix a #rrggbb colour toward black by `amount` (copy of window._shadeColor in city-overlay.js). */
-function _shadeColor(hex, amount) {
-    const m = /^#([0-9a-f]{6})/i.exec(hex || '');
-    if (!m) return hex;
-    const n = parseInt(m[1], 16);
-    const k = 1 - amount;
-    const r = Math.round(((n >> 16) & 255) * k);
-    const g = Math.round(((n >> 8) & 255) * k);
-    const b = Math.round((n & 255) * k);
-    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-}
 
 function _drawFeatPath(ctx, feat, closePaths) {
     const { buf, counts } = feat;
@@ -132,8 +121,9 @@ function _renderLayer(ctx, msg, onlyLayer) {
     // ── Buildings — batched by opacity bucket ─────────────────────────────────
     if (_shouldDraw('buildings') && layers.buildings?.features?.length) {
         const baseC = styles.buildingsColor;
-        // Crisp outline: 1 screen px, darker than the fill so neighbours separate.
-        ctx.strokeStyle = _shadeColor(baseC, 0.35);
+        // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
+        // after each bucket's translucent fill so every footprint reads on any terrain.
+        ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1 * invZ;
         ctx.fillStyle = baseC;
 
@@ -154,11 +144,19 @@ function _renderLayer(ctx, msg, onlyLayer) {
 
         for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
             if (!buckets[bi].length) continue;
-            ctx.globalAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
-            ctx.beginPath();
-            for (const feat of buckets[bi]) _drawFeatPath(ctx, feat, true);
-            ctx.fill();
-            ctx.stroke();
+            const fillAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
+            // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
+            const feats = buckets[bi];
+            for (let s = 0; s < feats.length; s += PATH_CHUNK) {
+                ctx.beginPath();
+                const end = Math.min(feats.length, s + PATH_CHUNK);
+                for (let j = s; j < end; j++) _drawFeatPath(ctx, feats[j], true);
+                ctx.globalAlpha = fillAlpha;
+                ctx.fill();
+                ctx.globalAlpha = 0.9;
+                ctx.stroke();
+            }
         }
 
         if (selectedFeat) {

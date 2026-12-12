@@ -347,8 +347,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `cancelCityFetch()` | Abort and cancel the server task |
 | `clearCityOverlay()` | Remove city overlays |
 | `selectCityBuilding(...)` | Pick a building on the overlay |
-| `_drawCityCanvas(ctx, ...)` | Core draw: alpha-batched buildings (1 screen px darker outline, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
-| `_shadeColor(hex, amount)` | Mix a hex colour toward black (building outline) |
+| `_drawCityCanvas(ctx, ...)` | Core draw: alpha-batched buildings (thin black 1 screen px outline, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
 | `_observeDemCanvasSize(canvas)` (city-render.js) | ResizeObserver re-rendering the DEM overlay when its displayed size changes |
 | `renderCityOverlay()` | Paint the overlay on the stack (worker when available) |
 | `renderCityOnDEM()` | Paint `.city-dem-overlay` on the DEM image |

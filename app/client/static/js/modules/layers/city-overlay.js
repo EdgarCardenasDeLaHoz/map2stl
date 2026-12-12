@@ -33,6 +33,7 @@ import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
+const PATH_CHUNK = 32;      // footprints per canvas path: one huge path is slow to build (see _drawCityCanvas)
 
 // ---------------------------------------------------------------------------
 // PERF1 — shared output object for geoToPx so every call reuses one allocation
@@ -860,8 +861,9 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     // ── Buildings — batched by opacity bucket ──────────────────────────────
     if (_shouldDraw('buildings') && osmCityData.buildings?.features?.length) {
         const baseC = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
-        // Crisp outline: 1 screen px, darker than the fill so neighbours separate.
-        ctx.strokeStyle = window._shadeColor(baseC, 0.35);
+        // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
+        // after each bucket's translucent fill so every footprint reads on any terrain.
+        ctx.strokeStyle = '#000000';
         ctx.lineWidth   = 1 * invZ;
         ctx.fillStyle   = baseC;
 
@@ -892,13 +894,19 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
 
         for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
             if (!buckets[bi].length) continue;
-            ctx.globalAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
-            ctx.beginPath();
-            for (const feat of buckets[bi]) {
-                _drawFeatPath(feat, true);
+            const fillAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
+            // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
+            const feats = buckets[bi];
+            for (let s = 0; s < feats.length; s += PATH_CHUNK) {
+                ctx.beginPath();
+                const end = Math.min(feats.length, s + PATH_CHUNK);
+                for (let j = s; j < end; j++) _drawFeatPath(feats[j], true);
+                ctx.globalAlpha = fillAlpha;
+                ctx.fill();
+                ctx.globalAlpha = 0.9;
+                ctx.stroke();
             }
-            ctx.fill();
-            ctx.stroke();
         }
 
         if (selectedFeat) {
@@ -982,21 +990,6 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
         ctx.lineCap     = 'butt';
     }
 }
-
-/**
- * Mix a #rrggbb colour toward black by `amount` (0..1). Non-hex input is returned unchanged.
- * (city-worker.js has its own copy: workers cannot reach window.)
- */
-window._shadeColor = function _shadeColor(hex, amount) {
-    const m = /^#([0-9a-f]{6})/i.exec(hex || '');
-    if (!m) return hex;
-    const n = parseInt(m[1], 16);
-    const k = 1 - amount;
-    const r = Math.round(((n >> 16) & 255) * k);
-    const g = Math.round(((n >> 8) & 255) * k);
-    const b = Math.round((n & 255) * k);
-    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-};
 
 // Expose for city-render.js
 window._drawCityCanvas = _drawCityCanvas;
