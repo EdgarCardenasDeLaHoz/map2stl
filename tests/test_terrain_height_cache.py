@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import numpy as np
 
+# map2stl/tests is on sys.path (no __init__.py); "tests." would resolve to numpy2stl's package.
+from test_terrain_height import _body, _grid
+
 from app.server.core import terrain_height as th
-from tests.test_terrain_height import _body, _grid
 
 
 def _count_stage(monkeypatch):
