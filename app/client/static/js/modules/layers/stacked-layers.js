@@ -22,6 +22,7 @@ import {
 } from './layer-stack-state.js';
 import { stackLayoutRect, stackPoint, applyViewRotation, restoreViewRotation } from './view-rotation.js';
 import { frameAspect, graticuleLines, niceDegreeStep, projectedFrac } from '../dem/graticule.js';
+import { readGridSettings, explicitStepDeg, capStep, withAlpha } from '../dem/grid-options.js';
 import {
     projectionPreviewFrame, projectionPreviewSource, settleProjectionPreview,
 } from '../dem/projection-preview.js';
@@ -768,18 +769,19 @@ window.drawLayerGrid = function drawLayerGrid() {
     if (!bbox) return;
 
     const { scale, offsetX, offsetY } = stackZoom;
-    const densityCheck = Math.max(2, parseInt(document.getElementById('gridlineCount')?.value || '10', 10));
-    const showGrid = document.getElementById('showGridlines')?.checked ?? true;
+    const grid = readGridSettings(document);
+    const densityCheck = grid.straight.count;
+    const showGrid = grid.straight.on;
     const projection = document.getElementById('paramProjection')?.value || 'none';
-    // Independent red pixel grid (DEM pixel space, user-set spacing, default 1000).
-    const pixelGridOn = document.getElementById('showPixelGrid')?.checked ?? true;
-    const realGridOn = document.getElementById('showRealGrid')?.checked ?? true;
-    const realGridColor = document.getElementById('realGridColor')?.value || '#ffd60a';
+    // Independent pixel grid (DEM pixel space, user-set spacing, default 100).
+    const pixelGridOn = grid.pixel.on;
+    const realGridOn = grid.real.on;
+    const realGridColor = grid.real.color;
     const maintainDimensions = document.getElementById('paramMaintainDimensions')?.checked ?? false;
-    let pixelGridSpacing = parseInt(document.getElementById('pixelGridSpacing')?.value, 10);
-    if (!Number.isFinite(pixelGridSpacing) || pixelGridSpacing < 1) pixelGridSpacing = 1000;
-    const pixelGridColor = document.getElementById('pixelGridColor')?.value || '#ff0000';
-    const newKey = `${bbox.north}|${bbox.south}|${bbox.east}|${bbox.west}|${scale.toFixed(3)}|${Math.round(offsetX / 2)}|${Math.round(offsetY / 2)}|${densityCheck}|${gw}|${gh}|${_gridPixelMode}|${showGrid}|${projection}|${pixelGridOn}|${pixelGridSpacing}|${pixelGridColor}|${realGridOn}|${realGridColor}|${maintainDimensions}|${demLayoutRef ? `${demLayoutRef.x},${demLayoutRef.y},${demLayoutRef.w},${demLayoutRef.h}` : ''}`;
+    const pixelGridSpacing = grid.pixel.spacing;
+    const pixelGridColor = grid.pixel.color;
+    const gridSig = JSON.stringify(grid);
+    const newKey = `${bbox.north}|${bbox.south}|${bbox.east}|${bbox.west}|${scale.toFixed(3)}|${Math.round(offsetX / 2)}|${Math.round(offsetY / 2)}|${gw}|${gh}|${_gridPixelMode}|${projection}|${maintainDimensions}|${gridSig}|${demLayoutRef ? `${demLayoutRef.x},${demLayoutRef.y},${demLayoutRef.w},${demLayoutRef.h}` : ''}`;
     if (newKey === _gridCacheKey) return;
     _gridCacheKey = newKey;
 
@@ -815,7 +817,7 @@ window.drawLayerGrid = function drawLayerGrid() {
         const toScreenY = (pxRow) => (layout.y + pxRow / demH * layout.h) * scale + offsetY;
 
         ctx.save();
-        ctx.strokeStyle = pixelGridColor;
+        ctx.strokeStyle = withAlpha(pixelGridColor, grid.pixel.alpha);
         ctx.fillStyle = pixelGridColor;
         ctx.lineWidth = 1.25;
         ctx.font = 'bold 10px monospace';
@@ -861,7 +863,10 @@ window.drawLayerGrid = function drawLayerGrid() {
         const layout = demLayoutRef || { x: 0, y: 0, w: cw, h: ch };
         // About eight lines across what is on screen, so zooming in refines the step.
         const span = Math.max(bbox.north - bbox.south, bbox.east - bbox.west) / Math.max(1, scale);
-        const step = niceDegreeStep(span, 8);
+        // Auto: about eight lines across the view. Explicit km or degrees: that step (parallels
+        // are exact; meridians use the same degree step).
+        const fixed = explicitStepDeg(grid.real.mode, grid.real.value, (bbox.north + bbox.south) / 2);
+        const step = fixed ? capStep(fixed.lat, span, 250) : niceDegreeStep(span, 8);
         const { lines } = graticuleLines(bbox, projection, { maintainDimensions, step, segments: 64 });
         const sx = (p) => (layout.x + p.x * layout.w) * scale + offsetX;
         const sy = (p) => (layout.y + p.y * layout.h) * scale + offsetY;
@@ -875,7 +880,7 @@ window.drawLayerGrid = function drawLayerGrid() {
         ctx.beginPath();
         ctx.rect(left, top, right - left, bottom - top);
         ctx.clip();
-        ctx.strokeStyle = realGridColor;
+        ctx.strokeStyle = withAlpha(realGridColor, grid.real.alpha);
         ctx.lineWidth = 1.5;
         for (const l of lines) {
             ctx.beginPath();
@@ -910,8 +915,8 @@ window.drawLayerGrid = function drawLayerGrid() {
         drawTrueGrid();
         return;
     }
-    const gridColor = 'rgba(255, 255, 255, 0.2)';
-    const tickColor = 'rgba(255, 255, 255, 0.5)';
+    const gridColor = withAlpha(grid.straight.color, grid.straight.alpha);
+    const tickColor = withAlpha(grid.straight.color, Math.min(1, Math.max(0.5, grid.straight.alpha * 2.5)));
     ctx.lineWidth = 1;
     ctx.font = '9px monospace';
 
@@ -1002,8 +1007,11 @@ window.drawLayerGrid = function drawLayerGrid() {
         const pxPerLat = (layout.h * scale) / latRange;
 
         const targetLines = Math.max(2, densityCheck);
-        const lonInterval = niceGeoInterval(gw, pxPerLon, targetLines);
-        const latInterval = niceGeoInterval(gh, pxPerLat, targetLines);
+        // Auto: a nice step for the requested line count. Km / degrees: the user's step, widened
+        // only if it would draw more than a few hundred lines.
+        const fixed = explicitStepDeg(grid.straight.mode, grid.straight.value, (bbox.north + bbox.south) / 2);
+        const lonInterval = fixed ? capStep(fixed.lon, gw / pxPerLon) : niceGeoInterval(gw, pxPerLon, targetLines);
+        const latInterval = fixed ? capStep(fixed.lat, gh / pxPerLat) : niceGeoInterval(gh, pxPerLat, targetLines);
 
         // Longitude (vertical) grid lines — batch label insertions via DocumentFragment
         const xFrag = xAxis ? document.createDocumentFragment() : null;

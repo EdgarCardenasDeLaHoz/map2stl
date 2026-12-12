@@ -455,32 +455,32 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         window.drawLayerGrid?.();
         window.events?.emit(window.EV?.STACKED_UPDATE);
     };
-    document.getElementById('gridlineCount')?.addEventListener('change', _refreshGridlines);
-    document.getElementById('showGridlines')?.addEventListener('change', _refreshGridlines);
-
-    // Grid unit mode (degrees vs meters section grid), spacing, and line colour.
-    const _gridUnitMode = document.getElementById('gridUnitMode');
-    const _syncMetersRow = () => {
-        const row = document.getElementById('gridMetersSpacingRow');
-        const dens = document.getElementById('gridlineCount');
-        const isMeters = _gridUnitMode?.value === 'meters';
-        if (row) row.classList.toggle('hidden', !isMeters);
-        // Density count only applies to the degree graticule.
-        if (dens) dens.disabled = isMeters;
+    // Show which spacing inputs apply: Auto -> line count; Kilometres -> preset (+ custom);
+    // Degrees -> custom number. Same for the true grid's mode.
+    const _syncSpacingRows = () => {
+        const mode = document.getElementById('gridUnitMode')?.value;
+        const km = mode === 'km' || mode === 'meters';
+        const preset = document.getElementById('gridMetersSpacing')?.value;
+        document.getElementById('gridCountRow')?.classList.toggle('hidden', mode !== 'auto');
+        document.getElementById('gridMetersSpacingRow')?.classList.toggle('hidden', !km);
+        document.getElementById('gridCustomRow')?.classList.toggle('hidden', !(mode === 'degrees' || (km && preset === 'custom')));
+        const unit = document.getElementById('gridSpacingUnit');
+        if (unit) unit.textContent = km ? 'km' : '°';
+        const rMode = document.getElementById('realGridMode')?.value;
+        const rFixed = rMode === 'km' || rMode === 'degrees';
+        document.getElementById('realGridSpacing')?.classList.toggle('hidden', !rFixed);
+        const rUnit = document.getElementById('realGridUnit');
+        if (rUnit) { rUnit.classList.toggle('hidden', !rFixed); rUnit.textContent = rMode === 'km' ? 'km' : '°'; }
     };
-    _syncMetersRow();
-    _gridUnitMode?.addEventListener('change', () => { _syncMetersRow(); _refreshGridlines(); });
-    document.getElementById('gridMetersSpacing')?.addEventListener('change', _refreshGridlines);
-    document.getElementById('gridLineColor')?.addEventListener('input', _refreshGridlines);
-
-    // Pixel grid (independent red grid in DEM pixel space).
-    document.getElementById('showPixelGrid')?.addEventListener('change', _refreshGridlines);
-    document.getElementById('pixelGridSpacing')?.addEventListener('input', _refreshGridlines);
-    document.getElementById('pixelGridColor')?.addEventListener('input', _refreshGridlines);
-
-    // True grid (real meridians and parallels through the projection, Edit map only).
-    document.getElementById('showRealGrid')?.addEventListener('change', _refreshGridlines);
-    document.getElementById('realGridColor')?.addEventListener('input', _refreshGridlines);
+    window.syncGridSpacingRows = _syncSpacingRows;
+    _syncSpacingRows();
+    const _onGridChange = () => { _syncSpacingRows(); _refreshGridlines(); };
+    // Every grid control redraws at once: selects/checkboxes on change, sliders/colours/numbers on input.
+    ['gridlineCount', 'showGridlines', 'gridUnitMode', 'gridMetersSpacing', 'showPixelGrid', 'showRealGrid', 'realGridMode']
+        .forEach(id => document.getElementById(id)?.addEventListener('change', _onGridChange));
+    ['gridSpacingValue', 'gridLineColor', 'gridLineOpacity', 'pixelGridSpacing', 'pixelGridColor', 'pixelGridOpacity',
+        'realGridSpacing', 'realGridColor', 'realGridOpacity']
+        .forEach(id => document.getElementById(id)?.addEventListener('input', _refreshGridlines));
 
     document.getElementById('terrainOverlayOpacity')?.addEventListener('input', e => {
         const val = e.target.value;

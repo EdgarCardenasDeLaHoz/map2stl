@@ -26,6 +26,7 @@
  */
 
 import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
+import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -281,6 +282,8 @@ function collectAllSettings() {
             // Every grid starts on (2026-10-14); a region saved with one off keeps it off.
             pixel_grid_show: _chk('showPixelGrid', true),
             real_grid_show: _chk('showRealGrid', true),
+            // Spacing, units, colours and opacities of the three grids (dem/grid-options.js).
+            ...Object.fromEntries(Object.entries(GRID_PRESET_FIELDS).map(([id, key]) => [key, _get(id)?.value ?? null])),
             // River lines on the Edit map (river-lines.js), view only; off by default.
             river_lines: _chk('hydroShowLines', false),
             elevation_curve: window.appState.activeCurvePreset || null,
@@ -504,6 +507,23 @@ function applyAllSettings(s) {
     // Regions saved before these were kept get the default (on), not the last region's choice.
     setChk('showPixelGrid', view.pixel_grid_show ?? true);
     setChk('showRealGrid', view.real_grid_show ?? true);
+    // Old regions lack these keys: put each control back to its default rather than keep the last region's.
+    {
+        const gridDefaults = {
+            gridUnitMode: 'auto', gridMetersSpacing: String(GRID_DEFAULTS.kmPreset), gridSpacingValue: String(GRID_DEFAULTS.customSpacing),
+            gridLineColor: GRID_DEFAULTS.straightColor, gridLineOpacity: String(GRID_DEFAULTS.straightOpacity),
+            realGridMode: 'auto', realGridSpacing: String(GRID_DEFAULTS.customSpacing),
+            realGridColor: GRID_DEFAULTS.realColor, realGridOpacity: String(GRID_DEFAULTS.realOpacity),
+            pixelGridSpacing: String(GRID_DEFAULTS.pixelSpacing), pixelGridColor: GRID_DEFAULTS.pixelColor,
+            pixelGridOpacity: String(GRID_DEFAULTS.pixelOpacity),
+        };
+        for (const [id, key] of Object.entries(GRID_PRESET_FIELDS)) {
+            let v = view[key] ?? gridDefaults[id];
+            if (id === 'gridUnitMode' && v === 'meters') v = 'km';
+            set(id, v);
+        }
+        window.syncGridSpacingRows?.();
+    }
     setChk('hydroShowLines', view.river_lines ?? false);
     window.drawRiverLines?.();
     // null (a region saved before the rail owned it) puts the default order back.
