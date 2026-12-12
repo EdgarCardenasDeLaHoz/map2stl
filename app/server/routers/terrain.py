@@ -471,8 +471,17 @@ async def get_terrain_water_mask(
         # Keyed on the sampling size, not projection or clip_valid_region:
         # raw data is cached once per bbox; projection/clipping applied per request.
         # v2: ESA no-data (the open sea) counts as water (sat2stl.esa_water, 2026-10-14)
+        # Keyed by the fetch scale (2026-12-12): every size at or under ESA's 10 m fetches
+        # the same grid. Older entries were keyed by sampling size; reuse a matching one.
         _water_cache_key = make_cache_key("water", north, south, east, west, {
-            "dim": _sdim, "ds": water_dataset, "v": 2})
+            "scale_m": sat_scale, "ds": water_dataset, "v": 2})
+        _water_legacy_keys = [
+            make_cache_key("water", north, south, east, west,
+                           {"dim": sd, "ds": water_dataset, "v": 2})
+            for sd in dict.fromkeys(
+                _layer_source_dim(d, (north, south, east, west), projection, maintain_dimensions)
+                for d in (dim, 600, 1000, 800, 1200, 1500, 2000, 400, 300))
+            if max(10, int(math.ceil(_longer_m / sd))) == sat_scale]
         def _water_payload(water_mask: np.ndarray, esa: np.ndarray, **extra) -> dict:
             # Project onto the DEM's exact grid ('none' only resamples to it)
             water_mask, esa = _project_water_arrays(
@@ -496,7 +505,9 @@ async def get_terrain_water_mask(
             }
 
         def _water_from_cache() -> dict | None:
-            hit = read_array_cache("water", _water_cache_key)
+            hit = next((h for h in (read_array_cache("water", k)
+                                    for k in (_water_cache_key, *_water_legacy_keys))
+                        if h is not None), None)
             if hit is None:
                 return None
             wm, esa = hit[0].get("water_mask"), hit[0].get("esa")
@@ -601,8 +612,19 @@ async def get_terrain_esa_land_cover(
         # on every request, including cache hits, so switching projection or
         # maintain_dimensions for an already-cached bbox reflects the new setting
         # instead of silently returning a stale shape from a prior request.
+        # Keyed by the fetch scale (metres per pixel), not the requested size: ESA is 10 m
+        # native, so every size at or under 10 m per pixel fetches the identical grid.
         _esa_cache_key = make_cache_key("esa_lc", north, south, east, west, {
-            "dim": _sdim})
+            "scale_m": sat_scale})
+        # Entries written before 2026-12-12 were keyed by grid size; reuse one whose size
+        # gave this same scale (common sizes only).
+        _legacy_sdims = dict.fromkeys(
+            _layer_source_dim(d, (north, south, east, west), projection, maintain_dimensions)
+            for d in (dim, 600, 1000, 800, 1200, 1500, 2000, 400, 300))
+        _esa_legacy_keys = [
+            make_cache_key("esa_lc", north, south, east, west, {"dim": sd})
+            for sd in _legacy_sdims
+            if max(10, int(math.ceil(_longer_m / sd))) == sat_scale]
         def _esa_payload(esa: np.ndarray, **extra) -> dict:
             esa = _project_grid(
                 esa.astype(np.float32), north, south, east, west,
@@ -614,11 +636,12 @@ async def get_terrain_esa_land_cover(
                     "resolution_m": sat_scale, **extra}
 
         def _esa_from_cache() -> dict | None:
-            hit = read_array_cache("esa_lc", _esa_cache_key)
-            if hit is None or hit[0].get("esa") is None:
-                return None
-            logger.info(f"ESA land cover cache hit: {_esa_cache_key[:8]}...")
-            return _esa_payload(hit[0]["esa"], from_cache=True)
+            for key in (_esa_cache_key, *_esa_legacy_keys):
+                hit = read_array_cache("esa_lc", key)
+                if hit is not None and hit[0].get("esa") is not None:
+                    logger.info(f"ESA land cover cache hit: {key[:8]}...")
+                    return _esa_payload(hit[0]["esa"], from_cache=True)
+            return None
 
         _hit = await run_sync(_esa_from_cache)   # off the event loop, as for water
         if _hit is not None:
