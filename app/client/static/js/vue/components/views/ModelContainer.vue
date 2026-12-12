@@ -16,6 +16,9 @@
                 title="Horizontal scale from the DEM bbox and Resolution (mm/px); vertical relative to that scale (1× = true scale)">{{ scaleText }}</span>
         </div>
 
+        <!-- F-CUT: which cut the model shows (the Cut card picks it). -->
+        <div v-if="activeCutItem && hasMesh" id="cutChip" class="cut-chip">✂ Cut: {{ activeCutItem.name }}</div>
+
         <!-- Model | Pieces | Print views (F-VIEWMODES). Wrappers let drags through to the orbit
              controls; only the controls take pointer events. Hidden while there is no mesh. -->
         <div v-show="hasMesh" class="vm-layer">
@@ -233,7 +236,7 @@
                 <a class="mcap-link" :href="guideLink" target="_blank" rel="noopener"
                    title="Open the step-by-step guide (new tab)">? Guide</a></div>
               <div id="modelPrintSize" class="mbig">{{ sizeText || '—' }}</div>
-              <div v-if="scaleText" class="mhint">{{ scaleText }}</div>
+              <div v-if="printedNote" class="mhint">{{ printedNote }}</div>
               <!-- The one fit line: green when it fits, else an amber badge with the two ways out. -->
               <div v-if="bedFit && bedFit.fits" class="mfit ok">✓ Fits the {{ bedName }} bed</div>
               <div v-else-if="bedFit && splitOn" class="mfit">Printed in {{ gridText }} pieces</div>
@@ -247,6 +250,10 @@
                 </span>
               </div>
             </section>
+
+            <!-- ═══ CUT (F-CUT) ═══ -->
+            <CutCard v-show="panelMode === 'model'" :whole-width-mm="scale?.widthMm ?? 0"
+                     :whole-depth-mm="scale?.depthMm ?? 0" :m-per-mm="scale?.mPerMm ?? 0" />
 
             <!-- ═══ SIZE ═══ -->
             <section v-show="panelMode === 'model'" class="mcard">
@@ -509,9 +516,11 @@
                         :aria-checked="format === f.id" :class="{ on: format === f.id }"
                         :title="f.title" @click="format = f.id">{{ f.label }}</button>
               </div>
+              <div class="mhint" style="margin-bottom:10px;">Each download includes a .json recipe (region, cut, settings).</div>
               <button id="modelDownloadBtn" type="button" class="btn btn-primary mdownload" @click="download">
                 ⬇ {{ downloadLabel }}
               </button>
+              <RecipeImport />
               <!-- The per-format buttons the export modules wire by id; the button above clicks the
                    matching one, so enabling, progress and errors stay in export-handlers.js. -->
               <div hidden>
@@ -695,8 +704,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
+import CutCard from './CutCard.vue';
+import RecipeImport from './RecipeImport.vue';
 import { useAppStore } from '../../stores/app';
 import { useUiModeStore, type UiTool } from '../../stores/uiMode';
+import { activeCut, cutPrintMm, cutScaleNote, normalizeCuts, regionBox } from '../../../modules/export/cut-state.js';
 import { guideHref } from '../../../modules/ui/guide-links.js';
 import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
@@ -769,14 +781,34 @@ const scaleText = computed(() => {
   return `1 mm = ${formatGroundLength(s.mPerMm)} · scale 1 : ${s.scaleDenominator.toLocaleString()}`;
 });
 
+// F-CUT: the active cut, and its printed size at the whole region's scale (null = whole region).
+const activeCutItem = computed(() => activeCut(normalizeCuts(store.cuts)));
+const cutPrint = computed(() => {
+  const c = activeCutItem.value;
+  const s = scale.value;
+  const r = regionBox();
+  if (!c || !s || !r) return null;
+  return cutPrintMm(s.widthMm, s.depthMm, r, c.shape);
+});
+// Printed size card note: the scale, and for a cut that it matches the full print.
+const printedNote = computed(() => {
+  const s = scale.value;
+  if (activeCutItem.value && cutPrint.value && s) {
+    return cutScaleNote({ wholeWidthMm: s.widthMm, wholeDepthMm: s.depthMm, mPerMm: s.mPerMm });
+  }
+  return scaleText.value;
+});
+
 const bedFit = computed(() => {
   void formTick.value;
   const s = scale.value;
   if (!s) return null;
   const bed = _bed();
   const pieceMm = _num('cityPieceMm', defaultPieceMm(bed));
-  const fit = piecesNeeded(s.widthMm, s.depthMm, bed, pieceMm);
-  return { ...fit, bed, pieceMm, widthMm: s.widthMm, depthMm: s.depthMm };
+  // F-CUT: with a cut active the print is that piece of the whole region, at the same scale.
+  const p = cutPrint.value ?? { widthMm: s.widthMm, depthMm: s.depthMm };
+  const fit = piecesNeeded(p.widthMm, p.depthMm, bed, pieceMm);
+  return { ...fit, bed, pieceMm, widthMm: p.widthMm, depthMm: p.depthMm };
 });
 
 const bedName = computed(() => {
@@ -1661,4 +1693,7 @@ function cancelExport() {
 .mgroup .grow .mhint { text-align: right; }
 .vm-print-btns .vm-btn { flex: 1; text-align: center; text-decoration: none; }
 .vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
+/* F-CUT: bottom-centre chip naming the cut on show. */
+.cut-chip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  background: rgba(31, 111, 214, 0.95); color: #fff; font-weight: 600; font-size: 12px; padding: 7px 12px; border-radius: 12px; }
 </style>

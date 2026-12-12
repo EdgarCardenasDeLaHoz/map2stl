@@ -53,7 +53,7 @@ const ALL_KEYS = [
     'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas', 'finalHeightSourceCanvas', 'finalHeightStatus',
     'compositeCityRaster',
     'satImgSourceCanvas', '_satImgRawCanvas', '_satImgBbox',
-    'generatedModelData', 'terrainMesh',
+    'generatedModelData', 'terrainMesh', 'cuts',
     '_updateWorkflowStepper', '_applyCurveSettings',
     'haversineDiagKm',
 ] as const;

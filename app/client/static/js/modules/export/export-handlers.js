@@ -48,6 +48,7 @@ import { overridesForBuild } from '../layers/landmark-overrides.js';
 import { EXPORT_STALL_TIMEOUT_MS, createStallWatch, exportProgressText } from './export-poll.js';
 import { bodyHash } from './pieces-utils.js';
 import { parseBedSize } from './print-scale.js';
+import { cutFilename, decodeRecipeHeader, getActiveCut, sidecarName, withCut } from './cut-state.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -108,6 +109,11 @@ function _progressEl() {
 function _regionName() {
     const r = window.appState?.selectedRegion;
     return r?.name ? r.name.replace(/[^a-zA-Z0-9]/g, '_') : 'terrain';
+}
+
+/** Download file name stem: `<Region>` or, with a cut active, `<Region>_<Cut>` (as the server names it). */
+function _fileStem() {
+    return cutFilename(_regionName(), getActiveCut());
 }
 
 /**
@@ -230,7 +236,8 @@ function _exportParams() {
             window.appState.vectorRiversMinDepthMm = params.vector_rivers_min_depth_mm;
         }
     }
-    return params;
+    // F-CUT: `cut` (active item or null) and `region_name`; `region_settings` joins at send time.
+    return withCut(params);
 }
 
 // Note: the 3D model is built by the Extrude-tab auto-rebuild preview
@@ -390,7 +397,7 @@ function exportPuzzle() {
         window.showToast?.('Too many pieces (max 64 total)', 'warning');
         return;
     }
-    return _asyncExport('puzzle', extra, `${_regionName()}_puzzle.zip`);
+    return _asyncExport('puzzle', extra, `${_fileStem()}_puzzle.zip`);
 }
 
 async function exportCityModel() {
@@ -408,7 +415,7 @@ async function exportCityModel() {
         _progressEl().set(5, 'Finishing the model being built for the 3D view...');
         await running;
     }
-    return _asyncExport('city', extra, `${_regionName()}_city.zip`);
+    return _asyncExport('city', extra, `${_fileStem()}_city.zip`);
 }
 
 /**
@@ -421,7 +428,7 @@ async function runPreflight(format = 'city') {
         return { data: null, error: 'Load a DEM first - the pre-flight uses the model the preview shows.' };
     }
     const extra = format === 'puzzle' ? _puzzleExtra() : _cityExtra();
-    return window.api.export.preflight({ format, ..._exportParams(), ...extra });
+    return window.api.export.preflight(withCut({ format, ..._exportParams(), ...extra }, { settings: true }));
 }
 
 /** POST /api/export/start with `body`; resolves to the task id. */
@@ -429,7 +436,7 @@ async function _startTask(body, signal) {
     const startResp = await fetch('/api/export/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(withCut(body, { settings: true })),   // F-CUT: + region_settings for the recipe
         signal,
     });
     if (!startResp.ok) {
@@ -587,7 +594,7 @@ async function runSplitForView() {
 
 async function _asyncExport(format, extra = {}, fileName = null) {
     const pr = _progressEl();
-    const name = _regionName();
+    const name = _fileStem();
 
     _exportAbort?.abort();          // supersede any earlier export
     const abort = new AbortController();
@@ -621,7 +628,14 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         const isWatertight = dlResp.headers.get('X-Watertight') === 'true';
         const faceCount = dlResp.headers.get('X-Face-Count');
 
-        _triggerDownload(blob, fileName || `${name}.${format}`);
+        const savedAs = fileName || `${name}.${format}`;
+        _triggerDownload(blob, savedAs);
+        // F-CUT: single-file downloads carry their recipe in X-Recipe: save it beside the file
+        // (zips hold <name>.json already, a 3MF embeds it too).
+        const recipe = decodeRecipeHeader(dlResp.headers.get('X-Recipe'));
+        if (recipe && !savedAs.endsWith('.zip')) {
+            _triggerDownload(new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' }), sidecarName(savedAs));
+        }
 
         // All three formats go through the same repair and send these headers.
         if (faceCount) {

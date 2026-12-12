@@ -25,6 +25,7 @@
  *   window.showToast(msg, type)        — global from app.js file-top
  */
 
+import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -257,6 +258,8 @@ function collectAllSettings() {
     const rescaleMin = _get('rescaleMin')?.value;
     const rescaleMax = _get('rescaleMax')?.value;
     return {
+        // F-CUT: the region's named cuts. Always written: the settings blob is replaced wholesale.
+        cuts: cutsForSave(),
         dem: {
             dim: _int('paramDim', 600),
             depth_scale: _flt('paramDepthScale', 0.5),
@@ -440,6 +443,10 @@ function applyAllSettings(s) {
     const exp = s.export || s;
     const spl = s.split || {};
     const city = s.city || {};
+
+    // F-CUT: only a full region snapshot carries `cuts`; presets and flat settings leave them alone.
+    // The 3D preview is rebuilt by the DEM load / Extrude entry that follows, so no rebuild here.
+    if (s.cuts && typeof s.cuts === 'object') window.appState.cuts = normalizeCuts(s.cuts);
 
     // dem group — new IDs: paramDepthScale, paramWaterScale, paramSubtractWater
     if (dem.dim != null) set('paramDim', dem.dim);

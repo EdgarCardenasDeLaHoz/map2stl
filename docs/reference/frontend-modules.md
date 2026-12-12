@@ -149,6 +149,9 @@ flowchart LR
 | `export-handlers.js` | `downloadSTL`, `runSplitForView`, `cancelSplitForView`, `splitBodyKey`, `splitTask` (Pieces view: the download's job, kept for reuse; `pieces-progress` / `pieces-loaded` / `pieces-failed` events), `downloadModel`, `downloadCrossSection`, `downloadFitTest`, `exportPuzzle`, `exportCityModel`, `runPreflight`, `cancelExport`, `_demSettings`, `_asyncExport` | Exports, puzzle and City Model builds, pre-flight |
 | `export-poll.js` | `EXPORT_STALL_TIMEOUT_MS`, `createStallWatch`, `formatElapsed`, `exportProgressText` | Pure: stall-based give-up, progress text |
 | `puzzle-cuts.js` | `evenEdges`, `nearestEdge`, `moveEdge`, `minPieceMm`, `gridKey`, `isCustom`, `roundEdges`, `tonguePath`, `knobFits`, `knobSize`, `MIN_AUTO_PIECE_MM`, `cutPolyline`, `jigsawCuts` | Pure: puzzle cut positions (mm from west / south) and the jigsaw outline the server cuts |
+| `cut-state.js` | `normalizeCuts`, `activeCut`, `cutsWith*` (Active/Added/Renamed/Box/without), `nextCutName`, `clampBox`, `resizeBox`, `moveBox`, `cutPrintMm`, `cutReadout`, `cutScaleNote`, `cutFilename`, `sidecarName`, `decodeRecipeHeader`, `mergeRecipeCuts`, `getCuts`, `setCuts` (stores `appState.cuts`, autosaves, re-runs preview + Final height), `withCut` (adds `cut`, `region_name`, optionally `region_settings`) | F-CUT: the region's named cuts and the request fields every export carries |
+| `cut-map.js` | `createCutMap` | F-CUT: the Cut card's Leaflet mini map (region outline, draggable cut, draw mode) |
+| `recipe-import.js` | `uploadRecipe`, `planImport`, `summaryRows`, `uniqueName`, `openRecipe` | F-CUT: "Recreate from export…" (POST `/api/recipes/import`, select or create the region, apply settings and cut) |
 | `print-scale.js` | `modelScale`, `bboxDiagonalKm`, `bboxLongestSideKm`, `formatGroundLength`, `parseBedSize`, `DEFAULT_BED`, `defaultPieceMm`, `piecesNeeded`, `fillBedMmPerPx`, `bedFitMm` | Pure: model scale, bed size, piece grid (ports of `city_model.choose_scale` / `puzzle.plan_grid`) |
 
 ### `ui/`
@@ -191,7 +194,7 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 | `shared/` | `CollapsibleSection` |
 | `dem/` (F-DESIGN, F-EDITPANEL) | `EditLayersPanel` (DemContainer), `LayerSettings` + `settings/SetRow` (DemSettingsPanel) |
 | `sidebar/` | `SidebarPanel` (App); `SidebarListView`, `SidebarEditView`, `RegionListTable` (SidebarPanel) |
-| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel` (ModelContainer) |
+| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel`, `CutCard`, `RecipeImport` (ModelContainer) |
 | `dem/` | `DemSettingsPanel`, `CityBuildingsPanel` (DemContainer); in DemSettingsPanel: `PresetsSection`, `ProjectionSection`, `FetchLayersSection`, `CityLandmarksSection`, `VisualizationSection`, `LayerViewSection`, `LayerDisplaySections`, `CompositeDemSection`, `MeshImportSection`, `PlateRegistrationSection`; in FetchLayersSection: `CityFetchProgress`, `DemSamplingInfo` |
 | `shared/` | `CollapsibleSection` (used throughout) |
 

@@ -240,6 +240,16 @@ The Extrude preview is the adaptive mesh capped at 150 k faces (tolerance raised
 fits); the HUD shows the tolerance reached. The downloaded file is always the full-tolerance
 mesh.
 
+### Printing one part of a region (cuts)
+
+In Extrude, the **Cut** card (under Printed size) prints one rectangle of the region at the
+same scale as the whole region. Pick *+ New cut*, drag a rectangle on the small map, *Save cut*;
+drag its corners or body to adjust, *Rename* or *Delete* below. *Whole region* switches back.
+The Printed size card then shows the cut's size ("same scale as the full ... print"); Max size
+still sets the whole region's scale. Downloads are named `<Region>_<Cut>` and each comes with a
+`.json` recipe (region, cut, settings). *Recreate from export…* in the Download card loads such a
+`.json` (or a `.3mf`) and reopens that region, cut and settings.
+
 ## 3. Layer choices
 
 | Situation | Layers on | Notes |

@@ -87,6 +87,7 @@
  *   window.mapElevationToColor(t, cmap)         — from dem-loader.js (loaded first)
  */
 
+import { withCut } from './cut-state.js';
 import { parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
 import {
@@ -773,13 +774,14 @@ async function previewModelIn3D() {
 
     const build = _readBuildParams();
     const ds = window._demSettings ? window._demSettings() : {};
-    const body = {
+    // F-CUT: the active cut crops the preview; a change of cut is a new key, so it rebuilds.
+    const body = withCut({
         ...ds,
         ...build,
         // View-only: the exported file is always a closed solid. Absent
         // checkbox means solid, matching the server default.
         solid: document.getElementById('viewerSolidPreview')?.checked ?? true,
-    };
+    });
     const key = JSON.stringify(body);
     // Once generatedModelData is cleared (a failed rebuild, a reset) the viewer no
     // longer shows this key's mesh, so the same body is worth sending again.

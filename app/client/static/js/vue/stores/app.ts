@@ -112,6 +112,10 @@ export const useAppStore = defineStore('app', {
         // draggable ('edit'). ModelContainer.vue sets it; model-viewer.js reads it.
         cutView: 'hidden' as 'hidden' | 'show' | 'edit',
 
+        // F-CUT: the region's named cuts, {active: id|null, items: [{id, name, shape}]}; saved in the
+        // region settings group `cuts` (modules/export/cut-state.js). null active = whole region.
+        cuts: { active: null, items: [] } as { active: string | null; items: Array<{ id: string; name: string; shape: Record<string, unknown> }> },
+
         // ── 3D viewer ─────────────────────────────────────────────────────────
         // Extrude preview lifecycle, set by model-viewer.js:previewModelIn3D;
         // ModelContainer.vue words its empty state from it.

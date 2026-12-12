@@ -4,7 +4,7 @@ _Approved 2026-12-11 (user: "allow me to cut out a region from this region in th
 these cuts will be saved with the exports so regions can be recreated, regions with no cut ...
 should assume the cut is the entire region"). Status: planned; mockup round first._
 
-**Done (server half, 2026-12-11):** `core/cut.py` (parse, crop, `cut_size`), `ExportContext` hook, city task, `core/recipe.py` (build / load / embed in 3MF / zip json / `X-Recipe` header), `POST /api/recipes/import`, default `cuts` setting, tests `tests/test_cut.py` + `tests/test_recipe.py`, docs. Open: client half (Cut card, handlers send `cut`, sidecar from `X-Recipe`, Import button), 3MFs inside puzzle zips carry no recipe.
+**Done (server half, 2026-12-11):** `core/cut.py` (parse, crop, `cut_size`), `ExportContext` hook, city task, `core/recipe.py` (build / load / embed in 3MF / zip json / `X-Recipe` header), `POST /api/recipes/import`, default `cuts` setting, tests `tests/test_cut.py` + `tests/test_recipe.py`, docs. **Done (client half, 2026-12-11):** `CutCard.vue` + `cut-map.js` + `cut-state.js` (Cut card under Printed size, viewer chip, size note), every builder sends `cut`/`region_name` (`withCut`; `region_settings` on exports and pre-flight only, not on the preview, so view-only edits do not rebuild), `.json` sidecar from `X-Recipe`, `RecipeImport.vue` + `recipe-import.js`, `cuts` in `collectAllSettings`; tests `tests/js/cutState.test.js`. Not click-tested in a browser. Open: 3MFs inside puzzle zips carry no recipe.
 
 ## Goal
 
