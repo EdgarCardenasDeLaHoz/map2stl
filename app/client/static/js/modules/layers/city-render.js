@@ -341,12 +341,15 @@ function _doRenderCityOverlay() {
     if (osmCityData.walls?.features) window._prebakeFeatures(osmCityData.walls.features, geoToPx, bakKey);
 
     // Collect DOM style values now — worker cannot access the DOM
+    const hRange = window._buildingHeightRange?.(osmCityData.buildings) || [3, 80];
     const styles = {
         buildingsColor: document.getElementById('layerBuildingsColor')?.value || '#c8b89a',
         roadsColor: document.getElementById('layerRoadsColor')?.value || '#cc8844',
         waterwaysColor: document.getElementById('layerWaterwaysColor')?.value || '#4488cc',
         roadBaseWidth: 1.5, // canvas road display width (fixed default; road_depression_m controls 3D export)
         bboxLonM,
+        buildingPalette: window._buildingPalette?.() ?? null,   // colour by height (null = one colour)
+        hLo: hRange[0], hHi: hRange[1],
     };
     const toggles = {
         buildings: !!document.getElementById(rs.LAYER_TOGGLES.buildings)?.checked,
@@ -356,7 +359,7 @@ function _doRenderCityOverlay() {
 
     // ── PERF6B: worker path ────────────────────────────────────────────────────
     const syncDraw = () => _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs, k);
-    const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}`;
+    const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}|${styles.buildingPalette}`;
     const viaWorker = rs.offscreenOk && _renderViaWorker('stack', workerKey, _paintOnto(stack, '.osm-overlay'),
         () => ({ W: BW, H: BH, scale: k, tX, tY, tW, tH, invZ, layers: _serialiseLayers(osmCityData, '_px'), styles, toggles, selectedBuildingIndex }),
         syncDraw);
@@ -535,9 +538,12 @@ function _doRenderCityOnDEM() {
         roadsColor: document.getElementById('layerRoadsColor')?.value || '#cc8844',
         waterwaysColor: document.getElementById('layerWaterwaysColor')?.value || '#4488cc',
         roadBaseWidth: 1.5,
+        buildingPalette: window._buildingPalette?.() ?? null,
+        hLo: (window._buildingHeightRange?.(osmCityData.buildings) || [3, 80])[0],
+        hHi: (window._buildingHeightRange?.(osmCityData.buildings) || [3, 80])[1],
         bboxLonM,
     };
-    const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}`;
+    const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}|${styles.buildingPalette}`;
     if (rs.offscreenOk && _getCityWorker()) {
         _renderViaWorker('dem', workerKey, _paintOnto(demContainer, '.city-dem-overlay'), () => {
             bake('_pxDem');

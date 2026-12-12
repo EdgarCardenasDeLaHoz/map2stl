@@ -121,6 +121,8 @@ function _renderLayer(ctx, msg, onlyLayer) {
     // ── Buildings — batched by opacity bucket ─────────────────────────────────
     if (_shouldDraw('buildings') && layers.buildings?.features?.length) {
         const baseC = styles.buildingsColor;
+        const palette = styles.buildingPalette;               // null = one colour
+        const hLo = styles.hLo ?? 3, hHi = styles.hHi ?? 80;
         // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
         // after each bucket's translucent fill so every footprint reads on any terrain.
         ctx.strokeStyle = '#000000';
@@ -137,14 +139,16 @@ function _renderLayer(ctx, msg, onlyLayer) {
             if (feat.x1 - feat.x0 < 0.5 && feat.y1 - feat.y0 < 0.5) continue; // sub-pixel
             if (_culled(feat, clipX0, clipY0, clipX1, clipY1)) continue;
             const h = feat.height_m || 10;
-            const t = Math.min(1, Math.max(0, (h - 3) / 77));
+            const t = Math.min(1, Math.max(0, (h - hLo) / (hHi - hLo)));
             const bi = Math.min(ALPHA_BUCKETS - 1, Math.floor(t * ALPHA_BUCKETS));
             buckets[bi].push(feat);
         }
 
         for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
             if (!buckets[bi].length) continue;
-            const fillAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            // Colour by height: one colormap colour per bucket. One colour: alpha by height.
+            const fillAlpha = palette ? 0.85 : 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            ctx.fillStyle = palette ? palette[bi] : baseC;
             // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
             // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
             const feats = buckets[bi];

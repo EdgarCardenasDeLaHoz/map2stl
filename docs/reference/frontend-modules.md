@@ -349,7 +349,9 @@ One line per function. `window.*` unless marked (private) or (export).
 | `cancelCityFetch()` | Abort and cancel the server task |
 | `clearCityOverlay()` | Remove city overlays |
 | `selectCityBuilding(...)` | Pick a building on the overlay |
-| `_drawCityCanvas(ctx, ...)` | Core draw: alpha-batched buildings (thin black 1 screen px outline, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
+| `_drawCityCanvas(ctx, ...)` | Core draw: buildings in height buckets, coloured by height (thin black outline, 32 footprints per path, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
+| `_buildingPalette()` | One colour per height bucket from `#cityColormap` ("Colour buildings by"; `inherit` = DEM colormap); `null` for `single` (one colour, opacity by height) |
+| `_buildingHeightRange(fc)` | 2nd-98th percentile of `height_m`, the span the building colours cover; cached on the FeatureCollection |
 | `_observeDemCanvasSize(canvas)` (city-render.js) | ResizeObserver re-rendering the DEM overlay when its displayed size changes |
 | `renderCityOverlay()` | Paint the overlay on the stack (worker when available) |
 | `renderCityOnDEM()` | Paint `.city-dem-overlay` on the DEM image |

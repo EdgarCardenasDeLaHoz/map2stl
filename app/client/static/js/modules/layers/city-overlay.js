@@ -861,6 +861,8 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     // ── Buildings — batched by opacity bucket ──────────────────────────────
     if (_shouldDraw('buildings') && osmCityData.buildings?.features?.length) {
         const baseC = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
+        const palette = _buildingPalette();
+        const [hLo, hHi] = _buildingHeightRange(osmCityData.buildings);
         // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
         // after each bucket's translucent fill so every footprint reads on any terrain.
         ctx.strokeStyle = '#000000';
@@ -887,14 +889,16 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
                 if (Math.abs(bx1 - bx0) < 0.5) continue;
             }
             const h  = feat.properties?.height_m || 10;
-            const t  = Math.min(1, Math.max(0, (h - 3) / 77));
+            const t  = Math.min(1, Math.max(0, (h - hLo) / (hHi - hLo)));
             const bi = Math.min(ALPHA_BUCKETS - 1, Math.floor(t * ALPHA_BUCKETS));
             buckets[bi].push(feat);
         }
 
         for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
             if (!buckets[bi].length) continue;
-            const fillAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            // Colour by height: one colormap colour per bucket. One colour: alpha by height.
+            const fillAlpha = palette ? 0.85 : 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            ctx.fillStyle = palette ? palette[bi] : baseC;
             // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
             // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
             const feats = buckets[bi];
@@ -991,8 +995,46 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     }
 }
 
+/**
+ * Building fill colours for the Edit map, one per height bucket, from #cityColormap
+ * ("Colour buildings by"; 'inherit' = the DEM colormap). null when set to 'single'
+ * (one colour, #layerBuildingsColor, with opacity by height).
+ * @returns {string[]|null} ALPHA_BUCKETS css colours, low to high
+ */
+function _buildingPalette() {
+    if (document.getElementById('cityColormap')?.value === 'single') return null;
+    const cmap = window.getLayerColormap?.('city') || 'terrain';
+    const toColor = window.mapElevationToColor;
+    if (!toColor) return null;
+    return Array.from({ length: ALPHA_BUCKETS }, (_, i) => {
+        const [r, g, b] = toColor((i + 0.5) / ALPHA_BUCKETS, cmap);
+        return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
+    });
+}
+
+/**
+ * Height range the building colours span: the 2nd to 98th percentile of height_m, so one
+ * tower does not flatten every other building into the bottom colour. Cached on the
+ * FeatureCollection (new data = new object).
+ * @returns {[number, number]} [low, high] metres, high > low
+ */
+function _buildingHeightRange(fc) {
+    if (fc?._hRange) return fc._hRange;
+    const hs = (fc?.features || []).map(f => f.properties?.height_m || 10).sort((a, b) => a - b);
+    let lo = 3, hi = 80;
+    if (hs.length) {
+        lo = hs[Math.floor(0.02 * (hs.length - 1))];
+        hi = hs[Math.floor(0.98 * (hs.length - 1))];
+    }
+    if (!(hi > lo)) hi = lo + 1;
+    if (fc) fc._hRange = [lo, hi];
+    return [lo, hi];
+}
+
 // Expose for city-render.js
 window._drawCityCanvas = _drawCityCanvas;
+window._buildingPalette = _buildingPalette;
+window._buildingHeightRange = _buildingHeightRange;
 
 // ---------------------------------------------------------------------------
 // Google 3D height enhancement

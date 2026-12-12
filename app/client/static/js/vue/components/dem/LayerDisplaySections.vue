@@ -22,12 +22,13 @@
   </CollapsibleSection>
 
   <CollapsibleSection title="🏙 City Display" :start-open="false">
-    <!-- Moved from Fetch → Cities. city-raster.js reads it when it paints the
-         heights raster. -->
+    <!-- "Colour buildings by": city-overlay.js::_buildingPalette colours the Edit-map
+         buildings by height with it; 'single' = one colour (#layerBuildingsColor). -->
     <div class="param-group">
-      <label for="cityColormap" title="Colour scheme for the city heights raster. 'Same as DEM' follows the main DEM colormap.">Colormap:</label>
+      <label for="cityColormap" title="Colours the buildings by height. 'Same as DEM' follows the main DEM colormap; 'One colour' uses the Buildings colour.">Colormap:</label>
       <select id="cityColormap" aria-label="City layer colormap">
         <option value="inherit" selected>Same as DEM</option>
+        <option value="single">One colour</option>
         <option value="rainbow">Rainbow</option>
         <option value="terrain">Terrain</option>
         <option value="viridis">Viridis</option>
@@ -82,6 +83,7 @@
       <label for="compositeColormap" title="Colour scheme for the composite output. 'Same as DEM' follows the main DEM colormap.">Colormap:</label>
       <select id="compositeColormap" aria-label="Composite layer colormap">
         <option value="inherit" selected>Same as DEM</option>
+        <option value="single">One colour</option>
         <option value="rainbow">Rainbow</option>
         <option value="terrain">Terrain</option>
         <option value="viridis">Viridis</option>
