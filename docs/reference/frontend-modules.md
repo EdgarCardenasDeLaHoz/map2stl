@@ -206,7 +206,9 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
   opacity (selected row) and order (drag or
   Alt+Up/Down; top of the list is drawn on top). Saved per region as `view.layers`.
   `#layersHideBtn` (◀ Hide) folds it to the `#layersCollapsedTab` (▶ Layers) tab, remembered per
-  browser (`localStorage` `map2stl_editLayersCollapsed`). The water row's dot is busy and says
+  browser (`localStorage` `map2stl_editLayersCollapsed`). `#layersCompactBtn` (◀◀) narrows it to a
+  56 px icons-only rail (thumbnail, dim when off the map, corner dot green when in the print, name and
+  status as the title; `map2stl_editLayersCompact`). The water row's dot is busy and says
   `riverLoadingMessage` while `layerStatus.waterHydrology` or `riverCarve` (composite-dem.js
   `_fetchHydro`) is `loading`.
 - **Layer rack:** `LayerViewSection.vue` is a view over `stacked-layers.js` and rebuilds on the

@@ -9,14 +9,19 @@
        Compact since 2026-12-11 (mockup claude/mockups/2026-12-11-compact-layers/compact-c.png): each
        row has an eye (show it on the map) and, for layers that print, a switch (in the model). The
        two are independent: the eye never changes the print, the switch never hides the picture. -->
-  <aside id="editLayersPanel" class="el-panel" :class="{ 'el-collapsed': collapsed }" aria-label="Layers">
+  <aside id="editLayersPanel" class="el-panel" :class="{ 'el-collapsed': collapsed, 'el-compact': compact && !collapsed }" aria-label="Layers">
     <!-- Collapsed (◀ Hide, like the settings panel's): only the reopen tab is left. Saved per viewer. -->
     <button v-if="collapsed" id="layersCollapsedTab" type="button" class="el-tab"
             title="Show the layers" aria-label="Show the layers" @click="setCollapsed(false)">▶ Layers</button>
     <template v-else>
-    <div class="el-cap"><span>Layers</span>
-      <button id="layersHideBtn" type="button" class="el-hide" title="Hide the layers list"
-              @click="setCollapsed(true)">◀ Hide</button></div>
+    <div class="el-cap"><span v-if="!compact">Layers</span>
+      <span class="el-cap-btns">
+        <button id="layersCompactBtn" type="button" class="el-hide" :aria-pressed="compact"
+                :title="compact ? 'Show names and switches' : 'Icons only (narrow list)'"
+                :aria-label="compact ? 'Show names and switches' : 'Icons only'"
+                @click="setCompact(!compact)">{{ compact ? '▶▶' : '◀◀' }}</button>
+        <button v-if="!compact" id="layersHideBtn" type="button" class="el-hide" title="Hide the layers list"
+                @click="setCollapsed(true)">◀ Hide</button></span></div>
     <template v-for="l in rows" :key="l.id">
     <div v-if="l.id === 'finalHeight'" class="el-sep" aria-hidden="true"></div>
     <div class="el-row" role="button" tabindex="0"
@@ -26,17 +31,18 @@
          :style="drag.id === l.id && drag.active ? { transform: `translateY(${drag.dy}px)` } : undefined"
          :aria-pressed="store.selected === l.id"
          :aria-label="`${l.name}: ${status(l)}. Show its settings${l.stack ? '. Alt+arrow keys move it' : ''}`"
-         :data-layer="l.id" @click="onRowClick(l)" @keydown="onRowKey(l, $event)"
+         :data-layer="l.id" :title="compact ? `${l.name}: ${status(l)}` : undefined" @click="onRowClick(l)" @keydown="onRowKey(l, $event)"
          @pointerdown="onPointerDown(l, $event)">
       <div class="el-head">
-        <span class="el-grip" :class="{ 'el-grip-none': !l.stack }" aria-hidden="true">{{ l.stack ? '⋮⋮' : '' }}</span>
+        <span v-if="!compact" class="el-grip" :class="{ 'el-grip-none': !l.stack }" aria-hidden="true">{{ l.stack ? '⋮⋮' : '' }}</span>
         <canvas :ref="(c) => setThumb(l.id, c as HTMLCanvasElement | null)" class="el-thumb" width="80" height="80"
                 :data-icon="l.icon" aria-hidden="true"></canvas>
-        <div class="el-grow">
+        <span v-if="compact" class="el-cdot" :class="counts(l) ? 'on' : 'off'" aria-hidden="true"></span>
+        <div v-if="!compact" class="el-grow">
           <div class="el-name">{{ l.name }}</div>
           <div class="el-meta" :title="status(l)"><span class="el-dot" :class="dotClass(l)"></span>{{ status(l) }}</div>
         </div>
-        <button v-if="l.stack" type="button" class="el-eye" :class="{ 'el-eye-off': !shown(l) }"
+        <button v-if="l.stack && !compact" type="button" class="el-eye" :class="{ 'el-eye-off': !shown(l) }"
                 :aria-pressed="shown(l)" :aria-label="`${l.name} on the map`"
                 :title="shown(l) ? `Hide ${l.name} on the map` : `Show ${l.name} on the map`"
                 @click.stop="toggleEye(l)">
@@ -46,14 +52,14 @@
             <path v-if="!shown(l)" d="M3 21L21 3" stroke-width="2.4"/>
           </svg>
         </button>
-        <span v-else class="el-eye-none"></span>
-        <span class="el-slot">
+        <span v-else-if="!compact" class="el-eye-none"></span>
+        <span v-if="!compact" class="el-slot">
           <input v-if="hasSwitch(l)" type="checkbox" role="switch" class="el-switch"
                  :aria-label="`${l.name} in the model`" :title="switchTitle(l)"
                  :checked="l.inModel()" :disabled="blocked(l)" @click.stop @change="toggleModel(l, $event)">
         </span>
       </div>
-      <div v-if="store.selected === l.id && l.stack" class="el-op" @click.stop @pointerdown.stop>
+      <div v-if="store.selected === l.id && l.stack && !compact" class="el-op" @click.stop @pointerdown.stop>
         <span>On the map</span>
         <input type="range" class="el-range" min="0" max="100" step="5" :value="opacityPct(l)"
                :aria-label="`${l.name} opacity on the map`"
@@ -64,7 +70,7 @@
     <div v-if="l.id === 'canvas'" class="el-sep" aria-hidden="true"></div>
     </template>
     <div class="el-spacer"></div>
-    <div class="el-hint">Top of the list is drawn on top. Drag to reorder.<br>
+    <div v-if="!compact" class="el-hint">Top of the list is drawn on top. Drag to reorder.<br>
       <span aria-hidden="true">👁</span> show on map · switch = in the print</div>
     </template>
     <div class="el-live" aria-live="polite">{{ announce }}</div>
@@ -265,6 +271,24 @@ function setCollapsed(c: boolean) {
   });
 }
 
+// ── ◀◀ Icons only: a narrow rail of just the thumbnails, saved per viewer ──
+const COMPACT_KEY = 'map2stl_editLayersCompact';
+function readCompact(): boolean {
+  try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; }
+}
+const compact = ref(readCompact());
+function setCompact(c: boolean) {
+  compact.value = c;
+  try { localStorage.setItem(COMPACT_KEY, c ? '1' : '0'); } catch { /* private window */ }
+  requestAnimationFrame(() => {
+    paintThumbs();
+    w().events?.emit(w().EV?.STACKED_UPDATE);
+    w().emitStackUpdate?.();
+    window.dispatchEvent(new Event('resize'));
+    requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
+  });
+}
+
 // ── Opacity on the map: the selected row's slider ──
 function opacityPct(l: EditLayer): number {
   void store.tick;
@@ -436,7 +460,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .el-panel {
-  width: 296px; flex: none; display: flex; flex-direction: column; gap: 1px;
+  width: 272px; flex: none; display: flex; flex-direction: column; gap: 1px;
   background: #1c1c1e; border-radius: 18px; padding: 10px 8px; margin: 0 12px 0 0;
   overflow-y: auto; min-height: 0;
 }
@@ -444,6 +468,7 @@ onBeforeUnmount(() => {
   font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--text-muted); margin: 0 6px 4px; display: flex; align-items: center; justify-content: space-between;
 }
+.el-cap-btns { display: flex; gap: 2px; }
 .el-hide {
   background: none; border: 1px solid transparent; border-radius: 6px; color: var(--text-muted);
   font-size: 12px; text-transform: none; letter-spacing: 0; padding: 2px 8px; cursor: pointer;
@@ -521,6 +546,17 @@ onBeforeUnmount(() => {
 .el-switch:checked::after { left: 14px; }
 .el-switch:disabled { opacity: 0.4; cursor: not-allowed; }
 .el-switch:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+/* Icons only: a 56px rail; the dot (green = in the print) sits on the thumbnail's corner. */
+.el-panel.el-compact { width: 56px; padding: 10px 6px; }
+.el-compact .el-cap { justify-content: center; margin: 0 0 4px; }
+.el-compact .el-row { padding: 4px; align-items: center; }
+.el-compact .el-head { justify-content: center; position: relative; }
+.el-compact .el-thumb { width: 36px; height: 36px; border-radius: 9px; }
+.el-cdot {
+  position: absolute; top: 0; right: 1px; width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid #1c1c1e; background: #3a3a3c;
+}
+.el-cdot.on { background: #30d158; }
 .el-spacer { flex: 1; }
 .el-hint { font-size: 11px; color: var(--text-muted); padding: 6px 8px 0; line-height: 1.35; }
 </style>
