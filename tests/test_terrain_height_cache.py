@@ -64,3 +64,22 @@ def test_corrupt_cache_file_is_recomputed(client):
         f.write_bytes(b"not gzip")
     js = client.post("/api/export/terrain-height", json=_body()).json()
     assert js["cached"] is False and js["rows"] == 30
+
+
+def test_region_too_large_for_trees_is_a_short_cached_note(monkeypatch, tmp_path):
+    import numpy as np
+
+    from app.server.core import terrain_height as th
+    from app.server.core.city_data import CityAreaTooLarge
+
+    def too_large(*a, **k):
+        raise CityAreaTooLarge("long message")
+
+    monkeypatch.setattr(th, "get_city_layers", too_large)
+    monkeypatch.setattr(th, "_cache_dir", lambda: tmp_path)
+    body = _body()
+    body["layers"] = {"trees": {"enabled": True}}
+    out = th.terrain_height(body)
+    assert out["notes"] == ["Trees left out: the region is too large for city data"]
+    assert list(tmp_path.glob("*.json.gz"))
+    assert np.isfinite(out["max_mm"])

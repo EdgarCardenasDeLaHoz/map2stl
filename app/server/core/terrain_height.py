@@ -21,7 +21,7 @@ import logging
 import numpy as np
 
 import geo2stl.cache as _gc
-from app.server.core.city_data import get_city_layers
+from app.server.core.city_data import CityAreaTooLarge, get_city_layers
 from app.server.core.city_model_task import city_osm_params, normalize_request, wants_trees
 from app.server.core.export import terrain_stage
 from app.server.core.export_params import ExportContext
@@ -126,6 +126,8 @@ def terrain_height(data: dict) -> dict:
                     z = z + _canopy_mm(layer, p.bbox, z.shape, field.scale.z_mm_per_m)
                 else:
                     notes.append(f"No canopy: {layer.reason or 'nothing found'}")
+            except CityAreaTooLarge:   # deterministic, so the result is still cached
+                notes.append("Trees left out: the region is too large for city data")
             except Exception as exc:   # lidar / OSM outage: terrain only
                 logger.warning("Final height: canopy skipped: %s", exc)
                 notes.append(f"Canopy skipped: {exc}")
