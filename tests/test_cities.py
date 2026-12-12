@@ -200,8 +200,12 @@ class TestCitiesPostCaching:
 
     def test_result_is_cached_after_first_request(self, client, tmp_data_dir):
         empty_fc = {"type": "FeatureCollection", "features": []}
+        # One road, so the answer is not all-empty: all-empty answers are never cached.
+        road_fc = {"type": "FeatureCollection", "features": [{
+            "type": "Feature", "properties": {"highway": "residential"},
+            "geometry": {"type": "LineString", "coordinates": [[-75.16, 39.955], [-75.15, 39.955]]}}]}
         mock_result = {"buildings": empty_fc,
-                       "roads": empty_fc, "waterways": empty_fc}
+                       "roads": road_fc, "waterways": empty_fc}
 
         with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             client.post("/api/cities",
