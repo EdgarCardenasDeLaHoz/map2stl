@@ -117,7 +117,8 @@ export function tonguePath(shape, halfWidth, depth, segments = 16) {
  * slot on the shortest edge.
  */
 export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
-    shape = 'notched', clearance = 0, knobMargin = LEGACY_MARGIN_MM, limitMm = 0) {
+    shape = 'notched', clearance = 0, knobMargin = LEGACY_MARGIN_MM, limitMm = 0,
+    tabsPerEdge = 0) {
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
     const maxSpan = (e) => e.slice(1).reduce((m, v, i) => Math.max(m, v - e[i]), 0);
     const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
@@ -128,11 +129,19 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
     const room = limitMm - Math.max(maxSpan(colEdges), maxSpan(rowEdges));
     if (!legacy && limitMm > 0 && room >= 0) capD = Math.min(capD, Math.max(room, MIN_TAB_MM));
     const depth = Math.min(knobDepth > 0 ? knobDepth : (legacy ? LEGACY_DEPTH_MM : capD), capD);
-    if (legacy) return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth };
+    if (legacy) {
+        return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth, tabsPerEdge: 1 };
+    }
+    // Notched only: two tabs per shared edge on big cells (server knob_size).
+    let n = 1;
+    if (shape === 'notched') {
+        n = tabsPerEdge >= 1 ? Math.min(Math.round(tabsPerEdge), 4) : (piece >= TWO_TABS_MIN_MM ? 2 : 1);
+    }
     const capW = Math.min(shape === 'notched'
-        ? Math.max(piece * 0.9 - 2 * depth - 4 * clearance, 0)
+        ? Math.max(0.9 * (piece / n) - 2 * depth - 4 * clearance, 0)
         : 0.3 * piece, MAX_TAB_WIDTH_MM);
-    return { knobWidth: Math.min(knobWidth > 0 ? knobWidth : capW, capW), knobDepth: depth };
+    return { knobWidth: Math.min(knobWidth > 0 ? knobWidth : capW, capW), knobDepth: depth,
+        tabsPerEdge: n };
 }
 
 /** `legacy` defaults (app/server/core/puzzle.py LEGACY_MARGIN_MM / LEGACY_DEPTH_MM). */
@@ -142,6 +151,8 @@ export const LEGACY_DEPTH_MM = 10;
 export const MIN_TAB_MM = 10;
 /** Widest tab of any shape but legacy (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
 export const MAX_TAB_WIDTH_MM = 100;
+/** Smallest cell that gets two notched tabs per shared edge (server TWO_TABS_MIN_MM). */
+export const TWO_TABS_MIN_MM = 120;
 
 /** Corner margin of a `legacy` notch on an `edge` mm cut: `margin`, or edge / 4
  * when that would leave a slot under 10 mm (numpy2stl `_legacy_half_width`). */
@@ -183,6 +194,21 @@ export function cutPolyline({ axis, at, lo, hi, centre, sign, shape = 'notched',
         frame([0, hi - centre])];
 }
 
+/** `cutPolyline` with `n` equal knobs along the edge (centres lo + (k + 0.5) * len / n). */
+function cutPolylineN(opts, n) {
+    if (n <= 1 || Math.min(opts.halfWidth || 0, opts.depth || 0) <= 0) {
+        return cutPolyline({ ...opts, centre: (opts.lo + opts.hi) / 2 });
+    }
+    const len = (opts.hi - opts.lo) / n;
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+        const seg = cutPolyline({ ...opts, lo: opts.lo + k * len, hi: opts.lo + (k + 1) * len,
+            centre: opts.lo + (k + 0.5) * len });
+        pts.push(...(k ? seg.slice(1) : seg));
+    }
+    return pts;
+}
+
 /**
  * Every interior cut of the grid as a model-mm polyline, following the
  * server's checkerboard tongue direction (numpy2stl `jigsaw_outlines`):
@@ -194,40 +220,40 @@ export function cutPolyline({ axis, at, lo, hi, centre, sign, shape = 'notched',
  * not fit the smallest piece, in which case the cuts are straight lines.
  */
 export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 0,
-    knobDepth = 0, clearance = 0, segments = 16, knobMargin = LEGACY_MARGIN_MM, limitMm = 0 } = {}) {
+    knobDepth = 0, clearance = 0, segments = 16, knobMargin = LEGACY_MARGIN_MM, limitMm = 0, tabsPerEdge = 0 } = {}) {
     const cols = colEdges.length - 1;
     const rows = rowEdges.length - 1;
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
     const size = knobSize(colEdges, rowEdges, knobWidth, knobDepth, shape, clearance, knobMargin,
-        limitMm);
+        limitMm, tabsPerEdge);
+    const n = size.tabsPerEdge || 1;
     const legacy = shape === 'legacy';
     const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
     // legacy (numpy2stl _legacy_half_width): the corner margin must clear the depth
     const knobs = KNOB_SHAPES.includes(shape) && (legacy
         ? size.knobDepth > 0 && size.knobWidth > 2 * clearance
             && legacyMargin(piece, knobMargin) > size.knobDepth + 2 * clearance
-        : knobFits(size.knobWidth, size.knobDepth, clearance, minSpan(colEdges), minSpan(rowEdges)));
+        : knobFits(size.knobWidth, size.knobDepth, clearance, minSpan(colEdges) / n,
+            minSpan(rowEdges) / n));
     const base = knobs ? { shape, halfWidth: size.knobWidth / 2, depth: size.knobDepth, segments } : {};
     // A legacy slot follows its own edge's length.
     const knob = (lo, hi) => (knobs && legacy
         ? { ...base, halfWidth: legacyHalfWidth(hi - lo, knobMargin) } : base);
     const polylines = [];
     for (let r = 0; r < rows; r++) {
-        const yc = (rowEdges[r] + rowEdges[r + 1]) / 2;
         for (let q = 0; q < cols - 1; q++) {
-            polylines.push(cutPolyline({
+            polylines.push(cutPolylineN({
                 axis: 0, at: colEdges[q + 1], lo: rowEdges[r], hi: rowEdges[r + 1],
-                centre: yc, sign: r % 2 === 0 ? 1 : -1, ...knob(rowEdges[r], rowEdges[r + 1]),
-            }));
+                sign: r % 2 === 0 ? 1 : -1, ...knob(rowEdges[r], rowEdges[r + 1]),
+            }, n));
         }
     }
     for (let q = 0; q < cols; q++) {
-        const xc = (colEdges[q] + colEdges[q + 1]) / 2;
         for (let r = 0; r < rows - 1; r++) {
-            polylines.push(cutPolyline({
+            polylines.push(cutPolylineN({
                 axis: 1, at: rowEdges[r + 1], lo: colEdges[q], hi: colEdges[q + 1],
-                centre: xc, sign: q % 2 === 0 ? 1 : -1, ...knob(colEdges[q], colEdges[q + 1]),
-            }));
+                sign: q % 2 === 0 ? 1 : -1, ...knob(colEdges[q], colEdges[q + 1]),
+            }, n));
         }
     }
     return { polylines, knobs };

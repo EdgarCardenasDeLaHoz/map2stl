@@ -25,6 +25,10 @@ print: every edge keeps a fixed corner margin ``knob_margin_mm`` (default 50), s
 the slot is the edge length less twice that, the tab 2 x clearance narrower, both
 ``knob_depth_mm`` (default 10) deep, no gap along the rest of the edge;
 ``knob_width_mm`` is ignored),
+``tabs_per_edge`` (1..4; notched only: default 2 when the smallest cell is at least
+``TWO_TABS_MIN_MM`` = 120 mm, else 1, all pointing the same way, centred at
+``(k + 0.5) / n`` along the edge, each at most ``0.9 * (cell / n) - 2 * depth - 4 *
+clearance`` wide; other shapes use 1),
 ``clearance_mm`` (0.45), ``corner_radius_mm`` (0.5), ``chamfer_mm`` (0.4),
 ``method`` (``auto`` | ``mask`` | ``boolean``), ``engrave`` (default true),
 ``engrave_depth_mm`` (0.6), ``layout`` (default false) + ``bed_mm`` ([w, h],
@@ -78,6 +82,8 @@ DEFAULT_KNOB_SHAPE = "notched"  # the user's choice (decisions/mesh-pipeline.md 
 PIECE_MARGIN_MM = 5.0   # default limit: the bed's short side less this (skirt, brim)
 MIN_TAB_MM = 10.0       # shallowest tab the fit rule will cut; below it the grid adds a row/column
 MAX_TAB_WIDTH_MM = 100.0  # widest tab of any shape but legacy (the user's choice, 2026-12-12)
+TWO_TABS_MIN_MM = 120.0   # notched cells at least this wide get two tabs per edge (2026-12-12)
+MAX_TABS_PER_EDGE = 4
 FIT_TEST_CLEARANCES_MM = (0.2, 0.3, 0.4, 0.45, 0.5)
 FIT_TEST_PIECE_MM = 30.0
 
@@ -157,6 +163,17 @@ LEGACY_DEPTH_MM = 10.0
 LEGACY_MIN_SLOT_MM = 10.0  # numpy2stl LEGACY_MIN_SLOT: below it the margin is edge / 4
 
 
+def tabs_per_edge(xs: np.ndarray, ys: np.ndarray, spec: dict) -> int:
+    """Tabs on each interior edge: ``notched`` only; the spec's ``tabs_per_edge`` (1..4),
+    else 2 when the smallest cell is at least ``TWO_TABS_MIN_MM``, else 1."""
+    if (spec.get("knob_shape") or DEFAULT_KNOB_SHAPE) != "notched":
+        return 1
+    if spec.get("tabs_per_edge"):
+        return max(1, min(MAX_TABS_PER_EDGE, int(spec["tabs_per_edge"])))
+    piece = float(min(np.diff(xs).min(), np.diff(ys).min()))
+    return 2 if piece >= TWO_TABS_MIN_MM else 1
+
+
 def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]:
     """Knob width and depth: the request's, capped to fit the smallest piece.
 
@@ -168,12 +185,17 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
     edge (``knob_margin_mm``, see the module docstring); the width returned is
     the slot on the shortest edge, for the report. The client preview applies the same rule (``puzzle-cuts.js::knobSize``).
 
+    With ``n = tabs_per_edge`` tabs per edge (notched), the width cap is the same rule on
+    the segment ``piece / n``: ``0.9 * (piece / n) - 2 * depth - 4 * clearance``; depth
+    still follows the whole piece.
+
     Every shape but ``legacy`` is also held to ``fit_depth``, so cell plus tab fits the
     bed; a shallower notched tab is wider, since the fit rule leaves it more room, up to
     ``MAX_TAB_WIDTH_MM``.
     """
     piece = float(min(np.diff(xs).min(), np.diff(ys).min()))
     shape = spec.get("knob_shape") or DEFAULT_KNOB_SHAPE
+    n = tabs_per_edge(xs, ys, spec)
     cap_d = KNOB_DEPTH_FRACTION * piece
     if shape != "legacy":
         cap_d = min(cap_d, fit_depth(xs, ys, spec))
@@ -186,7 +208,7 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
         return piece - 2 * margin, depth
     if shape == "notched":
         clearance = spec_mm(spec, "clearance_mm", DEFAULT_CLEARANCE_MM)
-        cap_w = max(piece * (1 - 2 * NOTCH_MARGIN_FRACTION) - 2 * depth - 4 * clearance, 0.0)
+        cap_w = max(piece / n * (1 - 2 * NOTCH_MARGIN_FRACTION) - 2 * depth - 4 * clearance, 0.0)
     else:
         cap_w = KNOB_WIDTH_FRACTION * piece
     cap_w = min(cap_w, MAX_TAB_WIDTH_MM)
@@ -232,6 +254,7 @@ def cut_pieces(spec: dict, mesh: trimesh.Trimesh | None = None,
     if cols * rows > MAX_PIECES:
         raise ValueError(f"Maximum {MAX_PIECES} pieces (got {cols} x {rows})")
     knob_w, knob_d = knob_size(xs, ys, spec)
+    n_tabs = tabs_per_edge(xs, ys, spec)
     shape = str(spec.get("knob_shape") or DEFAULT_KNOB_SHAPE)
     clearance = spec_mm(spec, "clearance_mm", DEFAULT_CLEARANCE_MM)
     radius = spec_mm(spec, "corner_radius_mm", CORNER_RADIUS_MM)
@@ -242,7 +265,8 @@ def cut_pieces(spec: dict, mesh: trimesh.Trimesh | None = None,
     # notched is numpy2stl's rectangular tab at the width knob_size gives it
     kw = dict(knob_shape="rectangular" if shape == "notched" else shape,
               col_edges=xs, row_edges=ys, corner_radius=radius,
-              knob_margin=legacy_margin(spec) if shape == "legacy" else None)
+              knob_margin=legacy_margin(spec) if shape == "legacy" else None,
+              tabs_per_edge=n_tabs)
     if method == "mask":
         outlines = jigsaw_outlines(ext[0], ext[1], cols, rows, knob_w, knob_d, clearance, **kw)
         pieces = heightfield_pieces(heightfield.z_mm, outlines, heightfield.max_error,
@@ -259,7 +283,8 @@ def cut_pieces(spec: dict, mesh: trimesh.Trimesh | None = None,
         pieces = cut_jigsaw(mesh.vertices - [lo[0], lo[1], 0.0], mesh.faces, cutters)
     info = {"cols": cols, "rows": rows, "pieces": len(pieces), "method": method,
             "knob_shape": shape, "knob_width_mm": round(knob_w, 2),
-            "knob_depth_mm": round(knob_d, 2), "clearance_mm": clearance,
+            "knob_depth_mm": round(knob_d, 2), "tabs_per_edge": n_tabs,
+            "clearance_mm": clearance,
             "corner_radius_mm": radius, "chamfer_mm": chamfer,
             "col_edges_mm": [round(float(x), 2) for x in xs],
             "row_edges_mm": [round(float(y), 2) for y in ys],

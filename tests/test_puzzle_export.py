@@ -20,6 +20,7 @@ from app.server.core.puzzle import (
     knob_size,
     piece_limit,
     plan_grid,
+    tabs_per_edge,
 )
 
 
@@ -65,7 +66,8 @@ class TestPlanGrid:
         edges = np.linspace(0.0, 600.0, 4)
         w, d = knob_size(edges, edges, {"knob_shape": "notched", "clearance_mm": 0.45})
         assert d == pytest.approx(15.0)              # not the 30 mm a 200 mm cell would get
-        assert w == pytest.approx(100.0)             # fit rule allows 148.2; capped at 100 mm
+        assert w == pytest.approx(58.2)              # two tabs: 0.9 * 100 - 30 - 1.8
+        assert tabs_per_edge(edges, edges, {}) == 2
 
     def test_tab_never_goes_under_10_mm_and_legacy_keeps_its_depth(self):
         edges = np.linspace(0.0, 410.0, 3)              # 205 mm cells: 10 mm of room
@@ -251,3 +253,41 @@ def test_volume_check_reports_kept_fraction_and_open_pieces():
     assert holed["open_pieces"] == ["a"] and holed["kept"] < 0.99
     hf = Heightfield(np.full((11, 11), 2.0), 1.0, 0.01)   # 10 x 10 mm, 2 mm tall
     assert volume_check({"a": (box.vertices, box.faces)}, heightfield=hf)["kept"] == pytest.approx(1.0)
+
+
+class TestTabsPerEdge:
+    def test_cell_size_decides_notched(self):
+        edges = np.linspace(0, 240, 3)                       # 120 mm cells
+        assert tabs_per_edge(edges, edges, {}) == 2
+        narrow = np.linspace(0, 238, 3)                      # 119 mm
+        assert tabs_per_edge(narrow, edges, {}) == 1
+
+    def test_100_mm_cells_stay_single(self):
+        edges = np.linspace(0, 200, 3)
+        assert tabs_per_edge(edges, edges, {}) == 1
+        assert knob_size(edges, edges, {"clearance_mm": 0.45})[0] == pytest.approx(
+            0.9 * 100 - 2 * 15 - 1.8)
+
+    def test_override_and_other_shapes(self):
+        edges = np.linspace(0, 200, 3)
+        assert tabs_per_edge(edges, edges, {"tabs_per_edge": 3}) == 3
+        assert tabs_per_edge(edges, edges, {"tabs_per_edge": 9}) == 4
+        big = np.linspace(0, 600, 4)
+        assert tabs_per_edge(big, big, {"tabs_per_edge": 1}) == 1
+        for shape in ("dovetail", "classic", "rectangular", "legacy"):
+            assert tabs_per_edge(big, big, {"knob_shape": shape, "tabs_per_edge": 3}) == 1
+            assert tabs_per_edge(big, big, {"knob_shape": shape}) == 1
+
+    def test_cut_conserves_volume_with_two_tabs(self):
+        from app.server.core.puzzle import Heightfield
+
+        z = 5.0 + np.add.outer(np.sin(np.arange(161) / 17.0), np.cos(np.arange(161) / 13.0))
+        hf = Heightfield(z_mm=z, mm_per_px=1.0, max_error=0.05)    # 160 x 160 mm
+        spec = {"cols": 2, "rows": 2, "clearance_mm": 0.0, "corner_radius_mm": 0.0,
+                "chamfer_mm": 0.0, "engrave": False, "tabs_per_edge": 2,
+                "knob_width_mm": 20.0, "knob_depth_mm": 10.0}
+        pieces, info = cut_pieces(spec, heightfield=hf)
+        assert info["tabs_per_edge"] == 2
+        assert len(pieces) == 4
+        assert info["volume"]["kept"] == pytest.approx(1.0, rel=1e-3)
+        assert not info["volume"]["open_pieces"]

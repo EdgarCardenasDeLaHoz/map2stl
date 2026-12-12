@@ -431,6 +431,11 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     terrain grid whose cells are already over the limit keeps the full tab: no depth makes it fit.
   - The client preview mirrors this (`print-scale.js::piecesNeeded`, `defaultPieceMm`;
     `puzzle-cuts.js::knobSize` `limitMm`).
+  - `notched` cells of at least 120 mm (`TWO_TABS_MIN_MM`) get two tabs per shared edge
+    (`tabs_per_edge`, spec override 1..4), both pointing the same way and centred at 1/4 and 3/4 of the
+    edge, each at most `0.9 * (cell / 2) - 2 * depth - 4 * clearance` wide (user chose option C:
+    same direction, which keeps the one-tab-per-axis bed fit). A 600 mm model: 3 x 3 cells of
+    200 mm, 15 mm deep, two 58.2 mm tabs per edge (`knob_size`, numpy2stl `jigsaw_outlines`).
 - **Why:** the grid used to ignore the tab, so a 200 mm cell with the new 30 mm notched tab
   printed 230 mm wide on a 220 mm bed. Choices from the user: limit bed - 5 mm; shrink the tab
   rather than add pieces, down to a 10 mm floor.
