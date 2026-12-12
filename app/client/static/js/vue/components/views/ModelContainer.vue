@@ -380,12 +380,13 @@
               <div v-show="jointsOpen">
                 <button type="button" class="grow grow-back" @click="jointsOpen = false">‹ Pieces</button>
                 <div class="grow">
-                  <label for="splitKnobShape" class="mname" title="Tongue outline: notched (one wide tab across most of the edge: sturdiest, but it does not lock), dovetail (locks), classic rounded knob, or a plain rectangular tab">Knob shape</label>
+                  <label for="splitKnobShape" class="mname" title="Tongue outline: notched (one wide tab across most of the edge: sturdiest, but it does not lock), dovetail (locks), classic rounded knob, a plain rectangular tab, or the square notch of prints made before 27 Sep 2026 (to reprint or extend one)">Knob shape</label>
                   <select id="splitKnobShape" class="mselect">
                     <option value="notched" selected>Notched (wide tab)</option>
                     <option value="dovetail">Dovetail</option>
                     <option value="classic">Classic (rounded)</option>
                     <option value="rectangular">Rectangular</option>
+                    <option value="legacy">Square notch (April 2026)</option>
                   </select>
                 </div>
                 <div class="grow">

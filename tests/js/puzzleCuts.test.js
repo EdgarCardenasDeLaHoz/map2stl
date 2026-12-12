@@ -79,6 +79,7 @@ describe('tonguePath', () => {
     });
     it('notched is the plain tab too (it only differs in size)', () => {
         expect(tonguePath('notched', 10, 8)).toEqual(tonguePath('rectangular', 10, 8));
+        expect(tonguePath('legacy', 10, 8)).toEqual(tonguePath('rectangular', 10, 8));
     });
     it('classic is a neck at half width and a head the full width', () => {
         const p = tonguePath('classic', 10, 8, 16);
@@ -116,6 +117,22 @@ describe('knobSize', () => {
     });
     it('defaults to the notched tab', () => {
         expect(knobSize(e100, e100)).toEqual(knobSize(e100, e100, 0, 0, 'notched'));
+    });
+    it('sizes a legacy notch by a fixed 50 mm corner margin, like the April 2026 prints', () => {
+        const e200 = evenEdges(400, 2);
+        const e180 = evenEdges(360, 2);
+        expect(knobSize(e200, e200, 0, 0, 'legacy', 0.4)).toEqual({ knobWidth: 100, knobDepth: 10 });
+        // knob width ignored, margin and depth honoured
+        expect(knobSize(e200, e200, 30, 12, 'legacy', 0.4, 60)).toEqual({ knobWidth: 80, knobDepth: 12 });
+        expect(knobSize(e200, e180, 0, 0, 'legacy', 0.4)).toEqual({ knobWidth: 80, knobDepth: 10 });
+        expect(knobSize(evenEdges(200, 2), evenEdges(200, 2), 0, 0, 'legacy').knobWidth).toBe(50);
+        // each cut follows its own edge: vertical cuts span rows (180), horizontal columns (200)
+        const { polylines, knobs } = jigsawCuts(e200, e180, { shape: 'legacy', clearance: 0.4 });
+        expect(knobs).toBe(true);
+        const across = (pl, axis) => Math.max(...pl.slice(1, -1).map(p => p[1 - axis]))
+            - Math.min(...pl.slice(1, -1).map(p => p[1 - axis]));
+        expect(across(polylines[0], 0)).toBeCloseTo(80, 9);
+        expect(across(polylines[polylines.length - 1], 1)).toBeCloseTo(100, 9);
     });
     it('makes a notched tab as wide as the fit rule allows, less a 5 % margin', () => {
         const { knobWidth, knobDepth } = knobSize(e100, e100, 0, 0, 'notched', 0.3);

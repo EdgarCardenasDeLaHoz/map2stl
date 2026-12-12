@@ -70,8 +70,11 @@ export function roundEdges(edges) {
 /**
  * The knob outlines numpy2stl offers (applications/puzzle.py KNOB_SHAPES), plus
  * `notched`: the server's name for a rectangular tab sized across most of the edge.
+ * `legacy` is the April 2026 square notch: a fixed corner margin on every edge
+ * (slot = edge - 2 * margin), tab narrowed by the clearance, no gap along the
+ * rest of the edge.
  */
-export const KNOB_SHAPES = ['classic', 'dovetail', 'rectangular', 'notched'];
+export const KNOB_SHAPES = ['classic', 'dovetail', 'rectangular', 'notched', 'legacy'];
 
 /**
  * Tongue outline in the edge frame, as `[[u, v], ...]` from the root at
@@ -81,12 +84,13 @@ export const KNOB_SHAPES = ['classic', 'dovetail', 'rectangular', 'notched'];
  * Same three shapes as numpy2stl's `_tongue`: `classic` is a rounded head
  * (an ellipse 0.9 * depth by the full width) on a neck half as wide,
  * `dovetail` widens from 0.75x at the cut to the full width at the tip,
- * `rectangular` (and `notched`, which only differs in size) is a plain tab.
+ * `rectangular` (and `notched` / `legacy`, which only differ in size and
+ * clearance) is a plain tab.
  */
 export function tonguePath(shape, halfWidth, depth, segments = 16) {
     const k2 = halfWidth;
     const d = depth;
-    if (shape === 'rectangular' || shape === 'notched') return [[0, -k2], [d, -k2], [d, k2], [0, k2]];
+    if (shape === 'rectangular' || shape === 'notched' || shape === 'legacy') return [[0, -k2], [d, -k2], [d, k2], [0, k2]];
     if (shape === 'dovetail') return [[0, -0.75 * k2], [d, -k2], [d, k2], [0, 0.75 * k2]];
     if (shape !== 'classic') throw new Error(`unknown knob shape ${shape}`);
     // Neck out to u = 0.55 d at half width, then the head's ellipse from the
@@ -107,18 +111,38 @@ export function tonguePath(shape, halfWidth, depth, segments = 16) {
  * requested width and depth capped at 0.3x and 0.15x the smallest piece side;
  * 0 (or unset) means the cap itself, so the knob scales with the piece. A
  * `notched` tab's width cap is the widest the fit rule allows less a 5 %
- * corner margin: piece * 0.9 - 2 * depth - 4 * clearance.
+ * corner margin: piece * 0.9 - 2 * depth - 4 * clearance. A `legacy` notch is
+ * 10 mm deep by default (capped as above); its width follows each edge
+ * (`legacyHalfWidth`), `knobWidth` is ignored and the width returned is the
+ * slot on the shortest edge.
  */
 export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
-    shape = 'notched', clearance = 0) {
+    shape = 'notched', clearance = 0, knobMargin = LEGACY_MARGIN_MM) {
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
     const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
+    const legacy = shape === 'legacy';
     const capD = 0.15 * piece;
-    const depth = Math.min(knobDepth > 0 ? knobDepth : capD, capD);
+    const depth = Math.min(knobDepth > 0 ? knobDepth : (legacy ? LEGACY_DEPTH_MM : capD), capD);
+    if (legacy) return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth };
     const capW = shape === 'notched'
         ? Math.max(piece * 0.9 - 2 * depth - 4 * clearance, 0)
         : 0.3 * piece;
     return { knobWidth: Math.min(knobWidth > 0 ? knobWidth : capW, capW), knobDepth: depth };
+}
+
+/** `legacy` defaults (app/server/core/puzzle.py LEGACY_MARGIN_MM / LEGACY_DEPTH_MM). */
+export const LEGACY_MARGIN_MM = 50;
+export const LEGACY_DEPTH_MM = 10;
+
+/** Corner margin of a `legacy` notch on an `edge` mm cut: `margin`, or edge / 4
+ * when that would leave a slot under 10 mm (numpy2stl `_legacy_half_width`). */
+export function legacyMargin(edge, margin = LEGACY_MARGIN_MM) {
+    return edge - 2 * margin < 10 ? edge / 4 : margin;
+}
+
+/** Half the `legacy` slot on an `edge` mm cut: edge / 2 - margin. */
+export function legacyHalfWidth(edge, margin = LEGACY_MARGIN_MM) {
+    return edge / 2 - legacyMargin(edge, margin);
 }
 
 /**
@@ -161,21 +185,29 @@ export function cutPolyline({ axis, at, lo, hi, centre, sign, shape = 'notched',
  * not fit the smallest piece, in which case the cuts are straight lines.
  */
 export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 0,
-    knobDepth = 0, clearance = 0, segments = 16 } = {}) {
+    knobDepth = 0, clearance = 0, segments = 16, knobMargin = LEGACY_MARGIN_MM } = {}) {
     const cols = colEdges.length - 1;
     const rows = rowEdges.length - 1;
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
-    const size = knobSize(colEdges, rowEdges, knobWidth, knobDepth, shape, clearance);
-    const knobs = KNOB_SHAPES.includes(shape)
-        && knobFits(size.knobWidth, size.knobDepth, clearance, minSpan(colEdges), minSpan(rowEdges));
-    const knob = knobs ? { shape, halfWidth: size.knobWidth / 2, depth: size.knobDepth, segments } : {};
+    const size = knobSize(colEdges, rowEdges, knobWidth, knobDepth, shape, clearance, knobMargin);
+    const legacy = shape === 'legacy';
+    const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
+    // legacy (numpy2stl _legacy_half_width): the corner margin must clear the depth
+    const knobs = KNOB_SHAPES.includes(shape) && (legacy
+        ? size.knobDepth > 0 && size.knobWidth > 2 * clearance
+            && legacyMargin(piece, knobMargin) > size.knobDepth + 2 * clearance
+        : knobFits(size.knobWidth, size.knobDepth, clearance, minSpan(colEdges), minSpan(rowEdges)));
+    const base = knobs ? { shape, halfWidth: size.knobWidth / 2, depth: size.knobDepth, segments } : {};
+    // A legacy slot follows its own edge's length.
+    const knob = (lo, hi) => (knobs && legacy
+        ? { ...base, halfWidth: legacyHalfWidth(hi - lo, knobMargin) } : base);
     const polylines = [];
     for (let r = 0; r < rows; r++) {
         const yc = (rowEdges[r] + rowEdges[r + 1]) / 2;
         for (let q = 0; q < cols - 1; q++) {
             polylines.push(cutPolyline({
                 axis: 0, at: colEdges[q + 1], lo: rowEdges[r], hi: rowEdges[r + 1],
-                centre: yc, sign: r % 2 === 0 ? 1 : -1, ...knob,
+                centre: yc, sign: r % 2 === 0 ? 1 : -1, ...knob(rowEdges[r], rowEdges[r + 1]),
             }));
         }
     }
@@ -184,7 +216,7 @@ export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 
         for (let r = 0; r < rows - 1; r++) {
             polylines.push(cutPolyline({
                 axis: 1, at: rowEdges[r + 1], lo: colEdges[q], hi: colEdges[q + 1],
-                centre: xc, sign: q % 2 === 0 ? 1 : -1, ...knob,
+                centre: xc, sign: q % 2 === 0 ? 1 : -1, ...knob(colEdges[q], colEdges[q + 1]),
             }));
         }
     }

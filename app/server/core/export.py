@@ -806,6 +806,7 @@ def _preview_mesh(im: np.ndarray, scale: ModelScale, solid: bool = True) -> tupl
 _PUZZLE_FIELDS = {
     "split_cols": "cols", "split_rows": "rows", "piece_mm": "piece_mm",
     "knob_width_mm": "knob_width_mm", "knob_depth_mm": "knob_depth_mm",
+    "knob_margin_mm": "knob_margin_mm",
     "knob_shape": "knob_shape", "clearance_mm": "clearance_mm",
     "corner_radius_mm": "corner_radius_mm", "chamfer_mm": "chamfer_mm",
     "col_edges_mm": "col_edges_mm", "row_edges_mm": "row_edges_mm",
@@ -847,7 +848,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     Request: the usual export fields plus the puzzle spec (:func:`puzzle_spec`):
     ``split_cols``/``split_rows`` (or ``piece_mm``, or ``col_edges_mm`` /
     ``row_edges_mm``), ``knob_width_mm``, ``knob_depth_mm``, ``knob_shape``,
-    ``clearance_mm``, ``puzzle_method`` (auto | mask | boolean), ``engrave_ids``,
+    ``knob_margin_mm`` (``legacy`` only), ``clearance_mm``, ``puzzle_method`` (auto | mask | boolean), ``engrave_ids``,
     ``layout`` + ``bed_mm``.
 
     A terrain-only model is cut by the fast mask path (pieces meshed straight

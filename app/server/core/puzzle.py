@@ -19,7 +19,12 @@ the grid is chosen so every piece fits), or explicit ``col_edges_mm`` /
 ``row_edges_mm`` (cut positions from the west / south edge, ``[0, ..., size]``);
 optional ``knob_width_mm``, ``knob_depth_mm`` (default: scaled to the piece
 size), ``knob_shape`` (``notched``, the default: one wide rectangular tab across
-most of each edge | ``dovetail`` | ``classic`` | ``rectangular``),
+most of each edge | ``dovetail`` | ``classic`` | ``rectangular`` | ``legacy``: the
+square notch printed before 2026-09-27, so a reprinted piece fits an April 2026
+print: every edge keeps a fixed corner margin ``knob_margin_mm`` (default 50), so
+the slot is the edge length less twice that, the tab 2 x clearance narrower, both
+``knob_depth_mm`` (default 10) deep, no gap along the rest of the edge;
+``knob_width_mm`` is ignored),
 ``clearance_mm`` (0.45), ``corner_radius_mm`` (0.5), ``chamfer_mm`` (0.4),
 ``method`` (``auto`` | ``mask`` | ``boolean``), ``engrave`` (default true),
 ``engrave_depth_mm`` (0.6), ``layout`` (default false) + ``bed_mm`` ([w, h],
@@ -118,6 +123,10 @@ def grid_edges(width_mm: float, depth_mm: float, spec: dict) -> tuple[np.ndarray
 KNOB_WIDTH_FRACTION = 0.3    # of the smallest piece side: the default and the cap
 KNOB_DEPTH_FRACTION = 0.15
 NOTCH_MARGIN_FRACTION = 0.05  # notched: extra corner margin beyond the fit rule
+# legacy: make_puzzle_model(b=200, m=50, base_n=10) -> notch edge - 2m wide, base_n deep
+LEGACY_MARGIN_MM = 50.0
+LEGACY_DEPTH_MM = 10.0
+LEGACY_MIN_SLOT_MM = 10.0  # numpy2stl LEGACY_MIN_SLOT: below it the margin is edge / 4
 
 
 def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]:
@@ -127,17 +136,31 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
     20 mm knob was a sliver on a 180 mm piece. A ``notched`` tab is as wide as the
     fit rule allows (numpy2stl ``jigsaw_outlines``: depth + width / 2 + 2 *
     clearance < piece / 2) less a 5 % corner margin, so it spans about 60 % of the
-    edge. The client preview applies the same rule (``puzzle-cuts.js::knobSize``).
+    edge. A ``legacy`` notch is 10 mm deep by default and its width follows each
+    edge (``knob_margin_mm``, see the module docstring); the width returned is
+    the slot on the shortest edge, for the report. The client preview applies the same rule (``puzzle-cuts.js::knobSize``).
     """
     piece = float(min(np.diff(xs).min(), np.diff(ys).min()))
+    shape = spec.get("knob_shape") or DEFAULT_KNOB_SHAPE
     cap_d = KNOB_DEPTH_FRACTION * piece
-    depth = min(float(spec.get("knob_depth_mm") or cap_d), cap_d)
-    if (spec.get("knob_shape") or DEFAULT_KNOB_SHAPE) == "notched":
+    default_d = LEGACY_DEPTH_MM if shape == "legacy" else cap_d
+    depth = min(float(spec.get("knob_depth_mm") or default_d), cap_d)
+    if shape == "legacy":
+        margin = legacy_margin(spec)
+        if piece - 2 * margin < LEGACY_MIN_SLOT_MM:
+            margin = piece / 4
+        return piece - 2 * margin, depth
+    if shape == "notched":
         clearance = spec_mm(spec, "clearance_mm", DEFAULT_CLEARANCE_MM)
         cap_w = max(piece * (1 - 2 * NOTCH_MARGIN_FRACTION) - 2 * depth - 4 * clearance, 0.0)
     else:
         cap_w = KNOB_WIDTH_FRACTION * piece
     return min(float(spec.get("knob_width_mm") or cap_w), cap_w), depth
+
+
+def legacy_margin(spec: dict) -> float:
+    """``legacy`` corner margin: the request's ``knob_margin_mm`` or the April 2026 50 mm."""
+    return spec_mm(spec, "knob_margin_mm", LEGACY_MARGIN_MM)
 
 
 def choose_method(spec: dict, terrain_only: bool) -> str:
@@ -183,7 +206,8 @@ def cut_pieces(spec: dict, mesh: trimesh.Trimesh | None = None,
     t0 = time.perf_counter()
     # notched is numpy2stl's rectangular tab at the width knob_size gives it
     kw = dict(knob_shape="rectangular" if shape == "notched" else shape,
-              col_edges=xs, row_edges=ys, corner_radius=radius)
+              col_edges=xs, row_edges=ys, corner_radius=radius,
+              knob_margin=legacy_margin(spec) if shape == "legacy" else None)
     if method == "mask":
         outlines = jigsaw_outlines(ext[0], ext[1], cols, rows, knob_w, knob_d, clearance, **kw)
         pieces = heightfield_pieces(heightfield.z_mm, outlines, heightfield.max_error,

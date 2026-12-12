@@ -177,7 +177,34 @@ class TestPrintability:
         # notched is the default
         assert knob_size(edges, edges, {}) == knob_size(edges, edges, {"knob_shape": "notched"})
 
-    @pytest.mark.parametrize("shape", ["dovetail", "classic", "rectangular", "notched"])
+    def test_legacy_defaults_to_the_april_2026_notch(self):
+        edges = np.array([0.0, 200.0, 400.0])
+        # make_puzzle_model(b=200, m=50, base_n=10): edge - 2 * 50 wide, 10 mm deep
+        assert knob_size(edges, edges, {"knob_shape": "legacy"}) == (100.0, 10.0)
+        # knob_width_mm is ignored; the margin and depth are honoured, depth capped
+        assert knob_size(edges, edges, {"knob_shape": "legacy", "knob_width_mm": 80,
+                                        "knob_margin_mm": 60, "knob_depth_mm": 12}) == (80.0, 12.0)
+        assert knob_size(edges, edges, {"knob_shape": "legacy", "knob_depth_mm": 90})[1] == 30.0
+        # a slot under 10 mm falls back to margin = piece / 4
+        small = np.array([0.0, 100.0, 200.0])
+        assert knob_size(small, small, {"knob_shape": "legacy"}) == (50.0, 10.0)
+
+    def test_legacy_cut_leaves_only_the_tab_clearance(self):
+        from app.server.core.puzzle import Heightfield
+
+        # columns 200 mm, rows 180 mm (z_mm rows are y)
+        hf = Heightfield(z_mm=np.full((361, 401), 6.0), mm_per_px=1.0, max_error=0.05)
+        pieces, info = cut_pieces({"cols": 2, "rows": 2, "engrave": False, "knob_shape": "legacy",
+                                   "clearance_mm": 0.4, "corner_radius_mm": 0,
+                                   "chamfer_mm": 0}, heightfield=hf)
+        assert (info["knob_shape"], info["knob_width_mm"], info["knob_depth_mm"]) ==             ("legacy", 80.0, 10.0)
+        assert len(pieces) == 4
+        total = sum(trimesh.Trimesh(v, f).volume for v, f in pieces.values())
+        # 4 tabs, each 0.4 mm narrower on both sides than its 10 mm deep slot
+        assert total == pytest.approx((400 * 360 - 4 * 2 * 0.4 * 10) * 6.0, rel=1e-6)
+
+    @pytest.mark.parametrize("shape", ["dovetail", "classic", "rectangular", "notched",
+                                       "legacy"])
     def test_fit_test_coupon_is_one_closed_joint_per_clearance(self, shape):
         mesh = fit_test_mesh({"knob_shape": shape})
         bodies = mesh.split(only_watertight=True)
