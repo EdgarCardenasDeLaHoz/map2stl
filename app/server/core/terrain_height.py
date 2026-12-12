@@ -29,7 +29,7 @@ from city2stl.canopy import canopy_layer
 
 logger = logging.getLogger(__name__)
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3   # 3: canopy crowns are domes split per tree (CANOPY_VERSION 3)
 MAX_CACHE_ENTRIES = 60
 _CACHE_NS = "terrain_height"
 
@@ -80,18 +80,22 @@ def _cache_write(key: str, result: dict) -> None:
 
 
 def _canopy_mm(layer, bbox: dict, shape: tuple[int, int], z_mm_per_m: float) -> np.ndarray:
-    """Canopy height in mm resampled (nearest) onto the terrain grid; 0 outside the crowns."""
+    """Canopy height in mm resampled (bilinear) onto the terrain grid; 0 outside the crowns.
+
+    Bilinear, not nearest: the crowns are domes, and nearest sampling onto a grid that is not
+    a whole multiple of the canopy's turned them back into stepped columns.
+    """
+    from scipy.ndimage import map_coordinates
+
     h, w = shape
     lon = bbox["west"] + (np.arange(w) + 0.5) / w * (bbox["east"] - bbox["west"])
     lat = bbox["north"] - (np.arange(h) + 0.5) / h * (bbox["north"] - bbox["south"])
     inv = ~layer.transform
-    cols = np.floor(inv.a * lon[None, :] + inv.b * lat[:, None] + inv.c).astype(int)
-    rows = np.floor(inv.d * lon[None, :] + inv.e * lat[:, None] + inv.f).astype(int)
-    ch, cw = layer.height_m.shape
-    ok = (cols >= 0) & (cols < cw) & (rows >= 0) & (rows < ch)
-    out = np.zeros(shape, dtype=np.float64)
-    out[ok] = np.nan_to_num(layer.height_m[rows[ok], cols[ok]].astype(np.float64), nan=0.0)
-    return out * z_mm_per_m
+    cols = inv.a * lon[None, :] + inv.b * lat[:, None] + inv.c - 0.5
+    rows = inv.d * lon[None, :] + inv.e * lat[:, None] + inv.f - 0.5
+    src = np.nan_to_num(layer.height_m.astype(np.float64), nan=0.0)
+    out = map_coordinates(src, [rows, cols], order=1, mode="nearest")
+    return np.maximum(out, 0.0) * z_mm_per_m
 
 
 def terrain_height(data: dict) -> dict:

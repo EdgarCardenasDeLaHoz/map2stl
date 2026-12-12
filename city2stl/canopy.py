@@ -39,8 +39,16 @@ ExG is ``2g - r - b`` on chromaticity-normalised colours (Woebbecke); 0.115 is t
 Youden optimum (TPR 0.95 on tall park pixels, FPR 0.05 on roofs). The study's two signals:
 lidar is necessary, greenness adds street trees and patios OSM lacks (46 % of the canopy).
 
-**Heights:** nDSM clipped to 30 m, smoothed with a 0.4 mm gaussian (normalised by the mask, so
-crowns do not droop at the edge), at least 2.5 m.
+**Heights (crowns, CANOPY_VERSION 3):** the mask is split into crowns by a marker watershed on
+the lightly smoothed nDSM (markers = local maxima at least ``max(crown_sep_min_m, crown_sep_mm)``
+apart, so crowns closer than a print can show stay one crown). Each crown gets one robust top,
+the highest cell of the 3x3-median-filtered nDSM (clipped to 30 m, at least 2.5 m), and a dome:
+``top * (edge + (1 - edge) * (1 - (1 - d/R)^2))`` (a paraboloid: flat at the top, a finite slope at
+the edge), ``d`` the distance to the crown's own outline, ``R`` its largest ``d``. So a crown is rounded, its outer wall is ``edge_frac`` of its
+top instead of a full-height cliff, and two touching crowns meet in a valley. Measured on
+Granada (``docs/decisions/mesh-pipeline.md``, 2026-12-12): the earlier mask-normalised blur
+held crown peaks at 0.88 of the nDSM, kept the outer wall at 45 % of the crown top, and left
+69 % of crown peaks inside a component shared with others (one held 503).
 
 **Stage 2, :func:`canopy_solids`:** one watertight solid per connected crown area. Outline
 from the mask (simplified to 0.2 mm), top from the heightfield TIN's vertices inside it
@@ -74,7 +82,7 @@ logger = logging.getLogger(__name__)
 Mesh = tuple[np.ndarray, np.ndarray]
 
 #: Bump when the canopy geometry changes: part of the solid's cache key.
-CANOPY_VERSION = 2
+CANOPY_VERSION = 3
 #: Survey providers whose surface includes vegetation, in order of preference. CNIG MDSn is
 #: left out: it models buildings only.
 TREE_PROVIDERS = ("rediam_mdhn", "ign_lidarhd", "cuzk_dmp", "usgs_3dep", "usgs_3dep_ept")
@@ -97,7 +105,10 @@ class CanopyParams:
     min_area_mm2: float = 1.0          # smaller crown areas are dropped
     hole_mm2: float = 0.5              # smaller holes are filled
     clip_m: float = 30.0               # crown height cap
-    sigma_mm: float = 0.4              # height smoothing
+    sigma_mm: float = 0.4              # nDSM smoothing for crown peaks (capped at crown_sep/3)
+    crown_sep_mm: float = 0.8          # crown peaks closer than this at print scale merge...
+    crown_sep_min_m: float = 3.0       # ...or closer than this on the ground
+    edge_frac: float = 0.25            # crown height at its outline, share of its top
     seat_mm: float = 0.6               # the solid reaches this far below the terrain
     tin_tol_mm: float = 0.25           # heightfield TIN vertical tolerance
     outline_tol_mm: float = 0.3        # outline simplification (study 0.2: +20 % faces here)
@@ -407,18 +418,82 @@ def _ha(mask: np.ndarray, px_m: tuple[float, float]) -> float:
     return round(float(mask.sum()) * px_m[0] * px_m[1] / 1e4, 2)
 
 
+def crown_labels(ndsm: np.ndarray, mask: np.ndarray, *, mm_per_m: float,
+                 px_m: tuple[float, float], params: CanopyParams | None = None
+                 ) -> tuple[np.ndarray, int]:
+    """(labels, count): ``mask`` split into one label per crown, 0 outside.
+
+    Markers are the local maxima of the nDSM smoothed with ``min(sigma_mm, sep / 3)`` that are
+    the highest point within ``sep = max(crown_sep_min_m, crown_sep_mm / mm_per_m)`` metres and
+    above ``min_height_m``; a mask component without one gets one at its highest cell. A
+    watershed of the inverted smoothed nDSM from those markers, inside the mask, gives crowns.
+    """
+    from skimage.segmentation import watershed
+
+    p = params or CanopyParams()
+    h = np.clip(np.nan_to_num(ndsm, nan=0.0), 0.0, p.clip_m).astype(np.float32)
+    sep_m = max(p.crown_sep_min_m, p.crown_sep_mm / max(mm_per_m, 1e-12))
+    sig_m = min(p.sigma_mm / max(mm_per_m, 1e-12), sep_m / 3.0)
+    sm = ndi.gaussian_filter(h, (sig_m / px_m[0], sig_m / px_m[1]))
+    ry, rx = max(1, int(round(sep_m / px_m[0]))), max(1, int(round(sep_m / px_m[1])))
+    yy, xx = np.ogrid[-ry:ry + 1, -rx:rx + 1]
+    foot = (yy / ry) ** 2 + (xx / rx) ** 2 <= 1.0
+    peak = (sm >= ndi.maximum_filter(sm, footprint=foot) - 1e-6) & mask & (sm > p.min_height_m)
+    markers, n = ndi.label(peak, structure=np.ones((3, 3), bool))   # a plateau is one marker
+    comp, nc = ndi.label(mask)
+    if nc:
+        has = np.zeros(nc + 1, bool)
+        has[comp[peak]] = True
+        has[0] = True
+        if not has.all():
+            missing = np.flatnonzero(~has)
+            at = ndi.maximum_position(np.where(mask, sm, -np.inf), comp, missing)
+            for k, (r, c) in enumerate(at):
+                markers[r, c] = n + 1 + k
+            n += len(missing)
+    if not n:
+        return np.zeros(mask.shape, np.int32), 0
+    lab = watershed(-sm, markers, mask=mask).astype(np.int32)
+    return lab, int(lab.max())
+
+
 def canopy_heights(ndsm: np.ndarray, mask: np.ndarray, *, mm_per_m: float,
                    px_m: tuple[float, float], params: CanopyParams | None = None) -> np.ndarray:
-    """Crown height (m) inside ``mask``, NaN outside: nDSM clipped to ``clip_m``, smoothed
-    with a ``sigma_mm`` gaussian normalised by the mask, at least ``min_height_m``."""
+    """Crown height (m) inside ``mask``, NaN outside: one rounded dome per crown.
+
+    Crowns from :func:`crown_labels`. A crown's top is its highest cell of the 3x3-median
+    nDSM (one-cell spikes do not count), clipped to ``clip_m``, at least ``min_height_m``.
+    Its surface is ``top * (edge + (1 - edge) * (1 - (1 - d / R) ** 2))``: ``d`` the
+    distance (m) to the crown's own outline, ``R`` the crown's largest ``d``, ``edge`` =
+    ``edge_frac``. Neighbouring crowns meet at ``edge_frac`` of their tops (a valley).
+    """
     p = params or CanopyParams()
+    out = np.full(mask.shape, np.nan, np.float32)
+    lab, n = crown_labels(ndsm, mask, mm_per_m=mm_per_m, px_m=px_m, params=p)
+    if not n:
+        return out
     h = np.clip(np.nan_to_num(ndsm, nan=0.0), 0.0, p.clip_m)
-    m = mask.astype(np.float64)
-    sig = (p.sigma_mm / (px_m[0] * mm_per_m), p.sigma_mm / (px_m[1] * mm_per_m))
-    num = ndi.gaussian_filter(h * m, sig)
-    den = ndi.gaussian_filter(m, sig)
-    sm = np.where(den > 1e-6, num / np.maximum(den, 1e-6), 0.0)
-    return np.where(mask, np.maximum(sm, p.min_height_m), np.nan).astype(np.float32)
+    med = ndi.median_filter(h, size=3)
+    idx = np.arange(n + 1)
+    top = np.maximum(np.asarray(ndi.maximum(med, lab, idx)), p.min_height_m)
+    # distance to the crown's own edge: a cell whose 4-neighbour is another label (or none)
+    # is an edge cell (d = 0, the wall the outline samples); t = d / R reaches 1 at the
+    # crown's centre. A crown with no inner cell (one or two cells across) keeps its top.
+    inner = lab > 0
+    for sl_a, sl_b in (((slice(1, None), slice(None)), (slice(None, -1), slice(None))),
+                       ((slice(None), slice(1, None)), (slice(None), slice(None, -1)))):
+        diff = lab[sl_a] != lab[sl_b]
+        inner[sl_a] &= ~diff
+        inner[sl_b] &= ~diff
+    inner[0, :] = inner[-1, :] = False
+    inner[:, 0] = inner[:, -1] = False
+    d = np.where(inner, ndi.distance_transform_edt(inner, sampling=px_m), 0.0)
+    rad = np.asarray(ndi.maximum(d, lab, idx))
+    r = rad[lab]
+    t = np.where(r > 0, np.clip(d / np.maximum(r, 1e-9), 0.0, 1.0), 1.0)
+    dome = p.edge_frac + (1.0 - p.edge_frac) * (1.0 - (1.0 - t) ** 2)
+    out[lab > 0] = (top[lab] * dome)[lab > 0]
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -663,4 +738,5 @@ def _volume(v: np.ndarray, f: np.ndarray) -> float:
 __all__ = ["CANOPY_VERSION", "TREE_PROVIDERS", "CanopyFetch", "CanopyLayer", "CanopyParams",
            "WALL_CLEARANCE_M", "WALL_CLEARANCE_MIN_MM", "wall_clearance_mm",
            "canopy_heights", "canopy_layer", "canopy_mask", "canopy_polygons", "canopy_solids",
+           "crown_labels",
            "depinch", "exg_on_grid", "majority_filter", "rasterize_polygons"]

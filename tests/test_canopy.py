@@ -139,8 +139,17 @@ class TestMask:
         assert not (out[:-1, :-1] & out[1:, 1:] & ~out[:-1, 1:] & ~out[1:, :-1]).any()
 
 
+def _cones(peaks, size=60, radius=7.0):
+    """nDSM of cone crowns ``(row, col, height)`` on a 1 m grid; overlapping cones take the max."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
+    nd = np.zeros((size, size))
+    for r, c, h in peaks:
+        nd = np.maximum(nd, h * (1.0 - np.hypot(yy - r, xx - c) / radius))
+    return nd.astype(np.float32)
+
+
 class TestHeights:
-    def test_clipped_smoothed_and_floored(self):
+    def test_clipped_and_top_floored(self):
         nd = np.zeros((60, 60), np.float32)
         nd[10:50, 10:50] = 80.0
         m = nd > 0
@@ -148,7 +157,42 @@ class TestHeights:
         assert np.isnan(h[0, 0])
         assert np.nanmax(h) <= 30.0 + 1e-3
         nd2 = np.where(m, 1.0, 0.0).astype(np.float32)
-        assert np.nanmin(cn.canopy_heights(nd2, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))) >= 2.5
+        h2 = cn.canopy_heights(nd2, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        assert np.nanmax(h2) == pytest.approx(2.5, abs=1e-3)   # the crown top is floored
+        assert np.nanmin(h2) >= 0.25 * 2.5 - 1e-3               # its edge is edge_frac of it
+
+    def test_two_touching_cones_are_two_crowns_with_a_valley(self):
+        nd = _cones([(30, 22, 12.0), (30, 36, 10.0)], radius=10.0)   # 14 m apart, overlapping
+        m = nd > 2.5
+        assert cn.ndi.label(m)[1] == 1                   # one blob in the mask
+        lab, n = cn.crown_labels(nd, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        assert n == 2
+        assert lab[30, 22] != lab[30, 36]
+        h = cn.canopy_heights(nd, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        valley = np.nanmin(h[30, 22:37])
+        assert valley < 0.5 * h[30, 36]                  # the crowns read as two
+
+    def test_close_peaks_merge_below_print_scale(self):
+        # peaks 3 m apart: under crown_sep_min_m (and 0.8 mm at 0.2 mm/m = 4 m)
+        nd = _cones([(30, 29, 12.0), (30, 32, 11.5)])
+        _, n = cn.crown_labels(nd, nd > 2.5, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        assert n == 1
+
+    def test_dome_is_lower_at_the_edge_than_the_centre(self):
+        nd = np.zeros((60, 60), np.float32)
+        nd[15:45, 15:45] = 10.0                          # a flat-topped block of canopy
+        m = nd > 0
+        h = cn.canopy_heights(nd, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        assert h[30, 30] == pytest.approx(10.0, rel=0.05)
+        assert h[30, 15] < 0.35 * h[30, 30]               # outer wall, not a cliff
+        assert h[30, 15] < h[30, 20] < h[30, 25] < h[30, 30]
+
+    def test_top_is_near_the_true_peak(self):
+        nd = _cones([(30, 30, 14.0)], radius=9.0)
+        nd[5, 5] = 29.0                                  # a one-cell spike elsewhere: ignored
+        m = nd > 2.5
+        h = cn.canopy_heights(nd, m, mm_per_m=MM_PER_M, px_m=(1.0, 1.0))
+        assert np.nanmax(h) == pytest.approx(14.0, rel=0.12)
 
 
 class TestLayer:
