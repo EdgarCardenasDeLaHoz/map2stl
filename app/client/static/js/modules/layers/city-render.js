@@ -293,16 +293,18 @@ function _doRenderCityOverlay() {
     }
 
     const stackZoom = window.appState?.stackZoom || { scale: 1, offsetX: 0, offsetY: 0 };
-    const invZ = 1 / (stackZoom.scale || 1);
+    // invZ is set below from the print resolution (k), not from the zoom.
     const bboxLonM = (east - west) * latCos * window.GEO_M_PER_DEG_LON;
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     // PERF2: invZ excluded from cache key — CSS transform covers intermediate zoom frames
-    // Backing resolution: the stack is zoomed by a CSS transform, so a W x H raster is
-    // stretched (blurred) when zoomed in. Draw at devicePixelRatio x the zoom, rounded up to
-    // a power of two so small wheel steps reuse the picture, capped at OVERLAY_MAX_PX.
-    // Geometry stays in layout px (W x H); the ctx is scaled by k.
-    const zoomBucket = 2 ** Math.ceil(Math.log2(Math.max(1, stackZoom.scale || 1)));
-    const k = Math.max(1, Math.min((window.devicePixelRatio || 1) * zoomBucket, OVERLAY_MAX_PX / Math.max(W, H)));
+    // Backing resolution follows the PRINT, not the zoom (user, 2026-12-12): one backing
+    // pixel per PRINT_FEATURE_MM of printed model, so zooming in shows what the printer can
+    // make and never re-renders. At least devicePixelRatio, at most OVERLAY_MAX_PX.
+    // Geometry stays in layout px (W x H); the ctx is scaled by k. Lines are one backing
+    // pixel (invZ = 1/k), i.e. a nozzle-width line on the print, and roads keep their metric
+    // width (pxScale = k), so both scale with the zoom like the print does.
+    const k = overlayPrintScale(tW, W, H);
+    const invZ = 1 / k;
     const BW = Math.round(W * k), BH = Math.round(H * k);
     const cacheKey = window._makeCacheKey(
         window._cityRenderState.cityDataVersion,
@@ -370,7 +372,7 @@ function _doRenderCityOverlay() {
         ctx.save();
         ctx.setTransform(k, 0, 0, k, 0, 0);
         ctx.beginPath(); ctx.rect(tX, tY, tW, tH); ctx.clip();
-        window._drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, null);
+        window._drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, null, k);
         ctx.restore();
     }
 
@@ -396,7 +398,7 @@ function _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM
         octx.save();
         octx.setTransform(k, 0, 0, k, 0, 0);
         octx.beginPath(); octx.rect(clipRect.x0, clipRect.y0, clipRect.x1 - clipRect.x0, clipRect.y1 - clipRect.y0); octx.clip();
-        window._drawCityCanvas(octx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, layer);
+        window._drawCityCanvas(octx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, layer, k);
         octx.restore();
         rs.stackLayer[layer].canvas = offscreen;
         rs.stackLayer[layer].key = cacheKey;
@@ -555,6 +557,21 @@ function _doRenderCityOnDEM() {
 
 /** Longest side (px) of the DEM-view city overlay backing store. */
 const OVERLAY_MAX_PX = 4096;
+const PRINT_FEATURE_MM = 0.4;   // smallest printed feature: one 0.4 mm nozzle line
+
+/**
+ * Edit-map overlay scale k (backing px per layout px) from the print resolution: the DEM's
+ * printed width (DEM columns x #mmPerPixel) over PRINT_FEATURE_MM, spread over the drawn
+ * width tW. Not zoom-dependent. Clamped to [devicePixelRatio, OVERLAY_MAX_PX / max(W, H)].
+ */
+function overlayPrintScale(tW, W, H) {
+    const cols = window.appState?.lastDemData?.width || 0;
+    const mmPerPx = parseFloat(document.getElementById('mmPerPixel')?.value) || 1;
+    const printPx = (cols * mmPerPx) / PRINT_FEATURE_MM;
+    const want = tW > 0 && printPx > 0 ? printPx / tW : 1;
+    const dpr = window.devicePixelRatio || 1;
+    return Math.max(1, Math.min(Math.max(dpr, want), OVERLAY_MAX_PX / Math.max(W, H)));
+}
 
 let _demSizeObserver = null;
 let _demSizeObserved = null;

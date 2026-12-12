@@ -1065,42 +1065,18 @@ window.drawLayerGrid = function drawLayerGrid() {
 };
 
 // Track last zoom scale at which city overlay was re-rendered (for LOD threshold)
-let _cityOverlayLastScale = 1;
-let _cityOverlayDebounceTimer = null;
-
 /**
  * Apply the current stackZoom transform (translate + scale) as CSS to the
  * layer canvases, then redraw the grid at screen resolution.
  *
- * Performance: the city overlay canvas is also CSS-transformed for smooth visual
- * during continuous zoom/pan.  A full canvas re-render is only triggered when:
- *   - zoom scale changes by more than 15% (LOD road-width update), or
- *   - 300 ms after the last zoom/pan event settles.
- * This avoids re-rendering thousands of buildings on every wheel tick.
+ * The city overlay is drawn at the print's resolution, not the zoom's
+ * (city-render.js::overlayPrintScale), so zooming only moves it by CSS: no re-render.
  */
 window.applyStackedTransform = function applyStackedTransform() {
     const xfm = `translate(${stackZoom.offsetX}px, ${stackZoom.offsetY}px) scale(${stackZoom.scale})`;
     _applyTransformCSS(xfm);
     window.drawLayerGrid();
     window.drawRiverLines?.();       // screen-space like the grid: redrawn at the new zoom
-
-    // Schedule city re-render only when needed
-    if (window.appState?.osmCityData && _activeLayers.has('CityOverlay') && typeof window.renderCityOverlay === 'function') {
-        const scaleChange = Math.abs(stackZoom.scale - _cityOverlayLastScale) / _cityOverlayLastScale;
-        if (scaleChange > 0.15) {
-            // Significant zoom jump (LOD change) — render immediately
-            clearTimeout(_cityOverlayDebounceTimer);
-            _cityOverlayLastScale = stackZoom.scale;
-            window.renderCityOverlay();
-        } else {
-            // Small incremental scroll — debounce, render after zoom settles
-            clearTimeout(_cityOverlayDebounceTimer);
-            _cityOverlayDebounceTimer = setTimeout(() => {
-                _cityOverlayLastScale = stackZoom.scale;
-                window.renderCityOverlay();
-            }, 300);
-        }
-    }
 };
 
 /**
