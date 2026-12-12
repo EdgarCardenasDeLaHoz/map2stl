@@ -72,6 +72,11 @@ DEFAULT_CLEARANCE_MM = 0.45   # per side; 0.3 needed sanding on a 0.4 mm nozzle 
 CORNER_RADIUS_MM = 0.5        # rounds every convex corner of a piece outline
 CHAMFER_MM = 0.4              # 45 degree bevel on the bottom edge, against elephant's foot
 DEFAULT_KNOB_SHAPE = "notched"  # the user's choice (decisions/mesh-pipeline.md 2026-10-14)
+# A piece's footprint is its cell plus one tab per axis (the checkerboard sends at most one
+# tongue out of each axis of a piece), and that must fit the bed (decisions/mesh-pipeline.md
+# 2026-12-12).
+PIECE_MARGIN_MM = 5.0   # default limit: the bed's short side less this (skirt, brim)
+MIN_TAB_MM = 10.0       # shallowest tab the fit rule will cut; below it the grid adds a row/column
 FIT_TEST_CLEARANCES_MM = (0.2, 0.3, 0.4, 0.45, 0.5)
 FIT_TEST_PIECE_MM = 30.0
 
@@ -99,15 +104,37 @@ class Heightfield:
         return ((w - 1) * self.mm_per_px, (h - 1) * self.mm_per_px, float(self.z_mm.max()))
 
 
+def piece_limit(spec: dict) -> float:
+    """Largest piece side, tab included: ``piece_mm``, else the bed's short side less
+    ``PIECE_MARGIN_MM``."""
+    if spec.get("piece_mm"):
+        return float(spec["piece_mm"])
+    return min(_bed(spec)) - PIECE_MARGIN_MM
+
+
+def fit_depth(xs: np.ndarray, ys: np.ndarray, spec: dict) -> float:
+    """Deepest tab that keeps the largest cell plus its tab within ``piece_limit``.
+
+    At least ``MIN_TAB_MM``; unbounded (inf) when the cell alone is over the limit, as
+    with a hand-picked terrain grid larger than the bed: no tab depth makes that fit.
+    """
+    room = piece_limit(spec) - float(max(np.diff(xs).max(), np.diff(ys).max()))
+    return math.inf if room < 0 else max(room, MIN_TAB_MM)
+
+
 def plan_grid(width_mm: float, depth_mm: float, spec: dict) -> tuple[int, int]:
-    """(cols, rows): explicit edges, else ``cols`` + ``rows``, else from ``piece_mm``."""
+    """(cols, rows): explicit edges, else ``cols`` + ``rows``, else from ``piece_mm``.
+
+    From ``piece_mm`` (``piece_limit``) each cell leaves room for a ``MIN_TAB_MM`` tab:
+    a 600 mm model on a 215 mm limit is 3 x 3 cells of 200 mm with 15 mm tabs.
+    """
     cols = len(spec["col_edges_mm"]) - 1 if spec.get("col_edges_mm") else None
     rows = len(spec["row_edges_mm"]) - 1 if spec.get("row_edges_mm") else None
     if spec.get("cols") and spec.get("rows"):
         cols, rows = cols or int(spec["cols"]), rows or int(spec["rows"])
-    piece = float(spec.get("piece_mm") or 200.0)
-    return (cols or max(1, math.ceil(width_mm / piece)),
-            rows or max(1, math.ceil(depth_mm / piece)))
+    cell = max(piece_limit(spec) - MIN_TAB_MM, 1.0)
+    return (cols or max(1, math.ceil(width_mm / cell)),
+            rows or max(1, math.ceil(depth_mm / cell)))
 
 
 def grid_edges(width_mm: float, depth_mm: float, spec: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -139,10 +166,15 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
     edge. A ``legacy`` notch is 10 mm deep by default and its width follows each
     edge (``knob_margin_mm``, see the module docstring); the width returned is
     the slot on the shortest edge, for the report. The client preview applies the same rule (``puzzle-cuts.js::knobSize``).
+
+    Every shape but ``legacy`` is also held to ``fit_depth``, so cell plus tab fits the
+    bed; a shallower notched tab is wider, since the fit rule leaves it more room.
     """
     piece = float(min(np.diff(xs).min(), np.diff(ys).min()))
     shape = spec.get("knob_shape") or DEFAULT_KNOB_SHAPE
     cap_d = KNOB_DEPTH_FRACTION * piece
+    if shape != "legacy":
+        cap_d = min(cap_d, fit_depth(xs, ys, spec))
     default_d = LEGACY_DEPTH_MM if shape == "legacy" else cap_d
     depth = min(float(spec.get("knob_depth_mm") or default_d), cap_d)
     if shape == "legacy":

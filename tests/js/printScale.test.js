@@ -103,9 +103,9 @@ describe('parseBedSize / defaultPieceMm', () => {
         expect(parseBedSize('garbage')).toEqual({ w: 220, h: 220 });   // default bed
     });
 
-    it('defaults the piece to the shorter bed side less 10 mm', () => {
-        expect(defaultPieceMm({ w: 250, h: 210 })).toBe(200);
-        expect(defaultPieceMm({ w: 256, h: 256 })).toBe(246);
+    it('defaults the piece (tab included) to the shorter bed side less 5 mm', () => {
+        expect(defaultPieceMm({ w: 250, h: 210 })).toBe(205);
+        expect(defaultPieceMm({ w: 256, h: 256 })).toBe(251);
         expect(defaultPieceMm({ w: 20, h: 20 })).toBe(30);   // floor
     });
 });
@@ -118,13 +118,15 @@ describe('piecesNeeded', () => {
         expect(piecesNeeded(200, 240, bed, 200)).toEqual({ fits: true, cols: 1, rows: 1, pieces: 1 });
     });
 
-    it('matches plan_grid: ceil(size / piece) per axis', () => {
-        expect(piecesNeeded(600, 450, bed, 200)).toEqual({ fits: false, cols: 3, rows: 3, pieces: 9 });
-        expect(piecesNeeded(401, 200.5, bed, 200)).toEqual({ fits: false, cols: 3, rows: 2, pieces: 6 });
+    it('matches plan_grid: ceil(size / (piece - 10 mm tab)) per axis', () => {
+        expect(piecesNeeded(600, 450, bed, 215)).toEqual({ fits: false, cols: 3, rows: 3, pieces: 9 });
+        expect(piecesNeeded(600, 450, bed, 200)).toEqual({ fits: false, cols: 4, rows: 3, pieces: 12 });
+        expect(piecesNeeded(381, 190.5, bed, 200)).toEqual({ fits: false, cols: 3, rows: 2, pieces: 6 });
     });
 
     it('falls back to the bed default piece', () => {
-        expect(piecesNeeded(600, 300, bed, 0)).toEqual({ fits: false, cols: 3, rows: 2, pieces: 6 });
+        // 205 mm limit: 195 mm cells
+        expect(piecesNeeded(600, 300, bed, 0)).toEqual({ fits: false, cols: 4, rows: 2, pieces: 8 });
     });
 });
 

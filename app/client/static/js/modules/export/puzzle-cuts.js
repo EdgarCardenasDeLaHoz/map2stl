@@ -117,11 +117,16 @@ export function tonguePath(shape, halfWidth, depth, segments = 16) {
  * slot on the shortest edge.
  */
 export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
-    shape = 'notched', clearance = 0, knobMargin = LEGACY_MARGIN_MM) {
+    shape = 'notched', clearance = 0, knobMargin = LEGACY_MARGIN_MM, limitMm = 0) {
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
+    const maxSpan = (e) => e.slice(1).reduce((m, v, i) => Math.max(m, v - e[i]), 0);
     const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
     const legacy = shape === 'legacy';
-    const capD = 0.15 * piece;
+    let capD = 0.15 * piece;
+    // Fit rule (server fit_depth): cell + tab within limitMm, never under MIN_TAB_MM;
+    // a cell already over the limit cannot fit, so it keeps the full tab.
+    const room = limitMm - Math.max(maxSpan(colEdges), maxSpan(rowEdges));
+    if (!legacy && limitMm > 0 && room >= 0) capD = Math.min(capD, Math.max(room, MIN_TAB_MM));
     const depth = Math.min(knobDepth > 0 ? knobDepth : (legacy ? LEGACY_DEPTH_MM : capD), capD);
     if (legacy) return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth };
     const capW = shape === 'notched'
@@ -133,6 +138,8 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
 /** `legacy` defaults (app/server/core/puzzle.py LEGACY_MARGIN_MM / LEGACY_DEPTH_MM). */
 export const LEGACY_MARGIN_MM = 50;
 export const LEGACY_DEPTH_MM = 10;
+/** Shallowest tab the fit rule cuts (app/server/core/puzzle.py MIN_TAB_MM). */
+export const MIN_TAB_MM = 10;
 
 /** Corner margin of a `legacy` notch on an `edge` mm cut: `margin`, or edge / 4
  * when that would leave a slot under 10 mm (numpy2stl `_legacy_half_width`). */
@@ -185,11 +192,12 @@ export function cutPolyline({ axis, at, lo, hi, centre, sign, shape = 'notched',
  * not fit the smallest piece, in which case the cuts are straight lines.
  */
 export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 0,
-    knobDepth = 0, clearance = 0, segments = 16, knobMargin = LEGACY_MARGIN_MM } = {}) {
+    knobDepth = 0, clearance = 0, segments = 16, knobMargin = LEGACY_MARGIN_MM, limitMm = 0 } = {}) {
     const cols = colEdges.length - 1;
     const rows = rowEdges.length - 1;
     const minSpan = (e) => e.slice(1).reduce((m, v, i) => Math.min(m, v - e[i]), Infinity);
-    const size = knobSize(colEdges, rowEdges, knobWidth, knobDepth, shape, clearance, knobMargin);
+    const size = knobSize(colEdges, rowEdges, knobWidth, knobDepth, shape, clearance, knobMargin,
+        limitMm);
     const legacy = shape === 'legacy';
     const piece = Math.min(minSpan(colEdges), minSpan(rowEdges));
     // legacy (numpy2stl _legacy_half_width): the corner margin must clear the depth

@@ -88,7 +88,7 @@
  */
 
 import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
-import { parseBedSize, piecesNeeded } from './print-scale.js';
+import { defaultPieceMm, parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm } from './city-quickview.js';
 import {
     SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts,
@@ -1897,11 +1897,15 @@ function _puzzleGrid() {
     if (!g.modelWidthMm) return null;
     const num = (id, fallback) => _num(id, fallback, { positive: true });
     let cols, rows;
+    // Largest piece, tab included (server puzzle.py::piece_limit): the City field, else the bed.
+    let limitMm = defaultPieceMm(parseBedSize(document.getElementById('bedSizeSelect')?.value,
+        document.getElementById('bedCustomW')?.value, document.getElementById('bedCustomH')?.value));
     if (document.getElementById('puzzleEnabled')?.checked) {
         cols = Math.max(1, Math.round(num('splitCols', 3)));
         rows = Math.max(1, Math.round(num('splitRows', 3)));
     } else if (document.getElementById('cityPuzzleEnabled')?.checked) {
-        const piece = num('cityPieceMm', 200);
+        const piece = num('cityPieceMm', limitMm);
+        limitMm = piece;
         ({ cols, rows } = piecesNeeded(g.modelWidthMm, g.modelDepthMm, { w: piece, h: piece }, piece));
     } else {
         return null;
@@ -1917,6 +1921,7 @@ function _puzzleGrid() {
         knobWidth: num('splitKnobWidth', 0),
         knobDepth: num('splitKnobDepth', 0),
         clearance: _num('splitClearance', 0.45),
+        limitMm,
     };
     return {
         cols, rows, key, knob,

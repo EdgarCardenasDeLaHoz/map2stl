@@ -412,3 +412,23 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 - **Why:** the 2026-09-27 rewrite changed the joint (groove grown by the clearance plus an edge strip, other default sizes), so a piece re-exported today no longer fits a region printed in April 2026. Measured on the printed G-code (first-layer outer wall, centre line 0.2 mm inside the part): `Map_files/WestAmerica/CE3_WestAmerica_2_2.gcode` tab 98.8 / slot 100.4 = 99.2 / 100.0 designed, depth 10; across all 9 regions slot = edge - 100 (+0.4 wall offset): about 80 on the ~180 mm edges (Amazon, Hawaii, mass), 67.0 on Galapagos' ~166 mm pieces. One width for every edge would have been wrong on non-200 mm grids.
 - **Rejected:** reusing `make_puzzle_pts` itself (its own grid rule and border snapping do not take the app's cut edges); a fixed knob width (the margin, not the width, was constant).
 - **Supersedes / superseded by:** -
+
+### 2026-12-12 — A puzzle piece, tab included, fits the bed
+- **Decision:**
+  - A piece's footprint is its cell plus one tab per axis (the checkerboard tongue rule never
+    puts two tongues on one axis of a piece). That footprint must stay within the piece limit:
+    the City "Largest piece" field, else the bed's short side less 5 mm (215 mm on the Ender
+    220) (`app/server/core/puzzle.py::piece_limit`, `PIECE_MARGIN_MM`).
+  - The grid is chosen so every cell leaves room for at least a 10 mm tab
+    (`plan_grid`, `MIN_TAB_MM`): cell = limit - 10.
+  - The tab depth is the recommended 15 % of the piece, capped to the room left
+    (`fit_depth`), never under 10 mm. A shallower notched tab gets wider, since its width is
+    whatever the fit rule leaves. Example: a 600 mm model is 3 x 3 cells of 200 mm with
+    15 mm tabs (not 30 mm), 215 mm pieces.
+  - `legacy` keeps its fixed 10 mm depth (it must mate with April 2026 prints). A hand-picked
+    terrain grid whose cells are already over the limit keeps the full tab: no depth makes it fit.
+  - The client preview mirrors this (`print-scale.js::piecesNeeded`, `defaultPieceMm`;
+    `puzzle-cuts.js::knobSize` `limitMm`).
+- **Why:** the grid used to ignore the tab, so a 200 mm cell with the new 30 mm notched tab
+  printed 230 mm wide on a 220 mm bed. Choices from the user: limit bed - 5 mm; shrink the tab
+  rather than add pieces, down to a 10 mm floor.

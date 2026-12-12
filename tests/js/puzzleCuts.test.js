@@ -118,6 +118,19 @@ describe('knobSize', () => {
     it('defaults to the notched tab', () => {
         expect(knobSize(e100, e100)).toEqual(knobSize(e100, e100, 0, 0, 'notched'));
     });
+    it('holds cell + tab within the piece limit, never under 10 mm (server fit_depth)', () => {
+        const e200 = evenEdges(600, 3);
+        const { knobWidth, knobDepth } = knobSize(e200, e200, 0, 0, 'notched', 0.45, 50, 215);
+        expect(knobDepth).toBe(15);
+        expect(knobWidth).toBeCloseTo(200 * 0.9 - 30 - 1.8);
+        expect(knobSize(evenEdges(420, 2), evenEdges(420, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
+            .toBe(10);
+        // over the limit already: full tab; legacy keeps 10 mm; no limit: unchanged
+        expect(knobSize(evenEdges(500, 2), evenEdges(500, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
+            .toBe(37.5);
+        expect(knobSize(e200, e200, 0, 0, 'legacy', 0.4, 50, 205).knobDepth).toBe(10);
+        expect(knobSize(e200, e200, 0, 0, 'notched').knobDepth).toBe(30);
+    });
     it('sizes a legacy notch by a fixed 50 mm corner margin, like the April 2026 prints', () => {
         const e200 = evenEdges(400, 2);
         const e180 = evenEdges(360, 2);

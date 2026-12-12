@@ -18,6 +18,7 @@ from app.server.core.puzzle import (
     cut_pieces,
     fit_test_mesh,
     knob_size,
+    piece_limit,
     plan_grid,
 )
 
@@ -54,7 +55,27 @@ class TestPlanGrid:
         assert plan_grid(400, 300, {"cols": 3, "rows": 2}) == (3, 2)
 
     def test_pieces_fit_the_bed(self):
-        assert plan_grid(796, 574, {"piece_mm": 200}) == (4, 3)
+        # cells leave room for a 10 mm tab: 190 mm cells
+        assert plan_grid(796, 574, {"piece_mm": 200}) == (5, 4)
+
+    def test_600_mm_model_on_the_default_bed_is_3x3_with_15_mm_tabs(self):
+        # 220 mm bed less 5 mm: 215 mm pieces, tab included
+        assert piece_limit({}) == 215.0
+        assert plan_grid(600, 600, {}) == (3, 3)
+        edges = np.linspace(0.0, 600.0, 4)
+        w, d = knob_size(edges, edges, {"knob_shape": "notched", "clearance_mm": 0.45})
+        assert d == pytest.approx(15.0)              # not the 30 mm a 200 mm cell would get
+        assert w == pytest.approx(200 * 0.9 - 2 * 15 - 4 * 0.45)   # shallower, so wider
+
+    def test_tab_never_goes_under_10_mm_and_legacy_keeps_its_depth(self):
+        edges = np.linspace(0.0, 410.0, 3)              # 205 mm cells: 10 mm of room
+        assert knob_size(edges, edges, {"knob_shape": "dovetail"})[1] == pytest.approx(10.0)
+        edges = np.linspace(0.0, 420.0, 3)              # 210 mm: 5 mm of room, floor 10
+        assert knob_size(edges, edges, {"knob_shape": "dovetail"})[1] == pytest.approx(10.0)
+        assert knob_size(edges, edges, {"knob_shape": "legacy"})[1] == 10.0
+        # a cell already over the limit cannot fit: it keeps the full tab
+        big = np.linspace(0.0, 500.0, 3)
+        assert knob_size(big, big, {"knob_shape": "dovetail"})[1] == pytest.approx(37.5)
 
 
 class TestGeneratePuzzle:

@@ -349,7 +349,7 @@
                     </span>
                   </div>
                   <div v-show="isCity" class="grow">
-                    <label for="cityPieceMm" class="mname" title="Largest piece size; the grid is chosen so pieces fit (your bed)">Largest piece</label>
+                    <label for="cityPieceMm" class="mname" title="Largest piece, tab included (bed less 5 mm by default); the grid and tab depth are chosen so every piece fits">Largest piece</label>
                     <span>
                       <input id="cityPieceMm" type="number" class="ctrl-input-sm mnum" value="200" min="30" max="1000" step="10"
                              @input="onPieceInput"> mm

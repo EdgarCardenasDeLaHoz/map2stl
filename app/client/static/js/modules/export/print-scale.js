@@ -21,6 +21,10 @@ export const AUTO_TRUE_SCALE_MAX_KM = 20;
 const MIN_FIT_RELIEF_M = 0.01;
 /** Margin taken off the bed when it sets the default puzzle piece size. */
 const BED_MARGIN_MM = 10;
+// Puzzle fit rule (app/server/core/puzzle.py PIECE_MARGIN_MM / MIN_TAB_MM): a piece is its
+// cell plus one tab per axis, and must stay PIECE_MARGIN_MM inside the bed.
+export const PIECE_MARGIN_MM = 5;
+export const MIN_TAB_MM = 10;
 
 /** Bbox diagonal in km, the flat-earth formula city_model.bbox_diagonal_km uses. */
 export function bboxDiagonalKm(bbox) {
@@ -123,8 +127,8 @@ export function parseBedSize(value, customW, customH) {
     return (w > 0 && h > 0) ? { w, h } : { w: 220, h: 220 };
 }
 
-/** Default largest puzzle piece for a bed: the shorter side less a margin. */
-export function defaultPieceMm(bed, marginMm = BED_MARGIN_MM) {
+/** Default largest puzzle piece, tab included: the shorter bed side less PIECE_MARGIN_MM. */
+export function defaultPieceMm(bed, marginMm = PIECE_MARGIN_MM) {
     return Math.max(30, Math.floor(Math.min(bed.w, bed.h) - marginMm));
 }
 
@@ -136,8 +140,10 @@ export function defaultPieceMm(bed, marginMm = BED_MARGIN_MM) {
 export function piecesNeeded(widthMm, depthMm, bed, pieceMm) {
     const fits = (widthMm <= bed.w && depthMm <= bed.h) || (widthMm <= bed.h && depthMm <= bed.w);
     const piece = pieceMm > 0 ? pieceMm : defaultPieceMm(bed);
-    const cols = fits ? 1 : Math.max(1, Math.ceil(widthMm / piece));
-    const rows = fits ? 1 : Math.max(1, Math.ceil(depthMm / piece));
+    // Each cell leaves room for a MIN_TAB_MM tab (plan_grid).
+    const cell = Math.max(piece - MIN_TAB_MM, 1);
+    const cols = fits ? 1 : Math.max(1, Math.ceil(widthMm / cell));
+    const rows = fits ? 1 : Math.max(1, Math.ceil(depthMm / cell));
     return { fits, cols, rows, pieces: cols * rows };
 }
 
