@@ -425,6 +425,9 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     (`fit_depth`), never under 10 mm. A shallower notched tab gets wider, since its width is
     whatever the fit rule leaves. Example: a 600 mm model is 3 x 3 cells of 200 mm with
     15 mm tabs (not 30 mm), 215 mm pieces.
+  - The automatic tab is at most 15 mm deep (`MAX_TAB_DEPTH_MM`, the user's choice): at 15 % of
+    a 177 mm piece (26.5 mm) the corner rule left two tabs only 25 mm wide; capped, they are
+    about 48 mm. A typed depth may go deeper.
   - No tab is wider than 100 mm (`MAX_TAB_WIDTH_MM`, the user's choice; two tabs on an edge
     are at most 50 mm each): the fit rule alone
     gave a 148 mm tab on a 200 mm cell. Legacy is not capped (its width follows its margin).

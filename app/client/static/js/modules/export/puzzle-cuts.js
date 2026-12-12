@@ -128,7 +128,9 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
     // a cell already over the limit cannot fit, so it keeps the full tab.
     const room = limitMm - Math.max(maxSpan(colEdges), maxSpan(rowEdges));
     if (!legacy && limitMm > 0 && room >= 0) capD = Math.min(capD, Math.max(room, MIN_TAB_MM));
-    const depth = Math.min(knobDepth > 0 ? knobDepth : (legacy ? LEGACY_DEPTH_MM : capD), capD);
+    // Automatic depth stops at MAX_TAB_DEPTH_MM (server knob_size); a typed depth may go deeper.
+    const depth = Math.min(knobDepth > 0 ? knobDepth
+        : (legacy ? LEGACY_DEPTH_MM : Math.min(capD, MAX_TAB_DEPTH_MM)), capD);
     if (legacy) {
         return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth, tabsPerEdge: 1 };
     }
@@ -149,6 +151,8 @@ export const LEGACY_MARGIN_MM = 50;
 export const LEGACY_DEPTH_MM = 10;
 /** Shallowest tab the fit rule cuts (app/server/core/puzzle.py MIN_TAB_MM). */
 export const MIN_TAB_MM = 10;
+/** Deepest automatic tab (app/server/core/puzzle.py MAX_TAB_DEPTH_MM). */
+export const MAX_TAB_DEPTH_MM = 15;
 /** Widest tab of any shape but legacy; n tabs on an edge get 1/n each
  * (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
 export const MAX_TAB_WIDTH_MM = 100;

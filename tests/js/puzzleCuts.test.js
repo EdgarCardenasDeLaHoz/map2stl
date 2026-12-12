@@ -126,11 +126,16 @@ describe('knobSize', () => {
         expect(knobWidth).toBe(50);   // two tabs: 58.2 allowed, capped at 100 / 2
         expect(knobSize(evenEdges(420, 2), evenEdges(420, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
             .toBe(10);
-        // over the limit already: full tab; legacy keeps 10 mm; no limit: unchanged
+        // over the limit already: no fit cap, only the 15 mm automatic cap; legacy keeps 10 mm
         expect(knobSize(evenEdges(500, 2), evenEdges(500, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
-            .toBe(37.5);
+            .toBe(15);
         expect(knobSize(e200, e200, 0, 0, 'legacy', 0.4, 50, 205).knobDepth).toBe(10);
-        expect(knobSize(e200, e200, 0, 0, 'notched').knobDepth).toBe(30);
+        expect(knobSize(e200, e200, 0, 0, 'notched').knobDepth).toBe(15);   // automatic cap
+        expect(knobSize(e200, e200, 0, 25, 'notched').knobDepth).toBe(25);  // typed depth may go deeper
+        // Granada: 177 mm cells, clearance 0.3, two tabs ~48 mm wide, 15 deep
+        const g = knobSize(evenEdges(530, 3), evenEdges(553, 3), 0, 0, 'notched', 0.3, 50, 215);
+        expect(g.knobDepth).toBe(15);
+        expect(g.knobWidth).toBeCloseTo(0.9 * 530 / 3 / 2 - 30 - 1.2, 6);
     });
     it('sizes a legacy notch by a fixed 50 mm corner margin, like the April 2026 prints', () => {
         const e200 = evenEdges(400, 2);

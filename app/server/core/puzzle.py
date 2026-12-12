@@ -81,6 +81,8 @@ DEFAULT_KNOB_SHAPE = "notched"  # the user's choice (decisions/mesh-pipeline.md 
 # 2026-12-12).
 PIECE_MARGIN_MM = 5.0   # default limit: the bed's short side less this (skirt, brim)
 MIN_TAB_MM = 10.0       # shallowest tab the fit rule will cut; below it the grid adds a row/column
+MAX_TAB_DEPTH_MM = 15.0   # deepest automatic tab: deeper ones left too little width (Granada:
+                          # 26.5 deep made two 25 mm tabs; 15 gives two ~48 mm, the user's choice)
 MAX_TAB_WIDTH_MM = 100.0  # widest tab of any shape but legacy; n tabs on an edge share it
                           # (each at most 100 / n mm; the user's choice, 2026-12-12)
 TWO_TABS_MIN_MM = 120.0   # notched cells at least this wide get two tabs per edge (2026-12-12)
@@ -200,7 +202,7 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
     cap_d = KNOB_DEPTH_FRACTION * piece
     if shape != "legacy":
         cap_d = min(cap_d, fit_depth(xs, ys, spec))
-    default_d = LEGACY_DEPTH_MM if shape == "legacy" else cap_d
+    default_d = LEGACY_DEPTH_MM if shape == "legacy" else min(cap_d, MAX_TAB_DEPTH_MM)
     depth = min(float(spec.get("knob_depth_mm") or default_d), cap_d)
     if shape == "legacy":
         margin = legacy_margin(spec)

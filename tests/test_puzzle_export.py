@@ -76,9 +76,11 @@ class TestPlanGrid:
         edges = np.linspace(0.0, 420.0, 3)              # 210 mm: 5 mm of room, floor 10
         assert knob_size(edges, edges, {"knob_shape": "dovetail"})[1] == pytest.approx(10.0)
         assert knob_size(edges, edges, {"knob_shape": "legacy"})[1] == 10.0
-        # a cell already over the limit cannot fit: it keeps the full tab
+        # a cell already over the limit gets no fit cap, only the 15 mm automatic cap
         big = np.linspace(0.0, 500.0, 3)
-        assert knob_size(big, big, {"knob_shape": "dovetail"})[1] == pytest.approx(37.5)
+        assert knob_size(big, big, {"knob_shape": "dovetail"})[1] == pytest.approx(15.0)
+        # a typed depth may go deeper than the automatic cap
+        assert knob_size(big, big, {"knob_shape": "dovetail", "knob_depth_mm": 25})[1] == 25.0
 
 
 class TestGeneratePuzzle:
