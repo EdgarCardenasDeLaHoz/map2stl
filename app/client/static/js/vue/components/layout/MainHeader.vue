@@ -402,6 +402,21 @@ function openKeys() {
   fetchTileStore();
 }
 
+// On opening the app, ask for the keys when the server has none (user 2026-12-12: "when I
+// open the app it should ask me to sign in if there are no keys"). Once per browser
+// session, so closing the dialog is not undone by every reload.
+const KEYS_PROMPTED = 'map2stl_keysPrompted';
+onMounted(async () => {
+  try {
+    if (sessionStorage.getItem(KEYS_PROMPTED)) return;
+    const res = await fetch('/api/auth/status');
+    const data = await res.json();
+    if (data.earth_engine?.authenticated && data.opentopo?.authenticated) return;
+    sessionStorage.setItem(KEYS_PROMPTED, '1');
+    openKeys();
+  } catch { /* server unreachable: other banners report that */ }
+});
+
 async function startEeAuth() {
   eeStarting.value = true;
   eeMsg.value = '';
