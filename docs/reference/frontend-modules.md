@@ -92,7 +92,7 @@ flowchart LR
 
 | File | Key symbols | Purpose |
 |---|---|---|
-| `stacked-layers.js` | `updateStackedLayers`, `setStackMode`, `setLayerVisible`, `moveLayer`, `setLayerOrder`, `setLayerOpacity`, `getLayerOpacities`, `getLayerStackState`, `applyLayerStackState`, `getLayerOrder`, `getActiveLayers`, `applyStackedTransform`, `setSplitViewEnabled`, `clearAllLayerBuffers`, `drawLayerGrid`, `LAYER_CANVAS_IDS`, `LAYER_AUTOLOAD`, `LAYER_SOURCES`, `window.getLayerSourceCanvases` | The multi-layer stack; owns order and active set. See [layer-system.md](layer-system.md) |
+| `stacked-layers.js` | `updateStackedLayers`, `setStackMode`, `setLayerVisible`, `moveLayer`, `setLayerOrder`, `setLayerOpacity`, `getLayerOpacities`, `getLayerStackState`, `applyLayerStackState`, `getLayerOrder`, `getActiveLayers`, `getHiddenLayers`, `applyStackedTransform`, `setSplitViewEnabled`, `clearAllLayerBuffers`, `drawLayerGrid`, `LAYER_CANVAS_IDS`, `LAYER_AUTOLOAD`, `LAYER_SOURCES`, `window.getLayerSourceCanvases` | The multi-layer stack; owns order and active set. See [layer-system.md](layer-system.md) |
 | `layer-stack-state.js` | `DEFAULT_LAYER_ORDER`, `DEFAULT_LAYER_OPACITY`, `COMPANIONS`, `stackToRailOrder`, `railOrderToStack`, `moveRow`, `parseLayerState`, `serializeLayerState` | Pure: stack order (bottom first) vs the Layers rail order (top first), companion layers, the saved `view.layers` shape |
 | `composite-dem.js` | `computeCompositeDem`, `applyCompositeToDem`, `previewComposite`, `buildCompositeLayerSpec`, `setupCompositeDemControls`, `window.prefetchCompositeHydro` | Additive, toggleable height channels + histograms. `prefetchCompositeHydro({bbox, grid})` starts the rivers/lakes dem-merge before the DEM lands (projection switch); the recompute reuses that fetch. OSM channels are 2D preview only; Apply/export use the terrain-only composite (F-ARCH). The only composite UI (the old merge panel and dem-merge.js were removed) |
 | `composite-spec.js` | `FEATURE_SOURCES`, `WATER_TERRAIN_SOURCES`, `RIVER_SOURCES`, `waterTerrainLayers`, `buildCompositeLayerSpec`, `anyFeatureChannelEnabled`, `compositeInputKey`, `compositeApplyCheck` | Pure: panel params → server `MergeLayerSpec` list; Apply-to-DEM staleness guard |
@@ -195,8 +195,11 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 | `dem/` | `DemSettingsPanel`, `CityBuildingsPanel` (DemContainer); in DemSettingsPanel: `PresetsSection`, `ProjectionSection`, `FetchLayersSection`, `CityLandmarksSection`, `VisualizationSection`, `LayerViewSection`, `LayerDisplaySections`, `CompositeDemSection`, `MeshImportSection`, `PlateRegistrationSection`; in FetchLayersSection: `CityFetchProgress`, `DemSamplingInfo` |
 | `shared/` | `CollapsibleSection` (used throughout) |
 
-- **Layers rail (Edit, left):** `EditLayersPanel.vue` owns visibility (a switch on every row,
-  Terrain included; Terrain off hides it in 2D only), opacity (selected row) and order (drag or
+- **Layers rail (Edit, left):** `EditLayersPanel.vue` owns visibility (an eye on every row but
+  Canvas: `toggleEye` -> `setPreviewVisible`, map only; Terrain's eye hides it in 2D only), the model
+  (a switch on Rivers, Buildings, Satellite, Trails only: `toggleModel` -> `setInModel`; putting a
+  layer in also shows it, nothing else couples them; `EditLayer.viewOnly` rows have the eye alone),
+  opacity (selected row) and order (drag or
   Alt+Up/Down; top of the list is drawn on top). Saved per region as `view.layers`.
   `#layersHideBtn` (◀ Hide) folds it to the `#layersCollapsedTab` (▶ Layers) tab, remembered per
   browser (`localStorage` `map2stl_editLayersCollapsed`). The water row's dot is busy and says
@@ -353,7 +356,8 @@ One line per function. `window.*` unless marked (private) or (export).
 | `window.getLayerSourceCanvases()` | The real source canvas of each active layer (what the projection preview snapshots) |
 | `setStackMode(mode)` | Toggle a layer; switching on fetches missing data via `LAYER_AUTOLOAD` ([why](../decisions/frontend.md#2026-08-28--layers-fetch-their-own-data-when-switched-on)) |
 | `moveLayer(mode, delta)` | Swap past the next active layer; fires `layer-stack-changed` |
-| `setLayerVisible(mode, on, opts)` | Show/hide a layer without touching the model flags (the rail's switches) |
+| `setLayerVisible(mode, on, opts)` | Show/hide a layer without touching the model flags (the rail's eyes); `opts.user` remembers a hide |
+| `getHiddenLayers()` | Copy of the layers hidden by the eye or saved hidden; the terrain's "show what prints" pass skips them |
 | `setLayerOrder(order)` | Replace the draw order (bottom first); fires `layer-stack-changed` |
 | `setLayerOpacity(mode, v)` / `getLayerOpacities()` | Per-layer alpha |
 | `getLayerStackState()` / `applyLayerStackState(saved)` | The saved `view.layers` (order, opacity, visibility) out / in; parse rules in `layer-stack-state.js::parseLayerState` |

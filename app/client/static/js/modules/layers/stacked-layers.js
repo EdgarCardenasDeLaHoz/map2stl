@@ -225,7 +225,9 @@ window.clearAllLayerBuffers = function clearAllLayerBuffers() {
 };
 
 // Multi-layer state: set of active layer keys + per-layer opacity (0–1)
-let _activeLayers = new Set(['Dem', 'CityOverlay']);
+let _activeLayers = new Set(['Dem', 'CityOverlay', 'FinalHeight']);
+/** Hidden by the rail's eye (or saved hidden): the "show what prints" pass skips these. */
+const _hiddenByChoice = new Set();
 let _layerOpacities = { ...DEFAULT_LAYER_OPACITY };
 
 // ─── Composite | Satellite split view ───────────────────────────────────────
@@ -338,10 +340,12 @@ function _afterVisibilityChange(mode, autoload) {
  * may hide the last layer: Terrain off leaves the map's background, never the print.
  * @param {string} mode  layer key
  * @param {boolean} on
- * @param {{autoload?: boolean}} [opts]  autoload false: do not fetch a layer that has no data
- *   (applying saved settings; _loadEmptyActiveLayers fetches it once the DEM arrives)
+ * @param {{autoload?: boolean, user?: boolean}} [opts]  autoload false: do not fetch a layer that
+ *   has no data (applying saved settings; _loadEmptyActiveLayers fetches it once the DEM arrives);
+ *   user true: the rail's eye, so hiding it is remembered (getHiddenLayers)
  */
 window.setLayerVisible = function setLayerVisible(mode, on, opts = {}) {
+    if (opts.user && LAYER_STACK.includes(mode)) { if (on) _hiddenByChoice.delete(mode); else _hiddenByChoice.add(mode); }
     if (!LAYER_STACK.includes(mode) || _activeLayers.has(mode) === !!on) return;
     let autoload = null;
     if (on) {
@@ -405,8 +409,14 @@ window.applyLayerStackState = function applyLayerStackState(saved) {
     _layerOrder.splice(0, _layerOrder.length, ...(st.order || DEFAULT_LAYER_ORDER));
     _layerOpacities = { ...DEFAULT_LAYER_OPACITY, ...st.opacity };
     const quiet = { autoload: false };
-    for (const [k, on] of Object.entries(st.visible)) window.setLayerVisible(k, on, quiet);
+    _hiddenByChoice.clear();
+    for (const [k, on] of Object.entries(st.visible)) {
+        window.setLayerVisible(k, on, quiet);
+        if (!on) _hiddenByChoice.add(k);
+    }
     if (!('Dem' in st.visible)) window.setLayerVisible('Dem', true, quiet);
+    // Final height is on by default: a region that never saved a choice gets it too.
+    if (!('FinalHeight' in st.visible)) window.setLayerVisible('FinalHeight', true, quiet);
     _notifyLayerStackChanged();
     _syncCityOverlayLayerState();
     window.updateStackedLayers?.();
@@ -415,6 +425,11 @@ window.applyLayerStackState = function applyLayerStackState(saved) {
 /** Return a copy of the current layer render order (bottom → top). */
 window.getLayerOrder = function getLayerOrder() {
     return [..._layerOrder];
+};
+
+/** Layers the user hid with the rail's eye, or that the region saved hidden (a copy). */
+window.getHiddenLayers = function getHiddenLayers() {
+    return new Set(_hiddenByChoice);
 };
 
 /** Return a copy of the set of layers currently switched on. */

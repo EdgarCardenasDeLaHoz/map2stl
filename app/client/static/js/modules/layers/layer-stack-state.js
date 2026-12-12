@@ -32,8 +32,16 @@ export const COMPANIONS = Object.freeze({
     CityOverlay: Object.freeze(['CityRaster', 'CityOverlay']),
 });
 
-/** Layers whose visibility is saved with the region (the rest follow what prints). */
-export const SAVED_VISIBILITY = Object.freeze(['Dem', 'Sat', 'Borders']);
+/**
+ * Layers whose visibility is saved with the region. The rail's eye is independent of the
+ * model switch (user 2026-12-11), so a layer that is in the print but hidden on the map must
+ * survive a reload: the layers with a switch are saved too. A saved false marks it hidden by
+ * choice, so the terrain's "show what prints" pass leaves it hidden.
+ * FinalHeight is on unless a region saved it off (stacked-layers.js applyLayerStackState).
+ */
+export const SAVED_VISIBILITY = Object.freeze([
+    'Dem', 'Sat', 'Borders', 'FinalHeight', 'SatImg', 'WaterHydrology', 'CityOverlay', 'Trails',
+]);
 
 const COMPANION_OF = Object.freeze(Object.fromEntries(
     Object.entries(COMPANIONS).flatMap(([host, group]) => group.filter((k) => k !== host).map((k) => [k, host])),

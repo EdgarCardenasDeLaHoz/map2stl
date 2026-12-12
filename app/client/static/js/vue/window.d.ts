@@ -8,7 +8,8 @@ interface Window {
     getLayerOrder?: () => string[];
     setLayerOrder?: (order: string[]) => void;
     getActiveLayers?: () => Set<string>;
-    setLayerVisible?: (mode: string, on: boolean, opts?: { autoload?: boolean }) => void;
+    setLayerVisible?: (mode: string, on: boolean, opts?: { autoload?: boolean; user?: boolean }) => void;
+    getHiddenLayers?: () => Set<string>;
     getLayerStackState?: () => { order: string[]; opacity: Record<string, number>; visible: Record<string, boolean> };
     applyLayerStackState?: (saved: unknown) => void;
     // Debounced region-settings save (modules/ui/presets.js)

@@ -7,8 +7,10 @@
  *
  * POST /api/export/terrain-height takes the city export body and returns
  * {values_b64 (float32 mm, row 0 north), rows, cols, min_mm, max_mm, notes}.
- * Fetched when the layer is switched on and again when the export body changes
- * (debounced, a stale request aborted).
+ * On by default (stacked-layers.js): fetched once the region's DEM arrives (DEM_LOADED), when
+ * the layer is switched on, and again when the export body changes (debounced, a stale
+ * request aborted). The server caches the grid on disk (terrain_height.py), so a reload or
+ * an unchanged body answers at once ({..., cached: true}).
  *
  * Public API (on window):
  *   refreshFinalHeight({force})  — fetch now (when the layer is on) and repaint
@@ -138,6 +140,13 @@ function _schedule() {
     clearTimeout(_timer);
     _timer = setTimeout(() => { _fetch(false); }, DEBOUNCE_MS);
 }
+
+// The DEM arrived (or changed): the layer is on by default, so fetch without a click.
+function _listenForDem() {
+    window.events?.on(window.EV?.DEM_LOADED, () => { if (_isOn()) _fetch(false); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _listenForDem);
+else setTimeout(_listenForDem, 0);
 
 // Switched on (or reordered) or any control changed: the body may differ.
 window.addEventListener('layer-stack-changed', _schedule);

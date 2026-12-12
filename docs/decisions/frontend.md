@@ -3,6 +3,13 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-11 — Layers rail is compact, and the eye (view) is separate from the switch (model)
+- **Decision:** rows are ~36 px (tile 26 px, 11 px subtitle, dividers after Canvas and before Final height, rail 296 px). Each row has an eye (map visibility only, `setPreviewVisible`) and, for Rivers & lakes, Buildings & roads, Satellite and Trails, a switch (the print only, `setInModel`). Borders, Land cover, Final height, Import layer and Terrain have the eye alone (`EditLayer.viewOnly`); Canvas neither. Switching a layer on also shows it; after that they are independent. Mixed states read "In the model · hidden on map" and "Shown · not in the model". Visibility of the four switchable layers is saved with the region (`SAVED_VISIBILITY`), and a hide by the eye is remembered (`getHiddenLayers`) so the terrain's "show what prints" pass leaves it hidden.
+- **Why:** user 2026-12-11: toggling a layer to view a render of it should be decoupled from toggling its contribution to final height. Compact so all 10 rows and the footer fit an 820 px window.
+- **Rejected:** one control doing both (the old `toggle`) — hiding a render silently dropped the layer from the print.
+- **Supersedes / superseded by:** —
+- **Source:** user 2026-12-11; mockup `claude/mockups/2026-12-11-compact-layers/compact-c.png` and `compact-c-hidden.png`.
+
 ### 2026-12-06 — Cities are a region category, tagged by hand
 - **Decision:** the Category select gains "🏙 Cities", backed by a manual `city` region tag (same tag columns as ski). Tagged: Philadelphia, Granada, Cartagena, the five `*_eval` cities, BarcelonaEixample, Miami, FL, Miami, FL (2) and SanFranciso.
 - **Why:** user, 2026-12-06: "add another region catagory called cities, this should include all the cities we have". Only three rows had the old `city` column set; the tag makes the category editable from the Edit tags row like ski.
@@ -39,6 +46,13 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Supersedes / superseded by:** supersedes the Extrude half of [2026-10-02 — Page settings live
   in the page's right-hand panel](#2026-10-02--page-settings-live-in-the-pages-right-hand-panel-no-mode-help-is-a-header-menu).
 - **Source:** [F-EXTRUDEPANEL](../plans/done/F-EXTRUDEPANEL-extrude-panel-cleanup.md)
+
+### 2026-12-11 — The Final height layer is on by default and its grid is cached on disk
+- **Decision:** `FinalHeight` starts active, and a region whose saved `view.layers.visible` has no `FinalHeight` key gets it on (`stacked-layers.js::applyLayerStackState`); its visibility is now saved with the region (`layer-stack-state.js::SAVED_VISIBILITY`), so an explicit "off" stays off. `final-height.js` fetches on `DEM_LOADED` without a click. The server stores each clean result at `CACHE_ROOT/terrain_height/<sha256>.json.gz`, keyed by the normalized request body plus `CACHE_VERSION`, newest 60 kept; a result with "Canopy skipped" is not stored. Stack order is unchanged.
+- **Why:** user, 2026-12-11: "the Final height layer should compute the final height and show it by default, it should also cache it." The grid is recomputed through the whole terrain stage on every region open otherwise.
+- **Rejected:** a client-only cache — lost on reload and not shared across sessions. Caching canopy-skipped results — an outage would stick until the version bumps.
+- **Supersedes / superseded by:** refines "off by default, never autoloaded" in the 2026-12-01 entry below.
+- **Source:** user request 2026-12-11
 
 ### 2026-12-01 — The Edit tab shows the printed terrain height as a view-only "Final height" layer from the server
 - **Decision:** the "Final height" row draws the float32 mm grid the printed terrain is built
