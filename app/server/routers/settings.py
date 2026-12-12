@@ -89,6 +89,9 @@ def _default_region_settings() -> dict:
             "knob_width_mm": 20.0,
             "knob_depth_mm": 8.0,
             "clearance_mm": 0.45,
+            "corner_radius_mm": 0.5,
+            "knob_shape": "notched",
+            "chamfer_mm": 0.4,
         },
         "city": {
             "layers": ["buildings", "roads", "waterways"],

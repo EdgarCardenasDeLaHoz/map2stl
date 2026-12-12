@@ -106,6 +106,9 @@ _DEFAULT_SETTINGS: dict = {
         "knob_width_mm":  20.0,
         "knob_depth_mm":  8.0,
         "clearance_mm":   0.45,
+        "corner_radius_mm": 0.5,
+        "knob_shape":     "notched",
+        "chamfer_mm":     0.4,
     },
     # ── Water mask ────────────────────────────────────────────────────────
     # Sent to /api/terrain/water-mask
@@ -1683,6 +1686,8 @@ class TerrainSession:
             "split_cols": sp["split_cols"], "split_rows": sp["split_rows"],
             "knob_width_mm": sp["knob_width_mm"], "knob_depth_mm": sp["knob_depth_mm"],
             "clearance_mm": sp["clearance_mm"],
+            "corner_radius_mm": sp["corner_radius_mm"], "knob_shape": sp["knob_shape"],
+            "chamfer_mm": sp["chamfer_mm"],
         }
         logger.info(f"Cutting {sp['split_cols']}x{sp['split_rows']} jigsaw puzzle…")
         task_id = self._api_request("post", "/api/export/start", json=body)["task_id"]

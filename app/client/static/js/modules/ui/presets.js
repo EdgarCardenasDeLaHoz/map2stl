@@ -324,6 +324,8 @@ function collectAllSettings() {
             knob_depth_mm: _flt('splitKnobDepth', 0),
             clearance_mm: _flt('splitClearance', 0.45),
             corner_radius_mm: _flt('splitCornerRadius', 0.5),
+            knob_shape: _str('splitKnobShape', 'notched'),
+            chamfer_mm: _flt('splitChamfer', 0.4),
         },
         city: {
             layers: cityLayers.length ? cityLayers : ['buildings', 'roads', 'waterways'],
@@ -582,6 +584,8 @@ function applyAllSettings(s) {
     if (spl.knob_depth_mm != null) set('splitKnobDepth', spl.knob_depth_mm);
     if (spl.clearance_mm != null) set('splitClearance', spl.clearance_mm);
     if (spl.corner_radius_mm != null) set('splitCornerRadius', spl.corner_radius_mm);
+    if (spl.knob_shape != null) set('splitKnobShape', spl.knob_shape);
+    if (spl.chamfer_mm != null) set('splitChamfer', spl.chamfer_mm);
 
     // city group — road_depression_m → #cityRoadDepression
     if (city.simplify_tolerance != null) set('citySimplifyTolerance', city.simplify_tolerance);

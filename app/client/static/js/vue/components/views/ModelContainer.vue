@@ -405,6 +405,10 @@
                   <span><input type="number" id="splitCornerRadius" class="ctrl-input-sm mnum" value="0.5" min="0" max="5" step="0.1"> mm</span>
                 </div>
                 <div class="grow">
+                  <label for="splitChamfer" class="mname" title="45 degree bevel on the bottom edge of each piece (mm), against elephant's foot. 0 = square bottom edge">Bottom bevel</label>
+                  <span><input type="number" id="splitChamfer" class="ctrl-input-sm mnum" value="0.4" min="0" max="5" step="0.1"> mm</span>
+                </div>
+                <div class="grow">
                   <label for="puzzleEngrave" class="mname"
                          title="Engrave the piece id (r1c2) and a north arrow into each piece's underside, 0.6 mm deep">Engrave ids + north arrow</label>
                   <input type="checkbox" id="puzzleEngrave" class="mswitch" role="switch" checked>

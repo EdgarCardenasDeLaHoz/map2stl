@@ -315,6 +315,7 @@ function _puzzleOptions() {
         knob_shape: document.getElementById('splitKnobShape')?.value || 'notched',
         clearance_mm: num('splitClearance', 0.45),
         corner_radius_mm: num('splitCornerRadius', 0.5),
+        chamfer_mm: num('splitChamfer', 0.4),
     };
 }
 

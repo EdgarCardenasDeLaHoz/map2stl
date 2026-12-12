@@ -142,6 +142,23 @@ class TestPrintability:
             bottom, mid = v[v[:, 2] < 1e-6], v[np.abs(v[:, 2] - CHAMFER_MM) < 1e-6]
             assert len(mid) and bottom[:, 0].min() > mid[:, 0].min() + CHAMFER_MM / 2
 
+    def test_april_recipe_reaches_the_spec(self):
+        """Region split group (classic knob, 0.3 clearance, no radius, no bevel) maps through."""
+        from app.server.core.export import puzzle_spec
+
+        spec = puzzle_spec({"split_cols": 3, "split_rows": 2, "knob_shape": "classic",
+                            "clearance_mm": 0.3, "corner_radius_mm": 0.0, "chamfer_mm": 0.0})
+        assert (spec["knob_shape"], spec["clearance_mm"],
+                spec["corner_radius_mm"], spec["chamfer_mm"]) == ("classic", 0.3, 0.0, 0.0)
+
+    def test_split_settings_defaults_match_the_cut(self):
+        import inspect
+
+        from app.server.routers import settings as r
+        from app.session.terrain_session import TerrainSession  # noqa: F401
+        src = inspect.getsource(r)
+        assert '"knob_shape": "notched"' in src and '"chamfer_mm": 0.4' in src
+
     def test_zero_turns_them_off(self):
         from app.server.core.puzzle import Heightfield
 
