@@ -123,8 +123,9 @@ export const useAppStore = defineStore('app', {
         generatedModelData: null as unknown,
         terrainMesh: null as unknown,
         // 3D view, Colours = Satellite image: also drape the image on buildings (roofs).
-        // ModelContainer.vue's switch sets it; model-viewer.js reads it. Off by default.
-        viewerSatRoofs: false,
+        // ModelContainer.vue's switch sets it; model-viewer.js reads it. On by default
+        // (user, 2026-12-12: "draw the satellite on top of the buildings").
+        viewerSatRoofs: true,
 
         // ── UI state ──────────────────────────────────────────────────────────
         activeView: 'map' as 'map' | 'dem' | 'model',

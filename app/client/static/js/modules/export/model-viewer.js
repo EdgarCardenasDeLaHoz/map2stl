@@ -1308,7 +1308,9 @@ function _updateCityQuickView(data) {
     // share roof and wall vertices, and smooth normals round their edges away.
     cityQuickMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
         color, side: THREE.DoubleSide, flatShading: true }));
+    cityQuickMesh.userData.origIndex = g.indices;
     _applyViewMode(cityQuickMesh);
+    _paintQuickSatellite();
     cityQuickMesh.visible = !_hiddenLayers.has('Buildings');
     modelScene.add(cityQuickMesh);
     needsRender = true;
@@ -1323,10 +1325,53 @@ function _quickColor() {
     return document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
 }
 
+/**
+ * Quick-view buildings in Satellite mode with "Satellite image on roofs": roofs take the
+ * terrain's drape (same texture, same pixel mapping as _buildMeshFromPreview, so a roof
+ * shows the image of the ground it stands on) and walls keep the building colour.
+ * Otherwise one plain material. Called when the quick view is built, when the terrain's
+ * drape lands (_applySatelliteTexture), on a colour change and when the switch flips.
+ */
+function _paintQuickSatellite() {
+    const mesh = cityQuickMesh;
+    if (!mesh) return;
+    const g = mesh.geometry;
+    const tex = (document.getElementById('viewerColormap')?.value === 'satellite' && window.appState?.viewerSatRoofs)
+        ? (terrainMesh && _realMaterial(terrainMesh).map) : null;
+    const frame = geometry_scale_for_overlays;
+    const color = _quickColor();
+    let mats;
+    if (tex && frame?.cols) {
+        if (!mesh.userData.split) mesh.userData.split = splitFacesBySlope(g.attributes.position.array, mesh.userData.origIndex);
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(satelliteUVs(g.attributes.position.array, frame), 2));
+        const { flat, steep } = mesh.userData.split;
+        const ordered = new Uint32Array(flat.length + steep.length);
+        ordered.set(flat);
+        ordered.set(steep, flat.length);
+        g.setIndex(new THREE.BufferAttribute(ordered, 1));
+        g.clearGroups();
+        g.addGroup(0, flat.length, 0);
+        g.addGroup(flat.length, steep.length, 1);
+        // The map is the terrain's: _removeCityQuick and _swapMaterial leave it alone.
+        mats = [new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, flatShading: true })];
+    } else {
+        g.setIndex(new THREE.BufferAttribute(mesh.userData.origIndex, 1));
+        g.clearGroups();
+        mats = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, flatShading: true });
+    }
+    _swapMaterial(mesh, mats);   // disposes the old materials, not their (shared) map
+    needsRender = true;
+}
+
 function _removeCityQuick() {
     if (!cityQuickMesh) return;
     modelScene.remove(cityQuickMesh);
-    _disposeMesh(cityQuickMesh);
+    // Not _disposeMesh: its roofs may carry the terrain's texture, which stays in use.
+    cityQuickMesh.geometry.dispose();
+    const real = _realMaterial(cityQuickMesh);
+    [].concat(real).forEach(m => m.dispose());
+    if (cityQuickMesh.material !== real) cityQuickMesh.material.dispose();
     cityQuickMesh = null;
     needsRender = true;
     _emitColorsChanged();
@@ -1625,7 +1670,7 @@ function viewerColorbar() {
 }
 
 function _recolor(cmap) {
-    cityQuickMesh?.material.color.set(cmap === 'none' ? layerColor('buildings') : _quickColor());
+    _paintQuickSatellite();      // plain colour now; roofs take the image once the drape is in
     _satToken++;                 // a satellite drape still fetching was for the previous choice
     // The finished model's parts show the ramp (terrain) and flat colours until the
     // satellite image is in; with it already loaded they take it at once.
@@ -1653,7 +1698,37 @@ function setViewerSatRoofs(on) {
     if (window.appState) window.appState.viewerSatRoofs = !!on;
     if ((document.getElementById('viewerColormap')?.value ?? 'terrain') === 'satellite') {
         _paintFullParts('satellite');
+        _paintQuickSatellite();
     }
+}
+
+let _cutCanvas = { src: null, key: '', canvas: null };
+/**
+ * The satellite canvas covers the whole region; under a cut the meshes span only the cut's
+ * cells (cropDemToCut, the same snapped box the server keeps), so hand them that part of
+ * the image, or the whole region's picture is squeezed onto the cut. Cached per source
+ * canvas and box so _partsTex keeps one image.
+ */
+function _satCanvasForCut(src) {
+    const st = window.appState;
+    const cut = getActiveCut();
+    const region = st?.currentDemBbox?.north != null ? st.currentDemBbox : st?.selectedRegion;
+    const dem = st?.lastDemData ? _raw(st.lastDemData) : null;
+    if (!src || !cut || !region || !dem) return src;
+    const crop = cropDemToCut(dem, region, cut.shape);
+    if (crop === dem || !crop.bbox) return src;
+    const b = crop.bbox;
+    const key = [b.north, b.south, b.east, b.west].join(',');
+    if (_cutCanvas.src === src && _cutCanvas.key === key) return _cutCanvas.canvas;
+    const dlon = region.east - region.west, dlat = region.north - region.south;
+    const x0 = (b.west - region.west) / dlon * src.width, x1 = (b.east - region.west) / dlon * src.width;
+    const y0 = (region.north - b.north) / dlat * src.height, y1 = (region.north - b.south) / dlat * src.height;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(x1 - x0));
+    out.height = Math.max(1, Math.round(y1 - y0));
+    out.getContext('2d').drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, out.width, out.height);
+    _cutCanvas = { src, key, canvas: out };
+    return out;
 }
 
 /** Same box as the loaded DEM (the satellite canvas is fetched per box). */
@@ -1682,7 +1757,7 @@ async function _applySatelliteTexture() {
     if (!have || have < 0.9 * want || !_sameBbox(st._satImgBbox, st.currentDemBbox)) {
         try { await window.loadSatelliteRGBImage?.({ dim: want }); } catch (_) { /* toast shown there */ }
     }
-    const canvas = window.appState?.satImgSourceCanvas;
+    const canvas = _satCanvasForCut(window.appState?.satImgSourceCanvas);
     // Dropped unless it is still the latest request, for the same meshes (a rebuild
     // re-drapes its own) and with Satellite still chosen: a colormap picked while
     // the image loaded must not be painted over.
@@ -1710,6 +1785,7 @@ async function _applySatelliteTexture() {
     mat.vertexColors = false;
     mat.color.set(0xffffff);
     mat.needsUpdate = true;
+    _paintQuickSatellite();      // quick-view roofs share this texture
     needsRender = true;
 }
 
