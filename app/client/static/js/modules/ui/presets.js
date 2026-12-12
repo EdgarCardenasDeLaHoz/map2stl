@@ -584,8 +584,9 @@ function applyAllSettings(s) {
     // split group — splitRows, splitCols and the jigsaw knob/clearance fields.
     if (spl.split_rows != null) set('splitRows', spl.split_rows);
     if (spl.split_cols != null) set('splitCols', spl.split_cols);
-    if (spl.knob_width_mm != null) set('splitKnobWidth', spl.knob_width_mm);
-    if (spl.knob_depth_mm != null) set('splitKnobDepth', spl.knob_depth_mm);
+    // 0 is saved for a blank (automatic) knob size: show it blank, as the 'Auto' placeholder.
+    if (spl.knob_width_mm != null) set('splitKnobWidth', spl.knob_width_mm || '');
+    if (spl.knob_depth_mm != null) set('splitKnobDepth', spl.knob_depth_mm || '');
     if (spl.clearance_mm != null) set('splitClearance', spl.clearance_mm);
     if (spl.corner_radius_mm != null) set('splitCornerRadius', spl.corner_radius_mm);
     if (spl.knob_shape != null) set('splitKnobShape', spl.knob_shape);
