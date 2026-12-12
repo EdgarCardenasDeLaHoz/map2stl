@@ -84,9 +84,7 @@ async function loadWaterMask() {
     const { north, south, east, west } = bbox;
 
     // waterResolution is the authoritative control in the Water section.
-    const dim = parseInt(
-        document.getElementById('waterResolution')?.value || '600'
-    );
+    const dim = window.layerResolution('waterResolution');
 
     const waterDataset = document.getElementById('waterDataset')?.value || 'esa';
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
@@ -181,9 +179,7 @@ async function loadEsaLandCover() {
     }
     const { north, south, east, west } = bbox;
 
-    const dim = parseInt(
-        document.getElementById('esaResolution')?.value || '600'
-    );
+    const dim = window.layerResolution('esaResolution');
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';

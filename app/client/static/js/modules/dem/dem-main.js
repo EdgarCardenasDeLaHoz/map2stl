@@ -783,10 +783,7 @@ window.loadSatelliteRGBImage = async function loadSatelliteRGBImage(opts = {}) {
     }
     const { north, south, east, west } = coords;
 
-    const dim = opts.dim || parseInt(
-        document.getElementById('satImgResolution')?.value ||
-        document.getElementById('paramDim')?.value || 600
-    );
+    const dim = opts.dim || window.layerResolution('satImgResolution');
     const satProj = window.getProjectionParams();
     const params = new URLSearchParams({
         north, south, east, west, dim,

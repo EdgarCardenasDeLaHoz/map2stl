@@ -236,7 +236,7 @@ window.loadWaterHydrology = async function loadWaterHydrology({ grid: nextGrid =
     return;
   }
 
-  const waterDim = parseInt(document.getElementById('waterResolution')?.value || '600');
+  const waterDim = window.layerResolution('waterResolution');
   const waterDataset = document.getElementById('waterDataset')?.value || 'esa';
   const river = readHydrologyRiverControls();
   const depthScale = readRiverDepthScale();

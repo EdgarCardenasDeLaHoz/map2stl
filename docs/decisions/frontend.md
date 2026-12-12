@@ -3,6 +3,12 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-12 — A layer is never fetched coarser than the terrain
+- **Decision:** satellite, water, land cover and trails fetch at `max(own resolution, #paramDim)`, capped at 2000 (`ui-helpers.js::layerResolution`). "Own resolution" in the Edit panel only means finer than the terrain.
+- **Why:** user: "for the most part layers, should be the same resolution as the terrain if not more resolved". Granada's saved satellite resolution of 600 px gave 4.6 m pixels under a 1000 px (2.8 m) terrain; the follow-Detail rule only moved values that equalled the old Detail, so saved or default 600s stayed behind.
+- **Rejected:** rewriting saved region settings to the terrain's value — the max at fetch time fixes every region without a migration.
+- **Supersedes / superseded by:** refines the 2026-10-04 "layers follow Detail unless overridden" rule.
+
 ### 2026-12-11 — Layers rail is compact, and the eye (view) is separate from the switch (model)
 - **Decision:** rows are ~36 px (tile 26 px, 11 px subtitle, dividers after Canvas and before Final height, rail 296 px). Each row has an eye (map visibility only, `setPreviewVisible`) and, for Rivers & lakes, Buildings & roads, Satellite and Trails, a switch (the print only, `setInModel`). Borders, Land cover, Final height, Import layer and Terrain have the eye alone (`EditLayer.viewOnly`); Canvas neither. Switching a layer on also shows it; after that they are independent. Mixed states read "In the model · hidden on map" and "Shown · not in the model". Visibility of the four switchable layers is saved with the region (`SAVED_VISIBILITY`), and a hide by the eye is remembered (`getHiddenLayers`) so the terrain's "show what prints" pass leaves it hidden.
 - **Why:** user 2026-12-11: toggling a layer to view a render of it should be decoupled from toggling its contribution to final height. Compact so all 10 rows and the footer fit an 820 px window.

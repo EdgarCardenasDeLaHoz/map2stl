@@ -277,11 +277,7 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
     const { north, south, east, west } = coords;
 
     const source = document.getElementById('trailsSource')?.value ?? 'all';
-    const dim = parseInt(
-        document.getElementById('trailsDim')?.value
-        ?? document.getElementById('paramDim')?.value
-        ?? '600'
-    );
+    const dim = window.layerResolution('trailsDim');
     const reliefM = parseFloat(document.getElementById('trailsReliefM')?.value ?? '-2.0');
     const widthM = parseFloat(document.getElementById('trailsWidthM')?.value ?? '8.0');
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();

@@ -119,7 +119,7 @@
         <div class="fetch-help-text">Real satellite tiles from ESRI World Imagery (WMTS).</div>
         <div class="param-group">
           <label for="satImgResolution" title="Satellite image resolution (pixels per side).">Resolution</label>
-          <input type="number" id="satImgResolution" class="ctrl-input" value="600" min="50" max="4000" step="50">
+          <input type="number" id="satImgResolution" class="ctrl-input" value="600" min="50" max="2000" step="50">
         </div>
         <div class="fetch-action-row">
           <button id="loadSatImgBtn"  class="btn btn-secondary">🛰 Load</button>
