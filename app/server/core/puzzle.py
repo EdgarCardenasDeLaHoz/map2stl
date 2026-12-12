@@ -77,6 +77,7 @@ DEFAULT_KNOB_SHAPE = "notched"  # the user's choice (decisions/mesh-pipeline.md 
 # 2026-12-12).
 PIECE_MARGIN_MM = 5.0   # default limit: the bed's short side less this (skirt, brim)
 MIN_TAB_MM = 10.0       # shallowest tab the fit rule will cut; below it the grid adds a row/column
+MAX_TAB_WIDTH_MM = 100.0  # widest tab of any shape but legacy (the user's choice, 2026-12-12)
 FIT_TEST_CLEARANCES_MM = (0.2, 0.3, 0.4, 0.45, 0.5)
 FIT_TEST_PIECE_MM = 30.0
 
@@ -168,7 +169,8 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
     the slot on the shortest edge, for the report. The client preview applies the same rule (``puzzle-cuts.js::knobSize``).
 
     Every shape but ``legacy`` is also held to ``fit_depth``, so cell plus tab fits the
-    bed; a shallower notched tab is wider, since the fit rule leaves it more room.
+    bed; a shallower notched tab is wider, since the fit rule leaves it more room, up to
+    ``MAX_TAB_WIDTH_MM``.
     """
     piece = float(min(np.diff(xs).min(), np.diff(ys).min()))
     shape = spec.get("knob_shape") or DEFAULT_KNOB_SHAPE
@@ -187,6 +189,7 @@ def knob_size(xs: np.ndarray, ys: np.ndarray, spec: dict) -> tuple[float, float]
         cap_w = max(piece * (1 - 2 * NOTCH_MARGIN_FRACTION) - 2 * depth - 4 * clearance, 0.0)
     else:
         cap_w = KNOB_WIDTH_FRACTION * piece
+    cap_w = min(cap_w, MAX_TAB_WIDTH_MM)
     return min(float(spec.get("knob_width_mm") or cap_w), cap_w), depth
 
 

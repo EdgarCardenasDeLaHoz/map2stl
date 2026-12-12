@@ -122,7 +122,7 @@ describe('knobSize', () => {
         const e200 = evenEdges(600, 3);
         const { knobWidth, knobDepth } = knobSize(e200, e200, 0, 0, 'notched', 0.45, 50, 215);
         expect(knobDepth).toBe(15);
-        expect(knobWidth).toBeCloseTo(200 * 0.9 - 30 - 1.8);
+        expect(knobWidth).toBe(100);   // the fit rule would allow 148.2; capped
         expect(knobSize(evenEdges(420, 2), evenEdges(420, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
             .toBe(10);
         // over the limit already: full tab; legacy keeps 10 mm; no limit: unchanged

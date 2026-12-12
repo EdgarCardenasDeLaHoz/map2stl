@@ -129,9 +129,9 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
     if (!legacy && limitMm > 0 && room >= 0) capD = Math.min(capD, Math.max(room, MIN_TAB_MM));
     const depth = Math.min(knobDepth > 0 ? knobDepth : (legacy ? LEGACY_DEPTH_MM : capD), capD);
     if (legacy) return { knobWidth: 2 * legacyHalfWidth(piece, knobMargin), knobDepth: depth };
-    const capW = shape === 'notched'
+    const capW = Math.min(shape === 'notched'
         ? Math.max(piece * 0.9 - 2 * depth - 4 * clearance, 0)
-        : 0.3 * piece;
+        : 0.3 * piece, MAX_TAB_WIDTH_MM);
     return { knobWidth: Math.min(knobWidth > 0 ? knobWidth : capW, capW), knobDepth: depth };
 }
 
@@ -140,6 +140,8 @@ export const LEGACY_MARGIN_MM = 50;
 export const LEGACY_DEPTH_MM = 10;
 /** Shallowest tab the fit rule cuts (app/server/core/puzzle.py MIN_TAB_MM). */
 export const MIN_TAB_MM = 10;
+/** Widest tab of any shape but legacy (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
+export const MAX_TAB_WIDTH_MM = 100;
 
 /** Corner margin of a `legacy` notch on an `edge` mm cut: `margin`, or edge / 4
  * when that would leave a slot under 10 mm (numpy2stl `_legacy_half_width`). */

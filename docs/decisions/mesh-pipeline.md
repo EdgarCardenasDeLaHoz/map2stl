@@ -425,6 +425,8 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     (`fit_depth`), never under 10 mm. A shallower notched tab gets wider, since its width is
     whatever the fit rule leaves. Example: a 600 mm model is 3 x 3 cells of 200 mm with
     15 mm tabs (not 30 mm), 215 mm pieces.
+  - No tab is wider than 100 mm (`MAX_TAB_WIDTH_MM`, the user's choice): the fit rule alone
+    gave a 148 mm tab on a 200 mm cell. Legacy is not capped (its width follows its margin).
   - `legacy` keeps its fixed 10 mm depth (it must mate with April 2026 prints). A hand-picked
     terrain grid whose cells are already over the limit keeps the full tab: no depth makes it fit.
   - The client preview mirrors this (`print-scale.js::piecesNeeded`, `defaultPieceMm`;
