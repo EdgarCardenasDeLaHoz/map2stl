@@ -326,6 +326,7 @@ function collectAllSettings() {
             clearance_mm: _flt('splitClearance', 0.45),
             corner_radius_mm: _flt('splitCornerRadius', 0.5),
             knob_shape: _str('splitKnobShape', 'notched'),
+            tabs_per_edge: _int('splitTabsPerEdge', 2),
             chamfer_mm: _flt('splitChamfer', 0.4),
         },
         city: {
@@ -588,6 +589,7 @@ function applyAllSettings(s) {
     if (spl.clearance_mm != null) set('splitClearance', spl.clearance_mm);
     if (spl.corner_radius_mm != null) set('splitCornerRadius', spl.corner_radius_mm);
     if (spl.knob_shape != null) set('splitKnobShape', spl.knob_shape);
+    if (spl.tabs_per_edge != null) set('splitTabsPerEdge', spl.tabs_per_edge);
     if (spl.chamfer_mm != null) set('splitChamfer', spl.chamfer_mm);
 
     // city group — road_depression_m → #cityRoadDepression

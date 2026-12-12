@@ -807,7 +807,7 @@ _PUZZLE_FIELDS = {
     "split_cols": "cols", "split_rows": "rows", "piece_mm": "piece_mm",
     "knob_width_mm": "knob_width_mm", "knob_depth_mm": "knob_depth_mm",
     "knob_margin_mm": "knob_margin_mm",
-    "knob_shape": "knob_shape", "clearance_mm": "clearance_mm",
+    "knob_shape": "knob_shape", "tabs_per_edge": "tabs_per_edge", "clearance_mm": "clearance_mm",
     "corner_radius_mm": "corner_radius_mm", "chamfer_mm": "chamfer_mm",
     "col_edges_mm": "col_edges_mm", "row_edges_mm": "row_edges_mm",
     "puzzle_method": "method", "engrave_ids": "engrave", "layout": "layout",

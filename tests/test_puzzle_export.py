@@ -1,6 +1,7 @@
 """Terrain jigsaw puzzle export (app/server/core/export.generate_puzzle + core/puzzle.py)."""
 
 import io
+import json
 import os
 import zipfile
 
@@ -291,3 +292,73 @@ class TestTabsPerEdge:
         assert len(pieces) == 4
         assert info["volume"]["kept"] == pytest.approx(1.0, rel=1e-3)
         assert not info["volume"]["open_pieces"]
+
+
+class TestTwoTabsBooleanPath:
+    """Two tabs per edge on the boolean path (finished city meshes with buildings)."""
+
+    @staticmethod
+    def _model():
+        m = trimesh.creation.box(extents=(260.0, 260.0, 10.0))
+        m.apply_translation(-m.bounds[0])
+        return m
+
+    @staticmethod
+    def _cut(n):
+        spec = {"cols": 2, "rows": 2, "method": "boolean", "tabs_per_edge": n,
+                "engrave": False}
+        return cut_pieces(spec, mesh=TestTwoTabsBooleanPath._model())
+
+    @staticmethod
+    def _tongues(piece, axis):
+        """Tongues of a piece beyond the 130 mm cell line along ``axis`` (0 = x, 1 = y)."""
+        import shapely
+
+        v, f = piece
+        sec = trimesh.Trimesh(v, f).section(plane_origin=[0, 0, 5.0], plane_normal=[0, 0, 1])
+        poly = shapely.Polygon(sec.discrete[0][:, :2])
+        lo = [-1e3, -1e3]
+        hi = [1e3, 1e3]
+        lo[axis] = 133.0
+        return len(shapely.get_parts(poly.intersection(shapely.box(*lo, *hi))))
+
+    def test_two_tongues_per_edge_and_volume_kept(self):
+        pieces, info = self._cut(2)
+        assert info["method"] == "boolean" and info["tabs_per_edge"] == 2
+        assert len(pieces) == 4
+        assert all(trimesh.Trimesh(v, f).is_watertight for v, f in pieces.values())
+        assert not info["volume"]["open_pieces"]
+        assert info["volume"]["kept"] == pytest.approx(1.0, abs=0.01)   # clearance + chamfer
+        total = sum(trimesh.Trimesh(v, f).volume for v, f in pieces.values())
+        assert total == pytest.approx(info["volume"]["pieces_mm3"], rel=1e-6)
+        # r0c0 is the corner piece: two tongues out of its +x edge and two out of its +y edge
+        assert self._tongues(pieces["r0c0"], 0) == 2
+        assert self._tongues(pieces["r0c0"], 1) == 2
+        b = trimesh.Trimesh(*pieces["r0c0"]).bounds
+        assert b[1][0] > 130.0 + 0.5 * info["knob_depth_mm"]       # tongue depth shows
+
+    def test_outline_differs_from_one_tab(self):
+        p1, i1 = self._cut(1)
+        p2, i2 = self._cut(2)
+        assert (i1["tabs_per_edge"], i2["tabs_per_edge"]) == (1, 2)
+        assert self._tongues(p1["r0c0"], 0) == 1
+        v1 = trimesh.Trimesh(*p1["r0c0"]).volume
+        v2 = trimesh.Trimesh(*p2["r0c0"]).volume
+        assert abs(v1 - v2) > 1000.0                               # different footprint
+
+
+def test_recipe_keeps_tabs_per_edge():
+    """The recipe stores the request's settings verbatim, nested puzzle spec included."""
+    from app.server.core.export_params import ExportContext
+    from app.server.core.recipe import build_recipe, recipe_bytes
+
+    data = _puzzle_request(puzzle={"cols": 2, "rows": 2, "tabs_per_edge": 2}, tabs_per_edge=2)
+    ctx = ExportContext.from_request(data)
+    recipe = json.loads(recipe_bytes(build_recipe(data, ctx, "puzzle")))
+    assert recipe["settings"]["puzzle"]["tabs_per_edge"] == 2
+    assert recipe["settings"]["tabs_per_edge"] == 2
+
+
+def test_flat_tabs_per_edge_reaches_the_puzzle_spec():
+    from app.server.core.export import puzzle_spec
+    assert puzzle_spec({"knob_shape": "notched", "tabs_per_edge": 1})["tabs_per_edge"] == 1

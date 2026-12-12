@@ -1917,6 +1917,8 @@ function _puzzleGrid() {
     // the drawn cut is the one the server cuts.
     const knob = {
         shape: document.getElementById('splitKnobShape')?.value || 'notched',
+        // 1 or 2 (Joints page); the server gets the same (export-handlers.js::_puzzleOptions).
+        tabsPerEdge: parseInt(document.getElementById('splitTabsPerEdge')?.value, 10) === 1 ? 1 : 2,
         // Blank or 0: scale to the piece (puzzle-cuts.js::knobSize).
         knobWidth: num('splitKnobWidth', 0),
         knobDepth: num('splitKnobDepth', 0),

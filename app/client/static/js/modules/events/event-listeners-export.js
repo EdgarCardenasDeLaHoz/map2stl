@@ -109,8 +109,10 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
         .forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => window.updatePuzzlePreview?.());
         });
-    document.getElementById('splitKnobShape')
-        ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+    ['splitKnobShape', 'splitTabsPerEdge'].forEach(id => {
+        document.getElementById(id)
+            ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+    });
     document.getElementById('cityPuzzleEnabled')
         ?.addEventListener('change', () => window.updatePuzzlePreview?.());
 

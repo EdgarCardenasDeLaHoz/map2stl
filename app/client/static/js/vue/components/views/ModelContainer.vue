@@ -389,6 +389,19 @@
                     <option value="legacy">Square notch (April 2026)</option>
                   </select>
                 </div>
+                <div v-show="knobShapeVal === 'notched'" class="grow">
+                  <div class="mstack" title="How many tabs share each edge. Each is capped at 100 mm divided by the count">
+                    <div class="mname">Tabs per edge</div>
+                    <div class="mhint">2 grip better and stop sliding along the seam; 1 for small pieces</div>
+                  </div>
+                  <div class="mseg mseg-inline mseg-auto" role="radiogroup" aria-label="Tabs per edge">
+                    <button v-for="n in [1, 2]" :key="n" type="button" role="radio"
+                            :aria-checked="tabsVal === n" :class="{ on: tabsVal === n }"
+                            @click="setTabs(n)">{{ n }}</button>
+                  </div>
+                  <!-- The real control: kept in the DOM for the modules, out of sight. -->
+                  <input id="splitTabsPerEdge" type="hidden" value="2">
+                </div>
                 <div class="grow">
                   <label for="splitKnobWidth" class="mname" title="Width of the tongue on each shared edge (mm). Blank: 30% of the smallest piece">Knob width</label>
                   <span><input type="number" id="splitKnobWidth" class="ctrl-input-sm mnum" value="" placeholder="Auto" min="0" max="200" step="1"> mm</span>
@@ -974,8 +987,18 @@ const jointSummary = computed(() => {
   void formTick.value;
   const sel = _el('splitKnobShape') as HTMLSelectElement | null;
   const shape = (sel?.selectedOptions[0]?.text || 'Notched').replace(/\s*\(.*\)/, '');
-  return `${shape} · ${_val('splitClearance') || '0.45'} mm`;
+  const tabs = knobShapeVal.value === 'notched' ? ` · ${tabsVal.value} tab${tabsVal.value === 1 ? '' : 's'}` : '';
+  return `${shape} · ${_val('splitClearance') || '0.45'} mm${tabs}`;
 });
+const knobShapeVal = computed(() => { void formTick.value; return _val('splitKnobShape') || 'notched'; });
+const tabsVal = computed(() => { void formTick.value; return parseInt(_val('splitTabsPerEdge'), 10) === 1 ? 1 : 2; });
+/** Segmented Tabs per edge: sets the hidden #splitTabsPerEdge and fires change so the preview redraws. */
+function setTabs(n: number) {
+  const el = _el('splitTabsPerEdge') as HTMLInputElement | null;
+  if (!el) return;
+  el.value = String(n);
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
 
 const CUT_VIEWS = [
   { id: 'hidden', label: 'Hide', title: 'No cut lines in the preview' },
@@ -1559,6 +1582,10 @@ function cancelExport() {
 .mfit.ok, .mhint.ok { color: #30d158; }
 .mfit.warn, .mhint.warn { color: #ff9f0a; }
 .mhint { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+/* Label with a hint under it, beside a control (Joints: Tabs per edge). */
+.mstack { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.mstack .mname { flex: none; }
+.mstack .mhint { text-align: left; }
 .mrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 10px; }
 .mname { font-weight: 600; font-size: 13px; color: var(--text, #e0e0e0); }
 .mselect { background: #2c2c2e; color: inherit; border: 0; border-radius: 10px; padding: 6px 10px; font-size: 13px; }

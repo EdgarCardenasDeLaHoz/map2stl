@@ -304,15 +304,23 @@ function _numOr(raw, fallback, positive = false) {
     return Number.isFinite(v) && (!positive || v > 0) ? v : fallback;
 }
 
+/** Tabs per edge from the Joints page (#splitTabsPerEdge): 1, or 2 (the default). */
+export function tabsPerEdgeValue() {
+    return parseInt(document.getElementById('splitTabsPerEdge')?.value, 10) === 1 ? 1 : 2;
+}
+
 /** Knob, engraving and layout options shared by both puzzle routes. */
 function _puzzleOptions() {
     const num = (id, fallback) => _numOr(document.getElementById(id)?.value, fallback);
+    const shape = document.getElementById('splitKnobShape')?.value || 'notched';
     return {
         // 0 is valid for all three: a 0 knob size means "scale to the piece"
         // (app/server/core/puzzle.py), a 0 clearance a press fit.
         knob_width_mm: num('splitKnobWidth', 0),
         knob_depth_mm: num('splitKnobDepth', 0),
-        knob_shape: document.getElementById('splitKnobShape')?.value || 'notched',
+        knob_shape: shape,
+        // Notched only; the server reads 1..4, the page offers 1 or 2.
+        ...(shape === 'notched' ? { tabs_per_edge: tabsPerEdgeValue() } : {}),
         clearance_mm: num('splitClearance', 0.45),
         corner_radius_mm: num('splitCornerRadius', 0.5),
         chamfer_mm: num('splitChamfer', 0.4),
