@@ -41,6 +41,7 @@ class OverpassUpstreamError(RuntimeError):
 
 
 from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402
+from geo2stl.landcover_refine import OSM_LANDCOVER_TAGS  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
 from geo2stl.osm import (  # noqa: E402
     guard_osmnx_responses,
@@ -445,27 +446,55 @@ def fetch_osm_data(
     return result
 
 
-_LAKES_INFLIGHT: dict = {}   # cache key -> Future of the fetch in flight
-_LAKES_LOCKS_GUARD = threading.Lock()
+_LAYER_INFLIGHT: dict = {}   # cache key -> Future of the fetch in flight
+_LAYER_LOCKS_GUARD = threading.Lock()
 
 
 #: How long a caller waits for OSM lakes before the layer is skipped (user, 2026-10-03:
 #: "Time limit, then skip"). The fetch carries on in the background and caches its
 #: result, so the next preview or export gets the lakes without waiting.
 LAKES_WAIT_S = 60.0
-_LAKES_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="osm-lakes")
+#: Same for the OSM land-use polygons of the land cover layer (``fetch_osm_landcover``):
+#: the land cover answers with ESA alone after this and gets OSM on the next load.
+LANDCOVER_WAIT_S = 20.0
+_LAYER_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="osm-layer-bg")
 
 
-def _fetch_and_cache_lakes(key: str, north: float, south: float, east: float, west: float) -> dict:
+def _fetch_and_cache_layer(key: str, layer: str, north: float, south: float, east: float,
+                           west: float) -> dict:
     from geo2stl.cache import write_osm_cache
     try:
-        fc = fetch_osm_data(north, south, east, west, ["lakes"])["lakes"]
+        fc = fetch_osm_data(north, south, east, west, [layer])[layer]
         if not fc.get("error"):
             write_osm_cache(key, fc)
         return fc
     finally:
-        with _LAKES_LOCKS_GUARD:
-            _LAKES_INFLIGHT.pop(key, None)
+        with _LAYER_LOCKS_GUARD:
+            _LAYER_INFLIGHT.pop(key, None)
+
+
+def _cached_layer(namespace: str, layer: str, north: float, south: float, east: float,
+                  west: float, wait: float) -> dict:
+    """One OSM polygon layer for a bbox, disk-cached under its own key (*namespace*),
+    shared by callers asking at once; raises :class:`TimeoutError` after *wait* s while
+    the fetch goes on and caches its result."""
+    from geo2stl.cache import make_cache_key, read_osm_cache
+
+    key = make_cache_key(namespace, north, south, east, west)
+    cached = read_osm_cache(key)
+    if cached is not None:
+        return cached
+    with _LAYER_LOCKS_GUARD:
+        fut = _LAYER_INFLIGHT.get(key)
+        if fut is None:
+            fut = _LAYER_POOL.submit(_fetch_and_cache_layer, key, layer,
+                                     north, south, east, west)
+            _LAYER_INFLIGHT[key] = fut
+    try:
+        return fut.result(timeout=wait)
+    except FuturesTimeout:
+        raise TimeoutError(f"OSM {layer} took over {wait:.0f} s (Overpass is slow); left out "
+                           "for now, cached once the fetch finishes") from None
 
 
 def fetch_osm_lakes(north: float, south: float, east: float, west: float,
@@ -483,23 +512,18 @@ def fetch_osm_lakes(north: float, south: float, east: float, west: float,
     as a skipped layer; the fetch goes on and caches its result (Lake George, 2026-10-03:
     the preview waited over 4 minutes on a slow Overpass).
     """
-    from geo2stl.cache import make_cache_key, read_osm_cache
+    return _cached_layer("osm_lakes", "lakes", north, south, east, west,
+                         LAKES_WAIT_S if wait_s is None else wait_s)
 
-    key = make_cache_key("osm_lakes", north, south, east, west)
-    cached = read_osm_cache(key)
-    if cached is not None:
-        return cached
-    with _LAKES_LOCKS_GUARD:
-        fut = _LAKES_INFLIGHT.get(key)
-        if fut is None:
-            fut = _LAKES_POOL.submit(_fetch_and_cache_lakes, key, north, south, east, west)
-            _LAKES_INFLIGHT[key] = fut
-    wait = LAKES_WAIT_S if wait_s is None else wait_s
-    try:
-        return fut.result(timeout=wait)
-    except FuturesTimeout:
-        raise TimeoutError(f"OSM lakes took over {wait:.0f} s (Overpass is slow); left out "
-                           "for now, they are cached once the fetch finishes") from None
+
+def fetch_osm_landcover(north: float, south: float, east: float, west: float,
+                        wait_s: float | None = None) -> dict:
+    """OSM land-use / natural / leisure polygons (``geo2stl.landcover_refine.OSM_LANDCOVER_TAGS``)
+    for a bbox, disk-cached under namespace ``osm_landcover``; same sharing and time limit
+    (``LANDCOVER_WAIT_S``) as :func:`fetch_osm_lakes`. Drawn over ESA land cover by
+    ``app/server/routers/terrain.py::get_terrain_esa_land_cover``."""
+    return _cached_layer("osm_landcover", "landcover", north, south, east, west,
+                         LANDCOVER_WAIT_S if wait_s is None else wait_s)
 
 
 def _layers_failed(result: dict, layers: list[str]) -> list[str]:
@@ -568,6 +592,10 @@ def _layer_jobs(ox, bbox, tol_deg: float, simplify_tolerance: float,
         "railways": polygon(
             {"railway": ["rail", "light_rail", "tram", "narrow_gauge", "funicular"]},
             0.0, 0.0, 0.0, ["name", "railway"], "railways"),
+        # Land cover polygons drawn over ESA WorldCover (geo2stl.landcover_refine).
+        "landcover": polygon(
+            OSM_LANDCOVER_TAGS, 0.0, 0.0, 0.0,
+            ["landuse", "natural", "leisure", "water"], "landcover"),
         # Standing water for the composite ``lakes`` terrain layer (F-REGION);
         # geo2stl.water_layers drops rivers drawn as areas (water=river, ...).
         "lakes": polygon(

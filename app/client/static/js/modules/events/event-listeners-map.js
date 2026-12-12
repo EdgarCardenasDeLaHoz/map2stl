@@ -527,6 +527,10 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     // loadSatImgBtn wired in app-setup.js (also switches to SatImg mode)
     _asyncBtn('loadDemBtn', () => window.loadDEM?.());
     _asyncBtn('loadEsaBtn', () => window.loadEsaLandCover?.());
+    // "Sharpen edges" changes what the server returns: reload a land cover already shown.
+    document.getElementById('esaRefine')?.addEventListener('change', () => {
+        if (window.appState?.lastEsaData) window.loadEsaLandCover?.();
+    });
     // Satellite clear button
     document.getElementById('clearSatImgBtn')?.addEventListener('click', () => {
         window.appState.satImgSourceCanvas = null;

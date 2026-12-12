@@ -49,7 +49,7 @@ _ALLOWED_HTTP_METHODS = {"get", "post", "put", "delete", "patch"}
 
 #: OSM layer names settings['city']['layers'] may hold (city2stl/fetch.py::_layer_jobs).
 CITY_LAYERS = ("buildings", "roads", "waterways", "pois", "walls", "towers", "churches",
-               "fortifications", "green", "builtup", "railways", "lakes")
+               "fortifications", "green", "builtup", "railways", "lakes", "landcover")
 
 # Paths relative to this file (app/session/ → app/ → map2stl/)
 _MAP2STL_DIR = Path(__file__).parent.parent.parent   # map2stl/

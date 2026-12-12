@@ -348,7 +348,11 @@ export const GROUPS: Record<string, LayerGroups> = {
   },
 
   landcover: {
-    fetch: [resRow('esaResolution', 'land cover')],
+    fetch: [
+      resRow('esaResolution', 'land cover'),
+      { kind: 'switch', label: 'Sharpen edges', icon: '✦', color: '#30a46c', id: 'esaRefine',
+        hint: 'Satellite edges and OSM land use, finer than 10 m' },
+    ],
     reload: { label: '↺ Reload land cover', click: 'loadEsaBtn' },
     view: [
       { kind: 'sub', label: 'Land-use colours', icon: '🎨', color: '#30a46c', sub: 'landuse', hint: 'Colour per class' },

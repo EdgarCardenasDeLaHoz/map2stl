@@ -299,6 +299,7 @@ function collectAllSettings() {
         },
         esa: {
             dim: _int('esaResolution', 600),
+            refine: _chk('esaRefine', true),
         },
         satellite: {
             dim: _int('satImgResolution', 600),
@@ -561,6 +562,8 @@ function applyAllSettings(s) {
     const esa = s.esa || {};
     const esaDimVal = esa.dim ?? esa.sat_scale;
     if (esaDimVal != null) set('esaResolution', esaDimVal);
+    // On unless the region saved it off (regions saved before 2026-12-12 get it on).
+    _setChk('esaRefine', esa.refine ?? true);
 
     // export group — new IDs: exportModelHeight, exportBaseHeight, exportExaggeration, etc.
     if (exp.model_height != null) set('exportModelHeight', exp.model_height);

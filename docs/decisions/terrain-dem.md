@@ -2,6 +2,33 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
+### 2026-12-12 — ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
+- **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
+  `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/landcover.py::refine_land_cover`
+  on the projected grid: (1) `geo2stl/landcover_refine.py::refine_edges` — pixels within
+  ceil(cells px) of an ESA class boundary take the neighbouring class whose local mean
+  satellite colour (interior pixels, 8-cell window) is nearest, then a 3x3 majority; interior
+  pixels never change; (2) OSM `landuse`/`natural`/`leisure`/`water` polygons
+  (`city2stl/fetch.py::fetch_osm_landcover`, new `landcover` Overpass layer, OSM-cached, 20 s
+  wait then served without OSM while the fetch finishes) drawn at full grid resolution over
+  it, small polygons over large, on boxes up to 25 km diagonal (`OSM_LANDCOVER_MAX_DIAGONAL_KM`,
+  the city-layer limit). ESA water (80) and no-data (0) are frozen in both steps so land cover
+  never disagrees with the water mask; an OSM built-up polygon does not paint over ESA tree,
+  shrub, grass or wetland (`BUILTUP_KEEPS`). The raw `esa_lc` cache is unchanged, so no version bump.
+- **Why:** user 2026-12-12, "land cover should also be better resolved", answer "Both".
+  Granada at 1000 px (2.8 m/px, 3.6 px per ESA cell): 152 654 px moved by the satellite step,
+  90 375 px from 643 OSM polygons; request 1.4-1.9 s warm (satellite 0.7 s, edges 0.7 s,
+  OSM read and raster 1.5 s), first OSM fetch about 2 min. Before/after:
+  `Code/claude/mockups/2026-12-12-landcover-refined.png`. The first OSM pass let
+  `landuse=residential` erase garden trees that both ESA and the image show; it is a zoning
+  area, not a cover, hence `BUILTUP_KEEPS`.
+- **Rejected:** refining in the browser (`water-mask.js::renderEsaLandCover`) — the composite and
+  print read `appState.lastEsaData`, the server response, so a server step reaches both with
+  one implementation; global class colour means — town and hillside "tree" differ in colour,
+  so means are local with the global mean only as fallback; moving water edges — the water mask
+  is a separate layer and would disagree.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-01 — A refused Earth Engine session is re-initialised once before the download fails
 - **Decision:** `geo2stl/sat2stl.py::_ee_download` catches an authorisation error from
   `getThumbURL`, resets the remembered status, re-initialises and retries once; a second failure

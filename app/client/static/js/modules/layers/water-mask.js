@@ -161,8 +161,10 @@ let _esaAbortController = null;
 
 /**
  * Fetch ESA WorldCover land-cover data independently from the water mask.
- * Reuses the ESA grid of a cached water-mask response with the same box, size and
- * projection (`waterMaskCache.findEsa`); otherwise calls `/api/terrain/esa-land-cover`.
+ * With "Sharpen edges" (`#esaRefine`, default on) it always calls
+ * `/api/terrain/esa-land-cover?refine=true` (satellite edges + OSM land use, server-side);
+ * with it off it first reuses the ESA grid of a cached water-mask response with the same
+ * box, size and projection (`waterMaskCache.findEsa`), which is unrefined.
  * Renders to `#satelliteImage`.
  */
 async function loadEsaLandCover() {
@@ -184,10 +186,12 @@ async function loadEsaLandCover() {
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';
 
-    const params = new URLSearchParams({ north, south, east, west, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans });
+    const refine = document.getElementById('esaRefine')?.checked ?? true;
+    const params = new URLSearchParams({ north, south, east, west, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans, refine: refine ? 'true' : 'false' });
 
-    // A water mask loaded for this box, size and projection already carries the ESA grid.
-    const reused = window.waterMaskCache?.findEsa({
+    // A water mask loaded for this box, size and projection already carries the ESA grid
+    // (raw, so only when not sharpening).
+    const reused = refine ? null : window.waterMaskCache?.findEsa({
         ...bbox, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans,
     });
 
@@ -213,7 +217,10 @@ async function loadEsaLandCover() {
 
         renderEsaLandCover(data);
         window.emitStackUpdate();
-        window.showToast('ESA land cover loaded', 'success');
+        const osm = data.refined?.osm || '';
+        window.showToast(osm.startsWith('pending')
+            ? 'Land cover loaded; OSM land use is still loading, reload in a minute'
+            : 'ESA land cover loaded', osm.startsWith('pending') ? 'info' : 'success');
     } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Error loading ESA land cover:', error);

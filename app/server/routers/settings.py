@@ -66,6 +66,7 @@ def _default_region_settings() -> dict:
         },
         "esa": {
             "dim": 600,
+            "refine": True,   # satellite edges + OSM land use (core/landcover.py)
         },
         "satellite": {
             "dim": 600,

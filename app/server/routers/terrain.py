@@ -585,8 +585,15 @@ async def get_terrain_esa_land_cover(
     ),
     maintain_dimensions: bool | None = Query(
         None, description="Maintain output dimensions after projection"),
+    refine: bool | None = Query(
+        None, description="Refine to the output grid (default true): satellite-guided "
+                          "class edges, then OSM land-use polygons on boxes up to 25 km"),
 ):
-    """Fetch ESA WorldCover land-cover class data independently of the water mask."""
+    """Fetch ESA WorldCover land-cover class data independently of the water mask.
+
+    With ``refine`` (default) the projected grid goes through
+    ``app.server.core.landcover.refine_land_cover``; the response's ``refined`` names what
+    each step did. The raw ESA cache is unchanged: refinement runs after projection."""
     logger.info("Received request for /api/terrain/esa-land-cover")
     try:
         params = request.query_params
@@ -595,6 +602,7 @@ async def get_terrain_esa_land_cover(
         projection = params.get("projection", "none")
         clip_valid_region = _parse_bool(params, "clip_valid_region", True)
         maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
+        refine = _parse_bool(params, "refine", True)
 
         err = _validate_bbox(north, south, east, west)
         if err:
@@ -630,6 +638,12 @@ async def get_terrain_esa_land_cover(
                 esa.astype(np.float32), north, south, east, west,
                 projection, clip_valid_region, categorical=True,
                 maintain_dimensions=maintain_dimensions, target_dim=dim)
+            if refine:
+                from app.server.core.landcover import refine_land_cover
+                esa, extra["refined"] = refine_land_cover(
+                    esa, north, south, east, west, dim=dim, projection=projection,
+                    clip_valid_region=clip_valid_region,
+                    maintain_dimensions=maintain_dimensions, source_m=sat_scale)
             h, w = esa.shape
             return {"esa_values_b64": _b64u8(esa), "esa_dtype": "uint8",
                     "esa_dimensions": [h, w],
