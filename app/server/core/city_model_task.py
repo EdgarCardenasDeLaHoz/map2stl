@@ -111,6 +111,7 @@ from app.server.core.export_tasks import ExportTask, new_pieces_path
 from app.server.core.landmarks import resolve as resolve_landmarks
 from app.server.core.preflight import build_check
 from app.server.core.puzzle import Heightfield, cut_to_zip
+from app.server.core.recipe import build_recipe, embed_in_3mf, recipe_bytes
 from city2stl.canopy import canopy_layer
 from city2stl.city_model import (
     build_on_terrain,
@@ -165,6 +166,23 @@ def city_osm_params(data: dict) -> tuple[float, float]:
         min_area = max(min_area, coarse_min_area(data.get("mm_per_m"),
                                                  data.get("coarse_buildings")))
     return tol, min_area
+
+
+def osm_bbox_for_cut(p: ExportContext, names: list[str], tol: float, min_area: float) -> dict:
+    """The bbox the OSM layers are read for: the build's bbox, or - for a cut whose layers
+    no cache entry can serve - the whole region's (features are clipped to the terrain)."""
+    if p.cut is None or not p.region_bbox:
+        return p.bbox
+    from app.server.core.city_data import lookup_city_layers
+    b = p.bbox
+    try:
+        got, status = lookup_city_layers(b["north"], b["south"], b["east"], b["west"],
+                                         names, tol, min_area)
+    except Exception as exc:
+        logger.warning("Cut cache lookup failed, using the region's layers: %s", exc)
+        return p.region_bbox
+    ok = status in ("exact", "derived") and all(n in got for n in names)
+    return b if ok else p.region_bbox
 
 
 def _trails(bbox: dict, cached_only: bool = False) -> dict | None:
@@ -266,12 +284,14 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         task.fail("The city model needs the region's bbox (dem_id or bbox)")
         return
     bbox = p.bbox
+    if p.cut is not None:
+        name = p.name   # <Region>_<Cut>
     # Horizontal scale of the model: roof shapes, the built-up area and the coarse
     # building cutoff follow it.
     mm_per_m = p.mm_per_pixel / GeoGrid(bbox, (p.height, p.width)).m_per_px
     data = {**data, "mm_per_m": mm_per_m}
 
-    if wants_ski_trails(data, bbox, p.dem_values):   # F-PISTES: runs on by default
+    if wants_ski_trails(data, p.region_bbox or bbox, p.dem_values):   # F-PISTES: runs on by default
         layers_req = data.get("layers") or {}
         data = {**data, "layers": {**layers_req, "trails": {
             **(layers_req.get("trails") or {}), "enabled": True}}}
@@ -299,9 +319,14 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         names += [n for n in ("buildings", "green") if n not in names]
     # Roof shapes only where a house prints big enough to show one (ROOF_MIN_MM_PER_M).
     roof_mode, roof_off_reason = roof_shapes_for_scale(data.get("roof_shapes"), mm_per_m)
+    # F-CUT: OSM layers for the cut come from a cache entry that covers it (the cut's own,
+    # or one derived from the region's); with none, the region's entry is read and the
+    # build clips the features to the cut. Never a fetch the region export would not make.
+    osm_box = osm_bbox_for_cut(p, names, tol, min_area)
+
     def load_osm(wanted):
-        return get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
-                               wanted, tol, min_area, allow_large=allow_large,
+        return get_city_layers(osm_box["north"], osm_box["south"], osm_box["east"],
+                               osm_box["west"], wanted, tol, min_area, allow_large=allow_large,
                                roof_shapes=roof_mode,
                                roof_progress=lambda d, t: task.update(
                                    5, f"Classifying roofs {d:,} of {t:,}..."))
@@ -335,7 +360,7 @@ def run_city_model(data: dict, task: ExportTask) -> None:
     if "trails" in enabled:   # optional layer: fetched only when the request enables it
         task.update(20, "Loading trails...")
         try:
-            layers["trails"] = _trails(bbox)
+            layers["trails"] = _trails(p.region_bbox or bbox)   # cut: the region's cached trails
             kinds = ((data.get("layers") or {}).get("trails") or {}).get("kinds")
             if layers["trails"] and isinstance(kinds, dict):
                 # The Trails Display switches (Ski / Hiking / Area fill) pick what is built.
@@ -435,9 +460,11 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         task.finish("complete", "Complete")
         return
 
+    recipe = build_recipe(data, p, "city", z_mm=float(model.merged.bounds[1][2]))
     fd, zip_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
+        zf.writestr(f"{name}.json", recipe_bytes(recipe))
         task.update(75, "Writing STL...")
         zf.writestr(f"{name}.stl", _stl_bytes(model.merged))
         task.update(82, "Writing 3MF...")
@@ -445,6 +472,7 @@ def run_city_model(data: dict, task: ExportTask) -> None:
         os.close(fd)
         try:
             write3MF(tmp3mf, {f"{name}_{k}": (m.vertices, m.faces) for k, m in model.parts.items()})
+            embed_in_3mf(tmp3mf, recipe)
             zf.write(tmp3mf, f"{name}.3mf", compress_type=zipfile.ZIP_STORED)   # already a zip
         finally:
             os.unlink(tmp3mf)

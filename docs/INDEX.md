@@ -144,5 +144,7 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 Most-used direct pointers
 - Stage 1, DEM to terrain: `map2stl/app/server/core/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/city_model.py::build_on_terrain`.
 - Export entry points: `map2stl/app/server/core/export.py::generate_stl`; request context `map2stl/app/server/core/export_params.py::ExportContext`.
+- Region cuts (F-CUT): validation, grid crop, scale rule `map2stl/app/server/core/cut.py::parse_cut`, `crop_grid`, `cut_size`, `cut_filename`; hook `map2stl/app/server/core/export_params.py::ExportContext.from_request`; city OSM bbox `map2stl/app/server/core/city_model_task.py::osm_bbox_for_cut`; tests `tests/test_cut.py`; [why](decisions/mesh-pipeline.md)
+- Recipes (saved with every export): `map2stl/app/server/core/recipe.py::build_recipe`, `embed_in_3mf`, `load_recipe`, `recipe_header`; route `map2stl/app/server/routers/recipes.py::import_recipe`; wiring `map2stl/app/server/core/export.py::_recipe_for`; tests `tests/test_recipe.py`
 - DEM cache key: `map2stl/app/server/core/dem_cache.py::dem_cache_key`.
 - Height service: `map2stl/city2stl/height/service.py`; providers `map2stl/city2stl/height/providers/`.

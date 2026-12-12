@@ -29,6 +29,8 @@ def _default_dem_source() -> str:
 def _default_region_settings() -> dict:
     """Return the browser client default grouped settings payload."""
     return {
+        # F-CUT: named rectangles inside the region; active null = the whole region.
+        "cuts": {"active": None, "items": []},
         "dem": {
             "dim": 600,
             "depth_scale": 0.5,
