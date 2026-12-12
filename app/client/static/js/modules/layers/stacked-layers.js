@@ -727,6 +727,10 @@ window.updateStackedLayers = function updateStackedLayers() {
 
     if (window.appState?.osmCityData && _activeLayers.has('CityOverlay')) {
         window.renderCityOverlay();
+    } else if (window.appState?.osmCityData) {
+        // Hidden by the eye: _syncCityOverlayLayerState has set display:none. Keep the
+        // canvas and the worker's last picture, so showing it again is a repaint, not a
+        // fresh draw of every building (Granada: 24 k footprints).
     } else {
         window._cancelCityRenders?.();
         document.querySelector('#layersStack .osm-overlay')?.remove();
