@@ -161,8 +161,106 @@ def _union(boxes):
     return (np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0))
 
 
+_OBJ_ID = re.compile(rb'\bid="([^"]*)"')
+_OBJ_OID = re.compile(rb'\bobjectid="([^"]*)"')
+_OBJ_TF = re.compile(rb'\btransform="([^"]*)"')
+_COMPONENT = re.compile(rb'<component\b([^>]*)>')
+_ITEM = re.compile(rb'<item\b([^>]*)>')
+_UNIT_ATTR = re.compile(rb'<model\b[^>]*?\bunit="([^"]+)"')
+_VERTEX_XYZ = re.compile(rb'<vertex\s+x="[^"]*"\s+y="[^"]*"\s+z="[^"]*"')
+
+
+def _attr(rx: re.Pattern, tag: bytes) -> str | None:
+    m = rx.search(tag)
+    return m.group(1).decode() if m else None
+
+
+def _read_3mf_size_fast(data: bytes) -> list[float] | None:
+    """Bounds from the raw model XML without an XML parser.
+
+    Each ``<vertices>`` block is stripped to its numbers with ``bytes.replace`` /
+    ``translate`` and parsed in one numpy call: GreeceCut.3mf (90 MB of XML) 11.7 s with
+    iterparse, 0.8 s here. Only the plain ``<vertex x= y= z=>`` layout every writer we
+    have uses; anything else (prefixed tags, other attribute order) raises ValueError
+    and the caller falls back to the streaming parser.
+    """
+    m = _UNIT_ATTR.search(data[:4096])
+    unit = _UNIT_MM.get(m.group(1).decode() if m else "millimeter", 1.0)
+    meshes: dict[str, tuple] = {}
+    comps: dict[str, list[tuple[str, object]]] = {}
+    pos = 0
+    while (start := data.find(b"<object", pos)) >= 0:
+        head_end = data.find(b">", start)
+        end = data.find(b"</object>", head_end)
+        if head_end < 0 or end < 0:
+            raise ValueError("unterminated object")
+        oid = _attr(_OBJ_ID, data[start:head_end])
+        vs = data.find(b"<vertices", head_end, end)
+        if vs >= 0:
+            vs = data.find(b">", vs) + 1
+            ve = data.find(b"</vertices>", vs, end)
+            block = data[vs:ve]
+            if ve < 0:
+                raise ValueError("unterminated vertices")
+            n = block.count(b"<vertex")
+            # Every vertex must be x, y, z in that order: the numbers are read positionally.
+            if n == 0 or len(_VERTEX_XYZ.findall(block)) != n:
+                raise ValueError("vertex layout")
+            vals = np.array(block.replace(b"<vertex", b" ").translate(None, b'xyz="/>').split(),
+                            dtype=float)
+            if vals.size != 3 * n:
+                raise ValueError("vertex count")
+            v = vals.reshape(-1, 3)
+            meshes[oid] = (v.min(axis=0), v.max(axis=0))
+        cs = data.find(b"<components", head_end, end)
+        if cs >= 0:
+            for cm in _COMPONENT.finditer(data, cs, end):
+                comps.setdefault(oid, []).append(
+                    (_attr(_OBJ_OID, cm.group(1)), _parse_matrix(_attr(_OBJ_TF, cm.group(1)))))
+        pos = end + 9
+    bs = data.find(b"<build", pos)
+    items = ([(_attr(_OBJ_OID, im.group(1)), _parse_matrix(_attr(_OBJ_TF, im.group(1))))
+              for im in _ITEM.finditer(data, bs)] if bs >= 0 else [])
+    return _build_size(meshes, comps, items, unit)
+
+
+def _build_size(meshes: dict, comps: dict, items: list, unit: float) -> list[float] | None:
+    """Size in mm of the build items' union box, following component transforms."""
+    def box_of(oid, depth=0):
+        if oid in meshes:
+            return meshes[oid]
+        if depth > 8:
+            return None
+        return _union([(_apply(b, m) if (b := box_of(c, depth + 1)) is not None else None)
+                       for c, m in comps.get(oid, [])])
+
+    box = _union([(_apply(b, m) if (b := box_of(o)) is not None else None) for o, m in items])
+    if box is None:
+        return None
+    size = (box[1] - box[0]) * unit
+    return [round(float(v), 1) for v in size]
+
+
 def read_3mf_size(path: Path) -> list[float] | None:
-    """``[width, depth, height]`` in mm of the build, streaming ``3D/3dmodel.model``."""
+    """``[width, depth, height]`` in mm of the build in ``3D/3dmodel.model``.
+
+    Tries the numpy reader (``_read_3mf_size_fast``), then streams the XML.
+    """
+    try:
+        with zipfile.ZipFile(path) as zf:
+            name = next((n for n in zf.namelist() if n.lower() == "3d/3dmodel.model"), None)
+            if name is None:
+                return None
+            data = zf.read(name)
+        return _read_3mf_size_fast(data)
+    except (zipfile.BadZipFile, OSError):
+        return None
+    except ValueError:
+        return _read_3mf_size_xml(path)
+
+
+def _read_3mf_size_xml(path: Path) -> list[float] | None:
+    """``read_3mf_size`` by streaming the XML (any layout; about 14x slower)."""
     try:
         zf = zipfile.ZipFile(path)
     except (zipfile.BadZipFile, OSError):
@@ -225,19 +323,7 @@ def read_3mf_size(path: Path) -> list[float] | None:
                     for p_el in parents.values():
                         p_el.clear()
 
-    def box_of(oid, depth=0):
-        if oid in meshes:
-            return meshes[oid]
-        if depth > 8:
-            return None
-        return _union([(_apply(b, m) if (b := box_of(c, depth + 1)) is not None else None)
-                       for c, m in comps.get(oid, [])])
-
-    box = _union([(_apply(b, m) if (b := box_of(o)) is not None else None) for o, m in items])
-    if box is None:
-        return None
-    size = (box[1] - box[0]) * unit
-    return [round(float(v), 1) for v in size]
+    return _build_size(meshes, comps, items, unit)
 
 
 def read_stl_size(path: Path) -> list[float] | None:

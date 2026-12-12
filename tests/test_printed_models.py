@@ -74,6 +74,26 @@ def test_3mf_size_unit(tmp_path):
     assert pm.read_3mf_size(f) == [100.0, 50.0, 20.0]
 
 
+def test_3mf_fast_and_xml_readers_agree(tmp_path):
+    f = tmp_path / "a.3mf"
+    _make_3mf(f)
+    with zipfile.ZipFile(f) as z:
+        data = z.read("3D/3dmodel.model")
+    assert pm._read_3mf_size_fast(data) == pm._read_3mf_size_xml(f) == [20.0, 15.0, 8.0]
+
+
+def test_3mf_other_vertex_layout_falls_back_to_xml(tmp_path):
+    f = tmp_path / "a.3mf"
+    with zipfile.ZipFile(f, "w") as z:   # attributes out of x, y, z order
+        z.writestr("3D/3dmodel.model", MODEL.format(unit="millimeter", t="1 0 0 0 1 0 0 0 1 0 0 0")
+                   .replace('x="10" y="5" z="0"', 'z="0" y="5" x="10"'))
+    with zipfile.ZipFile(f) as z:
+        data = z.read("3D/3dmodel.model")
+    with pytest.raises(ValueError):
+        pm._read_3mf_size_fast(data)
+    assert pm.read_3mf_size(f) == [10.0, 5.0, 2.0]
+
+
 def test_3mf_bad_zip(tmp_path):
     f = tmp_path / "a.3mf"
     f.write_bytes(b"nope")

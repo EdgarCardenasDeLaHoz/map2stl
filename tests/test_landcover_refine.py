@@ -85,7 +85,9 @@ def test_1000px_runs_well_under_a_second():
     rgb = np.clip(rgb.astype(int) + rng.integers(-20, 20, rgb.shape), 0, 255).astype(np.uint8)
     t = time.perf_counter()
     refine_edges(cls, rgb, cell_px=3.6)
-    assert time.perf_counter() - t < 1.5   # ~0.5 s here; slack for a loaded laptop
+    # ~0.5 s alone; 1.75 s measured inside the 6-worker pre-push suite, so the bound only
+    # catches a real regression (an order of magnitude), not machine load.
+    assert time.perf_counter() - t < 5.0
 
 
 def test_osm_class_mapping():
