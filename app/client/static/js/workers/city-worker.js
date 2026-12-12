@@ -11,7 +11,9 @@
  *     W:    number,          // canvas pixel width
  *     H:    number,          // canvas pixel height
  *     tX, tY, tW, tH: number,  // letterbox draw rect
- *     invZ: number,          // 1 / stackZoom.scale
+ *     invZ: number,          // 1 / stackZoom.scale (DEM overlay: 1 / scale)
+ *     scale: number,         // optional, default 1: ctx scale; W/H are then backing pixels
+ *                            //   (DEM overlay at display resolution), coords/tX..tH stay in DEM pixels
  *     layers: {
  *       waterways: LayerData | null,
  *       buildings: LayerData | null,
@@ -55,6 +57,18 @@ const ALPHA_BUCKETS = 8;
 // Draw helpers
 // ---------------------------------------------------------------------------
 
+/** Mix a #rrggbb colour toward black by `amount` (copy of window._shadeColor in city-overlay.js). */
+function _shadeColor(hex, amount) {
+    const m = /^#([0-9a-f]{6})/i.exec(hex || '');
+    if (!m) return hex;
+    const n = parseInt(m[1], 16);
+    const k = 1 - amount;
+    const r = Math.round(((n >> 16) & 255) * k);
+    const g = Math.round(((n >> 8) & 255) * k);
+    const b = Math.round((n & 255) * k);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+}
+
 function _drawFeatPath(ctx, feat, closePaths) {
     const { buf, counts } = feat;
     let i = 0;
@@ -71,6 +85,7 @@ function _culled(feat, x0, y0, x1, y1) {
 
 function _renderLayer(ctx, msg, onlyLayer) {
     const { tX, tY, tW, tH, invZ, layers, styles, toggles, selectedBuildingIndex } = msg;
+    const pxScale = msg.scale || 1;
     const { bboxLonM } = styles;
     const drawW = tW;
     const metrePerPx = bboxLonM / drawW;
@@ -117,8 +132,9 @@ function _renderLayer(ctx, msg, onlyLayer) {
     // ── Buildings — batched by opacity bucket ─────────────────────────────────
     if (_shouldDraw('buildings') && layers.buildings?.features?.length) {
         const baseC = styles.buildingsColor;
-        ctx.strokeStyle = baseC;
-        ctx.lineWidth = 0.5 * invZ;
+        // Crisp outline: 1 screen px, darker than the fill so neighbours separate.
+        ctx.strokeStyle = _shadeColor(baseC, 0.35);
+        ctx.lineWidth = 1 * invZ;
         ctx.fillStyle = baseC;
 
         const buckets = Array.from({ length: ALPHA_BUCKETS }, () => []);
@@ -170,7 +186,7 @@ function _renderLayer(ctx, msg, onlyLayer) {
         for (const feat of layers.roads.features) {
             if (_culled(feat, clipX0, clipY0, clipX1, clipY1)) continue;
             const widthM = feat.road_width_m || styles.roadBaseWidth;
-            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ);
+            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ * pxScale);
             const key = Math.round(widthPx * 2) / 2;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(feat);
@@ -230,6 +246,8 @@ self.onmessage = function (e) {
     try {
         const canvas = new OffscreenCanvas(W, H);
         const ctx = canvas.getContext('2d');
+        const sx = msg.scale || 1;   // hi-res DEM overlay: W/H are backing pixels, coords stay in DEM pixels
+        ctx.setTransform(sx, 0, 0, sx, 0, 0);
 
         ctx.save();
         ctx.beginPath();

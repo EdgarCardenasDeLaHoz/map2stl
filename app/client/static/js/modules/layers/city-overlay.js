@@ -732,7 +732,8 @@ window.clearCityOverlay = function clearCityOverlay() {
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Function} geoToPx    - fallback for unbaked features: geoToPx(lat, lon) → _pt
- * @param {number}   invZ       - CSS zoom compensation (1 / stackZoom.scale) for stroke widths
+ * @param {number}   invZ       - stroke-width compensation: 1 / (CSS zoom or hi-res ctx scale), so outlines stay 1 screen px
+ *   (the DEM overlay passes `1 / pxScale` with ctx pre-scaled by `pxScale`)
  * @param {Object}   osmCityData
  * @param {number}   W          - canvas pixel width (for road metre→pixel scaling)
  * @param {number}   [tW]       - letterboxed draw width; defaults to W
@@ -740,8 +741,10 @@ window.clearCityOverlay = function clearCityOverlay() {
  * @param {Object}   [clipRect] - visible rectangle {x0,y0,x1,y1} for viewport culling (PERF5)
  * @param {string|null} [onlyLayer] - PERF6: if set, draw only this layer unconditionally
  *   (toggle state ignored).  If null/undefined, check toggle state for all layers.
+ * @param {number}   [pxScale=1] - ctx scale applied by the caller (DEM overlay renders at display
+ *   resolution); only roads use it, to keep their metric width independent of invZ
  */
-function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer) {
+function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer, pxScale = 1) {
     const drawW      = tW != null ? tW : W;
     const metrePerPx = bboxLonM / drawW;
     const selectedIndex = window.appState?.selectedCityBuildingIndex;
@@ -857,8 +860,9 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     // ── Buildings — batched by opacity bucket ──────────────────────────────
     if (_shouldDraw('buildings') && osmCityData.buildings?.features?.length) {
         const baseC = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
-        ctx.strokeStyle = baseC;
-        ctx.lineWidth   = 0.5 * invZ;
+        // Crisp outline: 1 screen px, darker than the fill so neighbours separate.
+        ctx.strokeStyle = window._shadeColor(baseC, 0.35);
+        ctx.lineWidth   = 1 * invZ;
         ctx.fillStyle   = baseC;
 
         const buckets = Array.from({ length: ALPHA_BUCKETS }, () => []);
@@ -923,7 +927,8 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
         for (const feat of osmCityData.roads.features) {
             if (_culled(feat)) continue;  // PERF5: viewport cull
             const widthM  = feat.properties?.road_width_m || baseWidth;
-            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ);
+            // invZ makes strokes screen-constant; roads are metric, so undo it for the hi-res scale
+            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ * pxScale);
             const key     = Math.round(widthPx * 2) / 2;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(feat);
@@ -977,6 +982,21 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
         ctx.lineCap     = 'butt';
     }
 }
+
+/**
+ * Mix a #rrggbb colour toward black by `amount` (0..1). Non-hex input is returned unchanged.
+ * (city-worker.js has its own copy: workers cannot reach window.)
+ */
+window._shadeColor = function _shadeColor(hex, amount) {
+    const m = /^#([0-9a-f]{6})/i.exec(hex || '');
+    if (!m) return hex;
+    const n = parseInt(m[1], 16);
+    const k = 1 - amount;
+    const r = Math.round(((n >> 16) & 255) * k);
+    const g = Math.round(((n >> 8) & 255) * k);
+    const b = Math.round((n & 255) * k);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+};
 
 // Expose for city-render.js
 window._drawCityCanvas = _drawCityCanvas;

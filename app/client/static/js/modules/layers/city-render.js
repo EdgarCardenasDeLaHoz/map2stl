@@ -297,17 +297,26 @@ function _doRenderCityOverlay() {
     const bboxLonM = (east - west) * latCos * window.GEO_M_PER_DEG_LON;
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     // PERF2: invZ excluded from cache key — CSS transform covers intermediate zoom frames
+    // Backing resolution: the stack is zoomed by a CSS transform, so a W x H raster is
+    // stretched (blurred) when zoomed in. Draw at devicePixelRatio x the zoom, rounded up to
+    // a power of two so small wheel steps reuse the picture, capped at OVERLAY_MAX_PX.
+    // Geometry stays in layout px (W x H); the ctx is scaled by k.
+    const zoomBucket = 2 ** Math.ceil(Math.log2(Math.max(1, stackZoom.scale || 1)));
+    const k = Math.max(1, Math.min((window.devicePixelRatio || 1) * zoomBucket, OVERLAY_MAX_PX / Math.max(W, H)));
+    const BW = Math.round(W * k), BH = Math.round(H * k);
     const cacheKey = window._makeCacheKey(
         window._cityRenderState.cityDataVersion,
-        W,
-        H,
+        BW,
+        BH,
         `${bboxKey}|sel:${selectedBuildingIndex ?? -1}`
     );
 
     // Setting the size clears the canvas: only when it changed, so the last picture
-    // stays up while the worker draws the next one.
-    if (overlay.width !== W) overlay.width = W;
-    if (overlay.height !== H) overlay.height = H;
+    // stays up while the worker draws the next one. CSS size stays the layout size.
+    if (overlay.width !== BW) overlay.width = BW;
+    if (overlay.height !== BH) overlay.height = BH;
+    overlay.style.width = W + 'px';
+    overlay.style.height = H + 'px';
     const ctx = overlay.getContext('2d');
 
     // Test OffscreenCanvas support once (same browser capability for the entire session)
@@ -344,21 +353,22 @@ function _doRenderCityOverlay() {
     };
 
     // ── PERF6B: worker path ────────────────────────────────────────────────────
-    const syncDraw = () => _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs);
+    const syncDraw = () => _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs, k);
     const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}`;
     const viaWorker = rs.offscreenOk && _renderViaWorker('stack', workerKey, _paintOnto(stack, '.osm-overlay'),
-        () => ({ W, H, tX, tY, tW, tH, invZ, layers: _serialiseLayers(osmCityData, '_px'), styles, toggles, selectedBuildingIndex }),
+        () => ({ W: BW, H: BH, scale: k, tX, tY, tW, tH, invZ, layers: _serialiseLayers(osmCityData, '_px'), styles, toggles, selectedBuildingIndex }),
         syncDraw);
 
     if (viaWorker) {
         // drawn (or repainted from the last picture) by _renderViaWorker
     } else if (rs.offscreenOk) {
         // PERF6 Part A: per-layer OffscreenCanvas on main thread (no worker)
-        _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs);
+        _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs, k);
     } else {
         // Fallback: draw all visible layers in one pass directly to visible canvas
-        ctx.clearRect(0, 0, W, H);
+        ctx.clearRect(0, 0, BW, BH);
         ctx.save();
+        ctx.setTransform(k, 0, 0, k, 0, 0);
         ctx.beginPath(); ctx.rect(tX, tY, tW, tH); ctx.clip();
         window._drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, null);
         ctx.restore();
@@ -377,20 +387,21 @@ function _doRenderCityOverlay() {
  * Synchronous per-layer OffscreenCanvas render (PERF6 Part A).
  * Used when workers are unavailable or as a fallback after worker error.
  */
-function _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs) {
-    const H = ctx.canvas.height;
+function _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, cacheKey, rs, k = 1) {
+    const BW = ctx.canvas.width, BH = ctx.canvas.height;   // backing px = layout px x k
     for (const layer of rs.LAYER_NAMES) {
         if (rs.stackLayer[layer].key === cacheKey && rs.stackLayer[layer].canvas) continue;
-        const offscreen = new OffscreenCanvas(W, H);
+        const offscreen = new OffscreenCanvas(BW, BH);
         const octx = offscreen.getContext('2d');
         octx.save();
+        octx.setTransform(k, 0, 0, k, 0, 0);
         octx.beginPath(); octx.rect(clipRect.x0, clipRect.y0, clipRect.x1 - clipRect.x0, clipRect.y1 - clipRect.y0); octx.clip();
         window._drawCityCanvas(octx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, layer);
         octx.restore();
         rs.stackLayer[layer].canvas = offscreen;
         rs.stackLayer[layer].key = cacheKey;
     }
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, BW, BH);
     for (const layer of rs.LAYER_NAMES) {
         if (!document.getElementById(rs.LAYER_TOGGLES[layer])?.checked) continue;
         if (rs.stackLayer[layer].canvas) ctx.drawImage(rs.stackLayer[layer].canvas, 0, 0);
@@ -429,19 +440,34 @@ function _doRenderCityOnDEM() {
     const H = demCanvas.height;
     if (!W || !H) return;
 
+    _observeDemCanvasSize(demCanvas);
+
     let overlay = demContainer.querySelector('.city-dem-overlay');
     if (!overlay) {
         overlay = document.createElement('canvas');
         overlay.className = 'city-dem-overlay';
         demContainer.appendChild(overlay);
     }
-    if (overlay.width !== W) overlay.width = W;
-    if (overlay.height !== H) overlay.height = H;
 
     // Position overlay to match the DEM canvas's actual CSS rect within #demImage
     // (#demImage uses flexbox centering, so the canvas may not start at top:0)
     const demCSSRect = demCanvas.getBoundingClientRect();
     const containerCSSRect = demContainer.getBoundingClientRect();
+
+    // Backing store at display resolution (CSS size x devicePixelRatio, longest side capped) so
+    // footprint edges stay sharp; geometry is still baked in DEM pixels and drawn through a
+    // ctx scale of `sx`, so the geo-to-pixel mapping is unchanged. Falls back to DEM size if
+    // the canvas has no layout rect yet.
+    let BW = W, BH = H;
+    if (demCSSRect.width > 0 && demCSSRect.height > 0) {
+        const dpr = window.devicePixelRatio || 1;
+        const cap = Math.min(1, OVERLAY_MAX_PX / Math.max(demCSSRect.width * dpr, demCSSRect.height * dpr));
+        BW = Math.max(1, Math.round(demCSSRect.width * dpr * cap));
+        BH = Math.max(1, Math.round(demCSSRect.height * dpr * cap));
+    }
+    const sx = BW / W;
+    if (overlay.width !== BW) overlay.width = BW;
+    if (overlay.height !== BH) overlay.height = BH;
     overlay.style.left = (demCSSRect.left - containerCSSRect.left) + 'px';
     overlay.style.top = (demCSSRect.top - containerCSSRect.top) + 'px';
     overlay.style.width = demCSSRect.width + 'px';
@@ -455,9 +481,9 @@ function _doRenderCityOnDEM() {
     // PERF2: invZ (=1 for DEM view) excluded for consistency; cacheKey only needs data+layout
     const cacheKey = window._makeCacheKey(
         window._cityRenderState.cityDataVersion,
-        W,
-        H,
-        `${bboxKey}|sel:${selectedBuildingIndex ?? -1}`
+        BW,
+        BH,
+        `${bboxKey}|sel:${selectedBuildingIndex ?? -1}|dem:${W}x${H}`
     );
 
     const ctx = overlay.getContext('2d');
@@ -488,13 +514,14 @@ function _doRenderCityOnDEM() {
         bake('_px');
         for (const layer of rs.LAYER_NAMES) {
             if (rs.demLayer[layer].key === cacheKey && rs.demLayer[layer].canvas) continue;
-            const offscreen = new OffscreenCanvas(W, H);
+            const offscreen = new OffscreenCanvas(BW, BH);
             const octx = offscreen.getContext('2d');
-            window._drawCityCanvas(octx, geoToPx, 1, osmCityData, W, W, bboxLonM, clipRect, layer);
+            octx.setTransform(sx, 0, 0, sx, 0, 0);
+            window._drawCityCanvas(octx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, layer, sx);
             rs.demLayer[layer].canvas = offscreen;
             rs.demLayer[layer].key = cacheKey;
         }
-        ctx.clearRect(0, 0, W, H);
+        ctx.clearRect(0, 0, BW, BH);
         for (const layer of rs.LAYER_NAMES) {
             if (!document.getElementById(rs.LAYER_TOGGLES[layer])?.checked) continue;
             ctx.drawImage(rs.demLayer[layer].canvas, 0, 0);
@@ -512,16 +539,37 @@ function _doRenderCityOnDEM() {
     if (rs.offscreenOk && _getCityWorker()) {
         _renderViaWorker('dem', workerKey, _paintOnto(demContainer, '.city-dem-overlay'), () => {
             bake('_pxDem');
-            return { W, H, tX: 0, tY: 0, tW: W, tH: H, invZ: 1, layers: _serialiseLayers(osmCityData, '_pxDem'), styles, toggles, selectedBuildingIndex };
+            return { W: BW, H: BH, scale: sx, tX: 0, tY: 0, tW: W, tH: H, invZ: 1 / sx, layers: _serialiseLayers(osmCityData, '_pxDem'), styles, toggles, selectedBuildingIndex };
         }, syncDraw);
     } else if (rs.offscreenOk) {
         syncDraw();
     } else {
         // Fallback: draw all visible layers directly to visible canvas
         bake('_px');
-        ctx.clearRect(0, 0, W, H);
-        window._drawCityCanvas(ctx, geoToPx, 1, osmCityData, W, W, bboxLonM, clipRect, null);
+        ctx.clearRect(0, 0, BW, BH);
+        ctx.setTransform(sx, 0, 0, sx, 0, 0);
+        window._drawCityCanvas(ctx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, null, sx);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
+}
+
+/** Longest side (px) of the DEM-view city overlay backing store. */
+const OVERLAY_MAX_PX = 4096;
+
+let _demSizeObserver = null;
+let _demSizeObserved = null;
+
+/**
+ * Re-render the DEM-view overlay when the DEM canvas's displayed size changes
+ * (zoom, panel resize), because the overlay backing store follows that size.
+ * Observes one canvas at a time; the coalesced renderCityOnDEM hits the cache when nothing changed.
+ */
+function _observeDemCanvasSize(demCanvas) {
+    if (typeof ResizeObserver === 'undefined' || _demSizeObserved === demCanvas) return;
+    if (!_demSizeObserver) _demSizeObserver = new ResizeObserver(() => window.renderCityOnDEM?.());
+    else _demSizeObserver.disconnect();
+    _demSizeObserver.observe(demCanvas);
+    _demSizeObserved = demCanvas;
 }
 
 // ---------------------------------------------------------------------------
