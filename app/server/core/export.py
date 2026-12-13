@@ -51,6 +51,7 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
 
     task.update(10, "Preparing terrain...")
     mesh = _prepare_export_mesh(p, data, progress=task.update)
+    task.check_cancel()
     vertices, faces = mesh.vertices, mesh.faces
     if fmt == "obj":
         from numpy2stl import writeOBJ
@@ -64,6 +65,7 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
                     **_vector_rivers_headers(p)}
 
     recipe = _recipe_for(data, p, fmt, vertices)
+    task.check_cancel()
     # Step 5: Export to file
     suffix = f".{fmt}"
     if fmt in ("stl",):
@@ -840,6 +842,13 @@ def generate_fit_test(data: dict):
     )
 
 
+def _remove_quietly(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
 def generate_puzzle(data: dict, task: ExportTask) -> None:
     """The terrain model cut into jigsaw pieces.
 
@@ -877,6 +886,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
         p.vector_rivers, p.vector_rivers_note = False, "raster river carve: puzzle method 'mask'"
     task.update(5, "Terrain stage...")
     field, layers = mesh_terrain_stage(p, data)
+    task.check_cancel()
     if layers:
         method = "boolean"   # vector rivers are solids cut from the mesh
     mesh = heightfield = None
@@ -885,6 +895,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     else:
         task.update(20, "Building terrain mesh...")
         mesh = build_on_terrain(field.z_mm, p.bbox, field.scale, layers).merged
+    task.check_cancel()
     fd, zip_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
     try:
@@ -893,9 +904,14 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
             info = cut_to_zip(mesh, spec, p.name, zf, progress=task.update,
                               heightfield=heightfield, pieces_path=new_pieces_path(task))
     except ValueError as exc:
-        os.unlink(zip_path)
+        _remove_quietly(zip_path)
         task.fail(str(exc))
         return
+    except BaseException:
+        # Cancelled or crashed: the zip is not recorded on the task, so nothing else
+        # would ever delete it.
+        _remove_quietly(zip_path)
+        raise
     task.piece_info = info.pop("piece_info", [])
     logger.info("Puzzle %s: %d pieces, %s path, %s", p.name, info["pieces"], info["method"],
                 info["seconds"])

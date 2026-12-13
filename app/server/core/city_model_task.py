@@ -463,36 +463,43 @@ def run_city_model(data: dict, task: ExportTask) -> None:
     recipe = build_recipe(data, p, "city", z_mm=float(model.merged.bounds[1][2]))
     fd, zip_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
-        zf.writestr(f"{name}.json", recipe_bytes(recipe))
-        task.update(75, "Writing STL...")
-        zf.writestr(f"{name}.stl", _stl_bytes(model.merged))
-        task.update(82, "Writing 3MF...")
-        fd, tmp3mf = tempfile.mkstemp(suffix=".3mf")
-        os.close(fd)
+    try:
+        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
+            zf.writestr(f"{name}.json", recipe_bytes(recipe))
+            task.update(75, "Writing STL...")
+            zf.writestr(f"{name}.stl", _stl_bytes(model.merged))
+            task.update(82, "Writing 3MF...")
+            fd, tmp3mf = tempfile.mkstemp(suffix=".3mf")
+            os.close(fd)
+            try:
+                write3MF(tmp3mf, {f"{name}_{k}": (m.vertices, m.faces) for k, m in model.parts.items()})
+                embed_in_3mf(tmp3mf, recipe)
+                zf.write(tmp3mf, f"{name}.3mf", compress_type=zipfile.ZIP_STORED)   # already a zip
+            finally:
+                os.unlink(tmp3mf)
+            if data.get("puzzle"):
+                # With no layer solids the model is the terrain block: cut it the fast
+                # way, straight from the heightfield, unless the request says otherwise.
+                # Cut layers (water, engraved, vector rivers) make no part of their own
+                # but are not in the heightfield either, so they need the boolean path.
+                cuts = any(rep.get("mode") in ("engraved", "water") and rep.get("solids")
+                           for rep in report["layers"].values())
+                hf = (Heightfield(field.z_mm, p.mm_per_pixel, report["tolerances_mm"]["terrain"])
+                      if set(model.parts) == {"terrain"} and not cuts else None)
+                report["puzzle"] = cut_to_zip(model.merged, data["puzzle"], name, zf,
+                                              progress=task.update, heightfield=hf,
+                                              pieces_path=new_pieces_path(task))
+                task.piece_info = report["puzzle"].pop("piece_info", [])
+            report["check"] = build_check(report, model.merged, data, report.get("puzzle"))
+            zf.writestr("report.json", json.dumps(report, indent=2))
+        _write_viewer_file(model, task)
+    except BaseException:
+        # Not yet recorded on the task, so the sweep would never delete it.
         try:
-            write3MF(tmp3mf, {f"{name}_{k}": (m.vertices, m.faces) for k, m in model.parts.items()})
-            embed_in_3mf(tmp3mf, recipe)
-            zf.write(tmp3mf, f"{name}.3mf", compress_type=zipfile.ZIP_STORED)   # already a zip
-        finally:
-            os.unlink(tmp3mf)
-        if data.get("puzzle"):
-            # With no layer solids the model is the terrain block: cut it the fast
-            # way, straight from the heightfield, unless the request says otherwise.
-            # Cut layers (water, engraved, vector rivers) make no part of their own
-            # but are not in the heightfield either, so they need the boolean path.
-            cuts = any(rep.get("mode") in ("engraved", "water") and rep.get("solids")
-                       for rep in report["layers"].values())
-            hf = (Heightfield(field.z_mm, p.mm_per_pixel, report["tolerances_mm"]["terrain"])
-                  if set(model.parts) == {"terrain"} and not cuts else None)
-            report["puzzle"] = cut_to_zip(model.merged, data["puzzle"], name, zf,
-                                          progress=task.update, heightfield=hf,
-                                          pieces_path=new_pieces_path(task))
-            task.piece_info = report["puzzle"].pop("piece_info", [])
-        report["check"] = build_check(report, model.merged, data, report.get("puzzle"))
-        zf.writestr("report.json", json.dumps(report, indent=2))
-
-    _write_viewer_file(model, task)
+            os.unlink(zip_path)
+        except OSError:
+            pass
+        raise
     task.complete(zip_path, f"{name}_city.zip",
                   {"X-City-Report": json.dumps(report["merged"]),
                    "Access-Control-Expose-Headers": "X-City-Report"})

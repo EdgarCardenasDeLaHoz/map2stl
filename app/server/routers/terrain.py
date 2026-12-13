@@ -243,7 +243,8 @@ async def get_terrain_dem(
         "maintain_dimensions": maintain_dimensions,
         "show_sat": show_sat,
     })
-    _cached = read_array_cache("dem", _dem_cache_key)
+    # npz decompress is CPU work: off the event loop.
+    _cached = await run_sync(read_array_cache, "dem", _dem_cache_key)
     im_raw = None
     from_cache = False
     if _cached is not None and _cached[0].get("dem") is not None:
@@ -279,7 +280,8 @@ async def get_terrain_dem(
                  "shape": list(im_raw_test.shape)})
 
         # Apply projection even in TEST_MODE so tests exercise the full pipeline
-        im = _project_grid(
+        im = await run_sync(
+            _project_grid,
             im_raw_test.astype(np.float32), north or 0.0, south or 0.0,
             east or 0.0, west or 0.0,
             projection, clip_valid_region, categorical=False,
@@ -288,8 +290,8 @@ async def get_terrain_dem(
         payload = _make_dem_payload(im, west or 0.0, south or 0.0,
                                     east or 0.0, north or 0.0, show_sat=False)
         payload["sat_available"] = False
-        payload["dem_id"] = dem_store.put(im, {"north": north, "south": south,
-                                               "east": east, "west": west})
+        payload["dem_id"] = await run_sync(
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
         payload["source_resolution"] = dem_sampling(
             dem_source, (north or 0.0, south or 0.0, east or 0.0, west or 0.0),
             payload["dimensions"])
@@ -313,7 +315,8 @@ async def get_terrain_dem(
 
         # Apply projection uniformly for ALL sources (fetchers return plate
         # carree); 'none' only checks the shape.
-        im = _project_grid(
+        im = await run_sync(
+            _project_grid,
             im_raw.astype(np.float32), north, south, east, west,
             projection, clip_valid_region, categorical=False,
             maintain_dimensions=maintain_dimensions, target_dim=dim,
@@ -324,8 +327,8 @@ async def get_terrain_dem(
         height_px, width_px = response_content["dimensions"]
         # Handle for the exact grid returned (projected + clipped): export asks for
         # it by id instead of re-deriving the cache key (core/dem_store.py).
-        response_content["dem_id"] = dem_store.put(
-            im, {"north": north, "south": south, "east": east, "west": west})
+        response_content["dem_id"] = await run_sync(
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
 
         # Pre-projection grid size. Any other layer that must line up with this
         # DEM has to be rasterized at THIS size and then projected once — feeding
@@ -369,7 +372,8 @@ async def get_terrain_dem(
                     # Project the plate-carree overlay onto the DEM's exact grid
                     sat_arr = np.asarray(sat_values, dtype=np.float32).reshape(
                         sat_height, sat_width)
-                    sat_arr = _project_grid(
+                    sat_arr = await run_sync(
+                        _project_grid,
                         sat_arr, north, south, east, west,
                         projection, clip_valid_region, categorical=True,
                         maintain_dimensions=maintain_dimensions, target_dim=dim)
@@ -795,26 +799,26 @@ async def get_terrain_satellite(
         b64 = await run_sync(
             _fetch_satellite_tiles, north, south, east, west, _sdim, degree_grid=True)
 
-        # Project channel-by-channel ('none' only resamples to the DEM's shape)
-        import base64 as _b64mod
-        from io import BytesIO as _BytesIO
+        # Project channel-by-channel ('none' only resamples to the DEM's shape).
+        # JPEG decode, projection and re-encode all run off the event loop.
+        def _decode_project_encode() -> str:
+            import base64 as _b64mod
+            from io import BytesIO as _BytesIO
 
-        from PIL import Image as _Image
+            from PIL import Image as _Image
 
-        raw_bytes = _b64mod.b64decode(b64)
-        img_pil = _Image.open(_BytesIO(raw_bytes)).convert("RGB")
-        img_arr = np.array(img_pil)
-
-        projected = await run_sync(
-            _project_rgb_image, img_arr,
-            north, south, east, west, projection, clip_valid_region,
-            maintain_dimensions, dim)
-
-        if projection != "none" or projected.shape[:2] != img_arr.shape[:2]:
-            out_img = _Image.fromarray(projected)
+            raw_bytes = _b64mod.b64decode(b64)
+            img_arr = np.array(_Image.open(_BytesIO(raw_bytes)).convert("RGB"))
+            projected = _project_rgb_image(
+                img_arr, north, south, east, west, projection, clip_valid_region,
+                maintain_dimensions, dim)
+            if projection == "none" and projected.shape[:2] == img_arr.shape[:2]:
+                return b64
             buf = _BytesIO()
-            out_img.save(buf, format="JPEG", quality=85)
-            b64 = _b64mod.b64encode(buf.getvalue()).decode()
+            _Image.fromarray(projected).save(buf, format="JPEG", quality=85)
+            return _b64mod.b64encode(buf.getvalue()).decode()
+
+        b64 = await run_sync(_decode_project_encode)
 
         return JSONResponse(content=_satellite_payload(b64, north, south, east, west))
     except Exception as e:

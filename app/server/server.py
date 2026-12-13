@@ -71,6 +71,10 @@ async def _lifespan(app):
             logger.info("Startup cache maintenance skipped (MAP2STL_NO_CACHE_MAINTENANCE)")
             return
         try:
+            # Spilled DEM handles cannot outlive the process that made them. Here, not at
+            # import: a test run importing the module must not delete a live server's files.
+            from app.server.core.dem_store import purge_spill_dir
+            purge_spill_dir()
             counts = prune_all_caches()
             if any(v > 0 for v in counts.values()):
                 logger.info(f"Startup cache prune: {counts}")

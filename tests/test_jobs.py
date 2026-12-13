@@ -121,3 +121,40 @@ def test_city_fetch_cancel_marks_pending_layers():
     task.cancel()
     assert task.layer_states == {"a": "done", "b": "cancelled", "c": "cancelled"}
     assert task.status == "cancelled"
+
+
+def test_cancel_does_not_overwrite_a_finished_job():
+    job = jobs.Job(task_id="x")
+    job.finish("done", "Complete")
+    job.cancel()
+    assert (job.status, job.message) == ("done", "Complete")
+    assert not job.cancel_event.is_set()
+
+
+def test_finish_does_not_overwrite_a_cancelled_job():
+    job = jobs.Job(task_id="x")
+    job.cancel()
+    job.finish("complete", "Complete")
+    assert job.status == jobs.CANCELLED
+
+
+def test_cancel_and_finish_race_ends_in_one_consistent_state():
+    for _ in range(200):
+        job = jobs.Job(task_id="x")
+        t = threading.Thread(target=job.cancel)
+        t.start()
+        job.finish("done", "Complete")
+        t.join()
+        assert job.status in ("done", jobs.CANCELLED)
+        assert job.cancel_event.is_set() == (job.status == jobs.CANCELLED)
+
+
+def test_job_cancelled_raised_by_worker_ends_job_as_cancelled(reg):
+    def work(job):
+        job.cancel()
+        job.check_cancel()
+        job.finish("done", "never")
+
+    job = reg.start(lambda tid: jobs.Job(task_id=tid), work)
+    _wait(job)
+    assert job.status == jobs.CANCELLED and job.error is None

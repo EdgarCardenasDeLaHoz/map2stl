@@ -31,6 +31,15 @@ class ExportTask(Job):
     media_type: str = "application/octet-stream"
     headers: dict[str, str] = field(default_factory=dict)
 
+    def update(self, progress: int, message: str) -> None:
+        """Report progress; also the cancel point of every export worker.
+
+        Workers call this between their major steps (and between puzzle stages), so a
+        cancelled job stops at the next report by raising ``JobCancelled``.
+        """
+        self.check_cancel()
+        super().update(progress, message)
+
     def snapshot(self) -> dict:
         snap = super().snapshot()
         snap["pieces"] = bool(self.pieces_path)

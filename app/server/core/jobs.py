@@ -32,6 +32,13 @@ RUNNING = "running"
 CANCELLED = "cancelled"
 
 
+class JobCancelled(Exception):
+    """Raised inside a worker (``Job.check_cancel``) once its job was cancelled.
+
+    ``JobRegistry.start`` ends the job quietly as cancelled instead of failing it.
+    """
+
+
 @dataclass
 class Job:
     """Lifecycle state shared by every kind of job."""
@@ -50,6 +57,10 @@ class Job:
     # The worker; its liveness is the heartbeat (one step can run minutes without
     # a progress change, so an unchanged status is not a stall while it lives).
     thread: threading.Thread | None = field(default=None, repr=False, compare=False)
+    # Makes cancel() and finish() atomic: a job that just finished is not turned
+    # into "cancelled", and a cancelled one is not turned into "complete".
+    _state_lock: threading.RLock = field(default_factory=threading.RLock,
+                                         repr=False, compare=False)
 
     @property
     def running(self) -> bool:
@@ -67,19 +78,26 @@ class Job:
 
     def finish(self, status: str, message: str | None = None) -> None:
         """End the job, unless a cancel already ended it (then only stamp the time)."""
-        if self.status == CANCELLED:
-            self.finished = self.finished or time.time()
-            return
-        self.status = status
-        if message is not None:
-            self.message = message
-        self.finished = time.time()
+        with self._state_lock:
+            if self.status == CANCELLED:
+                self.finished = self.finished or time.time()
+                return
+            self.status = status
+            if message is not None:
+                self.message = message
+            self.finished = time.time()
 
     def cancel(self) -> None:
-        if self.running:
-            self.cancel_event.set()
-            self.status, self.message = CANCELLED, "Cancelled"
-            self.finished = time.time()
+        with self._state_lock:
+            if self.running:
+                self.cancel_event.set()
+                self.status, self.message = CANCELLED, "Cancelled"
+                self.finished = time.time()
+
+    def check_cancel(self) -> None:
+        """Raise ``JobCancelled`` if a cancel was requested (call between steps)."""
+        if self.cancel_event.is_set():
+            raise JobCancelled(self.task_id)
 
     def elapsed_s(self) -> float:
         return round((self.finished or time.time()) - self.created, 1)
@@ -156,6 +174,8 @@ class JobRegistry:
         def run() -> None:
             try:
                 work(job)
+            except JobCancelled:
+                job.finish(CANCELLED, "Cancelled")
             except Exception as exc:
                 logger.exception("%s job %s failed", self.kind, job.task_id)
                 job.error = str(exc)
