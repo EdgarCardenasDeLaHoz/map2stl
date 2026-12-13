@@ -58,6 +58,7 @@ const builtInPresets = {
 };
 
 let _userPresets = {};
+let _loadGen = 0;
 // The collectAllSettings() snapshot taken before the last preset load (revert).
 let _presetSnapshot = null;
 
@@ -151,6 +152,8 @@ function loadSelectedPreset() {
     if (revertBtn) revertBtn.style.display = '';
 
     applyPreset(preset);
+    // applyPreset writes values without events: save them like a user edit.
+    _scheduleAutoSave();
     window.showToast('Preset loaded!', 'success');
 }
 
@@ -161,6 +164,7 @@ function loadSelectedPreset() {
 function revertPreset() {
     if (!_presetSnapshot) { window.showToast('Nothing to revert', 'info'); return; }
     applyAllSettings(_presetSnapshot);
+    _scheduleAutoSave();
     _presetSnapshot = null;
     const revertBtn = document.getElementById('revertPresetBtn');
     if (revertBtn) revertBtn.style.display = 'none';
@@ -504,8 +508,11 @@ function applyAllSettings(s) {
 
     // view group — gridlines now use #showGridlines (VisualizationSection)
     if (view.colormap != null) set('demColormap', view.colormap);
-    if (view.rescale_min != null) set('rescaleMin', view.rescale_min);
-    if (view.rescale_max != null) set('rescaleMax', view.rescale_max);
+    // null or absent clears the field: the previous region's range must not carry over.
+    for (const [id, v] of [['rescaleMin', view.rescale_min], ['rescaleMax', view.rescale_max]]) {
+        const el = _get(id);
+        if (el) el.value = v != null ? v : '';
+    }
     if (view.gridlines_show != null) setChk('showGridlines', view.gridlines_show);
     if (view.gridlines_count != null) set('gridlineCount', view.gridlines_count);
     // Regions saved before these were kept get the default (on), not the last region's choice.
@@ -559,6 +566,10 @@ function applyAllSettings(s) {
     if (waterDimVal != null) set('waterResolution', waterDimVal);
     if (wat.dataset != null) set('waterDataset', wat.dataset);
 
+    // satellite group — image resolution
+    const sat = s.satellite || {};
+    if (sat.dim != null) set('satImgResolution', sat.dim);
+
     // esa group — independent ESA land cover resolution
     const esa = s.esa || {};
     const esaDimVal = esa.dim ?? esa.sat_scale;
@@ -596,7 +607,11 @@ function applyAllSettings(s) {
     // city group — road_depression_m → #cityRoadDepression
     if (city.simplify_tolerance != null) set('citySimplifyTolerance', city.simplify_tolerance);
     if (city.min_area != null) set('cityMinArea', city.min_area);
-    if (city.building_scale != null) set('cityLayer_buildings_value', _legacyBuildingScale(city.building_scale));
+    if (city.building_scale != null) {
+        set('cityLayer_buildings_value', _legacyBuildingScale(city.building_scale));
+        // ModelContainer.vue binds it with v-model.number: without an input event Vue puts the old value back.
+        _get('cityLayer_buildings_value')?.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (city.road_depression_m != null) set('cityRoadDepression', city.road_depression_m);
     if (city.water_depression_m != null) set('cityWaterOffset', city.water_depression_m);
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');
@@ -658,9 +673,13 @@ async function saveRegionSettings(regionName) {
     const name = regionName || window.appState.selectedRegion?.name;
     if (!name) return false;
     _setStatus('pending', 'Saving…');
+    // Snapshot now, send in order: a later save can never be overtaken by an earlier one.
+    const settings = collectAllSettings();
     let error;
+    const run = _saveChain.then(() => window.api.regions.saveSettings(name, settings));
+    _saveChain = run.catch(() => {});
     try {
-        ({ error } = await window.api.regions.saveSettings(name, collectAllSettings()));
+        ({ error } = await run);
     } catch (e) {
         error = e.message;
     }
@@ -686,12 +705,28 @@ function _mergeSettings(base, overlay) {
     return result;
 }
 
+/** True when a settings GET error means "nothing saved" (the region has no row), not a failure. */
+function _isNoneSaved(error) {
+    return /\b404\b|not found/i.test(String(error));
+}
+
+/**
+ * GET + apply the saved settings of *regionName*.
+ * @returns {Promise<boolean|null>} true: saved settings applied; false: none saved (defaults)
+ *   or the load failed (autosave blocked for the region); null: the response was stale
+ *   (another region was selected meanwhile) and nothing was applied.
+ */
 async function loadAndApplyRegionSettings(regionName) {
+    const gen = ++_loadGen;
+    const isStale = () => gen !== _loadGen || window.appState?.selectedRegion?.name !== regionName;
     try {
         const [{ data: defaultsData, error: defaultsError }, { data, error }] = await Promise.all([
             window.api.settings.default(),
             window.api.regions.getSettings(regionName),
         ]);
+        if (isStale()) return null;
+        const failed = !!error && !_isNoneSaved(error);
+        if (failed) _blockAutoSave(regionName); else _blockedRegions.delete(regionName);
         const defaults = !defaultsError && defaultsData?.settings ? defaultsData.settings : null;
         if (!error && data) {
             const saved = data.settings || {};
@@ -706,7 +741,11 @@ async function loadAndApplyRegionSettings(regionName) {
             _applyStored(defaults);
             return false;
         }
-    } catch (_) { /* network error — use defaults */ }
+    } catch (_) {
+        // Network error: the saved settings are unknown, so nothing may overwrite them.
+        if (!isStale()) _blockAutoSave(regionName);
+        else return null;
+    }
     return false;
 }
 
@@ -761,6 +800,12 @@ function deleteSelectedPreset() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 let _autoSaveTimer = null;
+/** Region the pending debounced (or retry) save belongs to. */
+let _pendingRegion = null;
+/** Regions whose saved settings could not be read: autosave must not replace them with form values. */
+const _blockedRegions = new Set();
+/** Tail of the PUT chain: saves go out one at a time, in the order they were requested. */
+let _saveChain = Promise.resolve();
 
 /** True when a control has changed since the last successful save. */
 let _dirty = false;
@@ -806,8 +851,13 @@ function _applyStored(settings) {
         setTimeout(() => {
             _applying = false;
             clearTimeout(_autoSaveTimer);
+            _pendingRegion = null;
             _dirty = false;
-            _setStatus('saved', '✓ Saved');
+            if (_blockedRegions.has(window.appState?.selectedRegion?.name)) {
+                _setStatus('failed', '⚠ Settings not loaded; not saving');
+            } else {
+                _setStatus('saved', '✓ Saved');
+            }
         }, 0);
     }
 }
@@ -834,13 +884,36 @@ function setupAutoSave() {
 function _scheduleAutoSave() {
     if (_applying) return;
     const region = window.appState?.selectedRegion?.name;
-    if (!region) return;
+    if (!region || _blockedRegions.has(region)) return;
     _setDirty(true);
     clearTimeout(_autoSaveTimer);
+    _pendingRegion = region;
     _autoSaveTimer = setTimeout(() => _autoSave(region), AUTOSAVE_MS);
 }
 
+/** Stop autosave for *region* until its settings load, and say so. */
+function _blockAutoSave(region) {
+    _blockedRegions.add(region);
+    if (_pendingRegion === region) { clearTimeout(_autoSaveTimer); _pendingRegion = null; }
+    window.showToast?.('Could not load saved settings for this region; changes will not be saved until it loads.', 'error');
+}
+
+/**
+ * Save now, under the CURRENT region's name, any edit still waiting in the debounce window.
+ * selectCoordinate calls it before the form changes to another region's values.
+ */
+function flushPendingAutoSave() {
+    const region = _pendingRegion;
+    if (!region) return;
+    clearTimeout(_autoSaveTimer);
+    _pendingRegion = null;
+    if (_blockedRegions.has(region) || window.appState?.selectedRegion?.name !== region) return;
+    saveRegionSettings(region).catch(err => console.warn('Autosave flush failed:', err));
+}
+
 async function _autoSave(region) {
+    if (_pendingRegion === region) _pendingRegion = null;
+    if (_blockedRegions.has(region)) return;
     // The form now shows another region's settings: saving it under *region*
     // would overwrite that region with the new one's values.
     if (window.appState?.selectedRegion?.name !== region) return;
@@ -849,6 +922,7 @@ async function _autoSave(region) {
     } catch (err) {
         console.warn('Autosave failed:', err);
         clearTimeout(_autoSaveTimer);
+        _pendingRegion = region;
         _autoSaveTimer = setTimeout(() => _autoSave(region), RETRY_MS);
     }
 }
@@ -864,3 +938,4 @@ window.saveRegionSettings = saveRegionSettings;
 window.loadAndApplyRegionSettings = loadAndApplyRegionSettings;
 // For edits outside the two watched panels (the Layers rail's switches, sliders and drags).
 window.scheduleSettingsAutoSave = _scheduleAutoSave;
+window.flushPendingAutoSave = flushPendingAutoSave;

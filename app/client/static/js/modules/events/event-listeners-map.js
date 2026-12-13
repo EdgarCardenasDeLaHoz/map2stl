@@ -629,6 +629,8 @@ window._setupBboxListeners = function _setupBboxListeners() {
             const { error } = await window.api.regions.update(selectedRegion.name, {
                 name: selectedRegion.name,
                 label: selectedRegion.label || '',
+                // The server writes every column: omitting this would null the description.
+                description: selectedRegion.description ?? null,
                 north: n, south: s, east: e, west: w,
             });
             if (error) throw new Error(error);
