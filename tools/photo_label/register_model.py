@@ -907,8 +907,12 @@ def label_items(cfg) -> list[tuple[str, np.ndarray, PinholeCamera]]:
         p = server.safe_photo(cfg, d["file"])
         if p is not None:
             rgb = _load_rgb(p)
-            items.append((Path(d["file"]).parent.name or p.stem, rgb,
-                          cam_from_dict(d["camera"], rgb.shape[1], rgb.shape[0])))
+            try:
+                cam = cam_from_dict(d["camera"], rgb.shape[1], rgb.shape[0])
+            except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                print(f"warning: skipping {lp.name}: unusable camera ({type(exc).__name__}: {exc})", flush=True)
+                continue
+            items.append((Path(d["file"]).parent.name or p.stem, rgb, cam))
     return items
 
 

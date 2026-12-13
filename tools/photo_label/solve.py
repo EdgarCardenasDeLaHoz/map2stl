@@ -282,7 +282,7 @@ def api_solve(cfg: Config, body: dict) -> dict:
             "pose": {"lat": pose.lat, "lon": pose.lon, "heading_deg": pose.heading_deg,
                      "f_px": pose.f_px, "hfov_deg": pose.hfov_deg, "rms_px": pose.rms_px,
                      "sigma_m": pose.sigma_m, "roll_deg": pose.roll_deg,
-                     "rejected": list(pose.rejected)},
+                     "rejected": list(pose.rejected), "column_only": True},   # not a full camera (no elev_m/pitch/size): never saved as one
             "residuals_px": [res.get(o.name) for o in obs],
             "predicted_x": predicted,
             "ticks": [t for _, t in ticks[:MAX_TICKS]],

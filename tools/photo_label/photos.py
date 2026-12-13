@@ -99,6 +99,15 @@ def _owner_clash(p, rel: str) -> bool:
     return isinstance(owner, str) and not same_photo(owner, rel)
 
 
+def _read_label_doc(p) -> dict:
+    """The label file `p` as a dict; {} when missing, unreadable or not a JSON object."""
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
 def api_get_labels(cfg: Config, rel: str) -> dict:
     """Saved pairs of photo `rel` (BadRequest without one); none for a photo that has no file, or whose
     label file belongs to another photo with the same file name. Unknown photos are not a 404 here:
@@ -106,7 +115,12 @@ def api_get_labels(cfg: Config, rel: str) -> dict:
     p = label_path(cfg, rel)
     if not p.is_file() or _owner_clash(p, rel):
         return {"photo": rel, "labels": []}
-    doc = json.loads(p.read_text(encoding="utf-8"))
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        doc = None
+    if not isinstance(doc, dict):          # valid JSON that is not an object (or garbage): treat as empty
+        return {"photo": rel, "labels": []}
     if isinstance(doc.get("labels"), list):      # a skyline row never belongs to a label file (see `api_save_labels`)
         doc["labels"] = [r for r in doc["labels"] if not (isinstance(r, dict) and r.get("source") == "skyline")]
     return doc
@@ -141,13 +155,22 @@ def api_save_labels(cfg: Config, body: dict) -> dict:
         if lab.get("auto"):
             row["auto"] = True
         labels.append(row)
-    doc = {"region": cfg.region, "file": rel, "image_px": [int(w), int(h)],
-           "projection": "pinhole", "labels": labels}
     cam = body.get("camera")
+    if isinstance(cam, dict) and (cam.get("column_only") or cam.get("elev_m") is None):
+        body, cam = {k: v for k, v in body.items() if k != "camera"}, None   # a column-only pose is not a camera
+    is_pano = _is_seed_strip(photo) or (isinstance(cam, dict) and cam.get("projection") == "pano_cylindrical")
+    doc = {"region": cfg.region, "file": rel, "image_px": [int(w), int(h)],
+           "projection": "pano_cylindrical" if is_pano else "pinhole", "labels": labels}
+    p = label_path(cfg, rel)
     if isinstance(cam, dict) and cam:  # the solved camera, so the page can draw buildings without re-solving
         doc["camera"] = cam
         doc["camera_source"] = str(body.get("camera_source") or "solve")
-    p = label_path(cfg, rel)
+    elif "camera" not in body:         # an edit with no camera: keep the stored one, marked stale (explicit null deletes)
+        old = _read_label_doc(p)
+        if isinstance(old.get("camera"), dict) and old["camera"]:
+            doc["camera"] = old["camera"]
+            doc["camera_source"] = old.get("camera_source", "solve")
+            doc["camera_stale"] = True
     with _LABELS_LOCK:
         if _owner_clash(p, rel):
             raise Conflict(f"{p.name} already holds the labels of another photo; rename one of the two")

@@ -166,7 +166,11 @@ def _solve(dem, labels: list[dict], w: int, h: int, seed: dict | None, n_start: 
 
     def resid_cam(cam, hs):
         x, y = cam.project_ll(lat, lon, zg + hs)
-        r = np.concatenate([x - xy[:, 0], y - xy[:, 1]])
+        dx = x - xy[:, 0]
+        if pano:                               # project_dirs returns x mod width: wrap the residual over the seam
+            wd = float(cam.width)
+            dx = (dx + wd / 2) % wd - wd / 2
+        r = np.concatenate([dx, y - xy[:, 1]])
         return np.nan_to_num(r, nan=1e4)
 
     def resid(p):

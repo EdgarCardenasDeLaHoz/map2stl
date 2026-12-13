@@ -84,7 +84,7 @@ export function onRowsInput(e) {
 // (forSolve) adds them as extra labels with their report height (`height_m`, held fixed by the solver), so a
 // seed strip solves from the skyline pipeline's matches without fitting their heights away.
 export const payload = (withAuto, forSolve = false) => ({ photo: st.photo.path, image_px: [st.photo.w, st.photo.h],
-  ...(st.solve && st.solve.pose ? { camera: st.solve.pose, camera_source: st.solve.source || "solve" } : {}),
+  ...(st.solve && st.solve.pose && !st.solve.pose.column_only ? { camera: st.solve.pose, camera_source: st.solve.source || "solve" } : {}),
   labels: st.pairs.map(p => ({ label: p.label, x: p.x, y: p.y, lat: p.lat, lon: p.lon, h_ellipsoid_m: p.h ?? null }))
     .concat(withAuto ? st.auto.filter(p => p.source !== "skyline").map(p => ({ label: p.label, x: p.x, y: p.y, lat: p.lat, lon: p.lon, h_ellipsoid_m: p.h ?? null, auto: true })) : [])
     .concat(forSolve ? st.auto.filter(p => p.source === "skyline").map(p => ({ label: p.label, x: p.x, y: p.y, lat: p.lat, lon: p.lon, h_ellipsoid_m: p.h ?? null, height_m: p.hm ?? null, source: "skyline" })) : []) });

@@ -16,6 +16,8 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
+import shutil
 import threading
 import zipfile
 from pathlib import Path
@@ -383,6 +385,21 @@ def _cache_dir() -> Path:
     return d
 
 
+def _shp_complete(shp: Path) -> bool:
+    """True when the .shp and its .shx / .dbf sidecars all exist and are non-empty (a partial extract is not)."""
+    try:
+        return all((shp.with_suffix(ext).stat().st_size > 0) for ext in (".shp", ".shx", ".dbf"))
+    except OSError:
+        return False
+
+
+def _publish_dir(tmp: Path, dest: Path) -> None:
+    """Move the finished directory `tmp` into place as `dest`, replacing an older one."""
+    if dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
+    os.replace(tmp, dest)
+
+
 def _ensure_region_shapefile(region: str) -> Path | None:
     """Download and unzip the HydroRIVERS shapefile for *region* if not cached.
 
@@ -393,8 +410,8 @@ def _ensure_region_shapefile(region: str) -> Path | None:
     """
     cache = _cache_dir()
 
-    simplified_glob = list(cache.glob(
-        f"HydroRIVERS_v10_{region}_simplified/*.shp"))
+    simplified_glob = [p for p in cache.glob(f"HydroRIVERS_v10_{region}_simplified/*.shp")
+                       if _shp_complete(p)]
     if simplified_glob:
         simplified_shp = simplified_glob[0]
         try:
@@ -411,7 +428,7 @@ def _ensure_region_shapefile(region: str) -> Path | None:
                            region, exc)
 
     # Fall back to original if simplified doesn't exist yet
-    shp_glob = list(cache.glob(f"HydroRIVERS_v10_{region}/*.shp"))
+    shp_glob = [p for p in cache.glob(f"HydroRIVERS_v10_{region}/*.shp") if _shp_complete(p)]
     if shp_glob:
         original_shp = shp_glob[0]
         logger.info("HydroRIVERS '%s': simplifying cached geometries (first-use optimization)...",
@@ -437,16 +454,23 @@ def _ensure_region_shapefile(region: str) -> Path | None:
         raw = resp.content
         logger.info("HydroRIVERS '%s': downloaded %.1f MB, extracting ...",
                     region, len(raw) / 1e6)
-        with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            dest = cache / f"HydroRIVERS_v10_{region}"
-            dest.mkdir(exist_ok=True)
-            z.extractall(dest)
-        shp_glob = list(dest.glob("**/*.shp"))
-        if not shp_glob:
-            logger.error("HydroRIVERS '%s': no .shp in archive", region)
-            return None
+        dest = cache / f"HydroRIVERS_v10_{region}"
+        tmp = cache / f"HydroRIVERS_v10_{region}.tmp{os.getpid()}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                tmp.mkdir()
+                z.extractall(tmp)
+            shp_glob = [p for p in tmp.glob("**/*.shp") if _shp_complete(p)]
+            if not shp_glob:
+                logger.error("HydroRIVERS '%s': no complete .shp in archive", region)
+                return None
+            rel = shp_glob[0].relative_to(tmp)
+            _publish_dir(tmp, dest)           # only a complete extract ever appears under the final name
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
-        original_shp = shp_glob[0]
+        original_shp = dest / rel
         logger.info("HydroRIVERS '%s': simplifying geometries for faster subsequent reads...",
                     region)
         simplified_shp = _simplify_and_cache_shapefile(original_shp, region)
@@ -477,7 +501,8 @@ def _simplify_and_cache_shapefile(shp_path: Path, region: str) -> Path | None:
     try:
         cache = _cache_dir()
         dest_dir = cache / f"HydroRIVERS_v10_{region}_simplified"
-        dest_dir.mkdir(exist_ok=True)
+        tmp_dir = cache / f"HydroRIVERS_v10_{region}_simplified.tmp{os.getpid()}"
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
         orig_size = shp_path.stat().st_size
         logger.debug("HydroRIVERS '%s': reading original %.1f MB...",
@@ -494,7 +519,14 @@ def _simplify_and_cache_shapefile(shp_path: Path, region: str) -> Path | None:
         gdf["geometry"] = gdf["geometry"].apply(_simplify_geometry)
 
         dest_shp = dest_dir / shp_path.name
-        gdf.to_file(str(dest_shp))
+        try:
+            tmp_dir.mkdir()
+            gdf.to_file(str(tmp_dir / shp_path.name))
+            if not _shp_complete(tmp_dir / shp_path.name):
+                raise OSError("simplified shapefile incomplete")
+            _publish_dir(tmp_dir, dest_dir)
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
         new_size = dest_shp.stat().st_size
         reduction = 100 * (1 - new_size / orig_size) if orig_size else 0.0
         logger.info("HydroRIVERS '%s': simplified %.1f MB -> %.1f MB (%.0f%% reduction)",
