@@ -351,6 +351,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `selectCityBuilding(...)` | Pick a building on the overlay |
 | `_drawCityCanvas(ctx, ...)` | Core draw: buildings in height buckets, coloured by height (thin black outline, 32 footprints per path, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
 | `_buildingPalette()` | One colour per height bucket from `#cityColormap` ("Colour buildings by"; `inherit` = DEM colormap); `null` for `single` (one colour, opacity by height) |
+| `isBuildingPart(props)` | True for an OSM `building:part` (mirrors city2stl `is_part`); the map draws parts after outlines (both `_drawCityCanvas` and `city-worker.js`), so a tall outline never hides its own parts |
 | `_buildingHeightRange(fc)` | 2nd-98th percentile of `height_m`, the span the building colours cover; cached on the FeatureCollection |
 | `_observeDemCanvasSize(canvas)` (city-render.js) | ResizeObserver re-rendering the DEM overlay when its displayed size changes |
 | `renderCityOverlay()` | Paint the overlay on the stack (worker when available) |

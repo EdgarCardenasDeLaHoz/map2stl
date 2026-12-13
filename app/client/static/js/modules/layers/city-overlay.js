@@ -745,6 +745,15 @@ window.clearCityOverlay = function clearCityOverlay() {
  * @param {number}   [pxScale=1] - ctx scale applied by the caller (DEM overlay renders at display
  *   resolution); only roads use it, to keep their metric width independent of invZ
  */
+/**
+ * True for an OSM `building:part` feature (city2stl `is_part`: any value but no/none/nan).
+ * The 2D map draws parts after outlines so a tall outline never hides its own parts.
+ */
+export function isBuildingPart(props) {
+    const v = props?.['building:part'];
+    return Boolean(v) && !['no', 'none', 'nan'].includes(String(v).toLowerCase());
+}
+
 function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer, pxScale = 1) {
     const drawW      = tW != null ? tW : W;
     const metrePerPx = bboxLonM / drawW;
@@ -869,7 +878,9 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
         ctx.lineWidth   = 1 * invZ;
         ctx.fillStyle   = baseC;
 
-        const buckets = Array.from({ length: ALPHA_BUCKETS }, () => []);
+        // Outlines first, then building:part features on top (low to high in each), as the
+        // 3D model does: a tall outline (Granada Cathedral, 45 m) hid its own lower parts.
+        const buckets = Array.from({ length: 2 * ALPHA_BUCKETS }, () => []);
         let selectedFeat = null;
         for (const feat of osmCityData.buildings.features) {
             if (feat._cityIndex === selectedIndex) {
@@ -891,17 +902,18 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
             const h  = feat.properties?.height_m || 10;
             const t  = Math.min(1, Math.max(0, (h - hLo) / (hHi - hLo)));
             const bi = Math.min(ALPHA_BUCKETS - 1, Math.floor(t * ALPHA_BUCKETS));
-            buckets[bi].push(feat);
+            buckets[bi + (isBuildingPart(feat.properties) ? ALPHA_BUCKETS : 0)].push(feat);
         }
 
-        for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
-            if (!buckets[bi].length) continue;
+        for (let b = 0; b < 2 * ALPHA_BUCKETS; b++) {
+            if (!buckets[b].length) continue;
+            const bi = b % ALPHA_BUCKETS;
             // Colour by height: one colormap colour per bucket. One colour: alpha by height.
             const fillAlpha = palette ? 0.85 : 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
             ctx.fillStyle = palette ? palette[bi] : baseC;
             // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
             // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
-            const feats = buckets[bi];
+            const feats = buckets[b];
             for (let s = 0; s < feats.length; s += PATH_CHUNK) {
                 ctx.beginPath();
                 const end = Math.min(feats.length, s + PATH_CHUNK);

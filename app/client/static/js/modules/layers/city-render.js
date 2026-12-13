@@ -25,6 +25,7 @@
  *   a render whose key is already being drawn waits for that reply; older replies are dropped.
  *   Falls back to the synchronous _drawCityCanvas path if workers are unavailable.
  */
+import { isBuildingPart } from './city-overlay.js';
 import { stackLayoutRect } from './view-rotation.js';
 
 // ---------------------------------------------------------------------------
@@ -89,6 +90,7 @@ function _serialiseLayer(geojson, propKey, slot = '_px') {
             type: feat.geometry?.type || '',
             srcIndex: feat._cityIndex ?? i,
             [propKey]: feat.properties?.[propKey] || 0,
+            part: isBuildingPart(feat.properties),
         });
     }
     return features.length ? { features } : null;
