@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     cutPolyline, evenEdges, gridKey, isCustom, jigsawCuts, knobFits, knobSize, minPieceMm,
-    moveEdge, nearestEdge, roundEdges, tonguePath, TWO_TABS_MIN_MM,
+    moveEdge, nearestEdge, roundEdges, tabCentres, tonguePath, TWO_TABS_MIN_MM,
 } from '../../app/client/static/js/modules/export/puzzle-cuts.js';
 
 describe('evenEdges', () => {
@@ -186,10 +186,24 @@ describe('two tabs per edge', () => {
             { ...opts, tabsPerEdge: 1 }).polylines[0];
         const tipSide = (pl) => pl.filter(q => q[0] > 200).length;
         expect(tipSide(two)).toBe(2 * tipSide(one));
-        // knobs centred at 1/4 and 3/4 of the 400 mm edge
+        // knobs spaced evenly (tabCentres) on the 200 mm edge
+        const size = knobSize(evenEdges(400, 2), evenEdges(400, 2), 0, 0, 'notched', 0.45, 50, 215);
+        const cs = tabCentres(0, 200, 2, size.knobWidth, size.knobDepth, 0.45);
         const ys = two.filter(q => q[0] > 200).map(q => q[1]);
-        expect(Math.min(...ys.filter(y => y < 200)) + Math.max(...ys.filter(y => y < 200)))
-            .toBeCloseTo(200, 6);
+        const first = ys.filter(y => y < 100);
+        expect((Math.min(...first) + Math.max(...first)) / 2).toBeCloseTo(cs[0], 6);
+    });
+    it('spaces tabs so corner necks equal the gap between grooves', () => {
+        const [w, d, c] = [48, 15, 0.3];
+        const cs = tabCentres(0, 177, 2, w, d, c);
+        const slot = w + 2 * c;
+        const reach = d + 2 * c;
+        const corner = cs[0] - slot / 2 - reach;
+        const between = cs[1] - cs[0] - slot;
+        expect(corner).toBeCloseTo(between, 9);
+        expect(177 - reach - (cs[1] + slot / 2)).toBeCloseTo(corner, 9);
+        expect(corner).toBeGreaterThan(15);
+        expect(tabCentres(0, 177, 1, w, d, c)).toEqual([88.5]);
     });
 });
 

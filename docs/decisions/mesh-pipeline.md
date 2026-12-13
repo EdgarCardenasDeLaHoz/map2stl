@@ -435,9 +435,16 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     terrain grid whose cells are already over the limit keeps the full tab: no depth makes it fit.
   - The client preview mirrors this (`print-scale.js::piecesNeeded`, `defaultPieceMm`;
     `puzzle-cuts.js::knobSize` `limitMm`).
+  - Two or more tabs on an edge are spaced evenly (`numpy2stl...puzzle::tab_centres`,
+    client `puzzle-cuts.js::tabCentres`): the solid strips between grooves equal the corner
+    necks left beside the perpendicular edges' grooves. At 1/4 and 3/4 a 177 mm Granada piece
+    with 48 x 15 mm tabs hung its corner block on a 4 mm neck; spaced evenly every strip is
+    about 16 mm, with no new constant and the same tab size (user, 2026-12-13, "space evenly";
+    rejected: capping the width so the neck is at least the depth, which shrank tabs to 28 mm).
+    One tab stays centred.
   - `notched` cells of at least 120 mm (`TWO_TABS_MIN_MM`) get two tabs per shared edge
-    (`tabs_per_edge`, spec override 1..4), both pointing the same way and centred at 1/4 and 3/4 of the
-    edge, each at most `0.9 * (cell / 2) - 2 * depth - 4 * clearance` wide (user chose option C:
+    (`tabs_per_edge`, spec override 1..4), both pointing the same way and spaced evenly (see the next
+    bullet), each at most `0.9 * (cell / 2) - 2 * depth - 4 * clearance` wide (user chose option C:
     same direction, which keeps the one-tab-per-axis bed fit). A 600 mm model: 3 x 3 cells of
     200 mm, 15 mm deep, two 50 mm tabs per edge (58.2 before the 100 / 2 cap) (`knob_size`, numpy2stl `jigsaw_outlines`).
 - **Why:** the grid used to ignore the tab, so a 200 mm cell with the new 30 mm notched tab

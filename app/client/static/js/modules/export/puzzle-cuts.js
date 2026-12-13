@@ -199,16 +199,33 @@ export function cutPolyline({ axis, at, lo, hi, centre, sign, shape = 'notched',
         frame([0, hi - centre])];
 }
 
-/** `cutPolyline` with `n` equal knobs along the edge (centres lo + (k + 0.5) * len / n). */
-function cutPolylineN(opts, n) {
+/**
+ * Centres of `n` tongues on the edge lo..hi, spaced evenly (numpy2stl
+ * `tab_centres`): grooves are knobWidth + 2 * clearance wide, the
+ * perpendicular edges' grooves reach knobDepth + 2 * clearance in from each
+ * end, and the rest splits into n + 1 equal solid strips (corner necks and
+ * the gaps between grooves). One tongue lands on the middle.
+ */
+export function tabCentres(lo, hi, n, knobWidth, knobDepth, clearance) {
+    const slot = knobWidth + 2 * clearance;
+    const reach = knobDepth + 2 * clearance;
+    const gap = Math.max((hi - lo - 2 * reach - n * slot) / (n + 1), 0);
+    const first = gap > 0 ? lo + reach + gap + slot / 2 : lo + (hi - lo) / (2 * n);
+    const step = gap > 0 ? slot + gap : (hi - lo) / n;
+    return Array.from({ length: n }, (_, k) => first + k * step);
+}
+
+/** `cutPolyline` with `n` knobs along the edge, spaced by `tabCentres`. */
+function cutPolylineN(opts, n, clearance = 0) {
     if (n <= 1 || Math.min(opts.halfWidth || 0, opts.depth || 0) <= 0) {
         return cutPolyline({ ...opts, centre: (opts.lo + opts.hi) / 2 });
     }
-    const len = (opts.hi - opts.lo) / n;
+    const cs = tabCentres(opts.lo, opts.hi, n, 2 * opts.halfWidth, opts.depth, clearance);
     const pts = [];
     for (let k = 0; k < n; k++) {
-        const seg = cutPolyline({ ...opts, lo: opts.lo + k * len, hi: opts.lo + (k + 1) * len,
-            centre: opts.lo + (k + 0.5) * len });
+        const lo = k ? (cs[k - 1] + cs[k]) / 2 : opts.lo;
+        const hi = k < n - 1 ? (cs[k] + cs[k + 1]) / 2 : opts.hi;
+        const seg = cutPolyline({ ...opts, lo, hi, centre: cs[k] });
         pts.push(...(k ? seg.slice(1) : seg));
     }
     return pts;
@@ -250,7 +267,7 @@ export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 
             polylines.push(cutPolylineN({
                 axis: 0, at: colEdges[q + 1], lo: rowEdges[r], hi: rowEdges[r + 1],
                 sign: r % 2 === 0 ? 1 : -1, ...knob(rowEdges[r], rowEdges[r + 1]),
-            }, n));
+            }, n, clearance));
         }
     }
     for (let q = 0; q < cols; q++) {
@@ -258,7 +275,7 @@ export function jigsawCuts(colEdges, rowEdges, { shape = 'notched', knobWidth = 
             polylines.push(cutPolylineN({
                 axis: 1, at: rowEdges[r + 1], lo: colEdges[q], hi: colEdges[q + 1],
                 sign: q % 2 === 0 ? 1 : -1, ...knob(colEdges[q], colEdges[q + 1]),
-            }, n));
+            }, n, clearance));
         }
     }
     return { polylines, knobs };

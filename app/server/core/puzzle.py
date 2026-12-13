@@ -26,8 +26,8 @@ the slot is the edge length less twice that, the tab 2 x clearance narrower, bot
 ``knob_depth_mm`` (default 10) deep, no gap along the rest of the edge;
 ``knob_width_mm`` is ignored),
 ``tabs_per_edge`` (1..4; notched only: default 2 when the smallest cell is at least
-``TWO_TABS_MIN_MM`` = 120 mm, else 1, all pointing the same way, centred at
-``(k + 0.5) / n`` along the edge, each at most ``0.9 * (cell / n) - 2 * depth - 4 *
+``TWO_TABS_MIN_MM`` = 120 mm, else 1, all pointing the same way, spaced evenly
+(numpy2stl ``tab_centres``: equal necks), each at most ``0.9 * (cell / n) - 2 * depth - 4 *
 clearance`` wide; other shapes use 1),
 ``clearance_mm`` (0.45), ``corner_radius_mm`` (0.5), ``chamfer_mm`` (0.4),
 ``method`` (``auto`` | ``mask`` | ``boolean``), ``engrave`` (default true),
