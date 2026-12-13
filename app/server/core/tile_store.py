@@ -17,12 +17,22 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import threading
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 # app/server/core/tile_store.py -> app/server/core -> app/server -> app -> map2stl
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config.json"
+
+
+class ConfigUnreadableError(RuntimeError):
+    """config.json exists but cannot be parsed; it is never overwritten."""
+
+
+# One lock for every read-modify-write of config.json in this process.
+_CONFIG_LOCK = threading.Lock()
 
 
 def _read_config() -> dict:
@@ -33,6 +43,38 @@ def _read_config() -> dict:
     except Exception:
         logger.exception("config.json could not be parsed")
         return {}
+
+
+def update_config(updates: dict) -> dict:
+    """Merge *updates* into config.json: locked, atomic, never lossy.
+
+    Holds a process-wide lock around the read-modify-write and writes through a
+    temp file plus ``os.replace``. If the file exists but is unreadable or is not
+    a JSON object, raises :class:`ConfigUnreadableError` and leaves it untouched,
+    so a parse error can never replace the whole config with a partial one.
+    Returns the merged config.
+    """
+    with _CONFIG_LOCK:
+        path = CONFIG_PATH
+        cfg: dict = {}
+        if path.exists():
+            try:
+                cfg = json.loads(path.read_text())
+            except Exception as exc:
+                raise ConfigUnreadableError(
+                    f"{path.name} exists but could not be parsed ({exc}); "
+                    "fix or remove it before saving settings") from exc
+            if not isinstance(cfg, dict):
+                raise ConfigUnreadableError(
+                    f"{path.name} is not a JSON object; fix or remove it before saving settings")
+        cfg.update(updates)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        try:
+            tmp.write_text(json.dumps(cfg, indent=2))
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+        return cfg
 
 
 def configured_path() -> str | None:
@@ -171,9 +213,7 @@ def set_path(raw_path: str) -> dict:
             hint = " Tiles were found in: " + ", ".join(str(p) for p in sorted(nested)[:3])
         return {"saved": False, "error": f"No .tif files directly in {candidate}.{hint}"}
 
-    cfg = _read_config()
-    cfg["ocean_root"] = str(candidate).replace("\\", "/") + "/"
-    CONFIG_PATH.write_text(json.dumps(cfg, indent=2))
+    update_config({"ocean_root": str(candidate).replace("\\", "/") + "/"})
     _reset_geo2stl_cache()
     logger.info("Local SRTM tile store repointed to %s (%d tiles)", candidate, len(found))
 

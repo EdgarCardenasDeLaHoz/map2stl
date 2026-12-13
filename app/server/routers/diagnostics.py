@@ -9,6 +9,7 @@ size, and an optional coverage probe for a given bbox). Powers the header's
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -105,7 +106,7 @@ async def diagnostics(request: Request):
         "dem_sources": _dem_sources(),
         "cache": {
             "path": str(cache_path),
-            "size_mb": _dir_size_mb(cache_path),
+            "size_mb": await asyncio.to_thread(_dir_size_mb, cache_path),
         },
     }
     probe = _coverage_probe(request)

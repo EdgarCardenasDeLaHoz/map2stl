@@ -100,14 +100,16 @@ async def _register_response(
 async def upload_mesh(file: UploadFile = File(...)):
     """Accept an STL/OBJ upload (<=200MB), store it, return an upload_id."""
     try:
-        data = await file.read()
-        upload_id, fmt, size_bytes = mesh_import.save_upload(file.filename or "mesh", data)
+        upload_id, fmt, size_bytes = await mesh_import.save_upload_stream(
+            file.filename or "mesh", file)
         return JSONResponse(content={
             "upload_id": upload_id,
             "filename": file.filename,
             "size_bytes": size_bytes,
             "format": fmt,
         })
+    except mesh_import.UploadTooLarge as e:
+        return error_response(str(e), status=413)
     except mesh_import.MeshImportError as e:
         return error_response(str(e), status=400)
     except Exception as e:

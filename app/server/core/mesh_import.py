@@ -111,18 +111,27 @@ def _library_session_dir(rel_path: str) -> Path:
     return _mesh_upload_root() / "library_sessions" / key
 
 
+def _check_upload_name(filename: str) -> str:
+    ext = Path(filename).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise MeshImportError(
+            f"Unsupported file type {ext!r}. Accepted: .stl, .obj, .glb, .gltf (embedded buffers).")
+    return ext
+
+
+class UploadTooLarge(MeshImportError):
+    """The upload exceeded MAX_UPLOAD_BYTES (HTTP 413)."""
+
+
 def save_upload(filename: str, data: bytes) -> tuple[str, str, int]:
     """Validate and persist an uploaded mesh file.
 
     Returns (upload_id, detected_format, size_bytes).
     Raises MeshImportError on bad extension or oversized payload.
     """
-    ext = Path(filename).suffix.lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise MeshImportError(
-            f"Unsupported file type {ext!r}. Accepted: .stl, .obj, .glb, .gltf (embedded buffers).")
+    ext = _check_upload_name(filename)
     if len(data) > MAX_UPLOAD_BYTES:
-        raise MeshImportError(
+        raise UploadTooLarge(
             f"File too large ({len(data) / 1e6:.1f} MB). Max is "
             f"{MAX_UPLOAD_BYTES / 1e6:.0f} MB.")
     if len(data) == 0:
@@ -136,6 +145,48 @@ def save_upload(filename: str, data: bytes) -> tuple[str, str, int]:
 
     logger.info(f"Mesh upload saved: {upload_id} ({ext}, {len(data)} bytes)")
     return upload_id, ext.lstrip("."), len(data)
+
+
+UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+async def save_upload_stream(filename: str, file) -> tuple[str, str, int]:
+    """Stream *file* (anything with ``async read(n)``) to disk, 1 MB at a time.
+
+    Checks the extension before reading, keeps a running size and raises
+    :class:`UploadTooLarge` the moment it passes MAX_UPLOAD_BYTES (the partial
+    file is removed, nothing more is buffered). Disk writes run in a thread.
+    Same return value as :func:`save_upload`.
+    """
+    import asyncio
+    import shutil
+
+    ext = _check_upload_name(filename)
+    upload_id = uuid.uuid4().hex
+    d = _upload_dir(upload_id)
+    d.mkdir(parents=True, exist_ok=True)
+    mesh_path = d / f"mesh{ext}"
+    total = 0
+    try:
+        with open(mesh_path, "wb") as out:
+            while True:
+                chunk = await file.read(UPLOAD_CHUNK_BYTES)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UPLOAD_BYTES:
+                    raise UploadTooLarge(
+                        f"File too large (over {MAX_UPLOAD_BYTES / 1e6:.0f} MB). "
+                        f"Max is {MAX_UPLOAD_BYTES / 1e6:.0f} MB.")
+                await asyncio.to_thread(out.write, chunk)
+        if total == 0:
+            raise MeshImportError("Uploaded file is empty.")
+    except BaseException:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+
+    logger.info(f"Mesh upload saved: {upload_id} ({ext}, {total} bytes)")
+    return upload_id, ext.lstrip("."), total
 
 
 def _resolve_mesh_path(upload_id: str) -> Path:
