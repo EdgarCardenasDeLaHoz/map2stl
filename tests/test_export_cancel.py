@@ -4,12 +4,24 @@ from __future__ import annotations
 
 import os
 
+import numpy as np
 import pytest
 
 import app.server.core.export as export_mod
 from app.server.core.export_tasks import ExportTask
 from app.server.core.jobs import JobCancelled
-from tests.test_puzzle_export import _puzzle_request
+
+
+def _puzzle_request(cols=2, rows=2, height=60, width=60):
+    """A 2 x 2 puzzle request over a simple hill (same as test_puzzle_export's helper;
+    copied, because test modules are not importable from a clean checkout)."""
+    y, x = np.linspace(0, 1, height), np.linspace(0, 1, width)
+    xx, yy = np.meshgrid(x, y)
+    dem = 500.0 * np.exp(-((xx - 0.5) ** 2 + (yy - 0.5) ** 2) / 0.1)
+    return {"dem_values": dem.ravel().tolist(), "height": height, "width": width,
+            "model_height": 20, "base_height": 5, "exaggeration": 1.0,
+            "sea_level_cap": False, "name": "test_terrain",
+            "split_cols": cols, "split_rows": rows}
 
 
 def test_export_task_update_raises_once_cancelled():
