@@ -232,8 +232,21 @@ class TestConcurrentLayers:
         result = osm_fetch._fetch_layers(None, (0, 0, 1, 1), self.ALL, 0.0, 0.0, 0.0)
 
         assert "boom" in result["walls"]["error"]
-        assert osm_fetch._layers_failed(result, self.ALL) == ["roads", "walls"]
+        # a bug in our own processing is not a mirror failure: only "roads" is retried
+        assert osm_fetch._layers_failed(result, self.ALL) == ["roads"]
+        assert result["walls"]["non_mirror_error"]
         assert result["buildings"]["features"]
+
+    def test_non_mirror_error_does_not_rotate_or_blacklist(self, three_mirrors, monkeypatch):
+        failures = []
+        monkeypatch.setattr(osm_fetch, "mark_overpass_failure", failures.append)
+        seen = _layers(monkeypatch, [{"buildings": osm_fetch._non_mirror_fc(
+            "buildings", RuntimeError("bug")), "roads": _full_fc()}])
+
+        result = osm_fetch.fetch_osm_data(37.11, 37.10, -3.59, -3.60, ["buildings", "roads"])
+
+        assert len(seen) == 1 and failures == []
+        assert result["buildings"]["error"] == "bug" and result["roads"]["features"]
 
 
 class TestEmptyVersusFailed:
@@ -254,7 +267,7 @@ class TestEmptyVersusFailed:
     def test_upstream_error_carries_an_error_key(self, monkeypatch):
         class Ox:
             def features_from_bbox(self, bbox, tags):
-                raise RuntimeError("502 Bad Gateway")
+                raise ConnectionError("502 Bad Gateway")
 
         fc = osm_fetch._fetch_buildings(Ox(), (0, 0, 1, 1), 0.0, 0.0, 0.0)
         assert fc["features"] == []

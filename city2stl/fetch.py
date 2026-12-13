@@ -44,6 +44,7 @@ from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402
 from geo2stl.landcover_refine import OSM_LANDCOVER_TAGS  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
 from geo2stl.osm import (  # noqa: E402
+    OverpassRemarkError,
     guard_osmnx_responses,
     mark_overpass_failure,
     use_overpass_endpoint,
@@ -80,6 +81,34 @@ def _log_fetch_failure(label: str, e: Exception) -> None:
         logger.warning("OSM %s fetch failed: %s", label, type(e).__name__)
     else:
         logger.warning("OSM %s fetch failed: %s", label, e, exc_info=True)
+
+
+def _is_mirror_error(e: BaseException) -> bool:
+    """True for a failure of the request itself (network, timeout, an HTTP error status, an
+    Overpass remark): worth another mirror. Anything else is a bug in our own processing of
+    an answer, which every mirror would reproduce, so it must not blacklist mirrors."""
+    import requests
+    kinds: tuple = (requests.exceptions.RequestException, TimeoutError, ConnectionError,
+                    OverpassRemarkError)
+    try:
+        from osmnx._errors import ResponseStatusCodeError
+        kinds += (ResponseStatusCodeError,)
+    except Exception:  # pragma: no cover - osmnx layout change
+        pass
+    return isinstance(e, kinds)
+
+
+def _non_mirror_fc(label: str, e: BaseException) -> dict:
+    """Empty collection for a layer whose own processing failed (not the request).
+
+    Carries ``error`` so the layer reads as failed, plus ``non_mirror_error`` so
+    :func:`_layers_failed` ignores it: another mirror would reproduce the bug, so no
+    re-download, no blacklisting and no outage report. The other layers are unaffected.
+    """
+    logger.error("OSM %s processing failed (not a mirror error)", label, exc_info=e)
+    fc = _empty_fc(str(e))
+    fc["non_mirror_error"] = True
+    return fc
 
 
 def _insufficient_response_error():
@@ -211,6 +240,8 @@ def _fetch_buildings(ox, bbox, tol_deg: float, simplify_tolerance: float, min_ar
         logger.info(f"OSM buildings: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("buildings", e)
         _log_fetch_failure("buildings", e)
         return _empty_fc(str(e))
 
@@ -248,6 +279,8 @@ def _fetch_roads(ox, bbox) -> dict:
         logger.info(f"OSM roads: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("roads", e)
         _log_fetch_failure("roads", e)
         return _empty_fc(str(e))
 
@@ -292,6 +325,8 @@ def _fetch_waterways(ox, bbox, tol_deg: float, simplify_tolerance: float) -> dic
         logger.info(f"OSM waterways: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("waterways", e)
         _log_fetch_failure("waterways", e)
         return _empty_fc(str(e))
 
@@ -308,6 +343,8 @@ def _fetch_pois(ox, bbox) -> dict:
         logger.info(f"OSM pois: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("pois", e)
         _log_fetch_failure("pois", e)
         return _empty_fc(str(e))
 
@@ -338,6 +375,8 @@ def _fetch_polygon_layer(
         logger.info(f"OSM {label}: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc(f"{label}", e)
         _log_fetch_failure(f"{label}", e)
         return _empty_fc(str(e))
 
@@ -473,6 +512,17 @@ def _fetch_and_cache_layer(key: str, layer: str, north: float, south: float, eas
             _LAYER_INFLIGHT.pop(key, None)
 
 
+_LAKES_TAGS = {"natural": "water", "landuse": "reservoir"}
+
+
+def _layer_fingerprint(layer: str) -> str:
+    """Short hash of the layer's tag dict, so changing the tags changes the cache key."""
+    import hashlib
+    tags = {"lakes": _LAKES_TAGS,
+            "landcover": OSM_LANDCOVER_TAGS}.get(layer)
+    return hashlib.sha1(json.dumps(tags, sort_keys=True, default=str).encode()).hexdigest()[:8]
+
+
 def _cached_layer(namespace: str, layer: str, north: float, south: float, east: float,
                   west: float, wait: float) -> dict:
     """One OSM polygon layer for a bbox, disk-cached under its own key (*namespace*),
@@ -480,7 +530,7 @@ def _cached_layer(namespace: str, layer: str, north: float, south: float, east: 
     the fetch goes on and caches its result."""
     from geo2stl.cache import make_cache_key, read_osm_cache
 
-    key = make_cache_key(namespace, north, south, east, west)
+    key = make_cache_key(f"{namespace}_{_layer_fingerprint(layer)}", north, south, east, west)
     cached = read_osm_cache(key)
     if cached is not None:
         return cached
@@ -536,7 +586,8 @@ def _layers_failed(result: dict, layers: list[str]) -> list[str]:
     failed = []
     for name in layers:
         fc = result.get(name)
-        if isinstance(fc, dict) and fc.get("error") and not fc.get("features"):
+        if (isinstance(fc, dict) and fc.get("error") and not fc.get("features")
+                and not fc.get("non_mirror_error")):
             failed.append(name)
     return failed
 
@@ -599,7 +650,7 @@ def _layer_jobs(ox, bbox, tol_deg: float, simplify_tolerance: float,
         # Standing water for the composite ``lakes`` terrain layer (F-REGION);
         # geo2stl.water_layers drops rivers drawn as areas (water=river, ...).
         "lakes": polygon(
-            {"natural": "water", "landuse": "reservoir"},
+            _LAKES_TAGS,
             0.0, 0.0, 0.0, ["name", "natural", "water", "waterway", "landuse"], "lakes"),
     }
 
@@ -647,6 +698,11 @@ def _fetch_layers(ox, bbox, layers: list[str], tol_deg: float,
         except FetchCancelled:
             cancelled = True
         except Exception as e:
+            if not _is_mirror_error(e):
+                if progress:
+                    progress(name, "failed")
+                result[name] = _non_mirror_fc(name, e)
+                continue
             _log_fetch_failure(f"{name}", e)
             if progress:
                 progress(name, "failed")

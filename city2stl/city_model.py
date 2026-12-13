@@ -595,31 +595,49 @@ def feature_polygons(name: str, features: list[dict], style: LayerStyle,
     return out_polys, out_props, counts
 
 
-def _roof(props: dict, height_m: float, z_per_m: float) -> tuple[str, float]:
-    """(roof shape, roof height in mm) as built: a roof lower than 0.2 mm is flat."""
+def _part_height_m(height_m: float, base_m: float) -> float:
+    """Top (m above the ground) of a part whose own height is *height_m* above *base_m*.
+
+    A ``height_m`` at or under the base was worked out from the ground (a default or a
+    levels guess, e.g. 10 m for a part with ``min_height=20``): read it as the part's
+    own extent, so the part gets a body instead of vanishing.
+    """
+    return height_m if height_m > base_m else base_m + height_m
+
+
+def _roof(props: dict, height_m: float, z_per_m: float, base_m: float = 0.0
+          ) -> tuple[str, float]:
+    """(roof shape, roof height in mm) as built: a roof lower than 0.2 mm is flat.
+
+    The default roof height and its cap follow the part's own extent (top - base).
+    """
     shape_ = str(props.get("roof:shape") or "flat").lower().strip()
     if shape_ == "flat":
         return shape_, 0.0
     try:
         roof_m = float(str(props.get("roof:height")).split()[0])
     except (TypeError, ValueError, IndexError):
-        roof_m = 0.3 * height_m
-    roof_mm = min(max(roof_m, 0.0), 0.5 * height_m) * z_per_m
+        roof_m = 0.3 * (height_m - base_m)
+    roof_mm = min(max(roof_m, 0.0), 0.5 * (height_m - base_m)) * z_per_m
     if roof_mm <= 0.2:            # below print resolution: flat at full height
         return "flat", 0.0
     return shape_, roof_mm
 
 
 def _roofed(poly: Polygon, props: dict, z_floor: float, ground_hi: float,
-            z_per_m: float, style: LayerStyle, cap_mm: float = math.inf) -> list[Mesh]:
+            z_per_m: float, style: LayerStyle, cap_mm: float = math.inf,
+            base_mm: float = 0.0) -> list[Mesh]:
     """Solids for one building from the skirt floor to its roof (``city2stl.roofs``).
 
     OSM ``height`` includes the roof: the eave sits roof-height below the top.
-    ``cap_mm`` limits the height above the ground (slenderness rule).
+    ``cap_mm`` limits the height above the ground (slenderness rule); ``base_mm`` is
+    the part's base above the ground (the roof never reaches below it).
     """
-    height_m = float(props.get("height_m") or 10.0)
+    base_m = base_mm / z_per_m if z_per_m > 0 else 0.0
+    height_m = _part_height_m(float(props.get("height_m") or 10.0), base_m)
     total = max(min(height_m * z_per_m, cap_mm), style.min_height_mm)
-    shape_, roof_mm = _roof(props, height_m, z_per_m)
+    shape_, roof_mm = _roof(props, height_m, z_per_m, base_m)
+    roof_mm = min(roof_mm, max(total - base_mm, 0.0))
     top = ground_hi + total
     if shape_ == "flat":   # a prism (GEOS triangulation) is closed by construction
         m = prism(poly, z_floor, top)
@@ -1266,16 +1284,25 @@ def build_layer(name: str, features: list[dict], style: LayerStyle,
         # As _roofed: floor on the tower for a part, the skirt otherwise; flat
         # roofs as prisms in one vectorised pass, other roofs one by one.
         z_floor = np.where(base > 0, hi + base, np.maximum(lo - 0.2, 0.0))
-        height = np.array([float(p.get("height_m") or 10.0) for p in props])
+        base_m = base / z_per_m if z_per_m > 0 else np.zeros(len(base))
+        height = np.array([_part_height_m(float(p.get("height_m") or 10.0), float(b))
+                           for p, b in zip(props, base_m, strict=True)])
         top = hi + np.maximum(np.minimum(height * z_per_m, base + cap), style.min_height_mm)
         rest = np.flatnonzero(~merged)
-        flat = np.array([_roof(props[k], height[k], z_per_m)[0] == "flat" for k in rest], bool)
+        flat = np.array([_roof(props[k], height[k], z_per_m, base_m[k])[0] == "flat"
+                         for k in rest], bool)
         fk = rest[flat] if len(rest) else rest
-        solids.extend(m for m in prisms(np.asarray(polys, dtype=object)[fk], z_floor[fk], top[fk])
-                      if m is not None)
+        built = list(prisms(np.asarray(polys, dtype=object)[fk], z_floor[fk], top[fk]))
+        solids.extend(m for m in built if m is not None)
+        dropped_parts = sum(m is None for m in built)
         for k in (rest[~flat] if len(rest) else rest):
-            solids.extend(_roofed(polys[k], props[k], z_floor[k], hi[k], z_per_m, style,
-                                  base[k] + cap[k]))
+            got = _roofed(polys[k], props[k], z_floor[k], hi[k], z_per_m, style,
+                          base[k] + cap[k], base[k])
+            solids.extend(got)
+            dropped_parts += not got
+        if dropped_parts:
+            stats["dropped"] = stats.get("dropped", 0) + dropped_parts
+            logger.warning("layer %s: %d building(s) produced no solid", name, dropped_parts)
     elif style.mode == "water":
         # Standing water (lakes, reservoirs, the sea) is cut flat below its lowest
         # shore; flowing water follows the valley floor. Cut flat, a river on a
