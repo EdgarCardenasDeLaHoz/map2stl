@@ -124,31 +124,42 @@ def _tile_name(west: int, north: int, east: int, south: int) -> str:
     return f"{lon(west)}_{lat(north)}_{lon(east)}_{lat(south)}.parquet"
 
 
+class _ListingFailed(Exception):
+    """Tile listing could not be completed; never cached."""
+
+
 @functools.lru_cache(maxsize=1)
+def _list_tiles_cached() -> frozenset[str]:
+    """Successful listings only: failures raise so lru_cache does not store them."""
+    from pyarrow.fs import FileSelector, S3FileSystem
+
+    fs = S3FileSystem(anonymous=True, endpoint_override=_ENDPOINT, scheme="https")
+    infos = fs.get_file_info(FileSelector(_PREFIX, recursive=False))
+    return frozenset(
+        info.path.rsplit("/", 1)[-1]
+        for info in infos
+        if info.path.endswith(".parquet")
+    )
+
+
 def _available_tiles() -> frozenset[str]:
-    """List the tiles that actually exist, once per process.
+    """List the tiles that actually exist, once per process (successes only).
 
     GBA is global but not every 5 degree cell is published -- open ocean cells
     are simply absent. Listing the bucket costs one request and removes the
     need to keep a 922-entry table in sync with the upstream release.
     """
     try:
-        from pyarrow.fs import FileSelector, S3FileSystem
+        return _list_tiles_cached()
     except ImportError as exc:
         logger.debug("pyarrow[s3] not installed - skipping GBA: %s", exc)
         return frozenset()
-
-    try:
-        fs = S3FileSystem(anonymous=True, endpoint_override=_ENDPOINT, scheme="https")
-        infos = fs.get_file_info(FileSelector(_PREFIX, recursive=False))
-        return frozenset(
-            info.path.rsplit("/", 1)[-1]
-            for info in infos
-            if info.path.endswith(".parquet")
-        )
     except Exception as exc:
-        logger.warning("GBA tile listing failed: %s", exc)
+        logger.warning("GBA tile listing failed (will retry next call): %s", exc)
         return frozenset()
+
+
+_available_tiles.cache_clear = _list_tiles_cached.cache_clear  # type: ignore[attr-defined]
 
 
 def _intersecting_tiles(bbox: BBox) -> tuple[str, ...]:

@@ -67,18 +67,27 @@ def _is_in_coverage(bbox: BBox) -> bool:
 
 
 @functools.lru_cache(maxsize=1)
+def _fetch_latest_overture_release() -> str:
+    """STAC lookup; raises on failure so the fallback is never cached."""
+    response = requests.get(_STAC_CATALOG, timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    latest = str(payload.get("latest") or "").strip()
+    if not latest:
+        raise ValueError("STAC catalog has no 'latest' release")
+    return latest
+
+
 def _latest_overture_release() -> str:
-    """Resolve the latest Overture release from STAC with a stable fallback."""
+    """Resolve the latest Overture release from STAC; the stable fallback is not cached."""
     try:
-        response = requests.get(_STAC_CATALOG, timeout=30)
-        response.raise_for_status()
-        payload = response.json()
-        latest = str(payload.get("latest") or "").strip()
-        if latest:
-            return latest
+        return _fetch_latest_overture_release()
     except Exception as exc:
         logger.debug("Overture STAC latest release lookup failed: %s", exc)
-    return _DEFAULT_RELEASE
+        return _DEFAULT_RELEASE
+
+
+_latest_overture_release.cache_clear = _fetch_latest_overture_release.cache_clear  # type: ignore[attr-defined]
 
 
 @functools.lru_cache(maxsize=4)
