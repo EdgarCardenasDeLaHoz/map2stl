@@ -302,11 +302,14 @@ def builtup_for_scale(layers_req, mm_per_m: float) -> bool:
 
 
 def _roof_key(bbox: tuple, features: list) -> tuple:
+    """Memo key for :func:`with_roof_shapes`: bbox, and every footprint's geometry and
+    properties. The memo returns the whole classified collection, so a key of geometry and
+    ``roof:shape`` alone handed back stale heights and tags when only those had changed."""
     h = hashlib.sha1()
     for f in features:
-        props = (f or {}).get("properties") or {}
-        h.update(json.dumps(((f or {}).get("geometry"), props.get("roof:shape")),
-                            separators=(",", ":")).encode())
+        f = f or {}
+        h.update(json.dumps((f.get("geometry"), f.get("properties") or {}),
+                            separators=(",", ":"), sort_keys=True, default=str).encode())
     return (tuple(round(v, 6) for v in bbox), len(features), h.hexdigest())
 
 

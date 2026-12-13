@@ -103,6 +103,19 @@ def test_auto_classifies_untagged_never_overwrites_osm_and_reports_stats(fake_cl
     assert len(fake_classifier) == 1
 
 
+def test_memo_does_not_hand_back_stale_heights_or_tags(fake_classifier):
+    """Same footprints, new heights and names: the memo must not return the old collection
+    (it once keyed on geometry and roof:shape only, and a test seeding the same rectangle
+    without a name made a later test read the old properties)."""
+    city_data.with_roof_shapes(_payload(), *BOX, "auto")
+    changed = _payload()
+    for f in changed["buildings"]["features"]:
+        f["properties"].update(height_m=30.0, name="changed")
+    out = city_data.with_roof_shapes(changed, *BOX, "auto")
+    props = [f["properties"] for f in out["buildings"]["features"]]
+    assert all(p["height_m"] == 30.0 and p["name"] == "changed" for p in props)
+
+
 def test_a_restart_reads_the_disk_cache_and_classifies_only_new_footprints(fake_classifier):
     city_data.with_roof_shapes(_payload(), *BOX, "auto")
     assert len(fake_classifier) == 1
