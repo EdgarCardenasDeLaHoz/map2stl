@@ -655,8 +655,10 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         } else {
             window.showToast(`${format.toUpperCase()} ready`, 'success');
         }
-        pr.done('Complete!');
+        if (_exportAbort === abort) pr.done('Complete!');
     } catch (e) {
+        // A superseded run (a newer export aborted it) must not touch the UI the new run owns.
+        if (_exportAbort !== abort) return;
         if (e.name === 'AbortError') {
             pr.set(0, 'Export cancelled.');
             window.showToast?.('Export cancelled', 'info');
@@ -668,8 +670,10 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         pr.error(`${format.toUpperCase()} export failed: ${e.message}`);
         window.showToast?.(`${format.toUpperCase()} export failed: ${e.message}`, 'error', 6000);
     } finally {
-        _setCancelVisible(false);
-        if (_exportAbort === abort) _exportAbort = null;
+        if (_exportAbort === abort) {
+            _setCancelVisible(false);
+            _exportAbort = null;
+        }
     }
 }
 

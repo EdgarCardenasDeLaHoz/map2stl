@@ -197,12 +197,47 @@ describe('cropDemToCut / featuresInBox', () => {
     // 10 x 10 grid over REGION, value = row * 10 + col.
     const dem = { values: Float32Array.from({ length: 100 }, (_, i) => i), width: 10, height: 10, vmin: 0 };
     it('crops rows and columns by the linear fraction rule', () => {
-        // lon -3.7..-3.4 -> cols 3..6 ; lat 37.4..37.6 -> rows (38-37.6)*10=4 .. 6
-        const c = cropDemToCut(dem, REGION, { north: 37.6, south: 37.4, east: -3.4, west: -3.7 });
-        expect([c.width, c.height]).toEqual([3, 2]);
-        expect(Array.from(c.values)).toEqual([43, 44, 45, 53, 54, 55]);
-        expect(c.bbox.west).toBeCloseTo(-3.7); expect(c.bbox.north).toBeCloseTo(37.6);
+        // lon -3.9..-3.4 -> cols 1..6 ; lat 37.2..37.6 -> rows (38-37.6)*10=4 .. 8
+        const c = cropDemToCut(dem, REGION, { north: 37.6, south: 37.2, east: -3.4, west: -3.9 });
+        expect([c.width, c.height]).toEqual([5, 4]);
+        expect(Array.from(c.values).slice(0, 6)).toEqual([41, 42, 43, 44, 45, 51]);
+        expect(c.bbox.west).toBeCloseTo(-3.9); expect(c.bbox.north).toBeCloseTo(37.6);
         expect(c.vmin).toBe(0);
+    });
+    it('leaves the grid alone under MIN_CELLS cells on a side (the export refuses it)', () => {
+        const c = cropDemToCut(dem, REGION, { north: 37.6, south: 37.4, east: -3.4, west: -3.7 });
+        expect(c).toBe(dem);
+    });
+    it('mirrors cut.py::_projected_range for a projected DEM', () => {
+        // Expected [r0, r1, c0, c1] computed with cut._projected_range (Python) for this region
+        // and cut on a 60-longest-side grid (see the shapes: projectedShape == projected_shape).
+        const region = { north: 48, south: 42, east: 10, west: 2 };
+        const cut = { north: 46.5, south: 43.7, east: 8.6, west: 3.9 };
+        const cases = [
+            ['cosine', false, 57, 60, [15, 43, 14, 47]],
+            ['mercator', false, 56, 60, [16, 43, 14, 46]],
+            ['sinusoidal', false, 59, 60, [15, 43, 15, 48]],
+            ['lcc', false, 59, 60, [15, 43, 15, 48]],
+            ['laea', false, 59, 60, [15, 43, 15, 48]],
+        ];
+        for (const [projection, maintainDimensions, width, height, [r0, r1, c0, c1]] of cases) {
+            const d = { values: new Float32Array(width * height), width, height };
+            const c = cropDemToCut(d, region, cut, { projection, maintainDimensions });
+            expect([projection, maintainDimensions, c.width, c.height]).toEqual([projection, maintainDimensions, c1 - c0, r1 - r0]);
+            expect(c.bbox.north).toBeCloseTo(48 - r0 * 6 / height, 9);
+            expect(c.bbox.west).toBeCloseTo(2 + c0 * 8 / width, 9);
+        }
+    });
+    it('stays within a cell of the server for the fixed-canvas cosine and gall', () => {
+        const region = { north: 48, south: 42, east: 10, west: 2 };
+        const cut = { north: 46.5, south: 43.7, east: 8.6, west: 3.9 };
+        // cut._projected_range: cosine + maintain_dimensions 60 x 45 -> 35 x 21 cells; gall 57 x 60 -> 33 x 28
+        for (const [projection, md, w, h, cw, ch] of [['cosine', true, 60, 45, 35, 21], ['gall', false, 57, 60, 33, 28]]) {
+            const d = { values: new Float32Array(w * h), width: w, height: h };
+            const c = cropDemToCut(d, region, cut, { projection, maintainDimensions: md });
+            expect(Math.abs(c.height - ch)).toBeLessThanOrEqual(1);
+            expect(Math.abs(c.width - cw)).toBeLessThanOrEqual(1);
+        }
     });
     it('whole region or no cut leaves the grid unchanged', () => {
         expect(cropDemToCut(dem, REGION, null)).toBe(dem);

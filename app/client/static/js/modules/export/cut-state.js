@@ -14,9 +14,13 @@
  */
 import { bboxSizeKm } from '../regions/region-geometry.js';
 import { formatGroundLength } from './print-scale.js';
+import { geoAtFrac, projectedShape } from '../dem/graticule.js';
 
 /** Smallest cut edge, as a fraction of the region's edge (the server needs 4 grid cells). */
 export const MIN_SPAN_FRAC = 0.02;
+
+/** A cut must span at least this many grid cells on each side (cut.py::MIN_CELLS). */
+export const MIN_CELLS = 4;
 
 const KEYS = ['north', 'south', 'east', 'west'];
 
@@ -160,21 +164,65 @@ function _linearRange(n, loFrac, hiFrac) {
 }
 
 /**
- * The part of a DEM grid ({values, width, height}, row 0 north, covering `regionBbox`) the
- * server keeps for a cut: same linear lat/lon fraction rule as cut.py::crop_grid (exact for
- * plate carree and the cosine projection). Returns {values, width, height, bbox} where `bbox`
- * is the kept cells' box; the input itself when there is no usable cut.
+ * Bounding rows / cols [r0, r1, c0, c1] of the cells whose centre is inside the cut, through
+ * the projection the DEM took (cut.py::_projected_range, which probes the server's warp; here
+ * the inverse mapping graticule.js::geoAtFrac gives the same cell-centre coordinates). Null
+ * when the grid is not the projection's shape (the server's probe then falls back to the
+ * linear rule too). [0, 0, 0, 0] when no cell is inside.
  */
-export function cropDemToCut(dem, regionBbox, cutBbox) {
+function _projectedRange(width, height, region, cut, proj) {
+    const shape = projectedShape(region, proj.projection, Math.max(width, height), !!proj.maintainDimensions);
+    if (shape.width !== width || shape.height !== height) return null;
+    const geo = geoAtFrac(region, proj.projection, !!proj.maintainDimensions);
+    const dlat = region.north - region.south, dlon = region.east - region.west;
+    let r0 = Infinity, r1 = -1, c0 = Infinity, c1 = -1;
+    for (let r = 0; r < height; r++) {
+        for (let c = 0; c < width; c++) {
+            const g = geo((c + 0.5) / width, (r + 0.5) / height);
+            // The server warps ramps sampled at the grid's cell centres, so a cell's probed
+            // value is the true coordinate read back on the [first, last] centre ramp.
+            const py = (region.north - g.lat) / dlat * height - 0.5;
+            const px = (g.lon - region.west) / dlon * width - 0.5;
+            // Within half a cell of the grid the warp holds the edge value; further out is empty.
+            if (!(py >= -0.5 && py <= height - 0.5 && px >= -0.5 && px <= width - 0.5)) continue;
+            const lat = region.north - dlat * _clamp(py, 0, height - 1) / (height - 1);
+            const lon = region.west + dlon * _clamp(px, 0, width - 1) / (width - 1);
+            if (lat <= cut.north && lat >= cut.south && lon <= cut.east && lon >= cut.west) {
+                if (r < r0) r0 = r;
+                if (r > r1) r1 = r;
+                if (c < c0) c0 = c;
+                if (c > c1) c1 = c;
+            }
+        }
+    }
+    return r1 < 0 ? [0, 0, 0, 0] : [r0, r1 + 1, c0, c1 + 1];
+}
+
+/**
+ * The part of a DEM grid ({values, width, height}, row 0 north, covering `regionBbox`) the
+ * server keeps for a cut (cut.py::crop_grid): the linear lat/lon fraction rule for the plate
+ * carree, the cells whose centre lies in the cut through the projection otherwise (`proj`
+ * {projection, maintainDimensions}, default the UI's window.getProjectionParams()). Returns
+ * {values, width, height, bbox} where `bbox` is the kept cells' box; the input itself when
+ * there is no usable cut or it covers fewer than MIN_CELLS cells on a side (the export refuses
+ * such a cut).
+ */
+export function cropDemToCut(dem, regionBbox, cutBbox, proj = _win().getProjectionParams?.()) {
     if (!dem?.values || !cutBbox || !_validBox(regionBbox) || !_validBox(cutBbox)) return dem;
     const { width, height } = dem;
     if (!(width > 0) || !(height > 0) || dem.values.length !== width * height) return dem;
     const dlat = regionBbox.north - regionBbox.south;
     const dlon = regionBbox.east - regionBbox.west;
-    const [r0, r1] = _linearRange(height, (regionBbox.north - cutBbox.north) / dlat, (regionBbox.north - cutBbox.south) / dlat);
-    const [c0, c1] = _linearRange(width, (cutBbox.west - regionBbox.west) / dlon, (cutBbox.east - regionBbox.west) / dlon);
+    let rng = null;
+    if (proj?.projection && proj.projection !== 'none') rng = _projectedRange(width, height, regionBbox, cutBbox, proj);
+    let r0, r1, c0, c1;
+    if (rng) [r0, r1, c0, c1] = rng;
+    else {
+        [r0, r1] = _linearRange(height, (regionBbox.north - cutBbox.north) / dlat, (regionBbox.north - cutBbox.south) / dlat);
+        [c0, c1] = _linearRange(width, (cutBbox.west - regionBbox.west) / dlon, (cutBbox.east - regionBbox.west) / dlon);
+    }
     const w = c1 - c0, h = r1 - r0;
-    if (w < 1 || h < 1) return dem;
+    if (w < MIN_CELLS || h < MIN_CELLS) return dem;
     const src = dem.values;
     const values = new (src.constructor === Array ? Array : src.constructor)(w * h);
     for (let r = 0; r < h; r++) {

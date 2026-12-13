@@ -26,6 +26,7 @@
  *   Falls back to the synchronous _drawCityCanvas path if workers are unavailable.
  */
 import { isBuildingPart } from './city-overlay.js';
+import { finiteOr } from '../core/number-utils.js';
 import { stackLayoutRect } from './view-rotation.js';
 
 // ---------------------------------------------------------------------------
@@ -656,7 +657,7 @@ window.loadCityRaster = async function loadCityRaster() {
 
     const dim = parseInt(document.getElementById('paramDim')?.value) || 200;
     const buildingScale = parseFloat(document.getElementById('cityLayer_buildings_value')?.value) || 1.0;
-    const waterOffset = parseFloat(document.getElementById('cityWaterOffset')?.value) ?? -2.0;
+    const waterOffset = finiteOr(document.getElementById('cityWaterOffset')?.value, -2.0);
 
     window.setLayerStatus('cityRaster', 'loading');
     try {

@@ -128,23 +128,35 @@ def fit_depth(xs: np.ndarray, ys: np.ndarray, spec: dict) -> float:
     At least ``MIN_TAB_MM``; unbounded (inf) when the cell alone is over the limit, as
     with a hand-picked terrain grid larger than the bed: no tab depth makes that fit.
     """
-    room = piece_limit(spec) - float(max(np.diff(xs).max(), np.diff(ys).max()))
+    # Only a cut axis carries tabs (tongues across a column edge grow the piece in x, across
+    # a row edge in y); an uncut axis may use the whole limit.
+    cut = [float(np.diff(a).max()) for a in (xs, ys) if len(a) > 2]
+    if not cut:
+        return math.inf
+    room = piece_limit(spec) - max(cut)
     return math.inf if room < 0 else max(room, MIN_TAB_MM)
 
 
 def plan_grid(width_mm: float, depth_mm: float, spec: dict) -> tuple[int, int]:
     """(cols, rows): explicit edges, else ``cols`` + ``rows``, else from ``piece_mm``.
 
-    From ``piece_mm`` (``piece_limit``) each cell leaves room for a ``MIN_TAB_MM`` tab:
-    a 600 mm model on a 215 mm limit is 3 x 3 cells of 200 mm with 15 mm tabs.
+    From ``piece_mm`` (``piece_limit``) an axis that already fits the limit is not cut
+    (one piece, no tab on that axis); a longer one leaves each cell room for a
+    ``MIN_TAB_MM`` tab: a 600 mm model on a 215 mm limit is 3 x 3 cells of 200 mm with
+    15 mm tabs, a 210 mm side on that limit is 1 cell. Same rule as the client's
+    ``print-scale.js::piecesNeeded``.
     """
     cols = len(spec["col_edges_mm"]) - 1 if spec.get("col_edges_mm") else None
     rows = len(spec["row_edges_mm"]) - 1 if spec.get("row_edges_mm") else None
     if spec.get("cols") and spec.get("rows"):
         cols, rows = cols or int(spec["cols"]), rows or int(spec["rows"])
-    cell = max(piece_limit(spec) - MIN_TAB_MM, 1.0)
-    return (cols or max(1, math.ceil(width_mm / cell)),
-            rows or max(1, math.ceil(depth_mm / cell)))
+    limit = piece_limit(spec)
+    cell = max(limit - MIN_TAB_MM, 1.0)
+
+    def _n(size: float) -> int:
+        return 1 if size <= limit else max(1, math.ceil(size / cell))
+
+    return cols or _n(width_mm), rows or _n(depth_mm)
 
 
 def grid_edges(width_mm: float, depth_mm: float, spec: dict) -> tuple[np.ndarray, np.ndarray]:

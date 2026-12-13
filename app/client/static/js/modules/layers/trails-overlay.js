@@ -23,6 +23,8 @@
  *   window.events / window.EV           — from events/events.js
  */
 
+import { finiteOr } from '../core/number-utils.js';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Module-scope state
 // ─────────────────────────────────────────────────────────────────────────────
@@ -278,8 +280,8 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
 
     const source = document.getElementById('trailsSource')?.value ?? 'all';
     const dim = window.layerResolution('trailsDim');
-    const reliefM = parseFloat(document.getElementById('trailsReliefM')?.value ?? '-2.0');
-    const widthM = parseFloat(document.getElementById('trailsWidthM')?.value ?? '8.0');
+    const reliefM = finiteOr(document.getElementById('trailsReliefM')?.value, -2.0);
+    const widthM = finiteOr(document.getElementById('trailsWidthM')?.value, 8.0);
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';

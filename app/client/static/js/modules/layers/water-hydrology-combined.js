@@ -325,7 +325,9 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
     const waterPromise = cachedWater
       ? Promise.resolve({ data: cachedWater, error: null })
       : window.waterMaskCache.dedupe(waterCacheKey, () =>
-          window.api.dem.waterMask(waterParams, signal).then(res => {
+          // No per-caller signal: the request is shared with water-mask.js, and aborting
+          // it for one caller would fail the other. `signal.aborted` is checked below.
+          window.api.dem.waterMask(waterParams).then(res => {
             if (!res.error && res.data && !res.data.error) {
               window.waterMaskCache?.set(waterCacheKey, res.data);
             }

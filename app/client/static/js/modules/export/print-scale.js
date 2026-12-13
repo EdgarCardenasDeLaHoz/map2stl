@@ -133,17 +133,19 @@ export function defaultPieceMm(bed, marginMm = PIECE_MARGIN_MM) {
 }
 
 /**
- * Does a widthMm × depthMm model fit the bed (either orientation), and if not,
- * which grid of pieces no larger than pieceMm does the city puzzle cut?
+ * Does a widthMm × depthMm model fit the bed (either orientation), and which grid of
+ * pieces no larger than pieceMm does the city puzzle cut? Same rule as plan_grid: an axis
+ * that already fits the piece limit is one piece (no tab on it); a longer one is
+ * ceil(size / (limit - MIN_TAB_MM)). `fits` is only for messaging.
  * @returns {{fits:boolean, cols:number, rows:number, pieces:number}}
  */
 export function piecesNeeded(widthMm, depthMm, bed, pieceMm) {
     const fits = (widthMm <= bed.w && depthMm <= bed.h) || (widthMm <= bed.h && depthMm <= bed.w);
     const piece = pieceMm > 0 ? pieceMm : defaultPieceMm(bed);
-    // Each cell leaves room for a MIN_TAB_MM tab (plan_grid).
     const cell = Math.max(piece - MIN_TAB_MM, 1);
-    const cols = fits ? 1 : Math.max(1, Math.ceil(widthMm / cell));
-    const rows = fits ? 1 : Math.max(1, Math.ceil(depthMm / cell));
+    const n = (size) => (size <= piece ? 1 : Math.max(1, Math.ceil(size / cell)));
+    const cols = n(widthMm);
+    const rows = n(depthMm);
     return { fits, cols, rows, pieces: cols * rows };
 }
 

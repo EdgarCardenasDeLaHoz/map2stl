@@ -421,6 +421,9 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
     220) (`app/server/core/puzzle.py::piece_limit`, `PIECE_MARGIN_MM`).
   - The grid is chosen so every cell leaves room for at least a 10 mm tab
     (`plan_grid`, `MIN_TAB_MM`): cell = limit - 10.
+  - An axis whose length already fits the piece limit is not cut: one piece, no tab on that
+    axis; n = 1 if size <= limit else ceil(size / (limit - 10)) (user 2026-12-13). Server
+    `plan_grid` and client `print-scale.js::piecesNeeded` apply the same rule.
   - The tab depth is the recommended 15 % of the piece, capped to the room left
     (`fit_depth`), never under 10 mm. A shallower notched tab gets wider, since its width is
     whatever the fit rule leaves. Example: a 600 mm model is 3 x 3 cells of 200 mm with

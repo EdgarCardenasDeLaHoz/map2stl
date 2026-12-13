@@ -116,8 +116,15 @@ async function loadWaterMask() {
         // Dedupe against any concurrent caller wanting this same bbox+params
         // (e.g. the combined Water+Hydrology layer) so they share one request
         // instead of both paying for a slow (or slow-and-failing) fetch.
+        // The shared fetch takes no per-caller signal: aborting it would fail the other
+        // caller (the combined layer) and hand a newer call of this one the aborted promise.
+        // Each caller instead ignores a result that arrives after it was superseded.
         const { data, error: wmErr } = await window.waterMaskCache.dedupe(
-            cacheKey, () => window.api.dem.waterMask(params, signal));
+            cacheKey, () => window.api.dem.waterMask(params).then((res) => {
+                if (!res.error && res.data && !res.data.error) window.waterMaskCache.set(cacheKey, res.data);
+                return res;
+            }));
+        if (signal.aborted) return;
         if (wmErr) {
             window.showErrInEl('waterMaskImage', wmErr);
             window.setLayerStatus('water', 'error');

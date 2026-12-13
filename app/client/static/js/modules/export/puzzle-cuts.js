@@ -126,7 +126,9 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
     let capD = 0.15 * piece;
     // Fit rule (server fit_depth): cell + tab within limitMm, never under MIN_TAB_MM;
     // a cell already over the limit cannot fit, so it keeps the full tab.
-    const room = limitMm - Math.max(maxSpan(colEdges), maxSpan(rowEdges));
+    // Only a cut axis carries tabs, so an uncut axis may use the whole limit.
+    const cutSpans = [colEdges, rowEdges].filter(e => e.length > 2).map(maxSpan);
+    const room = cutSpans.length ? limitMm - Math.max(...cutSpans) : Infinity;
     if (!legacy && limitMm > 0 && room >= 0) capD = Math.min(capD, Math.max(room, MIN_TAB_MM));
     // Automatic depth stops at MAX_TAB_DEPTH_MM (server knob_size); a typed depth may go deeper.
     const depth = Math.min(knobDepth > 0 ? knobDepth

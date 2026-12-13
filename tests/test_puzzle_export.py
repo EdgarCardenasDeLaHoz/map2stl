@@ -60,6 +60,12 @@ class TestPlanGrid:
         # cells leave room for a 10 mm tab: 190 mm cells
         assert plan_grid(796, 574, {"piece_mm": 200}) == (5, 4)
 
+    def test_axis_that_fits_the_limit_is_not_cut(self):
+        # user 2026-12-13: 210 mm fits a 215 mm limit, so one piece (no tab) on that axis
+        assert plan_grid(210, 210, {"piece_mm": 215}) == (1, 1)
+        assert plan_grid(215, 216, {"piece_mm": 215}) == (1, 2)
+        assert plan_grid(210, 600, {"piece_mm": 215}) == (1, 3)
+
     def test_600_mm_model_on_the_default_bed_is_3x3_with_15_mm_tabs(self):
         # 220 mm bed less 5 mm: 215 mm pieces, tab included
         assert piece_limit({}) == 215.0
@@ -364,3 +370,13 @@ def test_recipe_keeps_tabs_per_edge():
 def test_flat_tabs_per_edge_reaches_the_puzzle_spec():
     from app.server.core.export import puzzle_spec
     assert puzzle_spec({"knob_shape": "notched", "tabs_per_edge": 1})["tabs_per_edge"] == 1
+
+
+def test_uncut_axis_does_not_limit_the_tab_depth():
+    import numpy as np
+
+    from app.server.core.puzzle import fit_depth
+    spec = {"piece_mm": 215}
+    # 210 mm uncut in x, two 200 mm cells in y: room comes from y only (15 mm)
+    assert fit_depth(np.array([0.0, 210.0]), np.array([0.0, 200.0, 400.0]), spec) == 15.0
+    assert fit_depth(np.array([0.0, 210.0]), np.array([0.0, 200.0]), spec) == float("inf")
