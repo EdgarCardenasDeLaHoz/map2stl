@@ -55,23 +55,18 @@ def test_projection_stamp_of_seed_strip(mod, cfg, monkeypatch):
     assert _saved(mod, cfg)["projection"] == "pano_cylindrical"
 
 
-def test_edit_without_camera_keeps_it_stale_and_null_deletes(mod, cfg):
+def test_edit_without_camera_drops_it(mod, cfg):
+    # An edit invalidates the solve; the client re-solves (test_photo_label_regions has the same rule).
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB, "camera": CAM})
+    assert _saved(mod, cfg)["camera"] == CAM
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB + LAB})
-    d = _saved(mod, cfg)
-    assert d["camera"] == CAM and d["camera_stale"] is True and len(d["labels"]) == 2
-    mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB, "camera": CAM})
-    assert "camera_stale" not in _saved(mod, cfg)
-    mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB, "camera": None})
     assert "camera" not in _saved(mod, cfg)
 
 
 def test_column_only_pose_is_not_saved_as_camera(mod, cfg):
-    mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB, "camera": CAM})
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB,
                               "camera": {"lat": 1.0, "lon": 2.0, "heading_deg": 3.0, "f_px": 4.0, "column_only": True}})
-    d = _saved(mod, cfg)
-    assert d["camera"] == CAM and d["camera_stale"] is True       # the earlier full camera survives
+    assert "camera" not in _saved(mod, cfg)
 
 
 def test_non_object_label_file_reads_as_empty(mod, cfg):

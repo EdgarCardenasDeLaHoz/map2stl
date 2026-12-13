@@ -99,15 +99,6 @@ def _owner_clash(p, rel: str) -> bool:
     return isinstance(owner, str) and not same_photo(owner, rel)
 
 
-def _read_label_doc(p) -> dict:
-    """The label file `p` as a dict; {} when missing, unreadable or not a JSON object."""
-    try:
-        doc = json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return doc if isinstance(doc, dict) else {}
-
-
 def api_get_labels(cfg: Config, rel: str) -> dict:
     """Saved pairs of photo `rel` (BadRequest without one); none for a photo that has no file, or whose
     label file belongs to another photo with the same file name. Unknown photos are not a 404 here:
@@ -165,12 +156,6 @@ def api_save_labels(cfg: Config, body: dict) -> dict:
     if isinstance(cam, dict) and cam:  # the solved camera, so the page can draw buildings without re-solving
         doc["camera"] = cam
         doc["camera_source"] = str(body.get("camera_source") or "solve")
-    elif "camera" not in body:         # an edit with no camera: keep the stored one, marked stale (explicit null deletes)
-        old = _read_label_doc(p)
-        if isinstance(old.get("camera"), dict) and old["camera"]:
-            doc["camera"] = old["camera"]
-            doc["camera_source"] = old.get("camera_source", "solve")
-            doc["camera_stale"] = True
     with _LABELS_LOCK:
         if _owner_clash(p, rel):
             raise Conflict(f"{p.name} already holds the labels of another photo; rename one of the two")
