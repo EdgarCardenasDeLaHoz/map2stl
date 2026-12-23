@@ -134,3 +134,9 @@ _IGNORED_PATTERNS: tuple[str, ...] = (
     # static handler; not relevant to app correctness.
     "marker-icon",
 )
+
+
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args: dict) -> dict:
+    """Render WebGL on the GPU (D3D11 via ANGLE); without it Chromium falls back to swiftshader on the CPU."""
+    return {**browser_type_launch_args, "args": [*browser_type_launch_args.get("args", []), "--use-angle=d3d11"]}
