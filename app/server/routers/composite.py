@@ -391,7 +391,7 @@ async def get_city_raster(req: CompositeCityRasterRequest):
 #: Bumped when the composite's arithmetic changes, so older cached grids are not
 #: served: 2 = projected base grid kept (not stretched to dim), rivers snapped to
 #: the valley floor, lakes levelled after the median (F-REGION step 4).
-COMPOSITE_CACHE_VERSION = 10   # 10: projection wings stay NaN, not 0 m (2026-10-17); 9: base DEM and river carve from the shared grid (2026-10-14); 8: drop composites cut while HydroRIVERS failed silently (2026-10-14); 7: dim = longest side after projection (2026-10-13)
+COMPOSITE_CACHE_VERSION = 11   # 11: HydroRIVERS v2 data and merged tier at coarse pixels (2026-12-23); 10: projection wings stay NaN, not 0 m (2026-10-17); 9: base DEM and river carve from the shared grid (2026-10-14); 8: drop composites cut while HydroRIVERS failed silently (2026-10-14); 7: dim = longest side after projection (2026-10-13)
 # 6: still-water grid cached; 5: large-box lakes from ESA water
 #: Layers whose cells are standing water (water_out["still"] of compute_composite_dem).
 STILL_WATER_SOURCES = ("lakes", "water_esa")

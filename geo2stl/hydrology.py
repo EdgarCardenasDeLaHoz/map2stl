@@ -17,7 +17,6 @@ import io
 import json
 import logging
 import os
-import shutil
 import threading
 import zipfile
 from pathlib import Path
@@ -379,175 +378,49 @@ def _regions_for_bbox(west: float, south: float, east: float, north: float) -> l
 
 
 def _cache_dir() -> Path:
-    """Return (and create) the local shapefile cache directory."""
+    """Return (and create) the local HydroRIVERS cache directory."""
     from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
     d = Path(_gc.CACHE_ROOT) / "hydrorivers"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
-def _shp_complete(shp: Path) -> bool:
-    """True when the .shp and its .shx / .dbf sidecars all exist and are non-empty (a partial extract is not)."""
-    try:
-        return all((shp.with_suffix(ext).stat().st_size > 0) for ext in (".shp", ".shx", ".dbf"))
-    except OSError:
-        return False
-
-
-def _publish_dir(tmp: Path, dest: Path) -> None:
-    """Move the finished directory `tmp` into place as `dest`, replacing an older one."""
-    if dest.exists():
-        shutil.rmtree(dest, ignore_errors=True)
-    os.replace(tmp, dest)
-
-
-def _ensure_region_shapefile(region: str) -> Path | None:
-    """Download and unzip the HydroRIVERS shapefile for *region* if not cached.
-
-    On first use, extracts and simplifies geometries (removes collinear points)
-    to reduce file size and read time.
-
-    Returns the path to the simplified .shp file, or None on failure.
-    """
-    cache = _cache_dir()
-
-    simplified_glob = [p for p in cache.glob(f"HydroRIVERS_v10_{region}_simplified/*.shp")
-                       if _shp_complete(p)]
-    if simplified_glob:
-        simplified_shp = simplified_glob[0]
-        try:
-            import geopandas as gpd
-            probe = gpd.read_file(str(simplified_shp), rows=1)
-            if len(probe) > 0:
-                logger.debug(
-                    "HydroRIVERS '%s': using cached simplified shapefile", region)
-                return simplified_shp
-            logger.warning(
-                "HydroRIVERS '%s': simplified shapefile is empty; regenerating", region)
-        except Exception as exc:
-            logger.warning("HydroRIVERS '%s': simplified shapefile invalid: %s; regenerating",
-                           region, exc)
-
-    # Fall back to original if simplified doesn't exist yet
-    shp_glob = [p for p in cache.glob(f"HydroRIVERS_v10_{region}/*.shp") if _shp_complete(p)]
-    if shp_glob:
-        original_shp = shp_glob[0]
-        logger.info("HydroRIVERS '%s': simplifying cached geometries (first-use optimization)...",
-                    region)
-        simplified_shp = _simplify_and_cache_shapefile(original_shp, region)
-        return simplified_shp or original_shp
-
-    url = _REGION_URLS.get(region)
-    if not url:
-        logger.error("No HydroRIVERS URL for region '%s'", region)
-        return None
-
-    try:
-        import requests
-    except ImportError:
-        logger.error("requests not installed; cannot download HydroRIVERS")
-        return None
-
-    logger.info("Downloading HydroRIVERS region '%s' from %s ...", region, url)
-    try:
-        resp = requests.get(url, timeout=120, stream=True)
-        resp.raise_for_status()
-        raw = resp.content
-        logger.info("HydroRIVERS '%s': downloaded %.1f MB, extracting ...",
-                    region, len(raw) / 1e6)
-        dest = cache / f"HydroRIVERS_v10_{region}"
-        tmp = cache / f"HydroRIVERS_v10_{region}.tmp{os.getpid()}"
-        shutil.rmtree(tmp, ignore_errors=True)
-        try:
-            with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                tmp.mkdir()
-                z.extractall(tmp)
-            shp_glob = [p for p in tmp.glob("**/*.shp") if _shp_complete(p)]
-            if not shp_glob:
-                logger.error("HydroRIVERS '%s': no complete .shp in archive", region)
-                return None
-            rel = shp_glob[0].relative_to(tmp)
-            _publish_dir(tmp, dest)           # only a complete extract ever appears under the final name
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-
-        original_shp = dest / rel
-        logger.info("HydroRIVERS '%s': simplifying geometries for faster subsequent reads...",
-                    region)
-        simplified_shp = _simplify_and_cache_shapefile(original_shp, region)
-        if simplified_shp:
-            logger.info("HydroRIVERS '%s': simplified version ready", region)
-            return simplified_shp
-        return original_shp
-    except Exception as e:
-        logger.error(
-            "HydroRIVERS download failed for region '%s': %s", region, e)
-        return None
-
-
-def _simplify_and_cache_shapefile(shp_path: Path, region: str) -> Path | None:
-    """Simplify geometries in a shapefile and cache as a new simplified version.
-
-    Removes collinear points from all LineString/MultiLineString geometries.
-
-    Returns the path to the simplified .shp file, or None if simplification failed.
-    """
-    try:
-        import geopandas as gpd
-    except ImportError:
-        logger.warning(
-            "geopandas not available; skipping shapefile simplification")
-        return None
-
-    try:
-        cache = _cache_dir()
-        dest_dir = cache / f"HydroRIVERS_v10_{region}_simplified"
-        tmp_dir = cache / f"HydroRIVERS_v10_{region}_simplified.tmp{os.getpid()}"
-        shutil.rmtree(tmp_dir, ignore_errors=True)
-
-        orig_size = shp_path.stat().st_size
-        logger.debug("HydroRIVERS '%s': reading original %.1f MB...",
-                     region, orig_size / 1e6)
-        gdf = gpd.read_file(str(shp_path))
-
-        if len(gdf) == 0:
-            logger.warning(
-                "HydroRIVERS '%s': original shapefile is empty", region)
-            return None
-
-        logger.debug(
-            "HydroRIVERS '%s': simplifying %d features...", region, len(gdf))
-        gdf["geometry"] = gdf["geometry"].apply(_simplify_geometry)
-
-        dest_shp = dest_dir / shp_path.name
-        try:
-            tmp_dir.mkdir()
-            gdf.to_file(str(tmp_dir / shp_path.name))
-            if not _shp_complete(tmp_dir / shp_path.name):
-                raise OSError("simplified shapefile incomplete")
-            _publish_dir(tmp_dir, dest_dir)
-        finally:
-            shutil.rmtree(tmp_dir, ignore_errors=True)
-        new_size = dest_shp.stat().st_size
-        reduction = 100 * (1 - new_size / orig_size) if orig_size else 0.0
-        logger.info("HydroRIVERS '%s': simplified %.1f MB -> %.1f MB (%.0f%% reduction)",
-                    region, orig_size / 1e6, new_size / 1e6, reduction)
-        return dest_shp
-
-    except Exception as e:
-        logger.error(
-            "HydroRIVERS simplification failed for '%s': %s", region, e)
-        return None
-
-
-# Strahler order threshold for the "order3plus" tiered parquet file.
+# Strahler order threshold for the order 3+ tiers.
 _ORDER3PLUS_THRESHOLD = 3
 
+#: Version of the on-disk HydroRIVERS data (v2 files: lean, spatially sorted, plus a
+#: merged continent tier). Part of the downstream raster cache keys.
+HYDRO_DATA_VERSION = 2
 
-def _region_parquet_path(region: str, *, order3plus: bool = False) -> Path:
-    """Return the GeoParquet path for a region's cached data."""
-    suffix = "_order3plus" if order3plus else ""
-    return _cache_dir() / f"HydroRIVERS_v10_{region}{suffix}.parquet"
+#: Rows per parquet row group in the v2 files; small groups let a bbox read skip most of a region.
+_ROW_GROUP_ROWS = 20_000
+
+#: The merged tier is read when the output pixel is at least this many metres: its
+#: simplify tolerance (0.01 deg, ~1.1 km) is then at most half a pixel, so it is invisible.
+_MERGED_MIN_PX_M = 2500.0
+_MERGE_SIMPLIFY_DEG = 0.01
+
+_V2_COLUMNS = ["ORD_STRA", "DIS_AV_CMS", "geometry"]
+
+#: tier -> file name suffix. "old" is the pre-v2 full parquet, only a build source.
+_TIER_SUFFIX = {"old": "", "full": "_v2", "o3": "_v2_o3", "merged": "_v2_merged"}
+
+_BUILD_LOCKS: dict[str, threading.Lock] = {}
+_BUILD_LOCKS_GUARD = threading.Lock()
+
+
+def grid_pixel_m(north: float, south: float, east: float, west: float, dim: int) -> float:
+    """Ground size in metres of one pixel of a *dim* x *dim* grid over the bbox (the finer axis)."""
+    import math
+    mid = math.radians((north + south) / 2.0)
+    px_lat = abs(north - south) / max(int(dim), 1) * M_PER_DEG_LAT
+    px_lon = abs(east - west) / max(int(dim), 1) * M_PER_DEG_LON_EQ * max(math.cos(mid), 0.01)
+    return float(min(px_lat, px_lon))
+
+
+def _region_parquet_path(region: str, tier: str = "full") -> Path:
+    """Path of a region's parquet for *tier* ("old", "full", "o3", "merged")."""
+    return _cache_dir() / f"HydroRIVERS_v10_{region}{_TIER_SUFFIX[tier]}.parquet"
 
 
 def _parquet_is_valid(pq: Path) -> bool:
@@ -570,50 +443,162 @@ def _parquet_is_valid(pq: Path) -> bool:
     return False
 
 
-def _ensure_region_parquet(region: str) -> Path | None:
-    """Return the *full* GeoParquet file for *region*, building both the
-    full and order-3+ variants from the shapefile if needed.
+def _cell_order(geoms) -> np.ndarray:
+    """Row order that groups geometries by 1 degree cell of their bbox centre, cells in Z order.
 
-    Returns the path to the **full** .parquet file, or None on failure.
+    Neighbouring cells land in neighbouring rows, so a bbox read touches few row groups.
     """
-    pq_full = _region_parquet_path(region, order3plus=False)
-    pq_o3 = _region_parquet_path(region, order3plus=True)
+    import shapely
+    b = shapely.bounds(np.asarray(geoms, dtype=object))
+    cx = np.nan_to_num((b[:, 0] + b[:, 2]) / 2.0)
+    cy = np.nan_to_num((b[:, 1] + b[:, 3]) / 2.0)
+    ix = np.clip(np.floor(cx + 180.0), 0, 511).astype(np.int64)
+    iy = np.clip(np.floor(cy + 90.0), 0, 511).astype(np.int64)
+    z = np.zeros(len(ix), dtype=np.int64)
+    for bit in range(9):
+        z |= ((ix >> bit) & 1) << (2 * bit)
+        z |= ((iy >> bit) & 1) << (2 * bit + 1)
+    return np.argsort(z, kind="stable")
 
-    if _parquet_is_valid(pq_full) and _parquet_is_valid(pq_o3):
-        return pq_full
 
-    shp = _ensure_region_shapefile(region)
-    if shp is None:
-        return None
+def _lean_sorted(gdf):
+    """The columns downstream uses (ORD_STRA int8, DIS_AV_CMS float32, geometry), cell-sorted."""
+    import geopandas as gpd
+    out = gpd.GeoDataFrame({
+        "ORD_STRA": gdf["ORD_STRA"].fillna(0).to_numpy().astype(np.int8),
+        "DIS_AV_CMS": gdf["DIS_AV_CMS"].fillna(0).to_numpy().astype(np.float32),
+        "geometry": gdf.geometry.values,
+    }, geometry="geometry", crs="EPSG:4326")
+    return out.iloc[_cell_order(out.geometry.values)].reset_index(drop=True)
 
+
+def _write_v2(gdf, dest: Path) -> None:
+    """Write *gdf* (already lean and sorted) to *dest* through a temp file and os.replace."""
+    tmp = dest.with_name(dest.name + f".tmp{os.getpid()}_{threading.get_ident()}")
     try:
-        import geopandas as gpd
-        logger.info(
-            "HydroRIVERS '%s': building parquet(s) from shapefile...", region)
-        gdf = gpd.read_file(str(shp), engine="pyogrio")
-        if len(gdf) == 0:
-            logger.warning("HydroRIVERS '%s': shapefile is empty", region)
-            return None
+        gdf.to_parquet(tmp, compression="zstd", row_group_size=_ROW_GROUP_ROWS,
+                       write_covering_bbox=True, index=False)
+        os.replace(tmp, dest)
+    finally:
+        tmp.unlink(missing_ok=True)
 
-        if not _parquet_is_valid(pq_full):
-            gdf.to_parquet(pq_full, write_covering_bbox=True)
-            logger.info("HydroRIVERS '%s': full parquet written (%.1f MB, %d features)",
-                        region, pq_full.stat().st_size / 1e6, len(gdf))
 
-        if not _parquet_is_valid(pq_o3):
-            if "ORD_STRA" in gdf.columns:
-                gdf_o3 = gdf[gdf["ORD_STRA"] >=
-                             _ORDER3PLUS_THRESHOLD].reset_index(drop=True)
-            else:
-                gdf_o3 = gdf
-            gdf_o3.to_parquet(pq_o3, write_covering_bbox=True)
-            logger.info("HydroRIVERS '%s': order3+ parquet written (%.1f MB, %d features)",
-                        region, pq_o3.stat().st_size / 1e6, len(gdf_o3))
+def _merge_reaches(o3):
+    """Continent tier: reaches of one Strahler order and one power-of-2 discharge bin,
+    line-merged, exploded to LineStrings and simplified to 0.01 degrees.
 
-        return pq_full
+    Each line keeps its ORD_STRA and the median DIS_AV_CMS of its bin's reaches.
+    """
+    import geopandas as gpd
+    import shapely
+
+    order = o3["ORD_STRA"].to_numpy().astype(np.int16)
+    q = o3["DIS_AV_CMS"].to_numpy().astype(np.float64)
+    bins = np.floor(np.log2(np.maximum(q, 1e-3))).astype(np.int64)
+    geoms = np.asarray(o3.geometry.values, dtype=object)
+    codes = order.astype(np.int64) * 1000 + (bins + 500)
+    out_g, out_o, out_q = [], [], []
+    for code in np.unique(codes):
+        idx = np.nonzero(codes == code)[0]
+        merged = shapely.line_merge(shapely.union_all(geoms[idx]))
+        parts = shapely.get_parts(merged)
+        parts = parts[~shapely.is_empty(parts)]
+        parts = parts[shapely.get_type_id(parts) == 1]          # LineString
+        parts = shapely.simplify(parts, _MERGE_SIMPLIFY_DEG)
+        parts = parts[~shapely.is_empty(parts)]
+        out_g.extend(parts)
+        out_o.extend([int(order[idx[0]])] * len(parts))
+        out_q.extend([float(np.median(q[idx]))] * len(parts))
+    gdf = gpd.GeoDataFrame({"ORD_STRA": np.asarray(out_o, dtype=np.int8),
+                            "DIS_AV_CMS": np.asarray(out_q, dtype=np.float32),
+                            "geometry": out_g}, geometry="geometry", crs="EPSG:4326")
+    return _lean_sorted(gdf)
+
+
+def _download_zip(region: str, dest: Path) -> bool:
+    """Stream the region's zip to *dest* (never into memory). False on failure."""
+    url = _REGION_URLS.get(region)
+    if not url:
+        logger.error("No HydroRIVERS URL for region '%s'", region)
+        return False
+    try:
+        import requests
+    except ImportError:
+        logger.error("requests not installed; cannot download HydroRIVERS")
+        return False
+    logger.info("Downloading HydroRIVERS region '%s' from %s ...", region, url)
+    try:
+        resp = requests.get(url, timeout=120, stream=True)
+        resp.raise_for_status()
+        with open(dest, "wb") as fh:
+            for chunk in resp.iter_content(chunk_size=1 << 20):
+                if chunk:
+                    fh.write(chunk)
+        return dest.stat().st_size > 0
     except Exception as e:
-        logger.error("HydroRIVERS '%s': parquet build failed: %s", region, e)
-        return None
+        logger.error("HydroRIVERS download failed for region '%s': %s", region, e)
+        return False
+
+
+def _read_source_from_zip(zip_path: Path):
+    """The reaches of the shapefile inside *zip_path*, read in place, collinear points removed."""
+    import geopandas as gpd
+    with zipfile.ZipFile(zip_path) as z:
+        shps = [n for n in z.namelist() if n.lower().endswith(".shp")]
+    if not shps:
+        raise OSError("no .shp in archive")
+    gdf = gpd.read_file(f"/vsizip/{zip_path.as_posix()}/{shps[0]}", engine="pyogrio",
+                        columns=["ORD_STRA", "DIS_AV_CMS"])
+    gdf["geometry"] = gdf["geometry"].apply(_simplify_geometry)
+    return gdf
+
+
+def _load_region_source(region: str):
+    """Full-detail reaches for *region*: the pre-v2 parquet if present, else the download."""
+    import geopandas as gpd
+    old = _region_parquet_path(region, "old")
+    if _parquet_is_valid(old):
+        return gpd.read_parquet(old, columns=_V2_COLUMNS)
+    tmp_zip = _cache_dir() / f"HydroRIVERS_v10_{region}.tmp{os.getpid()}.zip"   # GDAL needs the .zip ending
+    try:
+        if not _download_zip(region, tmp_zip):
+            return None
+        return _read_source_from_zip(tmp_zip)
+    finally:
+        tmp_zip.unlink(missing_ok=True)
+
+
+def _ensure_region_parquet(region: str, tier: str = "full") -> Path | None:
+    """Return the v2 parquet for *region* and *tier*, building all three tiers when missing.
+
+    The source is the pre-v2 full parquet when it exists (no download), else the
+    region zip, streamed to a temp file and read in place (no shapefile is kept).
+    Returns None when the files cannot be built.
+    """
+    want = _region_parquet_path(region, tier)
+    if _parquet_is_valid(want):
+        return want
+    with _BUILD_LOCKS_GUARD:
+        lock = _BUILD_LOCKS.setdefault(region, threading.Lock())
+    with lock:
+        if _parquet_is_valid(want):
+            return want
+        try:
+            src = _load_region_source(region)
+            if src is None or len(src) == 0:
+                logger.warning("HydroRIVERS '%s': no source data", region)
+                return None
+            logger.info("HydroRIVERS '%s': building v2 parquets (%d reaches)...", region, len(src))
+            full = _lean_sorted(src)
+            o3 = full[full["ORD_STRA"] >= _ORDER3PLUS_THRESHOLD].reset_index(drop=True)
+            _write_v2(full, _region_parquet_path(region, "full"))
+            if len(o3):
+                _write_v2(o3, _region_parquet_path(region, "o3"))
+                _write_v2(_merge_reaches(o3), _region_parquet_path(region, "merged"))
+            return want if _parquet_is_valid(want) else None
+        except Exception as e:
+            logger.error("HydroRIVERS '%s': parquet build failed: %s", region, e)
+            return None
 
 
 #: Last few HydroRIVERS bbox reads (before the order filter). Opening Colombia read
@@ -627,8 +612,9 @@ class HydroRiversUnavailable(RuntimeError):
     """A HydroRIVERS region could not be built or read: a failure, not "no rivers"."""
 
 
-def _read_region_parquets(regions, west, south, east, north, use_o3, _time):
-    """Concatenated bbox reads of the regions' parquet files, or None when empty.
+def _read_region_parquets(regions, west, south, east, north, tier, _time):
+    """Concatenated bbox reads of the regions' v2 parquet files for *tier*
+    ("full", "o3" or "merged"), or None when empty.
 
     Raises :class:`HydroRiversUnavailable` when a region's parquet cannot be built
     or read. Returning None there made a broken install (pyarrow 26 against
@@ -640,24 +626,18 @@ def _read_region_parquets(regions, west, south, east, north, use_o3, _time):
     gdfs = []
     failed = []
     for region in regions:
-        # An order 3+ read needs only that file: rebuilding a missing full parquet
-        # from the shapefile first cost Colombia's first open 21 s (2026-10-14).
-        ready = use_o3 and _parquet_is_valid(_region_parquet_path(region, order3plus=True))
-        if not ready and _ensure_region_parquet(region) is None:
+        pq = _ensure_region_parquet(region, tier)
+        if pq is None:
             failed.append(region)
             continue
-        pq = _region_parquet_path(region, order3plus=use_o3)
-        if not pq.exists():
-            pq = _region_parquet_path(region, order3plus=False)
         try:
             t_read = _time.perf_counter()
-            gdf = gpd.read_parquet(pq, bbox=(west, south, east, north))
+            gdf = gpd.read_parquet(pq, bbox=(west, south, east, north), columns=_V2_COLUMNS)
             dt_read = _time.perf_counter() - t_read
             if len(gdf):
                 gdfs.append(gdf)
-                tag = "order3+" if use_o3 else "full"
                 logger.info("  %s: %d features (%s parquet bbox read, %.2fs, %.1f MB)",
-                            region, len(gdf), tag, dt_read, pq.stat().st_size / 1e6)
+                            region, len(gdf), tier, dt_read, pq.stat().st_size / 1e6)
         except Exception as e:
             logger.error(
                 "HydroRIVERS parquet read failed for '%s': %s", region, e)
@@ -678,12 +658,15 @@ def fetch_hydrorivers(
     min_order: int = 3,
     min_depth_m: float = 0.0,
     depth_scale: float = 1.0,
+    px_m: float | None = None,
 ):
     """Fetch HydroRIVERS features intersecting the bbox as a GeoDataFrame.
 
-    Uses a three-tier cache:
-    1. Regional shapefiles (simplified with collinear point reduction) — permanent
-    2. Per-region GeoParquet with bbox covering columns — fast bbox-filtered reads
+    Uses a tiered cache:
+    1. Per-region v2 GeoParquet files (lean columns, cell-sorted, small row groups,
+       bbox covering): full, order 3+ and a merged continent tier, built once from the
+       old full parquet or the downloaded zip (no shapefile is kept)
+    2. Bbox-filtered reads of the tier the request needs (see *px_m*)
     3. In-memory Strahler order filter — no I/O for parameter changes
     4. The last few bbox reads kept in memory (_RIVERS_MEMO) — one region open
        reads the same box from several endpoints
@@ -696,6 +679,10 @@ def fetch_hydrorivers(
             (:func:`geo2stl.water_layers.drop_shallow_reaches`); 0 keeps every reach.
             Vector rivers pass the depth that prints at their minimum print depth.
         depth_scale: the river layer's depth scale, for *min_depth_m*.
+        px_m: ground size of one output pixel in metres, when known. With
+            ``min_order >= 3`` and ``px_m >= 2500`` the merged continent tier is read
+            (lines merged per order and discharge bin, simplified to 0.01 deg ~ 1.1 km,
+            at most half a pixel, so it is invisible); None keeps the per-reach data.
 
     Returns:
         GeoDataFrame with columns ``ORD_STRA``, ``DIS_AV_CMS``, ``geometry``, or
@@ -715,9 +702,14 @@ def fetch_hydrorivers(
     logger.info("HydroRIVERS bbox (%.2f,%.2f,%.2f,%.2f) regions=%s, min_order=%d",
                 west, south, east, north, regions, min_order)
 
-    use_o3 = min_order >= _ORDER3PLUS_THRESHOLD
+    if min_order < _ORDER3PLUS_THRESHOLD:
+        tier = "full"
+    elif px_m is not None and px_m >= _MERGED_MIN_PX_M:
+        tier = "merged"
+    else:
+        tier = "o3"
 
-    memo_key = (round(west, 6), round(south, 6), round(east, 6), round(north, 6), use_o3)
+    memo_key = (round(west, 6), round(south, 6), round(east, 6), round(north, 6), tier)
     with _RIVERS_LOCK:
         hit = _RIVERS_MEMO.get(memo_key)
     if hit is not None:
@@ -726,7 +718,7 @@ def fetch_hydrorivers(
     else:
         from geo2stl.perf import perf_step
         with perf_step("hydrorivers_read", key=list(memo_key)):
-            combined = _read_region_parquets(regions, west, south, east, north, use_o3, _time)
+            combined = _read_region_parquets(regions, west, south, east, north, tier, _time)
         if combined is None:
             logger.info("HydroRIVERS: no features found in bbox")
             return None

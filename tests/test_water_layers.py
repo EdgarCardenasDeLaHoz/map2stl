@@ -85,7 +85,7 @@ def test_river_sources_are_registered_and_relative(monkeypatch):
     for name in ("hydrorivers", "natural_earth_rivers", "lakes"):
         assert is_terrain_relative_source(name)
     monkeypatch.setattr(hydrology, "fetch_hydrorivers",
-                        lambda n, s, e, w, min_order=3: _river(order=5))
+                        lambda n, s, e, w, min_order=3, px_m=None: _river(order=5))
     base = np.zeros((40, 60))
     grid = wl.hydrorivers_layer(N, S, E, W, 600, {"min_order": 4}, base=base)
     assert grid.shape == base.shape and grid.min() < 0
@@ -185,7 +185,7 @@ def composite_env(monkeypatch):
     monkeypatch.setattr("app.server.core.cache.write_array_cache", lambda *a, **k: None)
     monkeypatch.setattr(hydrology, "fetch_hydrorivers",
                         # Centred on row 31 of 64, so the channel is exactly one pixel wide.
-                        lambda n, s, e, w, min_order=3: _river(order=4, lat=N - (N - S) * 31.5 / 64))
+                        lambda n, s, e, w, min_order=3, px_m=None: _river(order=4, lat=N - (N - S) * 31.5 / 64))
     register_layer_source("unit_valley", lambda n, s, e, w, dim, o: np.full((dim, dim), 200.0))
     yield
     _LAYER_SOURCES.pop("unit_valley", None)

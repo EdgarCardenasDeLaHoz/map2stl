@@ -755,7 +755,7 @@ def natural_earth_river_features(north: float, south: float, east: float, west: 
     return sub if len(sub) else None
 
 
-RIVER_CARVE_VERSION = 1   # bump when river_depth_by_order's output changes
+RIVER_CARVE_VERSION = 2   # 2: HydroRIVERS v2 data, merged tier at coarse pixels (2026-12-23); bump when river_depth_by_order's output changes
 RIVER_BASE_ORDER = 3      # cache orders >= 3 so min orders 3..9 share one stack
 
 
@@ -815,7 +815,8 @@ def river_carve_layers(name, fetch, north, south, east, west, dim, options, base
         try:
             with perf_step("river_carve", key=key(b), src=name, shape=list(shape),
                            prewarm=pool is not None):
-                gdf = fetch(north, south, east, west, {**options, "min_order": b})
+                px_m = min(width_m / shape[1], height_m / shape[0])
+                gdf = fetch(north, south, east, west, {**options, "min_order": b, "px_m": px_m})
                 orders, stack = river_depth_by_order(
                     gdf, north, south, east, west, shape,
                     width_scale=float(options.get("width_scale", 1.0)), dem=base, snap=snap,
@@ -886,7 +887,8 @@ def _fetch_hydrorivers(north, south, east, west, options):
     extra = ({"min_depth_m": floor, "depth_scale": float(options.get("depth_scale", 1.0))}
              if floor > 0 else {})
     return hydrology.fetch_hydrorivers(north, south, east, west,
-                                       min_order=int(options.get("min_order", 3)), **extra)
+                                       min_order=int(options.get("min_order", 3)),
+                                       px_m=options.get("px_m"), **extra)
 
 
 def _fetch_natural_earth(north, south, east, west, options):

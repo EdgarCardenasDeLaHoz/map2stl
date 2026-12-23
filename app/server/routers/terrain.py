@@ -869,7 +869,7 @@ async def get_terrain_sources():
 # Hydrology endpoints
 # ---------------------------------------------------------------------------
 
-HYDRO_ORDERS_VERSION = 1   # bump when the order grid or water mask changes
+HYDRO_ORDERS_VERSION = 2   # 2: HydroRIVERS v2 data, merged tier at coarse pixels (2026-12-23); bump when the order grid or water mask changes
 HYDRO_ORDER_BASE = 3       # fetch at least orders >= 3 so 3..9 reuse one raster
 WATER_CODE = 100           # open water in the order grid sent to the client
 
@@ -888,6 +888,7 @@ def _hydrorivers_layers(north, south, east, west, dim, width_factor, min_order,
     """
     from geo2stl.hydrology import (
         fetch_hydrorivers,
+        grid_pixel_m,
         rasterize_hydrorivers_orders,
         water_surface_mask,
     )
@@ -905,7 +906,8 @@ def _hydrorivers_layers(north, south, east, west, dim, width_factor, min_order,
             return (arrs["orders"], None if water is None or not water.any() else water.astype(bool),
                     {int(k): v for k, v in meta.get("counts", {}).items()})
     base = min(min_order, HYDRO_ORDER_BASE)
-    gdf = fetch_hydrorivers(north, south, east, west, min_order=base)
+    gdf = fetch_hydrorivers(north, south, east, west, min_order=base,
+                            px_m=grid_pixel_m(north, south, east, west, dim))
     if gdf is None or len(gdf) == 0:
         orders, counts = np.zeros((dim, dim), np.uint8), {}
     else:
