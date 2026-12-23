@@ -356,7 +356,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `_observeDemCanvasSize(canvas)` (city-render.js) | ResizeObserver re-rendering the DEM overlay when its displayed size changes |
 | `renderCityOverlay()` | Paint the overlay on the stack (worker when available) |
 | `renderCityOnDEM()` | Paint `.city-dem-overlay` on the DEM image |
-| `loadCityRaster()` | `/api/cities/raster` → `appState.cityRasterSourceCanvas` |
+| `loadCityRaster()` | `/api/cities/raster` (sends `appState.osmCityTaskId`, falls back to the features on error) → `appState.cityRasterSourceCanvas` |
 
 ### `stacked-layers.js`
 

@@ -75,6 +75,9 @@ export const useAppStore = defineStore('app', {
 
         // ── City / canvas source refs (markRaw — never made deeply reactive) ──
         osmCityData: null as OsmCityData | null,
+        // Id of the city fetch task whose result filled osmCityData; /api/cities/raster
+        // takes it instead of the geometry. Null when osmCityData did not come from a task.
+        osmCityTaskId: null as string | null,
         cityRasterSourceCanvas: null as HTMLCanvasElement | null,
         compositeDemSourceCanvas: null as HTMLCanvasElement | null,
         finalHeightSourceCanvas: null as HTMLCanvasElement | null,

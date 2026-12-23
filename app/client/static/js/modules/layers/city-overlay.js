@@ -441,6 +441,7 @@ window.loadCityData = async function loadCityData() {
             data.buildings.features.forEach((feat, idx) => { feat._cityIndex = idx; });
         }
         window.appState.set('osmCityData', data);
+        window.appState.osmCityTaskId = run.taskId ?? null;
         window.appState.osmCityDetail = detail;
         // The City Model build reads the OSM cache with these (export-handlers.js).
         window.appState.osmCityParams = {
@@ -692,7 +693,10 @@ const _updateCityLayerCount = window._updateCityLayerCount;
  * Clear osmCityData and remove the OSM overlay canvas from the stacked-layers view.
  */
 window.clearCityOverlay = function clearCityOverlay() {
-    if (window.appState) window.appState.set('osmCityData', null);
+    if (window.appState) {
+        window.appState.set('osmCityData', null);
+        window.appState.osmCityTaskId = null;
+    }
     window.syncCityBuildingsTable?.();
     if (window.appState) window.appState.selectedCityBuildingIndex = null;
     // Cancel pending renders (RAF IDs live in city-render.js)

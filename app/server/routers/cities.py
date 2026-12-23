@@ -186,39 +186,6 @@ async def get_city_raster(req: CityRasterRequest):
     """
     import hashlib
 
-    import numpy as np
-
-    def _sanitize_raster_result(payload: dict[str, Any]) -> dict[str, Any]:
-        """Normalize raster payload so JSON serialization never sees NaN/Inf."""
-        grid = np.array(payload["values"], dtype=np.float32).reshape(
-            int(payload["height"]), int(payload["width"])
-        )
-
-        finite = np.isfinite(grid)
-        if not finite.all():
-            bad_count = int(grid.size - np.count_nonzero(finite))
-            logger.warning(
-                f"City raster contained {bad_count} non-finite values; replacing with 0.0")
-            grid = np.nan_to_num(grid, nan=0.0, posinf=0.0, neginf=0.0)
-            finite = np.isfinite(grid)
-
-        finite_vals = grid[finite]
-        if finite_vals.size == 0:
-            vmin = 0.0
-            vmax = 0.0
-        else:
-            vmin = float(finite_vals.min())
-            vmax = float(finite_vals.max())
-
-        return {
-            "values": grid.flatten().tolist(),
-            "width": int(payload["width"]),
-            "height": int(payload["height"]),
-            "vmin": vmin,
-            "vmax": vmax,
-            "bbox": payload["bbox"],
-        }
-
     clip_valid_region = bool(req.clip_valid_region)
     from geo2stl.projections import project_grid, source_dim
 
@@ -234,11 +201,37 @@ async def get_city_raster(req: CityRasterRequest):
             req.projection, clip_valid_region, categorical=False,
             maintain_dimensions=req.maintain_dimensions, target_dim=req.dim)
 
-    # Note: Cache key holds the sampling size, not projection or clip_valid_region.
-    # Raw city raster is cached once per bbox; projection/clipping applied on fetch.
+    # Features: a city fetch task's result (no upload), the request body, or the
+    # OSM disk cache when the body is empty.
+    if req.city_task_id:
+        task = city_fetch_tasks.get_task(req.city_task_id)
+        if task is None or task.result is None:
+            return error_response(
+                "Unknown or expired city fetch task; send the features instead", 409)
+        buildings, roads, waterways, features_digest = _task_raster_inputs(task)
+    else:
+        buildings = req.buildings
+        roads = req.roads
+        waterways = req.waterways
+        if (not buildings.get("features") and not roads.get("features")
+                and not waterways.get("features")):
+            osm_data, osm_key = read_city_layers_any_tolerance(
+                req.north, req.south, req.east, req.west)
+            if osm_data:
+                buildings = osm_data.get("buildings", buildings)
+                roads = osm_data.get("roads", roads)
+                waterways = osm_data.get("waterways", waterways)
+                logger.debug(
+                    "City raster: resolved GeoJSON from OSM cache (%s)", osm_key[:8])
+        features_digest = _features_digest(buildings, roads, waterways)
+
+    # Note: Cache key holds the sampling size and the features' digest, not projection
+    # or clip_valid_region. Raw city raster is cached once per bbox+features;
+    # projection/clipping applied on fetch.
     cache_key = hashlib.md5(
         f"cityRaster|{req.north:.4f}_{req.south:.4f}_{req.east:.4f}_{req.west:.4f}"
-        f"_dim{sdim}_bs{req.building_scale}_rd{req.road_depression_m}_wd{req.water_depression_m}".encode()
+        f"_dim{sdim}_bs{req.building_scale}_rd{req.road_depression_m}_wd{req.water_depression_m}"
+        f"_f{features_digest}".encode()
     ).hexdigest()
 
     # Cache check
@@ -255,34 +248,15 @@ async def get_city_raster(req: CityRasterRequest):
             grid = _project(grid)
 
             cached_result = _sanitize_raster_result({
-                "values": np.nan_to_num(grid, nan=0.0).flatten().tolist(),
+                "values": grid,
                 "width": int(grid.shape[1]),
                 "height": int(grid.shape[0]),
-                "vmin": float(np.nanmin(grid)),
-                "vmax": float(np.nanmax(grid)),
                 "bbox": {"north": req.north, "south": req.south,
                          "east": req.east, "west": req.west},
             })
             return JSONResponse(content=_raster_wire_payload(cached_result))
         except Exception as e:
             logger.debug(f"City raster cache read failed: {e}")
-
-    # Resolve GeoJSON from OSM cache when not provided in request body
-    buildings = req.buildings
-    roads = req.roads
-    waterways = req.waterways
-    _from_cache = False
-    if (not buildings.get("features") and not roads.get("features")
-            and not waterways.get("features")):
-        osm_data, osm_key = read_city_layers_any_tolerance(
-            req.north, req.south, req.east, req.west)
-        if osm_data:
-            buildings = osm_data.get("buildings", buildings)
-            roads = osm_data.get("roads", roads)
-            waterways = osm_data.get("waterways", waterways)
-            _from_cache = True
-            logger.debug(
-                "City raster: resolved GeoJSON from OSM cache (%s)", osm_key[:8])
 
     try:
         result = await run_sync(
@@ -302,7 +276,7 @@ async def get_city_raster(req: CityRasterRequest):
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(
             cache_path,
-            values=np.array(raw_result["values"], dtype=np.float32),
+            values=raw_result["values"].ravel(),
             width=np.array(raw_result["width"]),
             height=np.array(raw_result["height"]),
             vmin=np.array(raw_result["vmin"]),
@@ -312,16 +286,12 @@ async def get_city_raster(req: CityRasterRequest):
         logger.debug(f"City raster cache write failed: {e}")
 
     # Apply map projection (all raster layers use the same pipeline)
-    grid = np.array(result["values"], dtype=np.float32).reshape(
-        result["height"], result["width"])
-    grid = _project(grid)
+    grid = _project(raw_result["values"])
     h, w = grid.shape
     result = {
-        "values": np.nan_to_num(grid, nan=0.0).flatten().tolist(),
+        "values": grid,
         "width": w,
         "height": h,
-        "vmin": float(np.nanmin(grid)),
-        "vmax": float(np.nanmax(grid)),
         "bbox": {"north": req.north, "south": req.south,
                  "east": req.east, "west": req.west},
     }
@@ -334,6 +304,90 @@ async def get_city_raster(req: CityRasterRequest):
 # ---------------------------------------------------------------------------
 # Google 3D height enhancement
 # ---------------------------------------------------------------------------
+
+def _sanitize_raster_result(payload: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a raster payload so JSON serialization never sees NaN/Inf.
+
+    ``values`` stays a float32 numpy array of shape (height, width); vmin/vmax
+    are recomputed from the finite cells.
+    """
+    grid = np.asarray(payload["values"], dtype=np.float32).reshape(
+        int(payload["height"]), int(payload["width"]))
+
+    finite = np.isfinite(grid)
+    if not finite.all():
+        bad_count = int(grid.size - np.count_nonzero(finite))
+        logger.warning(
+            f"City raster contained {bad_count} non-finite values; replacing with 0.0")
+        grid = np.nan_to_num(grid, nan=0.0, posinf=0.0, neginf=0.0)
+        finite = np.isfinite(grid)
+
+    finite_vals = grid[finite]
+    if finite_vals.size == 0:
+        vmin = 0.0
+        vmax = 0.0
+    else:
+        vmin = float(finite_vals.min())
+        vmax = float(finite_vals.max())
+
+    return {
+        "values": grid,
+        "width": int(payload["width"]),
+        "height": int(payload["height"]),
+        "vmin": vmin,
+        "vmax": vmax,
+        "bbox": payload["bbox"],
+    }
+
+
+def _features_digest(*collections: dict) -> str:
+    """Content digest of what the rasteriser reads: each feature's geometry,
+    ``height_m`` and ``road_width_m`` (``city2stl/rasterize.py::rasterize_city_data``).
+    Part of the raster cache key, so edited buildings never hit a stale entry."""
+    import hashlib
+
+    import orjson
+
+    h = hashlib.blake2b(digest_size=16)
+    for fc in collections:
+        rows = []
+        for feat in ((fc or {}).get("features") or []):
+            props = feat.get("properties") or {}
+            rows.append((feat.get("geometry"), props.get("height_m"),
+                         props.get("road_width_m")))
+        h.update(orjson.dumps(rows, default=str))
+        h.update(b"|")
+    return h.hexdigest()
+
+
+_RASTER_POLYGON_LAYERS = ("towers", "churches", "fortifications")
+
+
+def _task_raster_inputs(task) -> tuple[dict, dict, dict, str]:
+    """(buildings, roads, waterways, digest) from a city fetch task's result.
+
+    Mirrors the client's merge after a fetch (city-overlay.js::loadCityData): polygon
+    features of towers/churches/fortifications join the buildings. Computed once per
+    task and memoised on it, so repeated raster calls cost no hashing.
+    """
+    memo = getattr(task, "_raster_inputs", None)
+    if memo is not None:
+        return memo
+    res = task.result or {}
+    empty = {"type": "FeatureCollection", "features": []}
+    buildings = res.get("buildings") or empty
+    feats = list(buildings.get("features") or [])
+    for key in _RASTER_POLYGON_LAYERS:
+        for feat in ((res.get(key) or {}).get("features") or []):
+            if ((feat.get("geometry") or {}).get("type")) in ("Polygon", "MultiPolygon"):
+                feats.append(feat)
+    buildings = {**buildings, "features": feats}
+    roads = res.get("roads") or empty
+    waterways = res.get("waterways") or empty
+    memo = (buildings, roads, waterways, _features_digest(buildings, roads, waterways))
+    task._raster_inputs = memo
+    return memo
+
 
 def _raster_wire_payload(result: dict) -> dict:
     """The city raster as sent to clients: ``values`` packed as ``values_b64``

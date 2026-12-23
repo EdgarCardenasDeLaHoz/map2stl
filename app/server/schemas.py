@@ -170,6 +170,11 @@ class CityRasterRequest(BaseModel):
         0.0, description="Road surface height relative to 0 (negative = depressed)")
     water_depression_m: float = Field(-2.0,
                                       description="Waterway surface height relative to 0")
+    city_task_id: str | None = Field(
+        None,
+        description="Id of the city fetch task whose result holds the features "
+                    "(buildings/roads/waterways). Replaces the three collections above; "
+                    "409 when the task is unknown or expired.")
     projection: str = Field(
         "none", description="Map projection to apply after rasterisation ('none', 'cosine', 'mercator', etc.)")
     clip_valid_region: bool = Field(

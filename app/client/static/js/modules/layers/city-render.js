@@ -662,22 +662,34 @@ window.loadCityRaster = async function loadCityRaster() {
     window.setLayerStatus('cityRaster', 'loading');
     try {
         const cityProj = window.getProjectionParams();
-        const { data, error: rasterErr } = await window.api.cities.raster({
+        const request = {
             north: bbox.north, south: bbox.south,
             east: bbox.east, west: bbox.west,
             dim,
-            // Always pass current fetched city features so backend rasterization uses
-            // the latest geometry flow (including MultiPolygon footprints).
-            buildings: cityData.buildings || { type: 'FeatureCollection', features: [] },
-            roads: cityData.roads || { type: 'FeatureCollection', features: [] },
-            waterways: cityData.waterways || { type: 'FeatureCollection', features: [] },
             building_scale: buildingScale,
             road_depression_m: 0,
             water_depression_m: waterOffset,
             projection: cityProj.projection,
             maintain_dimensions: cityProj.maintainDimensions,
             clip_valid_region: cityProj.clipValidRegion,
-        });
+        };
+        const taskId = window.appState?.osmCityTaskId;
+        let result = null;
+        if (taskId) {
+            // Name the fetch task instead of uploading ~20 MB of geometry; the
+            // server answers 409 once the task has expired, then we send the features.
+            result = await window.api.cities.raster({ ...request, city_task_id: taskId });
+            if (result.error) result = null;
+        }
+        if (!result) {
+            result = await window.api.cities.raster({
+                ...request,
+                buildings: cityData.buildings || { type: 'FeatureCollection', features: [] },
+                roads: cityData.roads || { type: 'FeatureCollection', features: [] },
+                waterways: cityData.waterways || { type: 'FeatureCollection', features: [] },
+            });
+        }
+        const { data, error: rasterErr } = result;
         if (rasterErr) throw new Error(rasterErr);
 
         const colormap = window.getLayerColormap?.('city') || document.getElementById('demColormap')?.value || 'terrain';
