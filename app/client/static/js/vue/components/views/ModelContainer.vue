@@ -2,7 +2,7 @@
   <!-- Three.js model viewer — display:none toggled by switchView() -->
   <!-- input/change bubble up from every Extrude control (including preset and
        vanilla-module dispatches), which is when the scale/bed readouts recompute. -->
-  <div id="modelContainer" class="model-container hidden" @input="formTick++" @change="formTick++">
+  <div id="modelContainer" class="model-container hidden" @input="onFormInput" @change="formTick++">
     <div class="model-layout">
       <div class="model-viewport">
         <div id="modelViewer"></div>
@@ -762,6 +762,14 @@ const emptyState = computed(() => {
 // Extrude inputs are plain DOM controls read by the vanilla modules; formTick
 // makes these computeds re-read them after any input/change inside the view.
 const formTick = ref(0);
+/** A select fires `input` then `change`; a re-render between them puts every
+ *  :value / v-model select back to its old value before `change` reads it, so no
+ *  dropdown in this view could be changed by hand (Height ramp, Print profile,
+ *  Colour by). Selects bump formTick on `change` only. */
+function onFormInput(e: Event) {
+  if (e.target instanceof HTMLSelectElement) return;
+  formTick.value++;
+}
 /** A positive number from a control, else `fallback`. */
 function _num(id: string, fallback: number): number {
   const v = num(id, NaN);
@@ -1362,9 +1370,7 @@ function _setCmap(v: string) {
 function setStyle(k: 'height' | 'satellite' | 'layers') {
   _setCmap(k === 'height' ? lastRamp.value : k === 'satellite' ? 'satellite' : 'none');
 }
-// On `input`, not `change`: the container bumps formTick on the input event, and the
-// re-render that follows (before `change` fires) puts :value back to the old ramp, so a
-// `change` handler read the old value and the ramp never changed from the dropdown.
+// Read on `input` as well as guarded by onFormInput: see there.
 function onRamp(e: Event) {
   lastRamp.value = (e.target as HTMLSelectElement).value;
   _setCmap(lastRamp.value);
