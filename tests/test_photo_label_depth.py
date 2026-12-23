@@ -2,7 +2,6 @@
 import base64
 import importlib.util
 import json
-import os
 import threading
 import time
 import urllib.request
@@ -168,7 +167,18 @@ T = "/tiles3d/v1/3dtiles/datasets/a/files/b.glb"
 
 
 def _cache_files(tmp):
+    """Every file under the tile cache folder, whatever the layout (the store is one SQLite file)."""
     return [p for p in (tmp / "cache").rglob("*") if p.is_file()]
+
+
+def _stored(tmp) -> list[tuple]:
+    """(hash, size) per tile in the SQLite store."""
+    import sqlite3
+    db = tmp / "cache" / "tiles.sqlite"
+    if not db.exists():
+        return []
+    with sqlite3.connect(db) as con:
+        return con.execute("SELECT hash, size FROM tiles ORDER BY created, rowid").fetchall()
 
 
 def test_tile_cache_second_request_from_disk_no_key_stored(env):
@@ -178,9 +188,12 @@ def test_tile_cache_second_request_from_disk_no_key_stored(env):
     reply["r"] = None
     assert _get(base, T + "?session=OTHER")[1] == b"glbdata"
     assert len(calls) == 1
-    files = _cache_files(tmp)
-    assert files and all(KEY.encode() not in p.read_bytes() and KEY not in p.name for p in files)
-    assert not any(b"S1" in p.read_bytes() for p in files)
+    import sqlite3
+    assert len(_stored(tmp)) == 1
+    with sqlite3.connect(tmp / "cache" / "tiles.sqlite") as con:
+        rows = con.execute("SELECT hash, ctype, data FROM tiles").fetchall()
+    assert all(KEY not in "".join(str(c) for c in r[:2]) and KEY.encode() not in bytes(r[2]) for r in rows)
+    assert not any(b"S1" in bytes(r[2]) for r in rows)
 
 
 def test_tile_cache_skips_no_store_json_and_no_maxage(env):
@@ -190,7 +203,7 @@ def test_tile_cache_skips_no_store_json_and_no_maxage(env):
                        ("/tiles3d/v1/3dtiles/root.json", _Resp(b"{}", "application/json", cc="max-age=600"))]:
         reply["r"] = resp
         _get(base, path)
-    assert _cache_files(tmp) == []
+    assert _stored(tmp) == []
 
 
 def test_tile_cache_expired_refetched(env):
@@ -206,9 +219,28 @@ def test_tile_cache_trim_removes_oldest(env):
     mod, _, tmp, _, _ = env
     for i in range(4):
         mod.tile_cache_put(tmp / "cache", f"v1/3dtiles/f{i}.glb", b"x" * 100, "a/b", 60)
-    fs = sorted(_cache_files(tmp), key=lambda p: p.name)
-    for i, p in enumerate(fs):
-        os.utime(p, (1000 + i, 1000 + i))
+    oldest, newest = (h for h, _ in (_stored(tmp)[0], _stored(tmp)[-1]))
     mod.tile_cache_trim(tmp / "cache", cap=300)
-    assert sum(p.stat().st_size for p in _cache_files(tmp)) <= 300
-    assert fs[-1].exists() and not fs[0].exists()
+    kept = [h for h, _ in _stored(tmp)]
+    assert sum(sz for _, sz in _stored(tmp)) <= 300
+    assert newest in kept and oldest not in kept
+
+
+def test_tile_cache_reads_old_files_and_imports_them(env, tmp_path):
+    mod, _, tmp, _, _ = env
+    import hashlib
+    import json
+    import time
+    src = tmp_path / "old"
+    for rel, exp in (("v1/3dtiles/a.glb", time.time() + 600), ("v1/3dtiles/b.glb", time.time() - 5)):
+        h = hashlib.sha1(rel.encode()).hexdigest()
+        (src / h[:2]).mkdir(parents=True, exist_ok=True)
+        (src / h[:2] / (h + ".bin")).write_bytes(rel.encode())
+        (src / h[:2] / (h + ".json")).write_text(json.dumps({"ctype": "a/b", "expires": exp}))
+    assert mod.tile_cache_get(src, "v1/3dtiles/a.glb") == (b"v1/3dtiles/a.glb", "a/b")   # old layout still read
+    assert mod.tile_cache_get(src, "v1/3dtiles/b.glb") is None
+    counts = mod.import_legacy_tiles(tmp_path / "new", source=src)
+    assert counts == {"copied": 1, "expired": 1, "present": 0, "unreadable": 0}
+    assert mod.import_legacy_tiles(tmp_path / "new", source=src)["present"] == 1
+    assert mod.tile_cache_get(tmp_path / "new", "v1/3dtiles/a.glb") == (b"v1/3dtiles/a.glb", "a/b")
+    assert len(list(src.rglob("*.bin"))) == 2   # the source is only read

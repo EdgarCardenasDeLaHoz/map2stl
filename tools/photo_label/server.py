@@ -120,6 +120,8 @@ import tiles  # noqa: E402  (the handler calls tiles.urlopen, which tests replac
 from tiles import (  # noqa: E402,F401
     TILES_PREFIX,
     _max_age,
+    close_store,
+    import_legacy_tiles,
     rewrite_tile_uris,
     tile_cache_get,
     tile_cache_put,
