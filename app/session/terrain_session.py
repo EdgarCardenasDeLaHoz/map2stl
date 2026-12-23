@@ -2395,7 +2395,8 @@ class TerrainSession:
             )
 
         project_root = Path(__file__).resolve().parents[3]
-        tile_dir = project_root / "cache" / "height_tiles"
+        from geo2stl import cache as _gc
+        tile_dir = Path(_gc.CACHE_ROOT) / "height_tiles"
         default_output = project_root / "models" / "height_unet.pt"
         output_path = Path(output) if output else default_output
 

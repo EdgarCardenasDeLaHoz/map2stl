@@ -380,7 +380,8 @@ def _regions_for_bbox(west: float, south: float, east: float, north: float) -> l
 
 def _cache_dir() -> Path:
     """Return (and create) the local shapefile cache directory."""
-    d = _MAP2STL_ROOT / "cache" / "hydrorivers"
+    from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
+    d = Path(_gc.CACHE_ROOT) / "hydrorivers"
     d.mkdir(parents=True, exist_ok=True)
     return d
 

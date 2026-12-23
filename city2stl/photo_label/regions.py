@@ -11,16 +11,19 @@ import os
 import threading
 from pathlib import Path
 
+from geo2stl import cache as _geo_cache
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+_CACHE_ROOT = Path(_geo_cache.CACHE_ROOT)   # MAP2STL_CACHE, else <repo>/cache
 TOOL_DIR = REPO_ROOT / "tools" / "photo_label"
 
 IMG_EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 
-DEFAULT_OSM = REPO_ROOT / "cache" / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
+DEFAULT_OSM = _CACHE_ROOT / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
 
 
-DEFAULT_DEM = REPO_ROOT / "cache" / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
+DEFAULT_DEM = _CACHE_ROOT / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
 
 
 DEFAULT_PHOTOS = REPO_ROOT / "runs" / "photo"

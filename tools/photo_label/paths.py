@@ -17,9 +17,12 @@ REPO_ROOT = HERE.parents[1]
 for _p in (REPO_ROOT, HERE):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+from geo2stl import cache as _geo_cache  # noqa: E402  (needs REPO_ROOT on sys.path)
+
+_CACHE_ROOT = Path(_geo_cache.CACHE_ROOT)   # MAP2STL_CACHE, else <repo>/cache
 IMG_EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-DEFAULT_OSM = REPO_ROOT / "cache" / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
-DEFAULT_DEM = REPO_ROOT / "cache" / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
+DEFAULT_OSM = _CACHE_ROOT / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
+DEFAULT_DEM = _CACHE_ROOT / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
 DEFAULT_PHOTOS = REPO_ROOT / "runs" / "photo"
 ANNOTATIONS = REPO_ROOT / "city2stl" / "skyline" / "sites" / "annotations"
 SKYLINE_REPORTS = REPO_ROOT / "city2stl" / "skyline" / "runs" / "region_reports"   # read-only: `seeds.skyline_pairs`
