@@ -7,6 +7,12 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 [../research/roof-shape-research.md](../research/roof-shape-research.md); classifier reference:
 [../reference/roof-shape-model.md](../reference/roof-shape-model.md).
 
+### 2026-12-23 — Non-convex roof pieces are buffered off the precision grid
+- **Decision:** `city2stl/roofs.py::building_solids` drops the `SNAP_MM` grid (`shapely.set_precision(x, 0)`) before the 1e-4 mitre buffer that makes neighbouring convex pieces overlap, and skips an empty piece explicitly. `MODEL_CACHE_VERSION` is 9. `_envelope_top` clips each convex piece with `roofs.py::_clip_halfplane` (numpy Sutherland-Hodgman) instead of shapely `_halfplane` intersections; `convex_pieces` remembers piece pairs that did not merge.
+- **Why:** on the grid the buffer came back empty (still a Polygon), `_planes` got nothing and every non-convex roofed building fell back to one flat prism. Granada Alhambra replay (3,437 roofed buildings): pitched 1,870 -> 3,405. Time 22.8 s (bug, mostly flat work) -> 37.9 s (fix only, real roofs) -> 25.5 s with the two speed-ups. Convex pieces identical on 3,437/3,437; region areas equal the piece area (old shapely path was off by up to 1.7 on 1,847 of 6,108 pieces, new on 1).
+- **Rejected:** a coarser buffer distance (changes the overlap hair); a shapely-only speed-up (71,798 calls dominate).
+- **Supersedes / superseded by:** —
+
 ### 2026-11-17 — Granada Cathedral upper parts are set from photo rays after a pose correction
 - **Decision:** in `data/landmarks/granada_cathedral_parts.json` the rotunda lantern (way/1525113070)
   tops at 54 m (was 45), the dome over the drum (way/438126633) at 47 m with a 6 m dome roof (was

@@ -17,7 +17,7 @@ Locator for the city2stl library: city model layers, OSM fetch and city data, bu
 - Trails cut into the terrain (mode `engraved`), canopy cleared over them, Layers-view split of the cut faces: `map2stl/city2stl/city_model.py::_clear_canopy_under`, `viewer_parts` (tests: `tests/test_trail_groove.py`)
 - Merged watertight solid, 3MF parts, lossless simplify: `map2stl/city2stl/city_model.py::assemble_model` (`welded_watertight`, `lossless_simplify`, `_separate_contacts`)
 - Model caches (polygons, solids, terrain TIN, finished model; `MODEL_CACHE_VERSION`): `map2stl/city2stl/model_cache.py` (`polygons_key`, `solid_key`, `terrain_key`); finished model `map2stl/city2stl/city_model.py` (`_read_model`, `_write_model`)
-- Roof solids (hipped, gabled, skillion, revolved domes/spires): `map2stl/city2stl/roofs.py::building_solids` (`convex_pieces`, `_revolved`, `_skillion_plane`)
+- Roof solids (hipped, gabled, skillion, revolved domes/spires): `map2stl/city2stl/roofs.py::building_solids` (`convex_pieces`, `_envelope_top`, `_clip_halfplane`, `_revolved`, `_skillion_plane`)
 - Vectorised flat prisms: `numpy2stl/src/numpy2stl/core/extrude.py::prisms`; streamed 3MF writer `numpy2stl/src/numpy2stl/io/writers.py::write3MF`
 - Road widths (legacy helper module): `map2stl/city2stl/roads.py::get_road_width_m`
 

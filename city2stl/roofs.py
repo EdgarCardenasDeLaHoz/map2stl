@@ -22,7 +22,7 @@ import math
 import numpy as np
 import shapely
 from numpy2stl.core.extrude import close_surface, orient_ccw, prism
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import polylabel
 
@@ -84,21 +84,21 @@ def _envelope_top(p: Polygon, planes: np.ndarray, rise_mm: float) -> Mesh | None
     segments this arrangement can produce).
     """
     planes = np.vstack([planes, [0.0, 0.0, rise_mm]]) if np.isfinite(rise_mm) else planes
-    x0, y0, x1, y1 = p.bounds
-    big = box(x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    base = np.asarray(orient(p, 1.0).exterior.coords)[:-1]
     regions = []
     for i, (a, b, c) in enumerate(planes):
-        region = p
+        ring = base
         for j, (a2, b2, c2) in enumerate(planes):
             if i == j:
                 continue
             # keep where plane i <= plane j (ties go to the lower index)
             eps = 1e-12 if j < i else 0.0
-            region = region.intersection(_halfplane(big, a - a2, b - b2, c - c2 + eps))
-            if region.is_empty:
+            ring = _clip_halfplane(ring, a - a2, b - b2, c - c2 + eps)
+            if not len(ring):
                 break
-        for g in shapely.get_parts(region):
-            if g.geom_type == "Polygon" and g.area > 1e-9:
+        if len(ring) >= 3:
+            g = Polygon(ring)
+            if g.area > 1e-9:
                 regions.append(g)
     if not regions:
         return None
@@ -134,6 +134,22 @@ def _envelope_top(p: Polygon, planes: np.ndarray, rise_mm: float) -> Mesh | None
     return top, orient_ccw(top, f)
 
 
+def _clip_halfplane(ring: np.ndarray, a: float, b: float, c: float) -> np.ndarray:
+    """Convex open ring (n, 2) clipped to {a x + b y + c <= 0} (Sutherland-Hodgman)."""
+    if abs(a) < 1e-15 and abs(b) < 1e-15:
+        return ring if c <= 0 else ring[:0]
+    s = ring @ np.array([a, b]) + c
+    out = []
+    n = len(ring)
+    for k in range(n):
+        p, q, sp, sq = ring[k], ring[(k + 1) % n], s[k], s[(k + 1) % n]
+        if sp <= 0:
+            out.append(p)
+        if (sp < 0) != (sq < 0) and sp != sq and sp != 0 and sq != 0:
+            out.append(p + (q - p) * (sp / (sp - sq)))
+    return np.array(out) if len(out) >= 3 else ring[:0]
+
+
 def _halfplane(big: Polygon, a: float, b: float, c: float) -> Polygon:
     """{a x + b y + c <= 0} clipped to ``big``."""
     if abs(a) < 1e-15 and abs(b) < 1e-15:
@@ -158,19 +174,36 @@ def convex_pieces(poly: Polygon) -> list[Polygon]:
         return [poly]
     tris = list(shapely.get_parts(shapely.constrained_delaunay_triangles(poly)))
     pieces = [orient(t, 1.0) for t in tris if t.area > 1e-12]
+    # pairs found not mergeable stay so until a piece changes: keyed by piece id
+    stamp = list(range(len(pieces)))
+    nxt = len(pieces)
+    bounds = [p.bounds for p in pieces]
+    dead: set[tuple[int, int]] = set()
     merged = True
     while merged and len(pieces) > 1:
         merged = False
         for i in range(len(pieces)):
             for j in range(i + 1, len(pieces)):
+                key = (stamp[i], stamp[j])
+                if key in dead:
+                    continue
+                a, b = bounds[i], bounds[j]
+                if a[0] > b[2] + 1e-9 or b[0] > a[2] + 1e-9 or a[1] > b[3] + 1e-9 or b[1] > a[3] + 1e-9:
+                    dead.add(key)
+                    continue
                 if pieces[i].intersection(pieces[j]).length <= 1e-9:
+                    dead.add(key)
                     continue
                 u = shapely.union(pieces[i], pieces[j])
                 if u.geom_type == "Polygon" and u.area >= u.convex_hull.area * (1 - 1e-9):
                     pieces[i] = orient(u.simplify(0), 1.0)
-                    del pieces[j]
+                    bounds[i] = pieces[i].bounds
+                    stamp[i] = nxt
+                    nxt += 1
+                    del pieces[j], stamp[j], bounds[j]
                     merged = True
                     break
+                dead.add(key)
             if merged:
                 break
     return pieces
@@ -251,8 +284,11 @@ def building_solids(poly: Polygon, z_floor: float, z_eave: float, rise_mm: float
         if len(pieces) > 1:
             # Neighbouring pieces overlap by a hair across their cuts (clipped to the
             # outline), so their union fuses instead of touching face to face.
-            piece = orient(piece.buffer(1e-4, join_style="mitre").intersection(poly), 1.0)
-            if piece.geom_type != "Polygon":
+            # The 0.01 mm precision grid (SNAP_MM) makes a mitre buffer of 1e-4 come back
+            # empty, so buffer off the grid; an empty piece is skipped, not roofed flat.
+            grown = shapely.set_precision(piece, 0).buffer(1e-4, join_style="mitre")
+            piece = orient(grown.intersection(shapely.set_precision(poly, 0)), 1.0)
+            if piece.is_empty or piece.geom_type != "Polygon":
                 continue
         if shape == "skillion":
             planes = _skillion_plane(piece, rise_mm, props.get("roof:direction"), axis)
