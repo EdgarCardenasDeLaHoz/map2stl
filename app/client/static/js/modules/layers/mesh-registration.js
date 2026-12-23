@@ -420,11 +420,21 @@ function _nativePointFromEvent(side, e) {
     return { x: localX, y: localY };
 }
 
+/** Pointer travel (px) past which a press-drag is a pan, not a click that places a point. */
+export const CLICK_SLOP_PX = 4;
+
+/** True when the pointer moved far enough from its mousedown to count as a drag. */
+export function movedPastSlop(downX, downY, x, y, slop = CLICK_SLOP_PX) {
+    return Math.hypot(x - downX, y - downY) > slop;
+}
+
 function _wireSide(side) {
     const wrap = side === 'ref' ? _els().refWrap : _els().meshWrap;
     if (!wrap) return;
 
     let isPanning = false, startX = 0, startY = 0;
+    // The window mouseup clears isPanning before click fires, so a pan-drag is remembered here.
+    let downX = 0, downY = 0, dragged = false;
 
     wrap.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -443,6 +453,9 @@ function _wireSide(side) {
     wrap.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;
         isPanning = true;
+        dragged = false;
+        downX = e.clientX;
+        downY = e.clientY;
         startX = e.clientX - _zoom[side].offsetX;
         startY = e.clientY - _zoom[side].offsetY;
         wrap.classList.add('mesh-reg-panning');
@@ -450,6 +463,7 @@ function _wireSide(side) {
 
     window.addEventListener('mousemove', (e) => {
         if (!isPanning) return;
+        if (!dragged && movedPastSlop(downX, downY, e.clientX, e.clientY)) dragged = true;
         _zoom[side].offsetX = e.clientX - startX;
         _zoom[side].offsetY = e.clientY - startY;
         _applyZoomCss(side);
@@ -461,7 +475,7 @@ function _wireSide(side) {
     });
 
     wrap.addEventListener('click', (e) => {
-        if (isPanning) return;
+        if (dragged) { dragged = false; return; }   // the end of a pan, not a point
         const pt = _nativePointFromEvent(side, e);
         if (!pt) return;
         _handleClick(side, pt);

@@ -103,18 +103,12 @@ def prefetch_bbox(north, south, east, west, zoom=18, workers=16, log=None):
     return ok, cached, len(todo) - ok
 
 
-def crop_for_ring(ring, zoom=18, pad=1.0, max_px=768):
-    """The image around one footprint, plus the geo bounds it covers.
-
-    `pad` is a multiple of the footprint's own size added on every side, so a
-    small house still gets context and a large block does not drown in it.
-    Returns (rgb, north, south, east, west, m_per_px) or None when no tile
-    under the footprint could be fetched.
-    """
+def _ring_window(ring, zoom, pad, max_px):
+    """``(x0, x1, y0, y1, tx0, tx1, ty0, ty1, clat)`` of the padded crop around a footprint
+    (global pixels and tile range), or None when the crop is wider than *max_px*."""
     lons = [p[0] for p in ring]
     lats = [p[1] for p in ring]
     clat = 0.5 * (min(lats) + max(lats))
-
     x0 = imagery.lon_to_global_px(min(lons), zoom)
     x1 = imagery.lon_to_global_px(max(lons), zoom)
     y0 = imagery.lat_to_global_px(max(lats), zoom)      # north edge is the smaller y
@@ -125,9 +119,35 @@ def crop_for_ring(ring, zoom=18, pad=1.0, max_px=768):
     y0, y1 = y0 - py, y1 + py
     if (x1 - x0) > max_px or (y1 - y0) > max_px:
         return None                       # a stadium, not a roof we can model
-
     tx0, tx1 = int(math.floor(x0 / TILE)), int(math.floor((x1 - 1e-6) / TILE))
     ty0, ty1 = int(math.floor(y0 / TILE)), int(math.floor((y1 - 1e-6) / TILE))
+    return x0, x1, y0, y1, tx0, tx1, ty0, ty1, clat
+
+
+def ring_tiles_settled(ring, zoom=18, pad=1.0, max_px=768) -> bool:
+    """True when ``crop_for_ring`` would read this footprint from disk alone: every tile
+    under its crop is cached, or the crop is too large to read at all. A model decline on
+    such a building is final (no download can change it), so it may be cached as one."""
+    win = _ring_window(ring, zoom, pad, max_px)
+    if win is None:
+        return True
+    _, _, _, _, tx0, tx1, ty0, ty1, _ = win
+    return all(imagery.tile_cache_path(CACHE, zoom, tx, ty).exists()
+               for tx in range(tx0, tx1 + 1) for ty in range(ty0, ty1 + 1))
+
+
+def crop_for_ring(ring, zoom=18, pad=1.0, max_px=768):
+    """The image around one footprint, plus the geo bounds it covers.
+
+    `pad` is a multiple of the footprint's own size added on every side, so a
+    small house still gets context and a large block does not drown in it.
+    Returns (rgb, north, south, east, west, m_per_px) or None when no tile
+    under the footprint could be fetched.
+    """
+    win = _ring_window(ring, zoom, pad, max_px)
+    if win is None:
+        return None
+    x0, x1, y0, y1, tx0, tx1, ty0, ty1, clat = win
     big, got = imagery.stitch_tiles(tx0, tx1, ty0, ty1, zoom, session=_sess(),
                                     cache_dir=CACHE, timeout=20)
     if got == 0:

@@ -25,6 +25,8 @@
  *   window.showToast(msg, type)        — global from app.js file-top
  */
 
+import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
+import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -56,6 +58,7 @@ const builtInPresets = {
 };
 
 let _userPresets = {};
+let _loadGen = 0;
 // The collectAllSettings() snapshot taken before the last preset load (revert).
 let _presetSnapshot = null;
 
@@ -149,6 +152,8 @@ function loadSelectedPreset() {
     if (revertBtn) revertBtn.style.display = '';
 
     applyPreset(preset);
+    // applyPreset writes values without events: save them like a user edit.
+    _scheduleAutoSave();
     window.showToast('Preset loaded!', 'success');
 }
 
@@ -159,6 +164,7 @@ function loadSelectedPreset() {
 function revertPreset() {
     if (!_presetSnapshot) { window.showToast('Nothing to revert', 'info'); return; }
     applyAllSettings(_presetSnapshot);
+    _scheduleAutoSave();
     _presetSnapshot = null;
     const revertBtn = document.getElementById('revertPresetBtn');
     if (revertBtn) revertBtn.style.display = 'none';
@@ -257,6 +263,8 @@ function collectAllSettings() {
     const rescaleMin = _get('rescaleMin')?.value;
     const rescaleMax = _get('rescaleMax')?.value;
     return {
+        // F-CUT: the region's named cuts. Always written: the settings blob is replaced wholesale.
+        cuts: cutsForSave(),
         dem: {
             dim: _int('paramDim', 600),
             depth_scale: _flt('paramDepthScale', 0.5),
@@ -278,6 +286,8 @@ function collectAllSettings() {
             // Every grid starts on (2026-10-14); a region saved with one off keeps it off.
             pixel_grid_show: _chk('showPixelGrid', true),
             real_grid_show: _chk('showRealGrid', true),
+            // Spacing, units, colours and opacities of the three grids (dem/grid-options.js).
+            ...Object.fromEntries(Object.entries(GRID_PRESET_FIELDS).map(([id, key]) => [key, _get(id)?.value ?? null])),
             // River lines on the Edit map (river-lines.js), view only; off by default.
             river_lines: _chk('hydroShowLines', false),
             elevation_curve: window.appState.activeCurvePreset || null,
@@ -293,6 +303,7 @@ function collectAllSettings() {
         },
         esa: {
             dim: _int('esaResolution', 600),
+            refine: _chk('esaRefine', true),
         },
         satellite: {
             dim: _int('satImgResolution', 600),
@@ -317,12 +328,16 @@ function collectAllSettings() {
             knob_width_mm: _flt('splitKnobWidth', 0),
             knob_depth_mm: _flt('splitKnobDepth', 0),
             clearance_mm: _flt('splitClearance', 0.45),
+            corner_radius_mm: _flt('splitCornerRadius', 0.5),
+            knob_shape: _str('splitKnobShape', 'notched'),
+            tabs_per_edge: _int('splitTabsPerEdge', 2),
+            chamfer_mm: _flt('splitChamfer', 0.4),
         },
         city: {
             layers: cityLayers.length ? cityLayers : ['buildings', 'roads', 'waterways'],
             simplify_tolerance: _flt('citySimplifyTolerance', 0.5),
             min_area: _flt('cityMinArea', 5.0),
-            building_scale: _flt('cityBuildingScale', 0.5),
+            building_scale: _flt('cityLayer_buildings_value', 1.0),
             road_depression_m: _flt('cityRoadDepression', 0.0),
             water_depression_m: _flt('cityWaterOffset', -2.0),
             roof_shapes: _str('cityRoofShapes', 'auto'),
@@ -330,6 +345,18 @@ function collectAllSettings() {
             level_ground: _chk('cityLevelGround', true),
             reference_landmarks: _chk('cityAlhambra', false),
             simplify_terrain: true,
+            // The Trails row of the Layers card: Off / Raised / Cut in, and the amount (mm).
+            trails_layer: _get('cityLayer_trails_mode') ? {
+                enabled: _chk('cityLayer_trails_enabled', false),
+                mode: _str('cityLayer_trails_mode', 'raised'),
+                value: _flt('cityLayer_trails_value', 0.3),
+            } : null,
+            // The Built-up row: Auto (the server decides by scale), Raised or Off, and the amount (mm).
+            builtup_layer: _get('cityLayer_builtup_mode') ? {
+                auto: _get('cityLayer_builtup_enabled')?.dataset?.auto === '1',
+                enabled: _chk('cityLayer_builtup_enabled', false),
+                value: _flt('cityLayer_builtup_value', 0.5),
+            } : null,
         },
         hydrology: {
             // River source of truth for the preview and the Composite carve.
@@ -406,6 +433,14 @@ function _applyComposite(c) {
     }
 }
 
+/**
+ * "Building height" slider (#cityLayer_buildings_value): regions saved before it became a multiplier hold 0.5, the old default
+ * (mm per metre), not a choice. Read that as ×1.
+ */
+function _legacyBuildingScale(v) {
+    return Number(v) === 0.5 ? 1.0 : v;
+}
+
 function applyAllSettings(s) {
     if (!s) return;
     const set = _set;
@@ -419,6 +454,10 @@ function applyAllSettings(s) {
     const exp = s.export || s;
     const spl = s.split || {};
     const city = s.city || {};
+
+    // F-CUT: only a full region snapshot carries `cuts`; presets and flat settings leave them alone.
+    // The 3D preview is rebuilt by the DEM load / Extrude entry that follows, so no rebuild here.
+    if (s.cuts && typeof s.cuts === 'object') window.appState.cuts = normalizeCuts(s.cuts);
 
     // dem group — new IDs: paramDepthScale, paramWaterScale, paramSubtractWater
     if (dem.dim != null) set('paramDim', dem.dim);
@@ -469,13 +508,33 @@ function applyAllSettings(s) {
 
     // view group — gridlines now use #showGridlines (VisualizationSection)
     if (view.colormap != null) set('demColormap', view.colormap);
-    if (view.rescale_min != null) set('rescaleMin', view.rescale_min);
-    if (view.rescale_max != null) set('rescaleMax', view.rescale_max);
+    // null or absent clears the field: the previous region's range must not carry over.
+    for (const [id, v] of [['rescaleMin', view.rescale_min], ['rescaleMax', view.rescale_max]]) {
+        const el = _get(id);
+        if (el) el.value = v != null ? v : '';
+    }
     if (view.gridlines_show != null) setChk('showGridlines', view.gridlines_show);
     if (view.gridlines_count != null) set('gridlineCount', view.gridlines_count);
     // Regions saved before these were kept get the default (on), not the last region's choice.
     setChk('showPixelGrid', view.pixel_grid_show ?? true);
     setChk('showRealGrid', view.real_grid_show ?? true);
+    // Old regions lack these keys: put each control back to its default rather than keep the last region's.
+    {
+        const gridDefaults = {
+            gridUnitMode: 'auto', gridMetersSpacing: String(GRID_DEFAULTS.kmPreset), gridSpacingValue: String(GRID_DEFAULTS.customSpacing),
+            gridLineColor: GRID_DEFAULTS.straightColor, gridLineOpacity: String(GRID_DEFAULTS.straightOpacity),
+            realGridMode: 'auto', realGridSpacing: String(GRID_DEFAULTS.customSpacing),
+            realGridColor: GRID_DEFAULTS.realColor, realGridOpacity: String(GRID_DEFAULTS.realOpacity),
+            pixelGridSpacing: String(GRID_DEFAULTS.pixelSpacing), pixelGridColor: GRID_DEFAULTS.pixelColor,
+            pixelGridOpacity: String(GRID_DEFAULTS.pixelOpacity),
+        };
+        for (const [id, key] of Object.entries(GRID_PRESET_FIELDS)) {
+            let v = view[key] ?? gridDefaults[id];
+            if (id === 'gridUnitMode' && v === 'meters') v = 'km';
+            set(id, v);
+        }
+        window.syncGridSpacingRows?.();
+    }
     setChk('hydroShowLines', view.river_lines ?? false);
     window.drawRiverLines?.();
     // null (a region saved before the rail owned it) puts the default order back.
@@ -507,10 +566,16 @@ function applyAllSettings(s) {
     if (waterDimVal != null) set('waterResolution', waterDimVal);
     if (wat.dataset != null) set('waterDataset', wat.dataset);
 
+    // satellite group — image resolution
+    const sat = s.satellite || {};
+    if (sat.dim != null) set('satImgResolution', sat.dim);
+
     // esa group — independent ESA land cover resolution
     const esa = s.esa || {};
     const esaDimVal = esa.dim ?? esa.sat_scale;
     if (esaDimVal != null) set('esaResolution', esaDimVal);
+    // On unless the region saved it off (regions saved before 2026-12-12 get it on).
+    _setChk('esaRefine', esa.refine ?? true);
 
     // export group — new IDs: exportModelHeight, exportBaseHeight, exportExaggeration, etc.
     if (exp.model_height != null) set('exportModelHeight', exp.model_height);
@@ -530,17 +595,32 @@ function applyAllSettings(s) {
     // split group — splitRows, splitCols and the jigsaw knob/clearance fields.
     if (spl.split_rows != null) set('splitRows', spl.split_rows);
     if (spl.split_cols != null) set('splitCols', spl.split_cols);
-    if (spl.knob_width_mm != null) set('splitKnobWidth', spl.knob_width_mm);
-    if (spl.knob_depth_mm != null) set('splitKnobDepth', spl.knob_depth_mm);
+    // 0 is saved for a blank (automatic) knob size: show it blank, as the 'Auto' placeholder.
+    if (spl.knob_width_mm != null) set('splitKnobWidth', spl.knob_width_mm || '');
+    if (spl.knob_depth_mm != null) set('splitKnobDepth', spl.knob_depth_mm || '');
     if (spl.clearance_mm != null) set('splitClearance', spl.clearance_mm);
+    if (spl.corner_radius_mm != null) set('splitCornerRadius', spl.corner_radius_mm);
+    if (spl.knob_shape != null) set('splitKnobShape', spl.knob_shape);
+    if (spl.tabs_per_edge != null) set('splitTabsPerEdge', spl.tabs_per_edge);
+    if (spl.chamfer_mm != null) set('splitChamfer', spl.chamfer_mm);
 
     // city group — road_depression_m → #cityRoadDepression
     if (city.simplify_tolerance != null) set('citySimplifyTolerance', city.simplify_tolerance);
     if (city.min_area != null) set('cityMinArea', city.min_area);
-    if (city.building_scale != null) set('cityBuildingScale', city.building_scale);
+    if (city.building_scale != null) {
+        set('cityLayer_buildings_value', _legacyBuildingScale(city.building_scale));
+        // ModelContainer.vue binds it with v-model.number: without an input event Vue puts the old value back.
+        _get('cityLayer_buildings_value')?.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     if (city.road_depression_m != null) set('cityRoadDepression', city.road_depression_m);
     if (city.water_depression_m != null) set('cityWaterOffset', city.water_depression_m);
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');
+    if (city.trails_layer && typeof city.trails_layer === 'object') {
+        window.setCityLayer?.('trails', city.trails_layer);
+    }
+    if (city.builtup_layer && typeof city.builtup_layer === 'object') {
+        window.setCityLayer?.('builtup', city.builtup_layer);
+    }
     if (typeof city.trees === 'boolean') setChk('cityTrees', city.trees);
     if (typeof city.level_ground === 'boolean') setChk('cityLevelGround', city.level_ground);
     if (typeof city.reference_landmarks === 'boolean') setChk('cityAlhambra', city.reference_landmarks);
@@ -593,9 +673,13 @@ async function saveRegionSettings(regionName) {
     const name = regionName || window.appState.selectedRegion?.name;
     if (!name) return false;
     _setStatus('pending', 'Saving…');
+    // Snapshot now, send in order: a later save can never be overtaken by an earlier one.
+    const settings = collectAllSettings();
     let error;
+    const run = _saveChain.then(() => window.api.regions.saveSettings(name, settings));
+    _saveChain = run.catch(() => {});
     try {
-        ({ error } = await window.api.regions.saveSettings(name, collectAllSettings()));
+        ({ error } = await run);
     } catch (e) {
         error = e.message;
     }
@@ -621,12 +705,28 @@ function _mergeSettings(base, overlay) {
     return result;
 }
 
+/** True when a settings GET error means "nothing saved" (the region has no row), not a failure. */
+function _isNoneSaved(error) {
+    return /\b404\b|not found/i.test(String(error));
+}
+
+/**
+ * GET + apply the saved settings of *regionName*.
+ * @returns {Promise<boolean|null>} true: saved settings applied; false: none saved (defaults)
+ *   or the load failed (autosave blocked for the region); null: the response was stale
+ *   (another region was selected meanwhile) and nothing was applied.
+ */
 async function loadAndApplyRegionSettings(regionName) {
+    const gen = ++_loadGen;
+    const isStale = () => gen !== _loadGen || window.appState?.selectedRegion?.name !== regionName;
     try {
         const [{ data: defaultsData, error: defaultsError }, { data, error }] = await Promise.all([
             window.api.settings.default(),
             window.api.regions.getSettings(regionName),
         ]);
+        if (isStale()) return null;
+        const failed = !!error && !_isNoneSaved(error);
+        if (failed) _blockAutoSave(regionName); else _blockedRegions.delete(regionName);
         const defaults = !defaultsError && defaultsData?.settings ? defaultsData.settings : null;
         if (!error && data) {
             const saved = data.settings || {};
@@ -641,7 +741,11 @@ async function loadAndApplyRegionSettings(regionName) {
             _applyStored(defaults);
             return false;
         }
-    } catch (_) { /* network error — use defaults */ }
+    } catch (_) {
+        // Network error: the saved settings are unknown, so nothing may overwrite them.
+        if (!isStale()) _blockAutoSave(regionName);
+        else return null;
+    }
     return false;
 }
 
@@ -696,6 +800,12 @@ function deleteSelectedPreset() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 let _autoSaveTimer = null;
+/** Region the pending debounced (or retry) save belongs to. */
+let _pendingRegion = null;
+/** Regions whose saved settings could not be read: autosave must not replace them with form values. */
+const _blockedRegions = new Set();
+/** Tail of the PUT chain: saves go out one at a time, in the order they were requested. */
+let _saveChain = Promise.resolve();
 
 /** True when a control has changed since the last successful save. */
 let _dirty = false;
@@ -741,8 +851,13 @@ function _applyStored(settings) {
         setTimeout(() => {
             _applying = false;
             clearTimeout(_autoSaveTimer);
+            _pendingRegion = null;
             _dirty = false;
-            _setStatus('saved', '✓ Saved');
+            if (_blockedRegions.has(window.appState?.selectedRegion?.name)) {
+                _setStatus('failed', '⚠ Settings not loaded; not saving');
+            } else {
+                _setStatus('saved', '✓ Saved');
+            }
         }, 0);
     }
 }
@@ -769,13 +884,36 @@ function setupAutoSave() {
 function _scheduleAutoSave() {
     if (_applying) return;
     const region = window.appState?.selectedRegion?.name;
-    if (!region) return;
+    if (!region || _blockedRegions.has(region)) return;
     _setDirty(true);
     clearTimeout(_autoSaveTimer);
+    _pendingRegion = region;
     _autoSaveTimer = setTimeout(() => _autoSave(region), AUTOSAVE_MS);
 }
 
+/** Stop autosave for *region* until its settings load, and say so. */
+function _blockAutoSave(region) {
+    _blockedRegions.add(region);
+    if (_pendingRegion === region) { clearTimeout(_autoSaveTimer); _pendingRegion = null; }
+    window.showToast?.('Could not load saved settings for this region; changes will not be saved until it loads.', 'error');
+}
+
+/**
+ * Save now, under the CURRENT region's name, any edit still waiting in the debounce window.
+ * selectCoordinate calls it before the form changes to another region's values.
+ */
+function flushPendingAutoSave() {
+    const region = _pendingRegion;
+    if (!region) return;
+    clearTimeout(_autoSaveTimer);
+    _pendingRegion = null;
+    if (_blockedRegions.has(region) || window.appState?.selectedRegion?.name !== region) return;
+    saveRegionSettings(region).catch(err => console.warn('Autosave flush failed:', err));
+}
+
 async function _autoSave(region) {
+    if (_pendingRegion === region) _pendingRegion = null;
+    if (_blockedRegions.has(region)) return;
     // The form now shows another region's settings: saving it under *region*
     // would overwrite that region with the new one's values.
     if (window.appState?.selectedRegion?.name !== region) return;
@@ -784,6 +922,7 @@ async function _autoSave(region) {
     } catch (err) {
         console.warn('Autosave failed:', err);
         clearTimeout(_autoSaveTimer);
+        _pendingRegion = region;
         _autoSaveTimer = setTimeout(() => _autoSave(region), RETRY_MS);
     }
 }
@@ -799,3 +938,4 @@ window.saveRegionSettings = saveRegionSettings;
 window.loadAndApplyRegionSettings = loadAndApplyRegionSettings;
 // For edits outside the two watched panels (the Layers rail's switches, sliders and drags).
 window.scheduleSettingsAutoSave = _scheduleAutoSave;
+window.flushPendingAutoSave = flushPendingAutoSave;

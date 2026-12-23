@@ -23,6 +23,7 @@ import './modules/ui/curve-editor-state.js';
 import './modules/ui/curve-editor.js';
 import './modules/layers/city-overlay.js';
 import './modules/layers/city-render.js';
+import './modules/layers/view-rotation.js';
 import './modules/layers/stacked-layers.js';
 import './modules/layers/composite-dem.js';
 import './modules/layers/mesh-layer.js';
@@ -31,11 +32,13 @@ import './modules/export/export-handlers.js';
 import './modules/export/model-viewer.js';
 import './modules/map/compare-view.js';
 import './modules/map/new-region.js';
+import './modules/regions/printed-models.js';   // Printed flag: fills appState.printedModels (Explore list, header chip)
 import './modules/regions/regions-import-export.js';
 import './modules/layers/water-mask.js';
 import './modules/layers/water-hydrology-combined.js';
 import './modules/layers/trails-overlay.js';
 import './modules/layers/borders-overlay.js';
+import './modules/layers/final-height.js';
 import './modules/layers/river-lines.js';
 import './modules/regions/regions.js';
 import './modules/regions/region-links.js';     // #region=<name>&tab=<tab> shortcut links

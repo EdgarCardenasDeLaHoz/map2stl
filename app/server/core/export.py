@@ -34,6 +34,7 @@ from app.server.core.export_params import (
     _parse_export_params,
 )
 from app.server.core.export_tasks import ExportTask
+from app.server.core.recipe import build_recipe, embed_in_3mf, recipe_bytes, recipe_header
 
 if TYPE_CHECKING:
     from city2stl.city_model import ModelScale
@@ -50,6 +51,7 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
 
     task.update(10, "Preparing terrain...")
     mesh = _prepare_export_mesh(p, data, progress=task.update)
+    task.check_cancel()
     vertices, faces = mesh.vertices, mesh.faces
     if fmt == "obj":
         from numpy2stl import writeOBJ
@@ -62,18 +64,20 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
     mesh_headers = {**_quality_headers(is_watertight, face_count, p.composite_error),
                     **_vector_rivers_headers(p)}
 
+    recipe = _recipe_for(data, p, fmt, vertices)
+    task.check_cancel()
     # Step 5: Export to file
     suffix = f".{fmt}"
     if fmt in ("stl",):
         temp_path = _write_mesh(mesh, suffix)
-        headers = {**_disposition(f"{p.name}.stl"), **mesh_headers}
+        headers = {**_disposition(f"{p.name}.stl"), **mesh_headers, **_recipe_headers(recipe)}
         logger.info("STL generated: %d faces, watertight=%s", face_count, is_watertight)
     elif fmt == "obj":
         tf = tempfile.NamedTemporaryFile(delete=False, suffix=".obj")
         temp_path = tf.name
         tf.close()
         writeOBJ(temp_path, {p.name: (vertices, faces)})
-        headers = {**_disposition(f"{p.name}.obj"), **mesh_headers}
+        headers = {**_disposition(f"{p.name}.obj"), **mesh_headers, **_recipe_headers(recipe)}
         logger.info("OBJ generated: %d vertices, %d faces, watertight=%s",
                     len(vertices), len(faces), is_watertight)
     elif fmt == "3mf":
@@ -81,7 +85,8 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
         temp_path = tf.name
         tf.close()
         write3MF(temp_path, {p.name: (vertices, faces)})
-        headers = {**_disposition(f"{p.name}.3mf"), **mesh_headers}
+        embed_in_3mf(temp_path, recipe)
+        headers = {**_disposition(f"{p.name}.3mf"), **mesh_headers, **_recipe_headers(recipe)}
         logger.info("3MF generated: %d vertices, %d faces, watertight=%s",
                     len(vertices), len(faces), is_watertight)
     else:
@@ -296,8 +301,12 @@ def _prepare_dem_array(p: ExportContext, masks: dict | None = None,
     im_max = float(im.max())
     z_mode = p.z_mode if p.bbox else "fit"
     flat = not (im_max > im_min or z_mode == "true")
+    # F-CUT: "fit" maps the whole region's relief, so a cut keeps the region's vertical scale.
+    scale_max = im_max
+    if p.region_relief_m and z_mode == "fit":
+        scale_max = im_min + p.region_relief_m
     scale = choose_scale(p.bbox or {"north": 1, "south": 0, "east": 1, "west": 0},
-                         im.shape, im_min, im_max, mm_per_px=p.mm_per_pixel,
+                         im.shape, im_min, scale_max, mm_per_px=p.mm_per_pixel,
                          z_mode="true" if flat else z_mode, exaggeration=p.exaggeration,
                          fit_height_mm=p.model_height, base_mm=p.base_height)
     # A genuinely flat region (a lake, a salt pan) prints as a flat plate.
@@ -463,15 +472,29 @@ def _vector_rivers_headers(p: ExportContext) -> dict:
                 "X-Watertight, X-Face-Count, X-Composite-Error, X-Vector-Rivers"}
 
 
+def _recipe_for(data: dict, p: ExportContext, fmt: str, vertices) -> dict:
+    """The export's recipe (core/recipe.py); the model height is the mesh's top."""
+    z = float(np.max(vertices[:, 2])) if len(vertices) else None
+    return build_recipe(data, p, fmt, z_mm=z)
+
+
+def _recipe_headers(recipe: dict) -> dict:
+    """``X-Recipe`` (base64url JSON) for the client's sidecar, added to the exposed headers."""
+    return {**recipe_header(recipe), "Access-Control-Expose-Headers":
+            "X-Watertight, X-Face-Count, X-Composite-Error, X-Vector-Rivers, X-Recipe"}
+
+
 def _mesh_response_headers(name: str, ext: str, mesh,
-                           composite_error: str | None = None) -> dict:
+                           composite_error: str | None = None,
+                           recipe: dict | None = None) -> dict:
     """Content-Disposition plus the watertightness figures the client reads back."""
     watertight = _watertight(mesh)
     if not watertight:
         logger.warning("%s mesh is not watertight (%d faces)",
                        ext.upper(), len(mesh.faces))
     return {**_disposition(f"{name}.{ext}"),
-            **_quality_headers(watertight, len(mesh.faces), composite_error)}
+            **_quality_headers(watertight, len(mesh.faces), composite_error),
+            **(_recipe_headers(recipe) if recipe else {})}
 
 
 def _apply_label_engraving(im: np.ndarray, label_text: str, base_height: float) -> np.ndarray:
@@ -560,7 +583,9 @@ def generate_stl(data: dict):
         filename=f"{p.name}.stl",
         media_type="application/octet-stream",
         background=BackgroundTask(os.unlink, temp_path),
-        headers=_mesh_response_headers(p.name, "stl", mesh, p.composite_error),
+        headers=_mesh_response_headers(
+            p.name, "stl", mesh, p.composite_error,
+            _recipe_for(data, p, "stl", mesh.vertices)),
     )
 
 
@@ -588,7 +613,9 @@ def generate_obj(data: dict):
         filename=f"{p.name}.obj",
         media_type="application/octet-stream",
         background=BackgroundTask(os.unlink, temp_path),
-        headers=_mesh_response_headers(p.name, "obj", mesh, p.composite_error),
+        headers=_mesh_response_headers(
+            p.name, "obj", mesh, p.composite_error,
+            _recipe_for(data, p, "obj", mesh.vertices)),
     )
 
 
@@ -608,6 +635,7 @@ def generate_3mf(data: dict):
     temp_path = tf.name
     tf.close()
     write3MF(temp_path, {p.name: (vertices, faces)})
+    embed_in_3mf(temp_path, _recipe_for(data, p, "3mf", vertices))
     logger.info("3MF generated: %d vertices, %d faces, watertight=%s",
                 len(vertices), len(faces), mesh.is_watertight)
 
@@ -616,7 +644,9 @@ def generate_3mf(data: dict):
         filename=f"{p.name}.3mf",
         media_type="application/octet-stream",
         background=BackgroundTask(os.unlink, temp_path),
-        headers=_mesh_response_headers(p.name, "3mf", mesh, p.composite_error),
+        headers=_mesh_response_headers(
+            p.name, "3mf", mesh, p.composite_error,
+            _recipe_for(data, p, "3mf", mesh.vertices)),
     )
 
 
@@ -778,7 +808,8 @@ def _preview_mesh(im: np.ndarray, scale: ModelScale, solid: bool = True) -> tupl
 _PUZZLE_FIELDS = {
     "split_cols": "cols", "split_rows": "rows", "piece_mm": "piece_mm",
     "knob_width_mm": "knob_width_mm", "knob_depth_mm": "knob_depth_mm",
-    "knob_shape": "knob_shape", "clearance_mm": "clearance_mm",
+    "knob_margin_mm": "knob_margin_mm",
+    "knob_shape": "knob_shape", "tabs_per_edge": "tabs_per_edge", "clearance_mm": "clearance_mm",
     "corner_radius_mm": "corner_radius_mm", "chamfer_mm": "chamfer_mm",
     "col_edges_mm": "col_edges_mm", "row_edges_mm": "row_edges_mm",
     "puzzle_method": "method", "engrave_ids": "engrave", "layout": "layout",
@@ -811,6 +842,13 @@ def generate_fit_test(data: dict):
     )
 
 
+def _remove_quietly(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
 def generate_puzzle(data: dict, task: ExportTask) -> None:
     """The terrain model cut into jigsaw pieces.
 
@@ -819,7 +857,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     Request: the usual export fields plus the puzzle spec (:func:`puzzle_spec`):
     ``split_cols``/``split_rows`` (or ``piece_mm``, or ``col_edges_mm`` /
     ``row_edges_mm``), ``knob_width_mm``, ``knob_depth_mm``, ``knob_shape``,
-    ``clearance_mm``, ``puzzle_method`` (auto | mask | boolean), ``engrave_ids``,
+    ``knob_margin_mm`` (``legacy`` only), ``clearance_mm``, ``puzzle_method`` (auto | mask | boolean), ``engrave_ids``,
     ``layout`` + ``bed_mm``.
 
     A terrain-only model is cut by the fast mask path (pieces meshed straight
@@ -829,6 +867,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     """
     import zipfile
 
+    from app.server.core.export_tasks import new_pieces_path
     from app.server.core.puzzle import Heightfield, choose_method, cut_to_zip
     from city2stl.city_model import build_on_terrain, terrain_tolerance
 
@@ -847,6 +886,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
         p.vector_rivers, p.vector_rivers_note = False, "raster river carve: puzzle method 'mask'"
     task.update(5, "Terrain stage...")
     field, layers = mesh_terrain_stage(p, data)
+    task.check_cancel()
     if layers:
         method = "boolean"   # vector rivers are solids cut from the mesh
     mesh = heightfield = None
@@ -855,16 +895,24 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     else:
         task.update(20, "Building terrain mesh...")
         mesh = build_on_terrain(field.z_mm, p.bbox, field.scale, layers).merged
+    task.check_cancel()
     fd, zip_path = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
     try:
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
+            zf.writestr(f"{p.name}.json", recipe_bytes(build_recipe(data, p, "puzzle")))
             info = cut_to_zip(mesh, spec, p.name, zf, progress=task.update,
-                              heightfield=heightfield)
+                              heightfield=heightfield, pieces_path=new_pieces_path(task))
     except ValueError as exc:
-        os.unlink(zip_path)
+        _remove_quietly(zip_path)
         task.fail(str(exc))
         return
+    except BaseException:
+        # Cancelled or crashed: the zip is not recorded on the task, so nothing else
+        # would ever delete it.
+        _remove_quietly(zip_path)
+        raise
+    task.piece_info = info.pop("piece_info", [])
     logger.info("Puzzle %s: %d pieces, %s path, %s", p.name, info["pieces"], info["method"],
                 info["seconds"])
     task.complete(zip_path, f"{p.name}_puzzle.zip", {

@@ -49,7 +49,7 @@ _ALLOWED_HTTP_METHODS = {"get", "post", "put", "delete", "patch"}
 
 #: OSM layer names settings['city']['layers'] may hold (city2stl/fetch.py::_layer_jobs).
 CITY_LAYERS = ("buildings", "roads", "waterways", "pois", "walls", "towers", "churches",
-               "fortifications", "green", "railways", "lakes")
+               "fortifications", "green", "builtup", "railways", "lakes", "landcover")
 
 # Paths relative to this file (app/session/ → app/ → map2stl/)
 _MAP2STL_DIR = Path(__file__).parent.parent.parent   # map2stl/
@@ -106,6 +106,9 @@ _DEFAULT_SETTINGS: dict = {
         "knob_width_mm":  20.0,
         "knob_depth_mm":  8.0,
         "clearance_mm":   0.45,
+        "corner_radius_mm": 0.5,
+        "knob_shape":     "notched",
+        "chamfer_mm":     0.4,
     },
     # ── Water mask ────────────────────────────────────────────────────────
     # Sent to /api/terrain/water-mask
@@ -128,7 +131,7 @@ _DEFAULT_SETTINGS: dict = {
         # polygon simplification tolerance (metres)
         "simplify_tolerance":  0.5,
         "min_area":            5.0,    # minimum building area (m²) to include
-        "building_scale":      0.5,    # mm per real metre for building heights
+        "building_scale":      1.0,    # building height multiplier (x1 = true height)
         "road_depression_m":   0.0,    # road surface depression (metres)
         "water_depression_m": -2.0,    # waterway depression (metres)
         "simplify_terrain":    True,   # reduce terrain triangle count in 3MF export
@@ -1686,6 +1689,8 @@ class TerrainSession:
             "split_cols": sp["split_cols"], "split_rows": sp["split_rows"],
             "knob_width_mm": sp["knob_width_mm"], "knob_depth_mm": sp["knob_depth_mm"],
             "clearance_mm": sp["clearance_mm"],
+            "corner_radius_mm": sp["corner_radius_mm"], "knob_shape": sp["knob_shape"],
+            "chamfer_mm": sp["chamfer_mm"],
         }
         logger.info(f"Cutting {sp['split_cols']}x{sp['split_rows']} jigsaw puzzle…")
         task_id = self._api_request("post", "/api/export/start", json=body)["task_id"]

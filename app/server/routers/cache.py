@@ -6,6 +6,7 @@ Extracted from location_picker.py (backend refactor, step 6).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
@@ -98,42 +99,17 @@ async def clear_region_cache(
     east: float = Query(..., description="Bounding box east"),
     west: float = Query(..., description="Bounding box west"),
 ):
-    """Clear all namespace caches (DEM, water, satellite, etc.) for a region.
+    """Clear cached entries whose recorded bbox intersects the given region.
 
-    Expects bbox query params: north, south, east, west.
+    Expects bbox query params: north, south, east, west. Entries that record no
+    bbox are left alone and reported under ``skipped_no_bbox``.
     """
     from app.server.core.cache import clear_bbox_cache
 
-    results = clear_bbox_cache(north, south, east, west)
-    total = sum(results.values())
+    results = await asyncio.to_thread(clear_bbox_cache, north, south, east, west)
     return JSONResponse(content={
         "status": "success",
-        "files_deleted": total,
-        "by_namespace": results,
-    })
-
-
-@router.get("/api/cache/check")
-async def check_cache(
-    north: float = Query(..., description="Bounding box north"),
-    south: float = Query(..., description="Bounding box south"),
-    east: float = Query(0.0, description="Bounding box east"),
-    west: float = Query(0.0, description="Bounding box west"),
-    scale: str = Query("500", description="Earth Engine scale"),
-    dataset: str = Query("esa", description="Dataset identifier"),
-):
-    """Check whether a specific region is already cached server-side."""
-    import hashlib
-    cache_key = hashlib.md5(
-        f"{float(north):.4f}_{float(south):.4f}_{float(east):.4f}_{float(west):.4f}_{dataset}".encode()
-    ).hexdigest()
-
-    cached = False
-    if CACHE_DIRS and CACHE_DIRS[0].exists():
-        cached = (CACHE_DIRS[0] / f"{cache_key}.jbl").exists()
-
-    return JSONResponse(content={
-        "cached": cached, "cache_key": cache_key,
-        "bbox": {"north": north, "south": south, "east": east, "west": west},
-        "dataset": dataset, "scale": scale,
+        "files_deleted": sum(results["deleted"].values()),
+        "by_namespace": results["deleted"],
+        "skipped_no_bbox": results["skipped_no_bbox"],
     })

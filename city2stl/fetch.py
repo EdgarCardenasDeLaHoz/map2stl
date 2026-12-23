@@ -41,9 +41,15 @@ class OverpassUpstreamError(RuntimeError):
 
 
 from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402
+from geo2stl.landcover_refine import OSM_LANDCOVER_TAGS  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
+from geo2stl.osm import (  # noqa: E402
+    OverpassRemarkError,
+    guard_osmnx_responses,
+    mark_overpass_failure,
+    use_overpass_endpoint,
+)
 from geo2stl.osm import healthy_overpass_endpoints as _healthy_overpass_endpoints  # noqa: E402
-from geo2stl.osm import mark_overpass_failure, use_overpass_endpoint  # noqa: E402
 from geo2stl.osm import unconfirmed_overpass_endpoints as _unconfirmed  # noqa: E402,E501
 
 # Per-request budget for the Overpass queries themselves. A city-sized
@@ -61,6 +67,11 @@ from .rasterize import _count_verts, _empty_fc  # noqa: E402
 from .roads import get_road_width_m as _get_road_width_m  # noqa: E402
 
 
+def _patch_osmnx_remark_check(ox) -> None:
+    """Kept for callers and tests; the guard lives in :func:`geo2stl.osm.guard_osmnx_responses`."""
+    guard_osmnx_responses(ox)
+
+
 def _log_fetch_failure(label: str, e: Exception) -> None:
     """One line for a network failure (an Overpass mirror down or slow is routine and the
     caller moves to the next one); the traceback only for anything else. A failed fetch used to
@@ -70,6 +81,34 @@ def _log_fetch_failure(label: str, e: Exception) -> None:
         logger.warning("OSM %s fetch failed: %s", label, type(e).__name__)
     else:
         logger.warning("OSM %s fetch failed: %s", label, e, exc_info=True)
+
+
+def _is_mirror_error(e: BaseException) -> bool:
+    """True for a failure of the request itself (network, timeout, an HTTP error status, an
+    Overpass remark): worth another mirror. Anything else is a bug in our own processing of
+    an answer, which every mirror would reproduce, so it must not blacklist mirrors."""
+    import requests
+    kinds: tuple = (requests.exceptions.RequestException, TimeoutError, ConnectionError,
+                    OverpassRemarkError)
+    try:
+        from osmnx._errors import ResponseStatusCodeError
+        kinds += (ResponseStatusCodeError,)
+    except Exception:  # pragma: no cover - osmnx layout change
+        pass
+    return isinstance(e, kinds)
+
+
+def _non_mirror_fc(label: str, e: BaseException) -> dict:
+    """Empty collection for a layer whose own processing failed (not the request).
+
+    Carries ``error`` so the layer reads as failed, plus ``non_mirror_error`` so
+    :func:`_layers_failed` ignores it: another mirror would reproduce the bug, so no
+    re-download, no blacklisting and no outage report. The other layers are unaffected.
+    """
+    logger.error("OSM %s processing failed (not a mirror error)", label, exc_info=e)
+    fc = _empty_fc(str(e))
+    fc["non_mirror_error"] = True
+    return fc
 
 
 def _insufficient_response_error():
@@ -201,6 +240,8 @@ def _fetch_buildings(ox, bbox, tol_deg: float, simplify_tolerance: float, min_ar
         logger.info(f"OSM buildings: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("buildings", e)
         _log_fetch_failure("buildings", e)
         return _empty_fc(str(e))
 
@@ -238,6 +279,8 @@ def _fetch_roads(ox, bbox) -> dict:
         logger.info(f"OSM roads: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("roads", e)
         _log_fetch_failure("roads", e)
         return _empty_fc(str(e))
 
@@ -282,6 +325,8 @@ def _fetch_waterways(ox, bbox, tol_deg: float, simplify_tolerance: float) -> dic
         logger.info(f"OSM waterways: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("waterways", e)
         _log_fetch_failure("waterways", e)
         return _empty_fc(str(e))
 
@@ -298,6 +343,8 @@ def _fetch_pois(ox, bbox) -> dict:
         logger.info(f"OSM pois: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc("pois", e)
         _log_fetch_failure("pois", e)
         return _empty_fc(str(e))
 
@@ -328,6 +375,8 @@ def _fetch_polygon_layer(
         logger.info(f"OSM {label}: none in region ({e})")
         return _empty_fc()
     except Exception as e:
+        if not _is_mirror_error(e):
+            return _non_mirror_fc(f"{label}", e)
         _log_fetch_failure(f"{label}", e)
         return _empty_fc(str(e))
 
@@ -351,7 +400,7 @@ def fetch_osm_data(
 
     Uses osmnx to query the Overpass API.  Returns a dict with one key per
     requested layer (buildings / roads / waterways / pois / walls / towers /
-    churches / fortifications / green / railways), each value being a GeoJSON FeatureCollection.
+    churches / fortifications / green / builtup / railways), each value being a GeoJSON FeatureCollection.
 
     Optional hooks (the background city fetch, ``app/server/core/city_fetch_tasks.py``):
       progress(layer, state)  state is "fetching", "done" or "failed"; a layer that
@@ -369,12 +418,16 @@ def fetch_osm_data(
         import osmnx as ox
     except ImportError as exc:
         raise RuntimeError("osmnx is not installed. Run: pip install osmnx") from exc
+    _patch_osmnx_remark_check(ox)
 
     healthy = _healthy_overpass_endpoints()
     if not healthy:
-        # A failed /status probe is not proof the mirror cannot answer queries; try them all.
         logger.warning("No Overpass mirror answered /status; trying them all anyway")
-        healthy = _unconfirmed()
+    # A failed /status probe is not proof the mirror cannot answer queries (maps.mail.ru answers
+    # /status with 504 yet serves whole cities), so the mirrors that failed it are still tried,
+    # after the ones that passed. ParkCity, 2026-12-06: private.coffee was the only mirror to
+    # pass, failed in 3 s, and the fetch gave up without trying mail.ru.
+    healthy = healthy + [e for e in _unconfirmed() if e not in healthy]
     if not healthy:
         raise RuntimeError(
             "No Overpass endpoint answered its /status probe: "
@@ -432,27 +485,66 @@ def fetch_osm_data(
     return result
 
 
-_LAKES_INFLIGHT: dict = {}   # cache key -> Future of the fetch in flight
-_LAKES_LOCKS_GUARD = threading.Lock()
+_LAYER_INFLIGHT: dict = {}   # cache key -> Future of the fetch in flight
+_LAYER_LOCKS_GUARD = threading.Lock()
 
 
 #: How long a caller waits for OSM lakes before the layer is skipped (user, 2026-10-03:
 #: "Time limit, then skip"). The fetch carries on in the background and caches its
 #: result, so the next preview or export gets the lakes without waiting.
 LAKES_WAIT_S = 60.0
-_LAKES_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="osm-lakes")
+#: Same for the OSM land-use polygons of the land cover layer (``fetch_osm_landcover``):
+#: the land cover answers with ESA alone after this and gets OSM on the next load.
+LANDCOVER_WAIT_S = 20.0
+_LAYER_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="osm-layer-bg")
 
 
-def _fetch_and_cache_lakes(key: str, north: float, south: float, east: float, west: float) -> dict:
+def _fetch_and_cache_layer(key: str, layer: str, north: float, south: float, east: float,
+                           west: float) -> dict:
     from geo2stl.cache import write_osm_cache
     try:
-        fc = fetch_osm_data(north, south, east, west, ["lakes"])["lakes"]
+        fc = fetch_osm_data(north, south, east, west, [layer])[layer]
         if not fc.get("error"):
             write_osm_cache(key, fc)
         return fc
     finally:
-        with _LAKES_LOCKS_GUARD:
-            _LAKES_INFLIGHT.pop(key, None)
+        with _LAYER_LOCKS_GUARD:
+            _LAYER_INFLIGHT.pop(key, None)
+
+
+_LAKES_TAGS = {"natural": "water", "landuse": "reservoir"}
+
+
+def _layer_fingerprint(layer: str) -> str:
+    """Short hash of the layer's tag dict, so changing the tags changes the cache key."""
+    import hashlib
+    tags = {"lakes": _LAKES_TAGS,
+            "landcover": OSM_LANDCOVER_TAGS}.get(layer)
+    return hashlib.sha1(json.dumps(tags, sort_keys=True, default=str).encode()).hexdigest()[:8]
+
+
+def _cached_layer(namespace: str, layer: str, north: float, south: float, east: float,
+                  west: float, wait: float) -> dict:
+    """One OSM polygon layer for a bbox, disk-cached under its own key (*namespace*),
+    shared by callers asking at once; raises :class:`TimeoutError` after *wait* s while
+    the fetch goes on and caches its result."""
+    from geo2stl.cache import make_cache_key, read_osm_cache
+
+    key = make_cache_key(f"{namespace}_{_layer_fingerprint(layer)}", north, south, east, west)
+    cached = read_osm_cache(key)
+    if cached is not None:
+        return cached
+    with _LAYER_LOCKS_GUARD:
+        fut = _LAYER_INFLIGHT.get(key)
+        if fut is None:
+            fut = _LAYER_POOL.submit(_fetch_and_cache_layer, key, layer,
+                                     north, south, east, west)
+            _LAYER_INFLIGHT[key] = fut
+    try:
+        return fut.result(timeout=wait)
+    except FuturesTimeout:
+        raise TimeoutError(f"OSM {layer} took over {wait:.0f} s (Overpass is slow); left out "
+                           "for now, cached once the fetch finishes") from None
 
 
 def fetch_osm_lakes(north: float, south: float, east: float, west: float,
@@ -470,23 +562,18 @@ def fetch_osm_lakes(north: float, south: float, east: float, west: float,
     as a skipped layer; the fetch goes on and caches its result (Lake George, 2026-10-03:
     the preview waited over 4 minutes on a slow Overpass).
     """
-    from geo2stl.cache import make_cache_key, read_osm_cache
+    return _cached_layer("osm_lakes", "lakes", north, south, east, west,
+                         LAKES_WAIT_S if wait_s is None else wait_s)
 
-    key = make_cache_key("osm_lakes", north, south, east, west)
-    cached = read_osm_cache(key)
-    if cached is not None:
-        return cached
-    with _LAKES_LOCKS_GUARD:
-        fut = _LAKES_INFLIGHT.get(key)
-        if fut is None:
-            fut = _LAKES_POOL.submit(_fetch_and_cache_lakes, key, north, south, east, west)
-            _LAKES_INFLIGHT[key] = fut
-    wait = LAKES_WAIT_S if wait_s is None else wait_s
-    try:
-        return fut.result(timeout=wait)
-    except FuturesTimeout:
-        raise TimeoutError(f"OSM lakes took over {wait:.0f} s (Overpass is slow); left out "
-                           "for now, they are cached once the fetch finishes") from None
+
+def fetch_osm_landcover(north: float, south: float, east: float, west: float,
+                        wait_s: float | None = None) -> dict:
+    """OSM land-use / natural / leisure polygons (``geo2stl.landcover_refine.OSM_LANDCOVER_TAGS``)
+    for a bbox, disk-cached under namespace ``osm_landcover``; same sharing and time limit
+    (``LANDCOVER_WAIT_S``) as :func:`fetch_osm_lakes`. Drawn over ESA land cover by
+    ``app/server/routers/terrain.py::get_terrain_esa_land_cover``."""
+    return _cached_layer("osm_landcover", "landcover", north, south, east, west,
+                         LANDCOVER_WAIT_S if wait_s is None else wait_s)
 
 
 def _layers_failed(result: dict, layers: list[str]) -> list[str]:
@@ -499,7 +586,8 @@ def _layers_failed(result: dict, layers: list[str]) -> list[str]:
     failed = []
     for name in layers:
         fc = result.get(name)
-        if isinstance(fc, dict) and fc.get("error") and not fc.get("features"):
+        if (isinstance(fc, dict) and fc.get("error") and not fc.get("features")
+                and not fc.get("non_mirror_error")):
             failed.append(name)
     return failed
 
@@ -546,14 +634,23 @@ def _layer_jobs(ox, bbox, tol_deg: float, simplify_tolerance: float,
              "landuse": ["grass", "forest", "meadow", "recreation_ground", "village_green"],
              "natural": ["wood", "scrub", "grassland"]},
             0.0, 0.0, 0.0, ["name", "leisure", "landuse", "natural"], "green"),
+        # Built-up land for the city model's ``builtup`` layer: a flat plateau under
+        # the buildings where they are too small to print one by one.
+        "builtup": polygon(
+            {"landuse": ["residential", "commercial", "retail", "industrial"]},
+            0.0, 0.0, 0.0, ["name", "landuse"], "builtup"),
         # Surface rail for the city model (subways run underground and are left out).
         "railways": polygon(
             {"railway": ["rail", "light_rail", "tram", "narrow_gauge", "funicular"]},
             0.0, 0.0, 0.0, ["name", "railway"], "railways"),
+        # Land cover polygons drawn over ESA WorldCover (geo2stl.landcover_refine).
+        "landcover": polygon(
+            OSM_LANDCOVER_TAGS, 0.0, 0.0, 0.0,
+            ["landuse", "natural", "leisure", "water"], "landcover"),
         # Standing water for the composite ``lakes`` terrain layer (F-REGION);
         # geo2stl.water_layers drops rivers drawn as areas (water=river, ...).
         "lakes": polygon(
-            {"natural": "water", "landuse": "reservoir"},
+            _LAKES_TAGS,
             0.0, 0.0, 0.0, ["name", "natural", "water", "waterway", "landuse"], "lakes"),
     }
 
@@ -601,6 +698,11 @@ def _fetch_layers(ox, bbox, layers: list[str], tol_deg: float,
         except FetchCancelled:
             cancelled = True
         except Exception as e:
+            if not _is_mirror_error(e):
+                if progress:
+                    progress(name, "failed")
+                result[name] = _non_mirror_fc(name, e)
+                continue
             _log_fetch_failure(f"{name}", e)
             if progress:
                 progress(name, "failed")

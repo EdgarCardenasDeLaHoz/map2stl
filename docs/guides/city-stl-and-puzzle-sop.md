@@ -48,11 +48,14 @@ How the app is laid out (since 2026-10-02):
 - The full Edit panels (*Fetch*, *View*, *Composite*, JSON) are switches under **More
   settings** at the end of Edit's right-hand panel: *Data sources & fetch details*,
   *Display*, *Composite & imports*, *Settings as JSON*. Switched on, each shows in that panel.
-- **Extrude** is one column of cards: *Printed size*, *Model* (Printer, Width, Height,
-  Base, **Split into pieces**) and *Download* (one button, plus *Check before printing*).
-- Everything else in Extrude is a **More settings** switch at the end of its right-hand panel
-  (Vertical & surface, 3D view, City model layers, Puzzle details, Engraving & contours,
-  Cross-section, Model score); switched on, its card shows in that panel.
+- **Extrude** is one column of cards: *Printed size* (with one fit line: *Fit bed* or *Split*
+  when the model is bigger than the bed), *Size* (Printer, Max size, Height, Base), *Pieces*
+  (**Split into pieces**, grid, cut lines, *Joints ›*, lay out on plates), *Layers* (city
+  boxes: one row per layer, tap it for mode and amount), and *Download* (one button, plus
+  *Check before printing*).
+- Everything else in Extrude is a row of the **More** card at the end of its right-hand panel
+  (Vertical & surface, Engraving & contours, Cross-section, Model score, 3D view); tapping a
+  row opens its section under it, one at a time.
 - Guides, Results, Diagnostics, Keys and the API docs are in the header's **?** menu.
 
 Screenshots: Granada + Alhambra (N 37.1873, S 37.1693, E −3.5780, W −3.6093), taken by
@@ -145,7 +148,7 @@ refresh them). A red outline marks the control each step talks about.
    roof shapes) first; click a row for its editor.*
 
 5. **Model** (Extrude → *Printed size* and *Model* cards): *Printed size* gives W × D × H,
-   whether it fits the printer bed ("⚠ Bigger than the … bed: lower the width, or split
+   whether it fits the printer bed ("⚠ Bigger than the … bed: lower the max size, or split
    into C × R pieces") and the scale; the line under the preview repeats "1 mm = X m ·
    scale 1 : N". In the *Model* card:
    - **Printer**: your bed (default Ender 220 × 220); remembered in this browser.
@@ -159,7 +162,7 @@ refresh them). A red outline marks the control each step talks about.
      are the piece grid.
    - The exact mm/px, Vertical mode (*auto* = true scale below a 20 km diagonal, fit to
      *Fit height* above), Smoothing (3×3) and Sea-level cap are in the *Vertical &
-     surface* card (switch it on under *More settings*).
+     surface* card (*More* → *Vertical & surface*).
 
    ![Extrude](img/city/09-extrude.png)
    *Width 797 mm (1 mm/px): 797 × 575 × 81 mm, "1 mm = 3.5 m · scale 1 : 3,472", Height
@@ -178,16 +181,16 @@ refresh them). A red outline marks the control each step talks about.
    *796 × 574 × 81 mm, 1:3,472, 4 × 3 boolean pieces (≤ 199 × 191 mm); buildings: 3,291
    widened, 1,448 capped; ~5.2 kg PLA, ~146 h.*
 
-7. **Puzzle details** (card: switch on *More settings* → *Puzzle details* in Extrude's
-   right-hand panel). *City puzzle* is what *Split into pieces* turns on for a city box;
-   *max* is the largest piece (bed − 10 mm, 210 mm on the Ender). Knob shape (*notched*,
+7. **Pieces** (card in Extrude's right-hand panel; knob settings under *Joints ›*).
+   *Split into pieces* turns on the city puzzle for a city box and the terrain puzzle otherwise;
+   *Largest piece* (city) is the largest piece (bed − 10 mm, 210 mm on the Ender). Knob shape (*notched*,
    the default: one wide tab across most of the edge, sturdiest but it does not lock;
    *dovetail*, which locks; *classic* rounded; *rectangular*), knob width / depth (blank: scaled to the
    smallest piece) and clearance apply to both puzzles; engraved piece ids + north arrow
    on the underside (on by default); *Lay out on plates* (one 3MF per bed).
 
    **Fit without sanding.** Clearance defaults to 0.45 mm per side (right for a 0.4 mm
-   nozzle in PLA; 0.3 mm needed sanding). Every piece also gets rounded corners (0.5 mm)
+   nozzle in PLA; 0.3 mm needed sanding). Every piece also gets rounded corners (**Corner radius**, 0.5 mm; 0 for sharp)
    and a 0.4 mm × 45° bevel on its bottom edge against elephant's foot. To tune the
    clearance for your printer, press **Fit test** next to Clearance: it downloads a small
    STL (66 × 174 mm, 4 mm thick) with five two-piece joints at 0.20, 0.30, 0.40, 0.45 and
@@ -207,8 +210,8 @@ refresh them). A red outline marks the control each step talks about.
 
 8. **Download** (Extrude → *Download* card): for a box up to 25 km diagonal the button is
    **⬇ Download model (.zip)**, or **⬇ Download model + pieces (.zip)** with *Split into
-   pieces* on. Layers per situation (see §3) are in the *City model layers* tool card
-   (switch it on under *More settings*). One build writes the merged STL, the per-layer 3MF, the
+   pieces* on. Layers per situation (see §3) are in the *Layers* card
+   (tap a layer for its mode and amount). One build writes the merged STL, the per-layer 3MF, the
    puzzle (pieces in place + laid-out plates) and `report.json`. The progress bar at the
    top of the Extrude panel shows the server's step and the elapsed time (e.g. "Building
    model... (4:05)") with **✕ Cancel**; the download and a "CITY ready" toast (kept up
@@ -237,6 +240,16 @@ The Extrude preview is the adaptive mesh capped at 150 k faces (tolerance raised
 fits); the HUD shows the tolerance reached. The downloaded file is always the full-tolerance
 mesh.
 
+### Printing one part of a region (cuts)
+
+In Extrude, the **Cut** card (under Printed size) prints one rectangle of the region at the
+same scale as the whole region. Pick *+ New cut*, drag a rectangle on the small map, *Save cut*;
+drag its corners or body to adjust, *Rename* or *Delete* below. *Whole region* switches back.
+The Printed size card then shows the cut's size ("same scale as the full ... print"); Max size
+still sets the whole region's scale. Downloads are named `<Region>_<Cut>` and each comes with a
+`.json` recipe (region, cut, settings). *Recreate from export…* in the Download card loads such a
+`.json` (or a `.3mf`) and reopens that region, cut and settings.
+
 ## 3. Layer choices
 
 | Situation | Layers on | Notes |
@@ -244,6 +257,8 @@ mesh.
 | Historic city (Granada) | all but trails | trails optional: turn on for the hill paths (Granada: 219 fetched, 136 kept) |
 | Coastal city (Cartagena) | buildings, landmarks, roads, water, green | cap the sea at 0 m (Extrude → *Sea level cap*), trails off |
 | Mountain town (Breckenridge) | buildings, roads, water, trails | green is 612 k faces on steep ground — leave it off |
+
+Trails can be raised or cut in (Extrude > Layers > Trails > Cut in, 0.6 mm default): a groove follows the ground, shows on the print, and trees are cleared over it. In the Layers view the groove shows as Trails (water as Water).
 | Region > 20 km | none (terrain), water | see §6 |
 
 **Trails** are off by default and fetched only when the layer is on: turn them on for
@@ -255,7 +270,7 @@ half its length within 60 m of buildings or within 6 m of a road (report:
 `trails_kept` / `trails_dropped`). Granada's old trails layer was 4,293 features,
 3,605 of them town footways.
 
-Per layer (Extrude → *City model layers* card; switch it on under *More settings*): enabled,
+Per layer (Extrude → *Layers* card; tap a layer): enabled,
 mode (extrude / raised / engraved / water),
 height or depth, line width. Printability rules: roads, paths and other raised or engraved
 features narrower than 0.8 mm are widened; buildings print as drawn (the pre-flight lists

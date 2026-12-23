@@ -16,6 +16,10 @@ export interface ListRegion {
     east: number;
     west: number;
     notes?: string;
+    /** Region tags (app/server/core/region_tags.py): `ski`, `city`, user tags. */
+    tags?: string[] | null;
+    tags_auto?: string[] | null;
+    tags_removed?: string[] | null;
 }
 
 export interface ViewBox { north: number; south: number; east: number; west: number }
@@ -71,6 +75,46 @@ export function categoryOptions(regions: ListRegion[]): string[] {
     return [...new Set(regions.map(categoryOf).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
+// ─── Category filter (tags + printed) ───────────────────────────────────────
+
+/** Category filter values with their labels, in menu order. */
+export const REGION_CATEGORIES: ReadonlyArray<readonly [string, string]> = [
+    ['all', 'All regions'], ['ski', '⛷ Ski areas'], ['city', '🏙 Cities'], ['printed', '🖨 Printed'],
+    ['untagged', 'Untagged'],
+];
+
+/** Whether a region has a printed file (printed-models.js::printedEntry, injected to stay pure). */
+export type IsPrinted = (name: string) => boolean;
+
+/** A region's tags as a list (old cached data has none). */
+export function regionTags(region: ListRegion | null | undefined): string[] {
+    return Array.isArray(region?.tags) ? region!.tags! : [];
+}
+
+/** Whether a region passes the category filter ('all' | 'ski' | 'city' | 'printed' | 'untagged' | any tag). */
+export function regionMatchesCategory(region: ListRegion, category: string, isPrinted?: IsPrinted): boolean {
+    if (!category || category === 'all') return true;
+    const tags = regionTags(region);
+    if (category === 'untagged') return tags.length === 0;
+    if (category === 'printed') return !!isPrinted?.(region.name);
+    return tags.includes(category);
+}
+
+/** The category menu with live counts: [{value, label, count}]. */
+export function categoryMenu(regions: ListRegion[], isPrinted?: IsPrinted): Array<{ value: string; label: string; count: number }> {
+    return REGION_CATEGORIES.map(([value, label]) => ({
+        value, label, count: regions.filter((r) => regionMatchesCategory(r, value, isPrinted)).length,
+    }));
+}
+
+/** Search matches the name, the description or any tag. */
+export function matchesSearch(region: ListRegion, q: string): boolean {
+    if (!q) return true;
+    return region.name.toLowerCase().includes(q)
+        || String(region.description || '').toLowerCase().includes(q)
+        || regionTags(region).some((t) => t.includes(q));
+}
+
 export type Scope = 'view' | 'all';
 
 export interface ListInput {
@@ -79,6 +123,9 @@ export interface ListInput {
     search: string;
     /** 'all' or a continent name */
     continent: string;
+    /** Category filter ('all' when omitted), see regionMatchesCategory. */
+    category?: string;
+    isPrinted?: IsPrinted;
     page: number;
     view: ViewBox | null;
     selectedName: string | null;
@@ -105,15 +152,22 @@ export interface ListModel {
     viewNames: string[] | null;
 }
 
-/** The regions that pass the continent filter: the pool both the map and the list draw from. */
-export function continentPool(regions: ListRegion[], continent: string): ListRegion[] {
-    if (!continent || continent === 'all') return regions;
-    return regions.filter((r) => resolveContinent(r) === continent);
+/**
+ * The regions that pass the continent and category filters: the pool both the map and the
+ * list draw from.
+ */
+export function continentPool(regions: ListRegion[], continent: string, category = 'all',
+    isPrinted?: IsPrinted): ListRegion[] {
+    const byContinent = !continent || continent === 'all';
+    const byCategory = !category || category === 'all';
+    if (byContinent && byCategory) return regions;
+    return regions.filter((r) => (byContinent || resolveContinent(r) === continent)
+        && (byCategory || regionMatchesCategory(r, category, isPrinted)));
 }
 
 export function buildListModel(inp: ListInput): ListModel {
     const search = inp.search.trim().toLowerCase();
-    const pool = continentPool(inp.regions, inp.continent);
+    const pool = continentPool(inp.regions, inp.continent, inp.category, inp.isPrinted);
     const viewSet = selectViewportRegions(pool, inp.view, inp.selectedName);
     const inViewMode = !search && inp.scope === 'view';
 
@@ -125,7 +179,7 @@ export function buildListModel(inp: ListInput): ListModel {
         shown = viewSet.regions as ListRegion[];
         filtered = shown.length;
     } else {
-        const all = pool.filter((r) => !search || r.name.toLowerCase().includes(search));
+        const all = pool.filter((r) => matchesSearch(r, search));
         filtered = all.length;
         pages = Math.max(1, Math.ceil(all.length / LIST_PAGE_SIZE));
         page = Math.min(Math.max(0, inp.page), pages - 1);

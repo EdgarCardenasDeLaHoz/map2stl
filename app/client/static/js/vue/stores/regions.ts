@@ -1,6 +1,7 @@
 /**
  * stores/regions.ts - the Explore page's regions: the saved list, the list controls (scope,
- * search, continent filter, paging), hover, the region editor target and the CRUD calls.
+ * search, continent and category filters, paging), hover, the region editor target and the
+ * CRUD calls.
  *
  * The region objects themselves live in `useAppStore().coordinatesData` (and the selection in
  * `selectedRegion`), because Edit and Extrude read those through `window.appState`; this store
@@ -12,8 +13,8 @@ import { defineStore } from 'pinia';
 import { useAppStore } from './app';
 import type { Region } from './types';
 import {
-    buildListModel, continentOptions, continentPool, resolveContinent,
-    type ListModel, type Scope, type ViewBox,
+    buildListModel, categoryMenu, continentOptions, continentPool, resolveContinent,
+    type IsPrinted, type ListModel, type Scope, type ViewBox,
 } from '../explore/regionList';
 import { selectViewportRegions } from '../../modules/regions/viewport-regions.js';
 import {
@@ -50,6 +51,8 @@ export const useRegionsStore = defineStore('regions', {
         scope: 'view' as Scope,
         search: '',
         continent: 'all',
+        /** Category filter: 'all' | 'ski' | 'city' | 'printed' | 'untagged' (regionList.ts). */
+        category: 'all',
         page: 0,
         collapsed: [] as string[],
         /** Saved-region boxes drawn on the map (the "Show boxes" switch, F-UNIFY M13). */
@@ -77,9 +80,20 @@ export const useRegionsStore = defineStore('regions', {
         continents(): string[] {
             return continentOptions(this.regions);
         },
-        /** The regions the continent filter lets through: what the map and the list draw from. */
+        /** Whether a region has a printed file (GET /api/regions/printed, printed-models.js). */
+        isPrinted(): IsPrinted {
+            // Same lookup as printed-models.js::printedEntry; that module is not imported here
+            // because it starts polling the server when loaded.
+            const data = useAppStore().printedModels;
+            return (name: string) => !!(name && data?.regions?.[name]);
+        },
+        /** The category menu with live counts. */
+        categories(): Array<{ value: string; label: string; count: number }> {
+            return categoryMenu(this.regions, this.isPrinted);
+        },
+        /** The regions the continent and category filters let through: what the map and the list draw from. */
         pool(): Region[] {
-            return continentPool(this.regions, this.continent) as Region[];
+            return continentPool(this.regions, this.continent, this.category, this.isPrinted) as Region[];
         },
         /** The regions the map draws: the viewport set (<= 20 that fit the view + the selected one). */
         mapRegions(): Region[] {
@@ -89,7 +103,8 @@ export const useRegionsStore = defineStore('regions', {
         list(): ListModel {
             return buildListModel({
                 regions: this.regions, scope: this.scope, search: this.search,
-                continent: this.continent, page: this.page, view: this.view,
+                continent: this.continent, category: this.category, isPrinted: this.isPrinted,
+                page: this.page, view: this.view,
                 selectedName: this.selectedName,
             });
         },
@@ -179,7 +194,8 @@ export const useRegionsStore = defineStore('regions', {
          * the note. Returns the saved name, or null on failure.
          */
         async update(oldName: string, payload: { name: string; label: string; north: number; south: number;
-            east: number; west: number }, notes: string): Promise<string | null> {
+            east: number; west: number; tags?: string[]; tags_auto?: string[]; tags_removed?: string[] },
+        notes: string): Promise<string | null> {
             const region = this.regions.find((r) => r.name === oldName);
             if (!region) return null;
             const { error } = await api().update(oldName, {
@@ -228,6 +244,15 @@ export const useRegionsStore = defineStore('regions', {
         setScope(scope: Scope): void { this.scope = scope; this.page = 0; },
         setSearch(q: string): void { this.search = q; this.page = 0; },
         setContinent(c: string): void { this.continent = c; this.page = 0; },
+        /**
+         * Tags are written server-side ("Find ski areas", maybe in another tab) after the list
+         * was loaded, so choosing a category re-reads the regions.
+         */
+        setCategory(c: string): void {
+            this.category = c;
+            this.page = 0;
+            if (c && c !== 'all') void this.load();
+        },
         toggleGroup(continent: string): void {
             const i = this.collapsed.indexOf(continent);
             if (i >= 0) this.collapsed.splice(i, 1); else this.collapsed.push(continent);

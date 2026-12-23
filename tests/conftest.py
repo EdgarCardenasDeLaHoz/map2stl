@@ -22,6 +22,9 @@ collect_ignore_glob = ["*-DESKTOP-*", "*-LAPTOP-*"]
 
 # Enable test mode before importing the app
 os.environ["MAP2STL_TEST_MODE"] = "1"
+# Scripts imported by tests call scratch_guard() at module level; its RAM/GPU waits held a
+# test for 810 s inside the 6-worker suite (city2stl/resources.py::scratch_guard).
+os.environ["MAP2STL_SKIP_RESOURCE_WAIT"] = "1"
 
 
 def _seed_db(db_path: Path) -> None:

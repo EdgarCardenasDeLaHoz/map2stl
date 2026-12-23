@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-    cityBuildOsmParams, cityPanelOsmParams, mirrorHost, runCityFetch, summarizeCityFetch,
+    cityBuildOsmParams, cityPanelOsmParams, coarseBuildingsMode, coarseFetchFields, mirrorHost, modelMmPerM,
+    runCityFetch, summarizeCityFetch,
 } from '../../app/client/static/js/modules/layers/city-fetch.js';
 
 const status = (st, states, extra = {}) => ({
@@ -96,5 +97,37 @@ describe('City Model OSM params', () => {
     it('falls back to the panel when no city data was loaded', () => {
         expect(cityBuildOsmParams(null, '1.5', '20')).toEqual(
             { simplify_tolerance: 1.5, min_area: 20, detail: 'full' });
+    });
+});
+
+describe('coarse tier fields (building floor by print size)', () => {
+    // Breckenridge: 12.1 km diagonal, 1:14,865 at 1 mm per pixel.
+    const bbox = { north: 39.51, south: 39.43, east: -106.03, west: -106.125 };
+
+    it('reads the mode, print by default', () => {
+        expect(coarseBuildingsMode(undefined)).toBe('print');
+        expect(coarseBuildingsMode('garbage')).toBe('print');
+        expect(coarseBuildingsMode('large')).toBe('large');
+    });
+
+    it('turns the DEM and mm/px into mm per ground metre', () => {
+        const dem = { width: 1000, height: 1000 };
+        const v = modelMmPerM({ bbox, dem, mmPerPx: 1 });
+        expect(v).toBeGreaterThan(0);
+        expect(modelMmPerM({ bbox, dem, mmPerPx: 2 })).toBeCloseTo(2 * v, 9);
+        expect(modelMmPerM({ bbox, dem: null, mmPerPx: 1 })).toBeNull();
+        expect(modelMmPerM({ bbox: null, dem, mmPerPx: 1 })).toBeNull();
+    });
+
+    it('adds the fields to a coarse request only', () => {
+        expect(coarseFetchFields('full', 0.067, 'print')).toEqual({});
+        expect(coarseFetchFields('coarse', 0.067, undefined)).toEqual({ coarse_buildings: 'print', mm_per_m: 0.067 });
+        expect(coarseFetchFields('coarse', 0.067, 'large')).toEqual({ coarse_buildings: 'large', mm_per_m: 0.067 });
+        expect(coarseFetchFields('coarse', null, 'print')).toEqual({ coarse_buildings: 'print' });
+    });
+
+    it('carries the loaded choice into the build request', () => {
+        const loaded = { simplify_tolerance: 3, min_area: 5, detail: 'coarse', coarse_buildings: 'large' };
+        expect(cityBuildOsmParams(loaded, '1', '50')).toEqual(loaded);
     });
 });

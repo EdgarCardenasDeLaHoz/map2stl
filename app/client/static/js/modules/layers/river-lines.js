@@ -21,6 +21,7 @@
  */
 
 import { geoAtFrac, projectedFrac } from '../dem/graticule.js';
+import { stackLayoutRect } from './view-rotation.js';
 import {
     RIVER_RGB, RIVER_EDGE_RGB, RIVER_EDGE_ALPHA, orderColor, riverLineWidthPx, rgb,
 } from './river-style.js';
@@ -219,7 +220,7 @@ function drawRiverLines() {
     const app = window.appState || {};
     const bbox = app.currentDemBbox;
     if (!c || !stack || !bbox || !_on()) { _clear(); return; }
-    const rect = stack.getBoundingClientRect();
+    const rect = stackLayoutRect(stack);
     if (!rect.width || !rect.height) return;
     const zoom = app.stackZoom || { scale: 1, offsetX: 0, offsetY: 0 };
     const layout = app.demLayout;

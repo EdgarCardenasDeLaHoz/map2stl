@@ -12,6 +12,18 @@
  *   cancelExport()                    — abandon the in-flight export (client-side)
  *   runPreflight(format)              — POST /api/export/preflight with the body the
  *                                       'city' / 'puzzle' export would send → {data, error}
+ *   runSplitForView()                 — Pieces view: start the job the Download button would
+ *                                       start (same body), poll it, fetch /api/export/pieces/{id}
+ *                                       and show it (window.showPieces). Progress as window
+ *                                       events 'pieces-progress' {pct, message}, result as
+ *                                       'pieces-loaded' {pieces, bodyKey, ms} / 'pieces-failed'
+ *                                       {message}. The finished task is remembered with its body;
+ *                                       Download reuses it when the body is unchanged.
+ *   splitBodyKey()                    — short key of the body the Download button would send now
+ *                                       (compare with a loaded 'pieces-loaded' bodyKey: stale)
+ *   splitTask()                       — {taskId, bodyKey} of the finished split task (the Print view
+ *                                       slices it), or null
+ *   cancelSplitForView()              — abandon a Split now in flight
  *
  * External dependencies:
  *   window.appState.lastDemData
@@ -34,7 +46,9 @@ import {
 import { FEATURE_SOURCES } from '../layers/composite-spec.js';
 import { overridesForBuild } from '../layers/landmark-overrides.js';
 import { EXPORT_STALL_TIMEOUT_MS, createStallWatch, exportProgressText } from './export-poll.js';
+import { bodyHash } from './pieces-utils.js';
 import { parseBedSize } from './print-scale.js';
+import { cutFilename, decodeRecipeHeader, getActiveCut, sidecarName, withCut } from './cut-state.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -95,6 +109,11 @@ function _progressEl() {
 function _regionName() {
     const r = window.appState?.selectedRegion;
     return r?.name ? r.name.replace(/[^a-zA-Z0-9]/g, '_') : 'terrain';
+}
+
+/** Download file name stem: `<Region>` or, with a cut active, `<Region>_<Cut>` (as the server names it). */
+function _fileStem() {
+    return cutFilename(_regionName(), getActiveCut());
 }
 
 /**
@@ -203,8 +222,8 @@ function _demSettings() {
 function _exportParams() {
     const md = window.appState?.generatedModelData;
     const params = {
-        ...(md.demSettings || _demSettings()),
-        ...(md.buildParams || window._readBuildParams?.() || {}),
+        ...(md?.demSettings || _demSettings()),
+        ...(md?.buildParams || window._readBuildParams?.() || {}),
         name: _regionName(),
     };
     // Smooth river channels: read now, not from the preview. The preview always shows
@@ -217,7 +236,8 @@ function _exportParams() {
             window.appState.vectorRiversMinDepthMm = params.vector_rivers_min_depth_mm;
         }
     }
-    return params;
+    // F-CUT: `cut` (active item or null) and `region_name`; `region_settings` joins at send time.
+    return withCut(params);
 }
 
 // Note: the 3D model is built by the Extrude-tab auto-rebuild preview
@@ -257,7 +277,8 @@ function _cityLayerSettings() {
         const id = box.id.slice('cityLayer_'.length, -'_enabled'.length);
         const mode = document.getElementById(`cityLayer_${id}_mode`)?.value || 'raised';
         const value = parseFloat(document.getElementById(`cityLayer_${id}_value`)?.value);
-        const style = { enabled: box.checked, mode };
+        // data-auto (Built-up): the server decides, so the request must not say.
+        const style = box.dataset?.auto === '1' ? { mode } : { enabled: box.checked, mode };
         if (Number.isFinite(value)) {
             if (mode === 'extrude') style.height_scale = value;
             else style.offset_mm = value;
@@ -283,16 +304,26 @@ function _numOr(raw, fallback, positive = false) {
     return Number.isFinite(v) && (!positive || v > 0) ? v : fallback;
 }
 
+/** Tabs per edge from the Joints page (#splitTabsPerEdge): 1, or 2 (the default). */
+export function tabsPerEdgeValue() {
+    return parseInt(document.getElementById('splitTabsPerEdge')?.value, 10) === 1 ? 1 : 2;
+}
+
 /** Knob, engraving and layout options shared by both puzzle routes. */
 function _puzzleOptions() {
     const num = (id, fallback) => _numOr(document.getElementById(id)?.value, fallback);
+    const shape = document.getElementById('splitKnobShape')?.value || 'notched';
     return {
         // 0 is valid for all three: a 0 knob size means "scale to the piece"
         // (app/server/core/puzzle.py), a 0 clearance a press fit.
         knob_width_mm: num('splitKnobWidth', 0),
         knob_depth_mm: num('splitKnobDepth', 0),
-        knob_shape: document.getElementById('splitKnobShape')?.value || 'notched',
+        knob_shape: shape,
+        // Notched only; the server reads 1..4, the page offers 1 or 2.
+        ...(shape === 'notched' ? { tabs_per_edge: tabsPerEdgeValue() } : {}),
         clearance_mm: num('splitClearance', 0.45),
+        corner_radius_mm: num('splitCornerRadius', 0.5),
+        chamfer_mm: num('splitChamfer', 0.4),
     };
 }
 
@@ -316,7 +347,7 @@ function _puzzleExtra() {
 /** Request fields of the City Model build. */
 function _cityExtra() {
     const extra = {
-        layers: _cityLayerSettings(),
+        layers: _cityLayerSettings(),   // buildings height_scale = the "Building height" slider
         bed_mm: _bedMm(),
         // The OSM cache entry the Cities panel loaded (tolerance, min area,
         // detail): without these the server read 0.5 m / 5 m² and refetched.
@@ -336,6 +367,12 @@ function _cityExtra() {
     // F-PLINTH: level pads under buildings (server default true).
     extra.level_ground = document.getElementById('cityLevelGround')?.checked ?? true;
     extra.reference_landmarks = detail.reference_landmarks;
+    // Trails Display switches decide which trail features are built (server: filter_trail_kinds).
+    if (extra.layers.trails) {
+        const on = (id) => document.getElementById(id)?.checked ?? true;
+        extra.layers.trails = { ...extra.layers.trails, kinds: {
+            ski: on('trailsShowSki'), hiking: on('trailsShowHiking'), areas: on('trailsShowAreas') } };
+    }
     if (detail.trees) extra.layers.trees = { ...extra.layers.trees, ...detail.trees };
     // Heights edited in the Buildings panel exist only here; send the edited
     // buildings so the server uses them in place of its cached OSM copy.
@@ -369,7 +406,7 @@ function exportPuzzle() {
         window.showToast?.('Too many pieces (max 64 total)', 'warning');
         return;
     }
-    return _asyncExport('puzzle', extra, `${_regionName()}_puzzle.zip`);
+    return _asyncExport('puzzle', extra, `${_fileStem()}_puzzle.zip`);
 }
 
 async function exportCityModel() {
@@ -387,7 +424,7 @@ async function exportCityModel() {
         _progressEl().set(5, 'Finishing the model being built for the 3D view...');
         await running;
     }
-    return _asyncExport('city', extra, `${_regionName()}_city.zip`);
+    return _asyncExport('city', extra, `${_fileStem()}_city.zip`);
 }
 
 /**
@@ -400,12 +437,173 @@ async function runPreflight(format = 'city') {
         return { data: null, error: 'Load a DEM first - the pre-flight uses the model the preview shows.' };
     }
     const extra = format === 'puzzle' ? _puzzleExtra() : _cityExtra();
-    return window.api.export.preflight({ format, ..._exportParams(), ...extra });
+    return window.api.export.preflight(withCut({ format, ..._exportParams(), ...extra }, { settings: true }));
+}
+
+/** POST /api/export/start with `body`; resolves to the task id. */
+async function _startTask(body, signal) {
+    const startResp = await fetch('/api/export/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(withCut(body, { settings: true })),   // F-CUT: + region_settings for the recipe
+        signal,
+    });
+    if (!startResp.ok) {
+        const err = await startResp.json().catch(() => ({}));
+        throw new Error(err.error || err.detail || `Failed to start export (HTTP ${startResp.status})`);
+    }
+    return (await startResp.json()).task_id;
+}
+
+/**
+ * Poll a task until it is no longer running; `onTick(status, now)` after every poll. No
+ * wall-clock limit (a first city build can take >10 min): keep going while the status changes
+ * or the server's heartbeat says the worker is alive; give up after a stall of
+ * EXPORT_STALL_TIMEOUT_MS or when the task is gone (export-poll.js). Resolves to the final
+ * status; throws on an error status.
+ */
+async function _pollTask(task_id, startedAt, signal, onTick) {
+    let status = { status: 'running', progress: 0, message: 'Starting...' };
+    const watch = createStallWatch(startedAt);
+    while (status.status === 'running') {
+        await new Promise(r => setTimeout(r, 500));
+        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        let pollResp = null;
+        try {
+            pollResp = await fetch(`/api/export/status/${encodeURIComponent(task_id)}`, { signal });
+        } catch (e) {
+            if (e.name === 'AbortError') throw e;
+            console.warn('[export] status poll failed:', e);   // a blip counts toward the stall
+        }
+        if (pollResp?.status === 404) {
+            throw new Error('The export task is gone (was the server restarted?). '
+                + 'Start the export again.');
+        }
+        const polled = pollResp?.ok ? await pollResp.json().catch(() => null) : null;
+        const now = Date.now();
+        if (polled) status = polled;
+        const { stalled } = watch.observe(polled, now);
+        if (stalled) {
+            throw new Error(`No progress from the server for `
+                + `${Math.round(EXPORT_STALL_TIMEOUT_MS / 60000)} minutes. `
+                + 'Check server.log, or try a smaller region or resolution.');
+        }
+        onTick?.(status, now);
+    }
+    if (status.status === 'error') throw new Error(status.message || 'Export failed');
+    return status;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pieces view: the split job, shared with the Download button
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The finished split task the Pieces view shows: its id (null once downloaded) and the
+// hash of the body that built it.
+let _splitTask = { taskId: null, bodyKey: '' };
+let _splitAbort = null;
+
+/** The body the Download button sends now for this box: City model, or the terrain puzzle. */
+function _splitBody() {
+    const city = _isCityBox();
+    return city ? { format: 'city', ..._exportParams(), ..._cityExtra() }
+        : { format: 'puzzle', ..._exportParams(), ..._puzzleExtra() };
+}
+
+/** City-sized boxes (<= CITY_COARSE_MAX_DIAG_KM) download the City model, larger ones the puzzle. */
+function _isCityBox() {
+    const b = window.appState?.currentDemBbox || window.appState?.selectedRegion;
+    if (!b) return false;
+    return window.haversineDiagKm(b.north, b.south, b.east, b.west) <= (window.CITY_COARSE_MAX_DIAG_KM ?? 25);
+}
+
+/** The finished split task the Pieces and Print views use: {taskId, bodyKey}, or null (none, or downloaded). */
+function splitTask() {
+    return _splitTask.taskId ? { taskId: _splitTask.taskId, bodyKey: _splitTask.bodyKey } : null;
+}
+
+/** Short key of the body Download would send now. */
+function splitBodyKey() {
+    return bodyHash(JSON.stringify(_splitBody()));
+}
+
+/** The remembered task id when it was built from `body` and is still alive on the server. */
+async function _reusableSplitTask(body, signal) {
+    if (!_splitTask.taskId || _splitTask.bodyKey !== bodyHash(JSON.stringify(body))) return null;
+    try {
+        const r = await fetch(`/api/export/status/${encodeURIComponent(_splitTask.taskId)}`, { signal });
+        const st = r.ok ? await r.json() : null;
+        if (st?.status === 'complete') return _splitTask.taskId;
+    } catch (e) {
+        if (e.name === 'AbortError') throw e;
+    }
+    _splitTask = { taskId: null, bodyKey: _splitTask.bodyKey };
+    return null;
+}
+
+/** Download deletes its task: it cannot be reused, but the pieces on screen stay. */
+function _forgetSplitTask(taskId) {
+    if (_splitTask.taskId === taskId) _splitTask = { taskId: null, bodyKey: _splitTask.bodyKey };
+}
+
+function _emit(type, detail) {
+    window.dispatchEvent(new CustomEvent(type, { detail }));
+}
+
+function cancelSplitForView() {
+    _splitAbort?.abort();
+}
+
+/**
+ * Split now (Pieces view): the job the Download button would start, with the same body, then the
+ * pieces file shown in the viewer. Resolves to true when the pieces are on screen.
+ */
+async function runSplitForView() {
+    if (!window.appState?.lastDemRequest?.dem_id) {
+        window.showToast?.('Load the DEM first', 'warning');
+        return false;
+    }
+    _splitAbort?.abort();
+    const abort = new AbortController();
+    _splitAbort = abort;
+    const startedAt = Date.now();
+    _emit('pieces-progress', { pct: 0, message: 'Starting...' });
+    try {
+        const body = _splitBody();
+        if (body.format === 'city') {
+            // _cityExtra reads the survey coverage synchronously: make sure the answer is in.
+            await surveyCoverageReady(window.appState?.selectedRegion, fetchSurveySources);
+            Object.assign(body, _cityExtra());
+        }
+        const bodyKey = bodyHash(JSON.stringify(body));
+        // A model the 3D view is building for this exact request: wait for it (cache hit).
+        const running = body.format === 'city' ? window.cityFullModelRun?.(JSON.stringify(body)) : null;
+        if (running) await running;
+        const task_id = await _startTask(body, abort.signal);
+        const st = await _pollTask(task_id, startedAt, abort.signal, (s, now) =>
+            _emit('pieces-progress', { pct: s.progress, message: exportProgressText(s.message, now - startedAt) }));
+        if (!st.pieces) throw new Error('The server built no pieces for these settings.');
+        const res = await fetch(`/api/export/pieces/${encodeURIComponent(task_id)}`, { signal: abort.signal });
+        if (!res.ok) throw new Error(`Pieces HTTP ${res.status}`);
+        const buffer = await res.arrayBuffer();
+        const pieces = window.showPieces(buffer, st.piece_info || null);
+        _splitTask = { taskId: task_id, bodyKey };
+        _emit('pieces-loaded', { pieces, bodyKey, ms: Date.now() - startedAt });
+        return true;
+    } catch (e) {
+        if (e.name === 'AbortError') { _emit('pieces-failed', { message: 'Cancelled' }); return false; }
+        console.error('split for view error:', e);
+        _emit('pieces-failed', { message: e.message });
+        window.showToast?.(`Split failed: ${e.message}`, 'error', 6000);
+        return false;
+    } finally {
+        if (_splitAbort === abort) _splitAbort = null;
+    }
 }
 
 async function _asyncExport(format, extra = {}, fileName = null) {
     const pr = _progressEl();
-    const name = _regionName();
+    const name = _fileStem();
 
     _exportAbort?.abort();          // supersede any earlier export
     const abort = new AbortController();
@@ -416,54 +614,15 @@ async function _asyncExport(format, extra = {}, fileName = null) {
     _setCancelVisible(true);
 
     try {
-        // 1. Start the export task
-        const startResp = await fetch('/api/export/start', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ format, ..._exportParams(), ...extra }),
-            signal: abort.signal,
-        });
-        if (!startResp.ok) {
-            const err = await startResp.json().catch(() => ({}));
-            throw new Error(err.error || err.detail || `Failed to start export (HTTP ${startResp.status})`);
-        }
-        const { task_id } = await startResp.json();
-
-        // 2. Poll for progress. No wall-clock limit (a first city build can
-        // take >10 min): keep going while the status changes or the server's
-        // heartbeat says the worker is alive; give up after a stall of
-        // EXPORT_STALL_TIMEOUT_MS or when the task is gone (export-poll.js).
-        let status = { status: 'running', progress: 0, message: 'Starting...' };
-        const watch = createStallWatch(startedAt);
-        while (status.status === 'running') {
-            await new Promise(r => setTimeout(r, 500));
-            if (abort.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-            let pollResp = null;
-            try {
-                pollResp = await fetch(
-                    `/api/export/status/${encodeURIComponent(task_id)}`, { signal: abort.signal });
-            } catch (e) {
-                if (e.name === 'AbortError') throw e;
-                console.warn('[export] status poll failed:', e);   // a blip counts toward the stall
-            }
-            if (pollResp?.status === 404) {
-                throw new Error('The export task is gone (was the server restarted?). '
-                    + 'Start the export again.');
-            }
-            const polled = pollResp?.ok ? await pollResp.json().catch(() => null) : null;
-            const now = Date.now();
-            if (polled) status = polled;
-            const { stalled } = watch.observe(polled, now);
-            if (stalled) {
-                throw new Error(`No progress from the server for `
-                    + `${Math.round(EXPORT_STALL_TIMEOUT_MS / 60000)} minutes. `
-                    + 'Check server.log, or try a smaller region or resolution.');
-            }
-            pr.set(status.progress, exportProgressText(status.message, now - startedAt));
-        }
-
-        if (status.status === 'error') {
-            throw new Error(status.message || 'Export failed');
+        const body = { format, ..._exportParams(), ...extra };
+        // The Pieces view may have built exactly this job already: use that task.
+        let task_id = await _reusableSplitTask(body, abort.signal);
+        if (task_id) {
+            pr.set(98, 'Using the pieces already built for the Pieces view...');
+        } else {
+            task_id = await _startTask(body, abort.signal);
+            await _pollTask(task_id, startedAt, abort.signal,
+                (st, now) => pr.set(st.progress, exportProgressText(st.message, now - startedAt)));
         }
 
         // 3. Download the result
@@ -472,12 +631,20 @@ async function _asyncExport(format, extra = {}, fileName = null) {
             `/api/export/download/${encodeURIComponent(task_id)}`, { signal: abort.signal });
         if (!dlResp.ok) throw new Error('Download failed');
 
+        _forgetSplitTask(task_id);      // the server deletes the task once it is downloaded
         const blob = await dlResp.blob();
         // Grab extra headers for STL quality info
         const isWatertight = dlResp.headers.get('X-Watertight') === 'true';
         const faceCount = dlResp.headers.get('X-Face-Count');
 
-        _triggerDownload(blob, fileName || `${name}.${format}`);
+        const savedAs = fileName || `${name}.${format}`;
+        _triggerDownload(blob, savedAs);
+        // F-CUT: single-file downloads carry their recipe in X-Recipe: save it beside the file
+        // (zips hold <name>.json already, a 3MF embeds it too).
+        const recipe = decodeRecipeHeader(dlResp.headers.get('X-Recipe'));
+        if (recipe && !savedAs.endsWith('.zip')) {
+            _triggerDownload(new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' }), sidecarName(savedAs));
+        }
 
         // All three formats go through the same repair and send these headers.
         if (faceCount) {
@@ -488,8 +655,10 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         } else {
             window.showToast(`${format.toUpperCase()} ready`, 'success');
         }
-        pr.done('Complete!');
+        if (_exportAbort === abort) pr.done('Complete!');
     } catch (e) {
+        // A superseded run (a newer export aborted it) must not touch the UI the new run owns.
+        if (_exportAbort !== abort) return;
         if (e.name === 'AbortError') {
             pr.set(0, 'Export cancelled.');
             window.showToast?.('Export cancelled', 'info');
@@ -501,8 +670,10 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         pr.error(`${format.toUpperCase()} export failed: ${e.message}`);
         window.showToast?.(`${format.toUpperCase()} export failed: ${e.message}`, 'error', 6000);
     } finally {
-        _setCancelVisible(false);
-        if (_exportAbort === abort) _exportAbort = null;
+        if (_exportAbort === abort) {
+            _setCancelVisible(false);
+            _exportAbort = null;
+        }
     }
 }
 
@@ -615,3 +786,7 @@ window.citySurveyCoverageReady = () => surveyCoverageReady(window.appState?.sele
 window.exportPuzzle = exportPuzzle;
 window.runPreflight = runPreflight;
 window.cancelExport = cancelExport;
+window.runSplitForView = runSplitForView;
+window.cancelSplitForView = cancelSplitForView;
+window.splitBodyKey = splitBodyKey;
+window.splitTask = splitTask;

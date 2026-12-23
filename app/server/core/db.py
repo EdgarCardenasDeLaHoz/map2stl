@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS regions (
     subtract_water INTEGER DEFAULT 1,
     sat_scale      INTEGER DEFAULT 500,
     notes          TEXT    DEFAULT '',
+    tags           TEXT    DEFAULT '[]',
+    tags_auto      TEXT    DEFAULT '[]',
+    tags_removed   TEXT    DEFAULT '[]',
     CHECK (north > south)
 );
 """
@@ -117,6 +120,23 @@ def get_db(path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+#: Columns added to ``regions`` after the first release: (name, DDL type). Added at init
+#: to a database that predates them (JSON arrays of lowercase strings).
+_REGION_ADDED_COLUMNS = (
+    ("tags", "TEXT DEFAULT '[]'"),
+    ("tags_auto", "TEXT DEFAULT '[]'"),
+    ("tags_removed", "TEXT DEFAULT '[]'"),
+)
+
+
+def _migrate_regions(conn: sqlite3.Connection) -> None:
+    """Additively add any missing ``_REGION_ADDED_COLUMNS`` to ``regions`` (rows are kept)."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(regions)").fetchall()}
+    for col, ddl in _REGION_ADDED_COLUMNS:
+        if col not in have:
+            conn.execute(f"ALTER TABLE regions ADD COLUMN {col} {ddl}")
+
+
 def init_db(path: Path | None = None) -> None:
     """
     Create the database schema if it does not already exist.
@@ -129,6 +149,7 @@ def init_db(path: Path | None = None) -> None:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(regions)")}
         if "notes" not in cols:
             conn.execute("ALTER TABLE regions ADD COLUMN notes TEXT DEFAULT ''")
+        _migrate_regions(conn)
         conn.execute(_CREATE_REGION_SETTINGS)
         conn.execute(_CREATE_REGION_LANDMARKS)
         conn.commit()

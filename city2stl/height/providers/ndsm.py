@@ -52,6 +52,7 @@ NDSM_RESOLUTION_M = 30.0
 
 # OpenTopography global DEM API (geo2stl.opentopo) — used to fetch SRTM as DTM source.
 _OT_TIMEOUT = 120
+_DOWNLOAD_TIMEOUT = 60  # seconds, per connect/read, for GLO-30 tile downloads
 
 
 # GeoTIFF parsing (rasterio→PIL fallback) is shared across DEM providers.
@@ -127,22 +128,30 @@ def _tile_cache_dir() -> Path:
 
 def _download_tile(url: str, dest: Path) -> bool:
     """Download a GeoTIFF from *url* to *dest*. Returns False on 404/error."""
-    import urllib.error
-    import urllib.request
+    import os
 
+    import requests
+
+    part = dest.with_name(dest.name + ".part")
     try:
         logger.info(f"Downloading {url}")
-        urllib.request.urlretrieve(url, str(dest))
+        with requests.get(url, stream=True, timeout=_DOWNLOAD_TIMEOUT) as r:
+            if r.status_code == 404:
+                logger.warning(f"Tile not found (404): {url}")
+                return False
+            if r.status_code != 200:
+                logger.warning(f"HTTP {r.status_code} downloading {url}")
+                return False
+            with open(part, "wb") as fh:
+                for block in r.iter_content(chunk_size=1 << 20):
+                    fh.write(block)
+        os.replace(part, dest)
         return True
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            logger.warning(f"Tile not found (404): {url}")
-        else:
-            logger.warning(f"HTTP {e.code} downloading {url}: {e}")
-        return False
     except Exception as e:
         logger.warning(f"Failed to download {url}: {e}")
         return False
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def _get_tile(lat: int, lon: int) -> np.ndarray | None:
@@ -218,6 +227,13 @@ def _crop_to_bbox(tile_arr: np.ndarray, tile_lat: int, tile_lon: int,
     return tile_arr[r0:r1, c0:c1]
 
 
+def _span(cell: int, bbox: BBox, axis: str) -> float:
+    """Degrees of the 1-degree cell starting at *cell* that lie inside *bbox*."""
+    north, south, east, west = bbox
+    lo, hi = (south, north) if axis == "lat" else (west, east)
+    return max(0.0, min(hi, cell + 1) - max(lo, cell))
+
+
 def _stitch_tiles(tiles: dict[tuple[int, int], np.ndarray],
                   bbox: BBox) -> np.ndarray:
     """Stitch and crop multiple 1° tile arrays into a single array for *bbox*."""
@@ -238,6 +254,24 @@ def _stitch_tiles(tiles: dict[tuple[int, int], np.ndarray],
     lats = sorted({k[0] for k in cropped}, reverse=True)
     lons = sorted({k[1] for k in cropped})
 
+    # GLO-30 tiles are 3600 px wide below 50 deg and 2400 px at 50-60 deg, so tiles are
+    # resampled to a common pixel pitch per axis before stacking.
+    from city2stl.height import _resample
+    tgt_w = max(c.shape[1] / max(_span(lon, bbox, "lon"), 1e-9) for (_, lon), c in cropped.items())
+    tgt_h = max(c.shape[0] / max(_span(lat, bbox, "lat"), 1e-9) for (lat, _), c in cropped.items())
+    for key, c in list(cropped.items()):
+        lat, lon = key
+        h = max(1, int(round(tgt_h * _span(lat, bbox, "lat"))))
+        w = max(1, int(round(tgt_w * _span(lon, bbox, "lon"))))
+        if c.shape != (h, w):
+            cropped[key] = _resample(c.astype(np.float32), (h, w))
+    # Tiles in one row must share a height, tiles in one column a width.
+    row_h = {lat: max(c.shape[0] for (la, _), c in cropped.items() if la == lat) for lat in lats}
+    col_w = {lon: max(c.shape[1] for (_, lo), c in cropped.items() if lo == lon) for lon in lons}
+    for (lat, lon), c in list(cropped.items()):
+        if c.shape != (row_h[lat], col_w[lon]):
+            cropped[(lat, lon)] = _resample(c.astype(np.float32), (row_h[lat], col_w[lon]))
+
     rows = []
     for lat in lats:
         row_tiles = []
@@ -246,11 +280,7 @@ def _stitch_tiles(tiles: dict[tuple[int, int], np.ndarray],
                 row_tiles.append(cropped[(lat, lon)])
             else:
                 # Missing tile — fill with NaN (matching shape from adjacent)
-                ref_shape = next(
-                    (cropped[(lat, lo)].shape for lo in lons if (lat, lo) in cropped),
-                    (1, 1)
-                )
-                row_tiles.append(np.full(ref_shape, np.nan, dtype=np.float32))
+                row_tiles.append(np.full((row_h[lat], col_w[lon]), np.nan, dtype=np.float32))
         if row_tiles:
             rows.append(np.concatenate(row_tiles, axis=1))
 
@@ -314,13 +344,14 @@ class NDSMProvider:
         dtm_stitched = _fetch_srtm_opentopo(bbox, self.api_key)
 
         # Compute nDSM = DSM − DTM
-        if dtm_stitched is not None:
-            if dtm_stitched.shape != dsm_stitched.shape:
-                dtm_stitched = _resample(dtm_stitched, dsm_stitched.shape)
-            ndsm = dsm_stitched - dtm_stitched
-        else:
-            logger.warning("nDSM: SRTM DTM not available, returning NaN")
-            ndsm = np.full(dsm_stitched.shape, np.nan, dtype=np.float32)
+        if dtm_stitched is None:
+            # Not cached: a missing key / rate limit is transient, and an all-NaN result
+            # would otherwise be served for 90 days.
+            logger.warning("nDSM: SRTM DTM not available; returning empty result (not cached)")
+            return HeightResult.empty(dim, self.name, NDSM_RESOLUTION_M)
+        if dtm_stitched.shape != dsm_stitched.shape:
+            dtm_stitched = _resample(dtm_stitched, dsm_stitched.shape)
+        ndsm = dsm_stitched - dtm_stitched
 
         # Clamp negative values (below-ground artefacts) to 0
         ndsm = np.where(ndsm < 0, 0.0, ndsm).astype(np.float32)
@@ -330,6 +361,10 @@ class NDSMProvider:
         confidence = np.where(np.isnan(raster), 0.0, NDSM_CONFIDENCE).astype(np.float32)
 
         result = HeightResult(raster, confidence, self.name, NDSM_RESOLUTION_M)
+
+        if not np.isfinite(raster).any():
+            logger.warning("nDSM: result is all-NaN; not caching")
+            return result
 
         # Cache
         write_height_result("ndsm", cache_key, result)

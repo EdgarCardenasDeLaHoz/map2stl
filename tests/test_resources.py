@@ -95,6 +95,7 @@ def test_scratch_guard_sets_threads_and_caps_workers(monkeypatch):
 
 
 def test_scratch_guard_waits_for_other_gpu_jobs(monkeypatch):
+    monkeypatch.delenv("MAP2STL_SKIP_RESOURCE_WAIT", raising=False)   # conftest sets it
     monkeypatch.setattr(resources, "wait_for_ram", lambda gb: True)
     seen = iter([{4242: 3000}, {4242: 3000}, {}])
     monkeypatch.setattr(resources, "other_gpu_jobs_mb", lambda: next(seen))
@@ -103,3 +104,10 @@ def test_scratch_guard_waits_for_other_gpu_jobs(monkeypatch):
     sleeps = []
     resources.scratch_guard(gpu_gb=2.0, _sleep=sleeps.append, poll_s=30)
     assert sleeps == [30, 30] and got == [2.0]
+
+
+def test_scratch_guard_skips_the_waits_under_tests(monkeypatch):
+    monkeypatch.setenv("MAP2STL_SKIP_RESOURCE_WAIT", "1")
+    monkeypatch.setattr(resources, "wait_for_ram", lambda gb: pytest.fail("waited for RAM"))
+    monkeypatch.setattr(resources, "wait_for_gpu", lambda gb, **kw: pytest.fail("waited for GPU"))
+    assert resources.scratch_guard(gpu_gb=2.0, ram_gb=6.0, max_workers=2) >= 1

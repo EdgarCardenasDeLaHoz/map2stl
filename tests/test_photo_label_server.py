@@ -254,6 +254,30 @@ def test_roof_height_prior_recovers_camera():
     assert pe < 0.5 * ge
 
 
+def test_fixed_label_heights_pin_the_camera():
+    """Skyline pairs carry `height_m` (the report's building top): the fit holds it instead of fitting it,
+    so pairs projected from a known pose cannot be explained away by free heights while the pose drifts."""
+    from city2stl.skyline import photo_view as pv
+    ts = _load().ts
+    dem = lambda lat, lon: 700.0 + 0.0 * np.asarray(lat, float)  # noqa: E731
+    cam = pv.PinholeCamera(LAT0, LON0, 740.0, 10.0, -6.0, 0.0, 450.0, 800, 600)
+    spots = [(-300, 1500), (-100, 1400), (250, 1800), (700, 1600), (500, 1500), (-250, 1200), (60, 2000), (-450, 1700)]
+    labels = []
+    for i, (e, n) in enumerate(spots):
+        lat, lon = _ll(e, n)
+        hm = 12.0 + 4.0 * i                                # tops at different heights
+        x, y = cam.project_ll(lat, lon, 700.0 + hm)
+        labels.append({"label": f"sky{i}", "x": float(x), "y": float(y), "lat": lat, "lon": lon,
+                       "height_m": hm, "source": "skyline"})
+    seed = {"lat": LAT0, "lon": LON0, "heading_deg": 14.0, "f_px": 470.0}
+    t = ts.solve_terrain(dem, labels, 800, 600, seed)
+    assert t["heights_m"] == pytest.approx([12.0 + 4.0 * i for i in range(len(spots))])
+    assert t["camera"]["elev_m"] == pytest.approx(740.0, abs=2.0)
+    assert t["camera"]["pitch_deg"] == pytest.approx(-6.0, abs=0.3)
+    assert t["camera"]["heading_deg"] == pytest.approx(10.0, abs=0.3)
+    assert t["median_px"] < 1.0
+
+
 def test_building_height_tags():
     from city2stl.skyline import photo_view as pv
     assert pv.building_height({"height": "12 m"}) == 12.0
@@ -330,7 +354,7 @@ def tiles(tmp_path, monkeypatch):
             raise reply["r"]
         return reply["r"]
 
-    monkeypatch.setattr(mod, "urlopen", fake_urlopen)
+    monkeypatch.setattr(mod.tiles, "urlopen", fake_urlopen)
     logs = []
     monkeypatch.setattr(mod.LabelHandler, "log_message", lambda self, fmt, *a: logs.append(fmt % a))
 
@@ -379,6 +403,9 @@ def test_tiles_injects_key_and_strips_client_key(tiles):
 
 
 def test_tiles_503_without_key(tiles):
+    from tools.photo_label.paths import DEFAULT_DEM
+    if not DEFAULT_DEM.is_file():
+        pytest.skip("needs the Granada DEM in the local cache")
     start, calls, _, _ = tiles
     base, _ = start("")
     code, body, _ = _fetch(base, "/tiles3d/v1/3dtiles/root.json")
@@ -483,12 +510,13 @@ class _FakeConn:
 
 def test_pooled_response_returns_only_finished_connections():
     mod = _module()
+    mod.tiles._idle.clear()
     done, half = _FakeConn(), _FakeConn()
-    with mod._PooledResponse(_FakeResp(True), done, "h"):
+    with mod.tiles._PooledResponse(_FakeResp(True), done, "h"):
         pass
-    with mod._PooledResponse(_FakeResp(False), half, "h"):
+    with mod.tiles._PooledResponse(_FakeResp(False), half, "h"):
         pass
-    assert mod._idle["h"] == [done] and not done.closed
+    assert mod.tiles._idle["h"] == [done] and not done.closed
     assert half.closed
 
 
@@ -500,3 +528,172 @@ def test_loopback_v6_only_beside_ipv4_loopback():
         RequestHandlerClass = object
 
     assert mod.loopback_v6(_Srv()) is None
+
+
+def _sq(lon, lat, d=0.0004):
+    return [[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]
+
+
+def _height_fc(tmp_path):
+    """Five footprints beside each other: tagged, levels, two untagged and one empty."""
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [_sq(-75.560 + 0.001 * i, 10.40)]},
+         "properties": pr} for i, pr in enumerate([
+             {"height_m": 30.0, "height_source": "osm_height", "name": "Tagged"},
+             {"height_m": 12.0, "height_source": "osm_levels"},
+             {"height_m": 9.0, "height_source": "default"},
+             {"height_m": 9.0, "height_source": "default"},
+             {"height_m": 9.0, "height_source": "default"}])]}
+    return _load().geojson_footprints(data)
+
+
+def _entry(i, measured, published, tier="prior", name=None):
+    return {"name": name or f"b{i}", "lat": 10.4002, "lon": -75.560 + 0.001 * i + 0.0002,
+            "measured_m": measured, "published_m": published, "tier": tier}
+
+
+def test_heights_merge_priority_and_withheld(tmp_path):
+    mod = _load()
+    fc = _height_fc(tmp_path)
+    assert [f["properties"]["height_source"] for f in fc["features"]] == \
+        ["osm_tag", "osm_levels", "default", "default", "default"]
+    n = mod.apply_heights(fc, [
+        _entry(0, 20.0, 18.0),                       # OSM tag wins over a published height
+        _entry(1, 40.0, 36.0, "corroborated"),       # published beats OSM levels
+        _entry(2, 50.0, 45.0, "corroborated"),       # published, measured close: no withheld flag
+        _entry(3, 148.0, 31.0),                      # measured tall, published low: withheld
+        {"name": "far", "lat": 10.5, "lon": -75.5, "measured_m": 99.0, "published_m": 99.0}])
+    assert n == 4
+    p = [f["properties"] for f in fc["features"]]
+    assert (p[0]["height"], p[0]["height_source"], p[0]["published_m"], p[0]["measured_m"]) == (30.0, "osm_tag", 18.0, 20.0)
+    assert (p[1]["height"], p[1]["height_source"]) == (36.0, "published")
+    assert (p[2]["height"], p[2]["height_source"], p[2].get("measured_m")) == (45.0, "published", 50.0)
+    assert (p[3]["height"], p[3]["height_source"], p[3]["measured_m"], p[3].get("published_m")) == \
+        (31.0, "measured_withheld", 148.0, None)
+    assert p[3]["tier"] == "prior"
+    assert (p[4]["height"], p[4]["height_source"]) == (None, "default")        # nothing known: filler rule stays
+    # the solve still reads height / levels
+    ts = mod.ts
+    assert ts.building_height(p[3]) == 31.0 and ts.building_height(p[4]) == 9.0
+    assert ts.drawn_height(p[3], measured=True) == 148.0 and ts.drawn_height(p[1], measured=True) == 36.0
+
+
+def test_heights_nearest_footprint_and_seed_median(tmp_path):
+    mod = _load()
+    fc = _height_fc(tmp_path)
+    d = tmp_path / "seeds"
+    for k, (m, pub) in enumerate([(100.0, 20.0), (120.0, 22.0), (140.0, 24.0)]):
+        (d / f"seed_{k}").mkdir(parents=True)
+        # just outside the footprint (about 5 m), still the nearest one
+        row = {"b9": {"height_m": m, "published_m": pub, "tier": "prior", "name": "b9",
+                      "lat": 10.40021, "lon": -75.557 - 0.00004}}
+        (d / f"seed_{k}" / "heights.json").write_text(json.dumps(row), encoding="utf-8")
+    ent = mod.load_heights(d)
+    assert len(ent) == 1 and ent[0]["measured_m"] == 120.0 and ent[0]["published_m"] == 22.0 and ent[0]["n_seeds"] == 3
+    assert mod.apply_heights(fc, ent) == 1
+    assert fc["features"][3]["properties"]["height_source"] == "measured_withheld"
+    assert mod.load_heights(tmp_path / "nothing") == []
+
+
+def test_region_heights_reach_served_footprints(tmp_path):
+    mod = _load()
+    sd = tmp_path / "seeds" / "seed_1"
+    sd.mkdir(parents=True)
+    (sd / "heights.json").write_text(json.dumps({"b1": {"height_m": 150.0, "published_m": 30.0, "tier": "prior",
+                                                        "name": "b1", "lat": 10.4002, "lon": -75.5598}}), encoding="utf-8")
+    osm = tmp_path / "b.geojson"
+    osm.write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [_sq(-75.560, 10.40)]},
+         "properties": {"height_m": 9.0, "height_source": "default"}}]}), encoding="utf-8")
+    cfg = mod.Config(tmp_path / "photos", osm, tmp_path / "ann", "r", dem_path=None, heights_path=tmp_path / "seeds")
+    p = cfg.footprints()["features"][0]["properties"]
+    assert (p["height"], p["height_source"], p["measured_m"]) == (30.0, "measured_withheld", 150.0)
+    assert cfg.heights_matched == 1
+    # a region without a heights path serves the filler as before
+    plain = mod.Config(tmp_path / "photos", osm, tmp_path / "ann", "r", dem_path=None)
+    assert plain.footprints()["features"][0]["properties"]["height_source"] == "default"
+
+
+def test_project_buildings_outlines_withheld_at_measured_height():
+    from city2stl.skyline import photo_view as pv
+    _load()
+    import terrain_solve as ts
+    cam = pv.PinholeCamera(LAT0, LON0, 705.0, 0.0, 0.0, 0.0, 600.0, 640, 480)
+    dem = lambda lat, lon: np.full(np.shape(lat), 700.0)  # noqa: E731
+    fc = _prism_fc([(-10, 200, 10, 220, 31.0)])
+    pr = fc["features"][0]["properties"]
+    pr.update(height_source="measured_withheld", measured_m=148.0, published_m=None)
+    b = ts.project_buildings(dem, fc, cam)["buildings"][0]
+    assert b["height_m"] == 31.0 and b["measured_m"] == 148.0 and b["height_source"] == "measured_withheld"
+    top = min(y for ring in b["measured_outline"] for _x, y in ring)
+    assert top < min(y for ring in b["contours"] for _x, y in ring) - 100       # the dashed box rises far above
+    both = ts.project_buildings(dem, fc, cam, measured=True)["buildings"][0]
+    assert both["height_m"] == 148.0 and "measured_outline" not in both
+
+
+def test_measured_outline_is_occlusion_tested():
+    from city2stl.skyline import photo_view as pv
+    _load()
+    import terrain_solve as ts
+    cam = pv.PinholeCamera(LAT0, LON0, 705.0, 0.0, 0.0, 0.0, 600.0, 640, 480)
+    dem = lambda lat, lon: np.full(np.shape(lat), 700.0)  # noqa: E731
+    # far tall box (measured 148 m, published 31 m) straight ahead; a near 10 m box hides its lower part
+    fc = _prism_fc([(-10, 200, 10, 220, 31.0), (-30, 60, 30, 70, 10.0)])
+    pr = fc["features"][0]["properties"]
+    pr.update(height_source="measured_withheld", measured_m=148.0, published_m=None)
+    res = ts.project_buildings(dem, fc, cam)
+    far = next(b for b in res["buildings"] if b["id"] == 0)
+    near = next(b for b in res["buildings"] if b["id"] == 1)
+    near_top = min(y for r in near["contours"] for _x, y in r)
+    ys = [y for r in far["measured_outline"] for _x, y in r]
+    assert min(ys) < near_top - 20                      # the tall part still shows above the near box
+    assert max(ys) <= near_top + 2                      # nothing below the near box's roofline
+    # unoccluded: the full silhouette reaches the horizon-side base
+    solo = _prism_fc([(-10, 200, 10, 220, 31.0)])
+    solo["features"][0]["properties"].update(height_source="measured_withheld", measured_m=148.0, published_m=None)
+    full = ts.project_buildings(dem, solo, cam)["buildings"][0]
+    assert max(y for r in full["measured_outline"] for _x, y in r) > near_top + 2
+
+
+def _raw(base, path):
+    import http.client
+    c = http.client.HTTPConnection(base.split("//")[1], timeout=10)
+    c.request("GET", path)
+    r = c.getresponse()
+    body = r.read()
+    out = (r.status, r.getheader("Content-Type"), r.getheader("Cache-Control"), body)
+    c.close()
+    return out
+
+
+def test_static_modules_served_with_type_and_no_cache(srv):
+    base, _ = srv
+    st, ctype, cache, body = _raw(base, "/static/main.js")
+    assert st == 200 and ctype == "text/javascript; charset=utf-8" and cache == "no-cache" and body
+    st, ctype, _c, _b = _raw(base, "/static/style.css")
+    assert st == 200 and ctype == "text/css; charset=utf-8"
+
+
+@pytest.mark.parametrize("path", ["/static/../server.py", "/static/%2e%2e/server.py", "/static/..%2fserver.py",
+                                  "/static/%2e%2e%2fserver.py", "/static/missing.js"])
+def test_static_rejects_traversal_and_missing(srv, path):
+    base, _ = srv
+    assert _raw(base, path)[0] == 404
+
+
+def test_static_serves_only_js_and_css(srv):
+    base, _ = srv
+    assert _raw(base, "/static/")[0] == 404
+    assert _raw(base, "/static/../server.py")[0] == 404
+    d = Path(SERVER).parent / "static"
+    if (d / "main.js").exists():
+        assert _raw(base, "/static/main.js.map")[0] == 404
+
+
+def test_json_safe_turns_nan_and_inf_into_null():
+    spec = importlib.util.spec_from_file_location("photo_label_server_nan", SERVER)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = mod.json_safe({"ground_m": float("nan"), "a": [1.5, float("inf"), (float("-inf"),)], "s": "x"})
+    assert out == {"ground_m": None, "a": [1.5, None, [None]], "s": "x"}
+    json.dumps(out, allow_nan=False)

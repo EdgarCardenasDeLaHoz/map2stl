@@ -49,7 +49,7 @@
         Own resolution</label>
       <span class="grow"></span>
       <input type="number" class="sr-num" :disabled="!own" aria-label="Own resolution in pixels"
-             min="50" max="4000" step="50" :value="value" @change="write(($event.target as HTMLInputElement).value)">
+             :min="val('paramDim') || 50" max="2000" step="50" :value="value" @change="write(($event.target as HTMLInputElement).value)">
       <span class="sr-unit">px</span>
     </div>
   </div>
@@ -108,10 +108,12 @@ const opts = computed(() => {
   return lastOpts;
 });
 
-/** A resolution is the layer's own when it differs from the terrain's Detail. */
+/** A resolution is the layer's own only when finer than the terrain's Detail: a layer is
+ *  never fetched coarser than the terrain (ui-helpers.js::layerResolution, user 2026-12-12). */
 const own = computed(() => {
   void store.tick;
-  return props.row.kind === 'res' && !!props.row.id && val(props.row.id) !== val('paramDim');
+  return props.row.kind === 'res' && !!props.row.id
+    && Number(val(props.row.id) || 0) > Number(val('paramDim') || 0);
 });
 
 function write(v: string | boolean) {
@@ -126,8 +128,8 @@ function write(v: string | boolean) {
 function setOwn(on: boolean) {
   const id = props.row.id!;
   const dim = Number(val('paramDim') || 600);
-  // Ticked: start from a different grid so it reads as the layer's own; unticked: follow Detail.
-  setField(id, String(on ? (dim >= 1000 ? dim / 2 : dim * 2) : dim));
+  // Ticked: start finer than the terrain (capped at 2000, the server's MAX_DIM); unticked: follow Detail.
+  setField(id, String(on ? Math.min(2000, dim * 2) : dim));
   store.bump();
 }
 </script>

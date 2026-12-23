@@ -70,6 +70,9 @@ const AUTO_SCALE = {
 async function selectCoordinate(index, opts = {}) {
     const coordinatesData = window.getCoordinatesData?.() || [];
     const selectedRegion = coordinatesData[index];
+    // An edit still in the autosave debounce belongs to the region being left: save it
+    // under that name while the form still holds its values.
+    window.flushPendingAutoSave?.();
     window.setSelectedRegion?.(selectedRegion);
     window.appState.selectedRegion = selectedRegion;
 
@@ -111,6 +114,8 @@ async function selectCoordinate(index, opts = {}) {
     // legacy coordinates.json parameters, then hard-coded defaults.
     // Await so settings are applied before DEM is loaded below.
     const hasSaved = await window.loadAndApplyRegionSettings?.(selectedRegion.name);
+    // null: another region was selected while the GET was in flight; its own call owns the form now.
+    if (hasSaved === null || window.appState.selectedRegion?.name !== selectedRegion.name) return;
     if (!hasSaved && selectedRegion.parameters) {
         const rp = selectedRegion.parameters;
         const _setEl = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };

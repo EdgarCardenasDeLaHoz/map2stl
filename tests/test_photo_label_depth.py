@@ -48,8 +48,7 @@ def env(tmp_path, monkeypatch):
         calls.append(req.full_url)
         return reply["r"]
 
-    monkeypatch.setattr(mod, "urlopen", fake_urlopen)
-    monkeypatch.setattr(mod, "_depth_state", {})
+    monkeypatch.setattr(mod.tiles, "urlopen", fake_urlopen)
     cfg = mod.Config(tmp_path / "photos", tmp_path / "o.json", tmp_path / "a", api_key=KEY, dem_path=None,
                      tiles_cache_dir=tmp_path / "cache")
     httpd = mod.make_server(cfg, "127.0.0.1", 0)
@@ -89,6 +88,24 @@ def test_depth_missing_then_ready_downsampled(env):
     a = np.frombuffer(base64.b64decode(r["disp"]), "<f4").reshape(300, 400)
     assert np.isclose(a[100, 100], d[200:202, 200:202].mean(), atol=1e-5)
     assert np.isnan(a[0, 0]) and np.isfinite(a[0, 1])
+
+
+def test_depth_file_locked_mid_rename_reads_as_running(env, monkeypatch):
+    """Windows refuses the open while atomic_write renames the result into place: poll again, no 500."""
+    _, base, tmp, _, _ = env
+    np.save(tmp / "photos" / "p_depth.npy", np.ones((4, 4), "f4"))
+    real = np.load
+    calls = []
+
+    def locked_once(f, *a, **k):
+        calls.append(f)
+        if len(calls) == 1:
+            raise PermissionError(13, "Permission denied", str(f))
+        return real(f, *a, **k)
+
+    monkeypatch.setattr(np, "load", locked_once)
+    assert _jget(base, "/api/depth?photo=p.png") == {"ok": True, "state": "running"}
+    assert _jget(base, "/api/depth?photo=p.png")["state"] == "ready"
 
 
 def _wait_state(base, want_not="running"):

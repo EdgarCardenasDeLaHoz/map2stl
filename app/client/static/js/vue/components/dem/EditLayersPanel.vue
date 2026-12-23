@@ -5,37 +5,61 @@
        stores/editLayers.ts. Since 2026-10-14 the rail also owns the map's layer order (top of the
        list is drawn on top: drag a row, or Alt+Up/Down), each layer's opacity on the map (slider on
        the selected row) and Terrain's map-only visibility (mockup
-       claude/mockups/2026-10-14-layers-rail/rail.png). Saved per region (presets.js view.layers). -->
-  <aside id="editLayersPanel" class="el-panel" :class="{ 'el-collapsed': collapsed }" aria-label="Layers">
+       claude/mockups/2026-10-14-layers-rail/rail.png). Saved per region (presets.js view.layers).
+       Compact since 2026-12-11 (mockup claude/mockups/2026-12-11-compact-layers/compact-c.png): each
+       row has an eye (show it on the map) and, for layers that print, a switch (in the model). The
+       two are independent: the eye never changes the print, the switch never hides the picture. -->
+  <aside id="editLayersPanel" class="el-panel" :class="{ 'el-collapsed': collapsed, 'el-compact': compact && !collapsed }" aria-label="Layers">
     <!-- Collapsed (◀ Hide, like the settings panel's): only the reopen tab is left. Saved per viewer. -->
     <button v-if="collapsed" id="layersCollapsedTab" type="button" class="el-tab"
             title="Show the layers" aria-label="Show the layers" @click="setCollapsed(false)">▶ Layers</button>
     <template v-else>
-    <div class="el-cap"><span>Layers</span>
-      <button id="layersHideBtn" type="button" class="el-hide" title="Hide the layers list"
-              @click="setCollapsed(true)">◀ Hide</button></div>
-    <div v-for="l in rows" :key="l.id" class="el-row" role="button" tabindex="0"
+    <div class="el-cap"><span v-if="!compact">Layers</span>
+      <span class="el-cap-btns">
+        <button id="layersCompactBtn" type="button" class="el-hide" :aria-pressed="compact"
+                :title="compact ? 'Show names and switches' : 'Icons only (narrow list)'"
+                :aria-label="compact ? 'Show names and switches' : 'Icons only'"
+                @click="setCompact(!compact)">{{ compact ? '▶▶' : '◀◀' }}</button>
+        <button v-if="!compact" id="layersHideBtn" type="button" class="el-hide" title="Hide the layers list"
+                @click="setCollapsed(true)">◀ Hide</button></span></div>
+    <template v-for="l in rows" :key="l.id">
+    <div v-if="l.id === 'finalHeight'" class="el-sep" aria-hidden="true"></div>
+    <div class="el-row" role="button" tabindex="0"
          :class="{ sel: store.selected === l.id, 'el-canvas': l.id === 'canvas', drag: drag.id === l.id && drag.active,
+                   'el-dim': !!l.stack && !shown(l),
                    'ins-above': insAbove === l.id, 'ins-below': insBelow === l.id }"
          :style="drag.id === l.id && drag.active ? { transform: `translateY(${drag.dy}px)` } : undefined"
          :aria-pressed="store.selected === l.id"
          :aria-label="`${l.name}: ${status(l)}. Show its settings${l.stack ? '. Alt+arrow keys move it' : ''}`"
-         :data-layer="l.id" @click="onRowClick(l)" @keydown="onRowKey(l, $event)"
+         :data-layer="l.id" :title="compact ? `${l.name}: ${status(l)}` : undefined" @click="onRowClick(l)" @keydown="onRowKey(l, $event)"
          @pointerdown="onPointerDown(l, $event)">
       <div class="el-head">
-        <span class="el-grip" :class="{ 'el-grip-none': !l.stack }" aria-hidden="true">{{ l.stack ? '⋮⋮' : '' }}</span>
+        <span v-if="!compact" class="el-grip" :class="{ 'el-grip-none': !l.stack }" aria-hidden="true">{{ l.stack ? '⋮⋮' : '' }}</span>
         <canvas :ref="(c) => setThumb(l.id, c as HTMLCanvasElement | null)" class="el-thumb" width="80" height="80"
                 :data-icon="l.icon" aria-hidden="true"></canvas>
-        <div class="el-grow">
+        <span v-if="compact" class="el-cdot" :class="counts(l) ? 'on' : 'off'" aria-hidden="true"></span>
+        <div v-if="!compact" class="el-grow">
           <div class="el-name">{{ l.name }}</div>
           <div class="el-meta" :title="status(l)"><span class="el-dot" :class="dotClass(l)"></span>{{ status(l) }}</div>
         </div>
-        <input v-if="l.stack" type="checkbox" role="switch" class="el-switch"
-               :aria-label="l.id === 'terrain' ? 'Show the terrain on the map' : `${l.name} in the model`"
-               :title="switchTitle(l)"
-               :checked="on(l)" :disabled="blocked(l)" @click.stop @change="toggle(l, $event)">
+        <button v-if="l.stack && !compact" type="button" class="el-eye" :class="{ 'el-eye-off': !shown(l) }"
+                :aria-pressed="shown(l)" :aria-label="`${l.name} on the map`"
+                :title="shown(l) ? `Hide ${l.name} on the map` : `Show ${l.name} on the map`"
+                @click.stop="toggleEye(l)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+               stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>
+            <path v-if="!shown(l)" d="M3 21L21 3" stroke-width="2.4"/>
+          </svg>
+        </button>
+        <span v-else-if="!compact" class="el-eye-none"></span>
+        <span v-if="!compact" class="el-slot">
+          <input v-if="hasSwitch(l)" type="checkbox" role="switch" class="el-switch"
+                 :aria-label="`${l.name} in the model`" :title="switchTitle(l)"
+                 :checked="l.inModel()" :disabled="blocked(l)" @click.stop @change="toggleModel(l, $event)">
+        </span>
       </div>
-      <div v-if="store.selected === l.id && l.stack" class="el-op" @click.stop @pointerdown.stop>
+      <div v-if="store.selected === l.id && l.stack && !compact" class="el-op" @click.stop @pointerdown.stop>
         <span>On the map</span>
         <input type="range" class="el-range" min="0" max="100" step="5" :value="opacityPct(l)"
                :aria-label="`${l.name} opacity on the map`"
@@ -43,9 +67,11 @@
         <span class="el-pct">{{ opacityPct(l) }}%</span>
       </div>
     </div>
+    <div v-if="l.id === 'canvas'" class="el-sep" aria-hidden="true"></div>
+    </template>
     <div class="el-spacer"></div>
-    <div class="el-hint">Top of the list is drawn on top. Drag a layer to move it; switch it off to hide it.
-      A layer loads when switched on; its dot turns green when it is ready.</div>
+    <div v-if="!compact" class="el-hint">Top of the list is drawn on top. Drag to reorder.<br>
+      <span aria-hidden="true">👁</span> show on map · switch = in the print</div>
     </template>
     <div class="el-live" aria-live="polite">{{ announce }}</div>
   </aside>
@@ -85,10 +111,19 @@ const rows = computed(() => {
   return [...available.value.filter((l) => !l.stack), ...rail];
 });
 
-/** Terrain's switch is the map only (it always prints); the others put the layer in the model. */
-function on(l: EditLayer): boolean {
+/** Whether the layer's picture is on the map now (the eye). Independent of the model. */
+function shown(l: EditLayer): boolean {
   void store.tick;
-  return l.id === 'terrain' ? isPreviewVisible('Dem') : l.inModel();
+  return isPreviewVisible(l.stack);
+}
+/** Layers with a model side get a switch; Canvas, Terrain and the view-only rows only an eye. */
+function hasSwitch(l: EditLayer): boolean {
+  return !!l.stack && !l.viewOnly;
+}
+/** In the print: the model switch for switchable layers; for view-only rows, the eye itself. */
+function counts(l: EditLayer): boolean {
+  void store.tick;
+  return hasSwitch(l) ? l.inModel() : shown(l);
 }
 
 const cityTooLarge = computed(() => {
@@ -100,9 +135,7 @@ function blocked(l: EditLayer): boolean {
 }
 function switchTitle(l: EditLayer): string {
   if (blocked(l)) return 'City data covers areas up to 25 km across';
-  if (l.id === 'terrain') return 'Show the terrain on the map (it is always in the print)';
-  if (l.id === 'landcover') return 'Show land cover on the map (preview only: not carved into the model yet)';
-  return `Put ${l.name.toLowerCase()} in the model and show it here`;
+  return `Put ${l.name.toLowerCase()} in the model (the eye shows or hides it on the map)`;
 }
 
 function hasPicture(l: EditLayer): boolean {
@@ -122,9 +155,9 @@ function riversLoading(): boolean {
   return s.waterHydrology === 'loading' || s.riverCarve === 'loading';
 }
 function dotClass(l: EditLayer): string {
-  if (l.id === 'terrain' && !on(l)) return 'off';
+  if (l.id === 'terrain' && !shown(l)) return 'off';
   if (l.id === 'terrain' || l.id === 'canvas') return app.lastDemData ? 'ok' : 'off';
-  if (!on(l)) return 'off';
+  if (!counts(l)) return 'off';
   if (l.id === 'water' && riversLoading()) return 'busy';
   if (l.id === 'water' && noRivers()) return 'busy';
   return hasPicture(l) ? 'ok' : 'busy';
@@ -137,17 +170,26 @@ const PROJ_NAMES: Record<string, string> = {
   laea: 'Lambert azimuthal', lcc: 'Lambert conic',
 };
 
+/** The two mixed states of a layer that has both an eye and a switch. */
+function mixed(l: EditLayer): string {
+  if (!hasSwitch(l)) return '';
+  if (l.inModel() && !shown(l)) return 'In the model · hidden on map';
+  if (!l.inModel() && shown(l)) return 'Shown · not in the model';
+  return '';
+}
+
 function status(l: EditLayer): string {
   void store.tick;
+  if (!blocked(l)) { const m = mixed(l); if (m) return m; }
   const dem = app.lastDemData as { vmin?: number; vmax?: number } | null;
   switch (l.id) {
     case 'canvas':
       return `${PROJ_NAMES[val('paramProjection') || 'none'] || val('paramProjection')} · ${val('paramDim') || '?'} px`;
     case 'terrain':
-      if (!on(l)) return 'Hidden · still prints';
+      if (!shown(l)) return 'Hidden · still prints';
       return dem ? `${Math.round(dem.vmin ?? 0)} – ${Math.round(dem.vmax ?? 0)} m` : 'Not loaded yet';
     case 'water': {
-      if (!on(l)) return 'Not in the model';
+      if (!l.inModel()) return 'Not in the model';
       if (!app.lastDemData) return 'Waiting for the terrain';
       if (riversLoading()) {
         return riverLoadingMessage(app.selectedRegion as any, parseInt(val('hydroMinOrder'), 10));
@@ -158,20 +200,26 @@ function status(l: EditLayer): string {
     }
     case 'city': {
       if (cityTooLarge.value) return 'Area too large for city data';
-      if (!on(l)) return 'Not in the model';
+      if (!l.inModel()) return 'Not in the model';
       const n = w().appState?.osmCityData?.buildings?.features?.length;
       return Number.isFinite(n) ? `${n.toLocaleString()} buildings · 3D in print` : 'OpenStreetMap · 3D in print';
     }
     case 'satellite':
-      return on(l) ? 'Colours the 3D model' : 'Off';
+      return l.inModel() ? 'Colours the 3D model' : 'Off';
     case 'trails':
-      return blocked(l) ? 'Area too large for trail data' : on(l) ? 'Raised in the model' : 'Not in the model';
+      if (blocked(l)) return 'Area too large for trail data';
+      if (!l.inModel()) return 'Not in the model';
+      // The Extrude panel's hidden mode select says raised or cut in ("engraved").
+      return (document.getElementById('cityLayer_trails_mode') as HTMLSelectElement | null)?.value === 'engraved'
+        ? 'Cut into the model' : 'Raised in the model';
     case 'landcover':
-      return on(l) ? 'Preview only' : 'Off';
+      return shown(l) ? 'Preview only' : 'Hidden · preview only';
     case 'mesh':
-      return on(l) ? 'Shown on the map' : 'Off';
+      return shown(l) ? 'Shown on the map' : 'Off';
+    case 'finalHeight':
+      return (window as any).finalHeightSubtitle?.() ?? 'Off';
     case 'borders': {
-      if (!on(l)) return 'Off';
+      if (!shown(l)) return 'Hidden · map only';
       const c = (window as any).appState?.lastBordersData?.counts;
       return c ? `Map only · ${c.countries ?? 0} country, ${c.states ?? 0} state lines` : 'Map only';
     }
@@ -179,13 +227,22 @@ function status(l: EditLayer): string {
   return '';
 }
 
-function toggle(l: EditLayer, e: Event) {
+/**
+ * The switch: put the layer in the print or take it out. It never hides the picture. Putting a
+ * layer in (off to on) also shows it, the one convenience; while it stays in, the eye is free.
+ */
+function toggleModel(l: EditLayer, e: Event) {
   const want = (e.target as HTMLInputElement).checked;
   l.setInModel(want);
-  // The canvas shows what prints (land cover / mesh: the switch is the preview itself;
-  // Terrain: the map only, its setInModel does nothing).
-  setPreviewVisible(l.stack, want);
+  if (want && !shown(l)) setPreviewVisible(l.stack, true, true);
   if (want) store.select(l.id);
+  store.bump();
+  save();
+}
+
+/** The eye: show or hide the layer's picture on the map. Never touches the model. */
+function toggleEye(l: EditLayer) {
+  setPreviewVisible(l.stack, !shown(l), true);
   store.bump();
   save();
 }
@@ -207,6 +264,24 @@ function setCollapsed(c: boolean) {
   // The map gains or loses the panel's width: re-measure it as toggleSettingsPanel does
   // (view-management.js), after Vue has redrawn the panel.
   requestAnimationFrame(() => {
+    w().events?.emit(w().EV?.STACKED_UPDATE);
+    w().emitStackUpdate?.();
+    window.dispatchEvent(new Event('resize'));
+    requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
+  });
+}
+
+// ── ◀◀ Icons only: a narrow rail of just the thumbnails, saved per viewer ──
+const COMPACT_KEY = 'map2stl_editLayersCompact';
+function readCompact(): boolean {
+  try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; }
+}
+const compact = ref(readCompact());
+function setCompact(c: boolean) {
+  compact.value = c;
+  try { localStorage.setItem(COMPACT_KEY, c ? '1' : '0'); } catch { /* private window */ }
+  requestAnimationFrame(() => {
+    paintThumbs();
     w().events?.emit(w().EV?.STACKED_UPDATE);
     w().emitStackUpdate?.();
     window.dispatchEvent(new Event('resize'));
@@ -272,7 +347,7 @@ const insBelow = computed(() => {
 
 function onPointerDown(l: EditLayer, e: PointerEvent) {
   if (!l.stack || e.button !== 0) return;
-  if ((e.target as HTMLElement).closest('input')) return;
+  if ((e.target as HTMLElement).closest('input, button')) return;
   drag.id = l.id;
   drag.active = false;
   drag.startY = e.clientY;
@@ -355,12 +430,13 @@ function paintThumbs() {
 // refreshes on a slow timer while the Edit view is open.
 let timer: number | undefined;
 const bump = () => { store.bump(); requestAnimationFrame(paintThumbs); };
-// What prints is what shows (§1.6): the canvas's layer visibility is not saved with the
-// region, so when a terrain arrives, show the preview of every layer that is in the print
+// What prints shows unless hidden on purpose: when a terrain arrives, show the preview of every
+// layer that is in the print and was not hidden with the eye (the choice is saved per region)
 // (switching a preview on also fetches it, stacked-layers.js LAYER_AUTOLOAD).
 function showPrintedPreviews() {
+  const hidden = w().getHiddenLayers?.() as Set<string> | undefined;
   for (const l of EDIT_LAYERS) {
-    if (!l.fixed && l.inModel()) setPreviewVisible(l.stack, true);
+    if (!l.fixed && !l.viewOnly && l.inModel() && !hidden?.has(l.stack)) setPreviewVisible(l.stack, true);
   }
   bump();
 }
@@ -384,14 +460,15 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .el-panel {
-  width: 260px; flex: none; display: flex; flex-direction: column; gap: 4px;
-  background: #1c1c1e; border-radius: 18px; padding: 14px 10px; margin: 0 12px 0 0;
+  width: 272px; flex: none; display: flex; flex-direction: column; gap: 1px;
+  background: #1c1c1e; border-radius: 18px; padding: 10px 8px; margin: 0 12px 0 0;
   overflow-y: auto; min-height: 0;
 }
 .el-cap {
   font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--text-muted); margin: 0 6px 6px; display: flex; align-items: center; justify-content: space-between;
+  color: var(--text-muted); margin: 0 6px 4px; display: flex; align-items: center; justify-content: space-between;
 }
+.el-cap-btns { display: flex; gap: 2px; }
 .el-hide {
   background: none; border: 1px solid transparent; border-radius: 6px; color: var(--text-muted);
   font-size: 12px; text-transform: none; letter-spacing: 0; padding: 2px 8px; cursor: pointer;
@@ -406,10 +483,10 @@ onBeforeUnmount(() => {
 }
 .el-tab:hover { background: #0088e0; }
 .el-row {
-  display: flex; flex-direction: column; padding: 8px 8px 8px 4px; border-radius: 12px; cursor: pointer;
+  display: flex; flex-direction: column; padding: 4px 6px 4px 2px; border-radius: 12px; cursor: pointer;
   position: relative; user-select: none; touch-action: none;
 }
-.el-head { display: flex; align-items: center; gap: 8px; }
+.el-head { display: flex; align-items: center; gap: 5px; }
 .el-row:hover { background: #232326; }
 /* The grip shows where a row can be dragged: on hover, selection and keyboard focus. */
 .el-grip {
@@ -425,40 +502,61 @@ onBeforeUnmount(() => {
 .el-row.ins-above::before { top: -3px; }
 .el-row.ins-below::after { bottom: -3px; }
 .el-op {
-  display: flex; align-items: center; gap: 8px; margin: 8px 0 0 58px; font-size: 12px;
+  display: flex; align-items: center; gap: 8px; margin: 4px 0 2px 38px; font-size: 11px;
   color: var(--text-muted); cursor: default;
 }
 .el-range { flex: 1; min-width: 0; accent-color: #0a84ff; margin: 0; }
 .el-pct { width: 34px; text-align: right; color: #f5f5f7; font-variant-numeric: tabular-nums; }
 .el-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.el-row.el-canvas { margin-bottom: 6px; }
-.el-row.el-canvas::after {
-  content: ""; position: absolute; left: 8px; right: 8px; bottom: -4px; height: 1px; background: #38383a;
+
+.el-sep { height: 1px; background: #38383a; margin: 4px 8px; flex: none; }
+.el-dim .el-thumb { opacity: 0.35; }
+.el-dim .el-name { color: #8e8e93; }
+.el-eye, .el-eye-none { width: 22px; height: 22px; flex: none; }
+.el-eye {
+  display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 6px;
+  background: none; color: #f5f5f7; cursor: pointer;
 }
+.el-eye svg { width: 16px; height: 16px; }
+.el-eye.el-eye-off { color: #6e6e73; }
+.el-eye:hover { background: #38383a; }
+.el-eye:focus-visible { outline: 2px solid #0a84ff; outline-offset: 1px; }
+.el-slot { width: 30px; flex: none; display: flex; }
 .el-row.sel { background: #2c2c2e; outline: 2px solid #0a84ff; outline-offset: -2px; }
 .el-row:focus-visible { outline: 2px solid #0a84ff; outline-offset: -2px; }
-.el-thumb { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.el-thumb { width: 26px; height: 26px; border-radius: 7px; flex: none; }
 .el-grow { flex: 1; min-width: 0; }
-.el-name { font-weight: 600; font-size: 13px; color: #f5f5f7; }
+.el-name { font-weight: 600; font-size: 12.5px; line-height: 15px; color: #f5f5f7; }
 .el-meta {
-  font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 5px;
+  font-size: 11px; line-height: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.el-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #3a3a3c; }
+.el-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: #3a3a3c; }
 .el-dot.ok { background: #30d158; }
 .el-dot.busy { background: #ff9f0a; }
 .el-switch {
   appearance: none; -webkit-appearance: none; flex: none; position: relative; cursor: pointer;
-  width: 40px; height: 24px; border-radius: 999px; background: #3a3a3c; margin: 0; transition: background .15s;
+  width: 30px; height: 18px; border-radius: 999px; background: #3a3a3c; margin: 0; transition: background .15s;
 }
 .el-switch::after {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
   border-radius: 50%; background: #fff; transition: left .15s;
 }
 .el-switch:checked { background: #30d158; }
-.el-switch:checked::after { left: 18px; }
+.el-switch:checked::after { left: 14px; }
 .el-switch:disabled { opacity: 0.4; cursor: not-allowed; }
 .el-switch:focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+/* Icons only: a 56px rail; the dot (green = in the print) sits on the thumbnail's corner. */
+.el-panel.el-compact { width: 56px; padding: 10px 6px; }
+.el-compact .el-cap { justify-content: center; margin: 0 0 4px; }
+.el-compact .el-row { padding: 4px; align-items: center; }
+.el-compact .el-head { justify-content: center; position: relative; }
+.el-compact .el-thumb { width: 36px; height: 36px; border-radius: 9px; }
+.el-cdot {
+  position: absolute; top: 0; right: 1px; width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid #1c1c1e; background: #3a3a3c;
+}
+.el-cdot.on { background: #30d158; }
 .el-spacer { flex: 1; }
-.el-hint { font-size: 12px; color: var(--text-muted); padding: 0 8px; line-height: 1.4; }
+.el-hint { font-size: 11px; color: var(--text-muted); padding: 6px 8px 0; line-height: 1.35; }
 </style>

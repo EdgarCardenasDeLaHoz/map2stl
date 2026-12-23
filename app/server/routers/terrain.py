@@ -243,7 +243,8 @@ async def get_terrain_dem(
         "maintain_dimensions": maintain_dimensions,
         "show_sat": show_sat,
     })
-    _cached = read_array_cache("dem", _dem_cache_key)
+    # npz decompress is CPU work: off the event loop.
+    _cached = await run_sync(read_array_cache, "dem", _dem_cache_key)
     im_raw = None
     from_cache = False
     if _cached is not None and _cached[0].get("dem") is not None:
@@ -279,7 +280,8 @@ async def get_terrain_dem(
                  "shape": list(im_raw_test.shape)})
 
         # Apply projection even in TEST_MODE so tests exercise the full pipeline
-        im = _project_grid(
+        im = await run_sync(
+            _project_grid,
             im_raw_test.astype(np.float32), north or 0.0, south or 0.0,
             east or 0.0, west or 0.0,
             projection, clip_valid_region, categorical=False,
@@ -288,8 +290,8 @@ async def get_terrain_dem(
         payload = _make_dem_payload(im, west or 0.0, south or 0.0,
                                     east or 0.0, north or 0.0, show_sat=False)
         payload["sat_available"] = False
-        payload["dem_id"] = dem_store.put(im, {"north": north, "south": south,
-                                               "east": east, "west": west})
+        payload["dem_id"] = await run_sync(
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
         payload["source_resolution"] = dem_sampling(
             dem_source, (north or 0.0, south or 0.0, east or 0.0, west or 0.0),
             payload["dimensions"])
@@ -313,7 +315,8 @@ async def get_terrain_dem(
 
         # Apply projection uniformly for ALL sources (fetchers return plate
         # carree); 'none' only checks the shape.
-        im = _project_grid(
+        im = await run_sync(
+            _project_grid,
             im_raw.astype(np.float32), north, south, east, west,
             projection, clip_valid_region, categorical=False,
             maintain_dimensions=maintain_dimensions, target_dim=dim,
@@ -324,8 +327,8 @@ async def get_terrain_dem(
         height_px, width_px = response_content["dimensions"]
         # Handle for the exact grid returned (projected + clipped): export asks for
         # it by id instead of re-deriving the cache key (core/dem_store.py).
-        response_content["dem_id"] = dem_store.put(
-            im, {"north": north, "south": south, "east": east, "west": west})
+        response_content["dem_id"] = await run_sync(
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
 
         # Pre-projection grid size. Any other layer that must line up with this
         # DEM has to be rasterized at THIS size and then projected once — feeding
@@ -369,7 +372,8 @@ async def get_terrain_dem(
                     # Project the plate-carree overlay onto the DEM's exact grid
                     sat_arr = np.asarray(sat_values, dtype=np.float32).reshape(
                         sat_height, sat_width)
-                    sat_arr = _project_grid(
+                    sat_arr = await run_sync(
+                        _project_grid,
                         sat_arr, north, south, east, west,
                         projection, clip_valid_region, categorical=True,
                         maintain_dimensions=maintain_dimensions, target_dim=dim)
@@ -471,8 +475,17 @@ async def get_terrain_water_mask(
         # Keyed on the sampling size, not projection or clip_valid_region:
         # raw data is cached once per bbox; projection/clipping applied per request.
         # v2: ESA no-data (the open sea) counts as water (sat2stl.esa_water, 2026-10-14)
+        # Keyed by the fetch scale (2026-12-12): every size at or under ESA's 10 m fetches
+        # the same grid. Older entries were keyed by sampling size; reuse a matching one.
         _water_cache_key = make_cache_key("water", north, south, east, west, {
-            "dim": _sdim, "ds": water_dataset, "v": 2})
+            "scale_m": sat_scale, "ds": water_dataset, "v": 2})
+        _water_legacy_keys = [
+            make_cache_key("water", north, south, east, west,
+                           {"dim": sd, "ds": water_dataset, "v": 2})
+            for sd in dict.fromkeys(
+                _layer_source_dim(d, (north, south, east, west), projection, maintain_dimensions)
+                for d in (dim, 600, 1000, 800, 1200, 1500, 2000, 400, 300))
+            if max(10, int(math.ceil(_longer_m / sd))) == sat_scale]
         def _water_payload(water_mask: np.ndarray, esa: np.ndarray, **extra) -> dict:
             # Project onto the DEM's exact grid ('none' only resamples to it)
             water_mask, esa = _project_water_arrays(
@@ -496,7 +509,9 @@ async def get_terrain_water_mask(
             }
 
         def _water_from_cache() -> dict | None:
-            hit = read_array_cache("water", _water_cache_key)
+            hit = next((h for h in (read_array_cache("water", k)
+                                    for k in (_water_cache_key, *_water_legacy_keys))
+                        if h is not None), None)
             if hit is None:
                 return None
             wm, esa = hit[0].get("water_mask"), hit[0].get("esa")
@@ -574,8 +589,15 @@ async def get_terrain_esa_land_cover(
     ),
     maintain_dimensions: bool | None = Query(
         None, description="Maintain output dimensions after projection"),
+    refine: bool | None = Query(
+        None, description="Refine to the output grid (default true): satellite-guided "
+                          "class edges, then OSM land-use polygons on boxes up to 25 km"),
 ):
-    """Fetch ESA WorldCover land-cover class data independently of the water mask."""
+    """Fetch ESA WorldCover land-cover class data independently of the water mask.
+
+    With ``refine`` (default) the projected grid goes through
+    ``app.server.core.landcover.refine_land_cover``; the response's ``refined`` names what
+    each step did. The raw ESA cache is unchanged: refinement runs after projection."""
     logger.info("Received request for /api/terrain/esa-land-cover")
     try:
         params = request.query_params
@@ -584,6 +606,7 @@ async def get_terrain_esa_land_cover(
         projection = params.get("projection", "none")
         clip_valid_region = _parse_bool(params, "clip_valid_region", True)
         maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
+        refine = _parse_bool(params, "refine", True)
 
         err = _validate_bbox(north, south, east, west)
         if err:
@@ -601,24 +624,42 @@ async def get_terrain_esa_land_cover(
         # on every request, including cache hits, so switching projection or
         # maintain_dimensions for an already-cached bbox reflects the new setting
         # instead of silently returning a stale shape from a prior request.
+        # Keyed by the fetch scale (metres per pixel), not the requested size: ESA is 10 m
+        # native, so every size at or under 10 m per pixel fetches the identical grid.
         _esa_cache_key = make_cache_key("esa_lc", north, south, east, west, {
-            "dim": _sdim})
+            "scale_m": sat_scale})
+        # Entries written before 2026-12-12 were keyed by grid size; reuse one whose size
+        # gave this same scale (common sizes only).
+        _legacy_sdims = dict.fromkeys(
+            _layer_source_dim(d, (north, south, east, west), projection, maintain_dimensions)
+            for d in (dim, 600, 1000, 800, 1200, 1500, 2000, 400, 300))
+        _esa_legacy_keys = [
+            make_cache_key("esa_lc", north, south, east, west, {"dim": sd})
+            for sd in _legacy_sdims
+            if max(10, int(math.ceil(_longer_m / sd))) == sat_scale]
         def _esa_payload(esa: np.ndarray, **extra) -> dict:
             esa = _project_grid(
                 esa.astype(np.float32), north, south, east, west,
                 projection, clip_valid_region, categorical=True,
                 maintain_dimensions=maintain_dimensions, target_dim=dim)
+            if refine:
+                from app.server.core.landcover import refine_land_cover
+                esa, extra["refined"] = refine_land_cover(
+                    esa, north, south, east, west, dim=dim, projection=projection,
+                    clip_valid_region=clip_valid_region,
+                    maintain_dimensions=maintain_dimensions, source_m=sat_scale)
             h, w = esa.shape
             return {"esa_values_b64": _b64u8(esa), "esa_dtype": "uint8",
                     "esa_dimensions": [h, w],
                     "resolution_m": sat_scale, **extra}
 
         def _esa_from_cache() -> dict | None:
-            hit = read_array_cache("esa_lc", _esa_cache_key)
-            if hit is None or hit[0].get("esa") is None:
-                return None
-            logger.info(f"ESA land cover cache hit: {_esa_cache_key[:8]}...")
-            return _esa_payload(hit[0]["esa"], from_cache=True)
+            for key in (_esa_cache_key, *_esa_legacy_keys):
+                hit = read_array_cache("esa_lc", key)
+                if hit is not None and hit[0].get("esa") is not None:
+                    logger.info(f"ESA land cover cache hit: {key[:8]}...")
+                    return _esa_payload(hit[0]["esa"], from_cache=True)
+            return None
 
         _hit = await run_sync(_esa_from_cache)   # off the event loop, as for water
         if _hit is not None:
@@ -758,26 +799,26 @@ async def get_terrain_satellite(
         b64 = await run_sync(
             _fetch_satellite_tiles, north, south, east, west, _sdim, degree_grid=True)
 
-        # Project channel-by-channel ('none' only resamples to the DEM's shape)
-        import base64 as _b64mod
-        from io import BytesIO as _BytesIO
+        # Project channel-by-channel ('none' only resamples to the DEM's shape).
+        # JPEG decode, projection and re-encode all run off the event loop.
+        def _decode_project_encode() -> str:
+            import base64 as _b64mod
+            from io import BytesIO as _BytesIO
 
-        from PIL import Image as _Image
+            from PIL import Image as _Image
 
-        raw_bytes = _b64mod.b64decode(b64)
-        img_pil = _Image.open(_BytesIO(raw_bytes)).convert("RGB")
-        img_arr = np.array(img_pil)
-
-        projected = await run_sync(
-            _project_rgb_image, img_arr,
-            north, south, east, west, projection, clip_valid_region,
-            maintain_dimensions, dim)
-
-        if projection != "none" or projected.shape[:2] != img_arr.shape[:2]:
-            out_img = _Image.fromarray(projected)
+            raw_bytes = _b64mod.b64decode(b64)
+            img_arr = np.array(_Image.open(_BytesIO(raw_bytes)).convert("RGB"))
+            projected = _project_rgb_image(
+                img_arr, north, south, east, west, projection, clip_valid_region,
+                maintain_dimensions, dim)
+            if projection == "none" and projected.shape[:2] == img_arr.shape[:2]:
+                return b64
             buf = _BytesIO()
-            out_img.save(buf, format="JPEG", quality=85)
-            b64 = _b64mod.b64encode(buf.getvalue()).decode()
+            _Image.fromarray(projected).save(buf, format="JPEG", quality=85)
+            return _b64mod.b64encode(buf.getvalue()).decode()
+
+        b64 = await run_sync(_decode_project_encode)
 
         return JSONResponse(content=_satellite_payload(b64, north, south, east, west))
     except Exception as e:

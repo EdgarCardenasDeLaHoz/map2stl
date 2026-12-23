@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     normalizeContinent, resolveContinent, groupByContinent, continentOptions,
     categoryOf, categoryOptions, buildListModel, buildTableGroups, continentPool, metaLine, LIST_PAGE_SIZE,
+    regionMatchesCategory, categoryMenu, matchesSearch,
 } from '../../app/client/static/js/vue/explore/regionList.ts';
 
 const box = (name, lat, lon, half = 1, label = '') =>
@@ -82,5 +83,36 @@ describe('buildTableGroups / metaLine', () => {
     });
     it('joins non-empty parts', () => {
         expect(metaLine(['a', '', null, 'b'])).toBe('a · b');
+    });
+});
+
+describe('category filter and tag search (ported from region-ui.js)', () => {
+    const ski = { ...box('Zermatt', 46, 7.7), tags: ['ski'], description: 'Matterhorn' };
+    const city = { ...box('Paris', 48.8, 2.3), tags: ['city'] };
+    const plain = box('Lyon', 45.7, 4.8);
+    const regions = [ski, city, plain];
+    const isPrinted = (n) => n === 'Lyon';
+
+    it('matches categories, untagged and printed', () => {
+        expect(regionMatchesCategory(ski, 'ski')).toBe(true);
+        expect(regionMatchesCategory(city, 'ski')).toBe(false);
+        expect(regionMatchesCategory(plain, 'untagged')).toBe(true);
+        expect(regionMatchesCategory(plain, 'printed', isPrinted)).toBe(true);
+        expect(regionMatchesCategory(ski, 'printed')).toBe(false);
+        expect(regionMatchesCategory(ski, 'all')).toBe(true);
+    });
+    it('counts each menu entry', () => {
+        const m = Object.fromEntries(categoryMenu(regions, isPrinted).map((c) => [c.value, c.count]));
+        expect(m).toEqual({ all: 3, ski: 1, city: 1, printed: 1, untagged: 1 });
+    });
+    it('search reads description and tags', () => {
+        expect(matchesSearch(ski, 'matter')).toBe(true);
+        expect(matchesSearch(city, 'cit')).toBe(true);
+        expect(matchesSearch(plain, 'ski')).toBe(false);
+    });
+    it('the pool and the list apply the category', () => {
+        expect(continentPool(regions, 'all', 'ski').map((r) => r.name)).toEqual(['Zermatt']);
+        const m = buildListModel({ ...base, regions, category: 'printed', isPrinted });
+        expect(m.groups.flatMap((g) => g.regions.map((r) => r.name))).toEqual(['Lyon']);
     });
 });

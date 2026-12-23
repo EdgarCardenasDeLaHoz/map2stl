@@ -265,7 +265,7 @@ def smoke_test_height(epochs: int = 15, device: str = "cpu") -> dict:
     Returns the final history list.
     """
     from tools.ml.models import HeightUNet
-    from tools.ml.train import _unet_loss
+    from tools.ml.train.train import _unet_loss
 
     print("=== HeightUNet smoke test (synthetic data) ===")
     train_loader, val_loader = make_sim_height_loaders(
