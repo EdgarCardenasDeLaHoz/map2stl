@@ -145,6 +145,7 @@ def test_refused_session_is_reinitialised_once(monkeypatch, tmp_path):
         Geometry=types.SimpleNamespace(Rectangle=lambda *a, **k: None),
     )
     monkeypatch.setitem(sys.modules, "ee", fake)
+    monkeypatch.setattr(sat, "earth_engine_credentials_present", lambda: True)
     sat.reset_earth_engine_status_cache()
     monkeypatch.setitem(sat._ee_status_cache, "ok", True)    # remembered-good session
 

@@ -329,38 +329,82 @@ map_labels = [
 ]
 
 
-_EE_STATUS_TTL_S = 300  # re-check at most every 5 minutes
+_EE_FRESH_SESSION_S = 60   # a session initialised this recently is not retried on refusal
+_EE_STATUS_TTL_S = 600  # a failed initialise is not retried for 10 minutes
 _ee_status_cache: dict = {"ok": None, "error": None, "checked_at": 0.0}
+_ee_init_lock = threading.Lock()   # concurrent callers share one initialise attempt
+
+_EE_NO_CREDENTIALS_MSG = ("Earth Engine is not authenticated on this server. Run "
+                          "'earthengine authenticate' (see the Keys panel).")
+
+
+def earth_engine_credentials_present() -> bool:
+    """Cheap, offline check that some Earth Engine credential source exists.
+
+    ee.Initialize() with no credentials does not fail at once: it probes further
+    sources (Google metadata server, application default credentials), which took
+    about 22 s on a machine that was never authenticated (2026-12-23), once per
+    region open. The sources checked: the ``earthengine authenticate`` token file,
+    the ``EARTHENGINE_TOKEN`` and ``GOOGLE_APPLICATION_CREDENTIALS`` environment
+    variables, and gcloud application default credentials. If the check itself
+    errors, answer True and let ee.Initialize decide.
+    """
+    try:
+        if os.environ.get("EARTHENGINE_TOKEN") or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
+            return True
+        try:
+            from ee import oauth
+            cred_path = oauth.get_credentials_path()
+        except Exception:
+            cred_path = os.path.join(os.path.expanduser("~"), ".config", "earthengine", "credentials")
+        if os.path.isfile(cred_path):
+            return True
+        appdata = os.environ.get("APPDATA")
+        adc = [os.path.join(os.path.expanduser("~"), ".config", "gcloud",
+                            "application_default_credentials.json")]
+        if appdata:
+            adc.append(os.path.join(appdata, "gcloud", "application_default_credentials.json"))
+        return any(os.path.isfile(p) for p in adc)
+    except Exception:
+        return True
 
 
 def initialize_earth_engine():
     """Initialize Earth Engine lazily to avoid import-time hard dependency.
 
-    ee.Initialize() does real network I/O (credential check/refresh) even when
-    it's about to fail — on a machine with no EE credentials this takes ~3s
-    EVERY call. Without memoization, a single "load all layers" action (which
-    fires several EE-backed fetches in parallel/succession, e.g. water mask +
-    ESA land cover + the combined water/hydrology layer) pays that 3s tax
-    repeatedly and stacks up into many seconds of pure waiting before the
-    (unavoidable) failure. Cache the outcome for a few minutes so repeated
-    calls fail fast. A success is remembered for the process too: ee.Initialize()
-    was measured at 6.7 s per call (2026-10-03), paid by every cache-missing fetch.
+    ee.Initialize() does real network I/O even when it is about to fail (about
+    22 s with no credentials, 2026-12-23). So: with no credential source on disk
+    it fails at once without calling ee; a failure is remembered for
+    _EE_STATUS_TTL_S (cleared by :func:`reset_earth_engine_status_cache` when the
+    user authenticates); concurrent callers wait on one lock instead of each
+    paying the attempt. A success is remembered for the process too:
+    ee.Initialize() was measured at 6.7 s per call (2026-10-03).
     """
-    now = time.time()
-    if _ee_status_cache["ok"] is True:
-        return
-    if (_ee_status_cache["ok"] is False
-            and now - _ee_status_cache["checked_at"] < _EE_STATUS_TTL_S):
-        raise RuntimeError(_ee_status_cache["error"])
+    def _remembered():
+        if _ee_status_cache["ok"] is True:
+            return True
+        if (_ee_status_cache["ok"] is False
+                and time.time() - _ee_status_cache["checked_at"] < _EE_STATUS_TTL_S):
+            raise RuntimeError(_ee_status_cache["error"])
+        return False
 
-    try:
-        import ee
-        ee.Initialize()
-        _ee_status_cache.update(ok=True, error=None, checked_at=now)
-    except Exception as e:
-        logger.error("Earth Engine initialization failed: %s", e)
-        _ee_status_cache.update(ok=False, error=str(e), checked_at=now)
-        raise
+    if _remembered():
+        return
+    with _ee_init_lock:
+        if _remembered():
+            return
+        if not earth_engine_credentials_present():
+            _ee_status_cache.update(ok=False, error=_EE_NO_CREDENTIALS_MSG,
+                                    checked_at=time.time())
+            raise RuntimeError(_EE_NO_CREDENTIALS_MSG)
+        try:
+            import ee
+            ee.Initialize()
+            _ee_status_cache.update(ok=True, error=None, checked_at=time.time())
+        except Exception as e:
+            logger.error("Earth Engine initialization failed: %s", e)
+            _ee_status_cache.update(ok=False, error=str(e), checked_at=time.time())
+            raise
 
 
 def reset_earth_engine_status_cache():
@@ -515,6 +559,11 @@ def _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path):
         # cover). Forget the session, initialise again and retry once.
         msg = str(e).lower()
         if "authoriz" not in msg and "authenticat" not in msg:
+            raise
+        if time.time() - _ee_status_cache["checked_at"] < _EE_FRESH_SESSION_S:
+            # Initialised moments ago and still refused: a second attempt pays the
+            # same token-refresh timeout again (the ~22 s on 2026-12-23) for nothing.
+            _ee_status_cache.update(ok=False, error=str(e), checked_at=time.time())
             raise
         logger.warning("Earth Engine refused a remembered session; re-initialising: %s", e)
         reset_earth_engine_status_cache()
