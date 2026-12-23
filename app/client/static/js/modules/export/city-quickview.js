@@ -13,6 +13,13 @@
  * above 50 %, as `city_model._roof`); the eave sits that far below the top. Flat, missing or
  * unknown shapes, outlines with holes, and roofs under 0.2 mm stay flat prisms.
  *
+ * Parts (OSM `building:part`, as `city_model.assemble_parts`): a part starts at its
+ * `min_height` (else `building:min_level` × 3.2 m) above the highest ground, as the finished
+ * model's `hi + base`; an outline mostly covered by its parts is left out, since the parts
+ * are the building (`withoutCoveredOutlines`). Landmark part patches
+ * (`data/landmarks/*_parts.json`, `withPartPatches`) set the same heights the finished model
+ * uses. Before this a cathedral drew as one prism at its outline's height.
+ *
  * Pure: the geometry builder takes its inputs as arguments (vitest imports it).
  */
 
@@ -245,6 +252,87 @@ export function withoutOpenEnclosures(features) {
     return drop.size ? feats.filter((_, i) => !drop.has(i)) : feats;
 }
 
+/** An OSM `building:part` (city_model.is_part). */
+export function isPart(p) {
+    const v = _tag(p, 'building:part');
+    return !!v && !['no', 'none', 'nan'].includes(v);
+}
+
+/** heights.METRES_PER_LEVEL. */
+export const METRES_PER_LEVEL = 3.2;
+
+/** Where a part starts above the ground, in metres (heights.min_height_from_tags). */
+export function minHeightM(p) {
+    const h = parseFloat(String(p?.min_height ?? '').trim().split(/\s+/)[0]);
+    if (Number.isFinite(h)) return Math.max(h, 0);
+    const lv = parseFloat(String(p?.['building:min_level'] ?? '').trim());
+    return Number.isFinite(lv) ? Math.max(lv * METRES_PER_LEVEL, 0) : 0;
+}
+
+/**
+ * `features` with landmark part patches merged into the parts they name
+ * (`{part osm_id: {height_m, min_height, roof:shape, roof:height, ...}}`), as
+ * landmarks.apply_parts_patch: `min_height` replaces `building:min_level`.
+ */
+export function withPartPatches(features, patches) {
+    if (!patches || !Object.keys(patches).length) return features || [];
+    return (features || []).map((f) => {
+        const patch = patches[String(f?.properties?.osm_id ?? '')];
+        if (!patch) return f;
+        const props = { ...f.properties, ...patch };
+        if ('min_height' in patch) delete props['building:min_level'];
+        if ('height_m' in patch) props.height_source = 'landmark';
+        return { ...f, properties: props };
+    });
+}
+
+/** An outline whose parts cover at least this share of it is left out (the parts are the building). */
+export const COVERED_OUTLINE_SHARE = 0.5;
+const PART_GRID_DEG = 0.0005;
+
+/**
+ * `features` without the outlines their `building:part`s cover. The finished model trims each
+ * outline by its parts and prints only the leftover (city_model.assemble_parts); the quick view
+ * has no polygon difference, so it drops an outline when the parts whose centroid lies inside
+ * it cover at least `COVERED_OUTLINE_SHARE` of it, and keeps it whole otherwise.
+ */
+export function withoutCoveredOutlines(features) {
+    const feats = features || [];
+    const shapes = feats.map(_shape);
+    const grid = new Map();
+    let parts = 0;
+    feats.forEach((f, i) => {
+        const s = shapes[i];
+        if (!s || !isPart(f?.properties)) return;
+        const key = `${Math.floor(s.cx / PART_GRID_DEG)},${Math.floor(s.cy / PART_GRID_DEG)}`;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push(i);
+        parts++;
+    });
+    if (!parts) return feats;
+    const drop = new Set();
+    feats.forEach((f, i) => {
+        const e = shapes[i];
+        if (!e || e.area <= 0 || isPart(f?.properties)) return;
+        let covered = 0;
+        const take = (j) => {
+            const s = shapes[j];
+            if (e.outers.some(r => _inside(r, s.cx, s.cy))) covered += s.area;
+        };
+        const gx0 = Math.floor(e.x0 / PART_GRID_DEG), gx1 = Math.floor(e.x1 / PART_GRID_DEG);
+        const gy0 = Math.floor(e.y0 / PART_GRID_DEG), gy1 = Math.floor(e.y1 / PART_GRID_DEG);
+        if ((gx1 - gx0 + 1) * (gy1 - gy0 + 1) > grid.size) {
+            for (const cell of grid.values()) cell.forEach(take);     // an outline wider than the grid
+        } else {
+            for (let gx = gx0; gx <= gx1; gx++) {
+                for (let gy = gy0; gy <= gy1; gy++) (grid.get(`${gx},${gy}`) || []).forEach(take);
+            }
+        }
+        if (covered >= COVERED_OUTLINE_SHARE * e.area) drop.add(i);
+    });
+    return drop.size ? feats.filter((_, i) => !drop.has(i)) : feats;
+}
+
 /**
  * Prism geometry for building footprints in model millimetres.
  *
@@ -268,7 +356,9 @@ export function buildingPrisms(features, o) {
     let count = 0;
     for (const f of features || []) {
         const hM = Number(f?.properties?.height_m) || DEFAULT_HEIGHT_M;
-        const heightMm = Math.max(hM * o.zMmPerM * mult, MIN_HEIGHT_MM);
+        const baseMm = minHeightM(f?.properties) * o.zMmPerM * mult;
+        // A part on a tower stands from its base; never thinner than MIN_HEIGHT_MM above it.
+        const heightMm = Math.max(hM * o.zMmPerM * mult, baseMm + MIN_HEIGHT_MM, MIN_HEIGHT_MM);
         const kind = roofKind(f?.properties);
         for (const rings of _outerRings(f?.geometry)) {
             const pts = [];
@@ -286,11 +376,13 @@ export function buildingPrisms(features, o) {
             const tris = o.triangulate(pts[0], pts.slice(1));
             if (!tris.length) continue;
             const top = ground + heightMm;
-            const bottom = low - WALL_SINK_MM;  // walls reach the lowest ground under the footprint, less the finished model's sink
+            // Walls reach the lowest ground under the footprint, less the finished model's sink;
+            // a raised part's floor is its base above the highest ground (city_model z_floor).
+            const bottom = baseMm > 0 ? ground + baseMm : low - WALL_SINK_MM;
             let wallTop = top, pitched = false;
             if (kind && pts.length === 1) {
-                const roofMm = roofHeightM(f.properties, hM) * o.zMmPerM * mult;
-                if (roofMm > MIN_ROOF_MM && heightMm - roofMm > 0) {
+                const roofMm = roofHeightM(f.properties, hM - baseMm / (o.zMmPerM * mult || 1)) * o.zMmPerM * mult;
+                if (roofMm > MIN_ROOF_MM && heightMm - baseMm - roofMm > 0) {
                     wallTop = top - roofMm;    // the eave; the roof reaches `top`
                     pitched = _pitchedRoof(kind, pts[0], tris, k, wallTop, roofMm, pos, idx);
                     if (!pitched) wallTop = top;
@@ -300,6 +392,11 @@ export function buildingPrisms(features, o) {
                 const roof0 = pos.n / 3;
                 for (const ring of pts) for (const [x, y] of ring) pos.push3(x * k, top, y * k);
                 for (const [a, b, c] of tris) idx.push3(roof0 + a, roof0 + b, roof0 + c);
+            }
+            if (baseMm > 0) {                  // a raised part is closed underneath
+                const floor0 = pos.n / 3;
+                for (const ring of pts) for (const [x, y] of ring) pos.push3(x * k, bottom, y * k);
+                for (const [a, b, c] of tris) idx.push3(floor0 + a, floor0 + c, floor0 + b);
             }
             for (const ring of pts) {
                 for (let i = 0; i < ring.length; i++) {

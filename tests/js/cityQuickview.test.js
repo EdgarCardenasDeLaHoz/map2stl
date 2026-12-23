@@ -3,7 +3,8 @@
  * (app/client/static/js/modules/export/city-quickview.js).
  */
 import { describe, it, expect } from 'vitest';
-import { buildingPrisms, groundRange, WALL_SINK_MM, demGroundMm, roofHeightM, roofKind, MIN_HEIGHT_MM, withoutOpenEnclosures } from '../../app/client/static/js/modules/export/city-quickview.js';
+import { buildingPrisms, groundRange, WALL_SINK_MM, demGroundMm, roofHeightM, roofKind, MIN_HEIGHT_MM, withoutOpenEnclosures,
+    isPart, minHeightM, withPartPatches, withoutCoveredOutlines } from '../../app/client/static/js/modules/export/city-quickview.js';
 
 // A square 2 x 2 px footprint; lon → x, lat → y directly.
 const square = (h) => ({
@@ -162,5 +163,60 @@ describe('withoutOpenEnclosures', () => {
         expect(withoutOpenEnclosures([palace, ...inner])).toContain(palace);
         expect(withoutOpenEnclosures([box(0, 0, 100, 100), ...inner])).toHaveLength(3);
         expect(withoutOpenEnclosures([castle, box(0, 0, 100, 101), box(10, 10, 20, 20)])).toContain(castle);
+    });
+});
+
+describe('building parts (city_model.assemble_parts)', () => {
+    // Degrees, as the city data: 0.0001 deg is about 10 m.
+    const d = 0.0001;
+    const box = (x0, y0, x1, y1, props = {}) => ({
+        properties: props,
+        geometry: { type: 'Polygon', coordinates: [[[x0 * d, y0 * d], [x1 * d, y0 * d], [x1 * d, y1 * d], [x0 * d, y1 * d], [x0 * d, y0 * d]]] },
+    });
+
+    it('reads building:part and the part base like heights.min_height_from_tags', () => {
+        expect(isPart({ 'building:part': 'yes' })).toBe(true);
+        expect(isPart({ 'building:part': 'no' })).toBe(false);
+        expect(isPart({})).toBe(false);
+        expect(minHeightM({ min_height: '12 m' })).toBe(12);
+        expect(minHeightM({ 'building:min_level': '2' })).toBeCloseTo(6.4);
+        expect(minHeightM({})).toBe(0);
+    });
+
+    it('drops an outline its parts cover (a cathedral drew as one prism)', () => {
+        const outline = box(0, 0, 10, 10, { building: 'cathedral', height_m: 45 });
+        const parts = [box(0, 0, 10, 6, { 'building:part': 'yes', height_m: 26 }),
+            box(0, 6, 10, 10, { 'building:part': 'yes', height_m: 57 })];
+        const out = withoutCoveredOutlines([outline, ...parts, box(20, 20, 30, 30)]);
+        expect(out).not.toContain(outline);
+        expect(out).toHaveLength(3);
+    });
+
+    it('keeps an outline its parts cover under half of, and a big outline over few cells', () => {
+        const outline = box(0, 0, 10, 10, { height_m: 20 });
+        expect(withoutCoveredOutlines([outline, box(0, 0, 3, 3, { 'building:part': 'yes' })])).toContain(outline);
+        const big = box(-5000, -5000, 5000, 5000);
+        expect(withoutCoveredOutlines([big, box(0, 0, 3, 3, { 'building:part': 'yes' })])).toContain(big);
+        const plain = [box(0, 0, 1, 1)];
+        expect(withoutCoveredOutlines(plain)).toBe(plain);
+    });
+
+    it('merges landmark part patches by osm_id, min_height replacing min_level', () => {
+        const f = { properties: { osm_id: 'way/1', height_m: 43, 'building:min_level': '3' }, geometry: null };
+        const [out] = withPartPatches([f], { 'way/1': { height_m: 54, min_height: 44 } });
+        expect(out.properties).toMatchObject({ height_m: 54, min_height: 44, height_source: 'landmark' });
+        expect(out.properties).not.toHaveProperty('building:min_level');
+        expect(f.properties.height_m).toBe(43);
+        expect(withPartPatches([f], {})[0]).toBe(f);
+    });
+
+    it('stands a raised part on its base above the highest ground, closed underneath', () => {
+        const part = { properties: { height_m: 54, min_height: 44 },
+            geometry: { type: 'Polygon', coordinates: [[[1, 1], [3, 1], [3, 3], [1, 3], [1, 1]]] } };
+        const g = buildingPrisms([part], opts((x) => (x > 2 ? 7 : 5)));
+        const z = ys(g);
+        expect(Math.min(...z)).toBeCloseTo(7 + 4.4);
+        expect(Math.max(...z)).toBeCloseTo(7 + 5.4);
+        expect(g.indices.length / 3).toBe(2 + 2 + 8);   // roof, floor, four walls
     });
 });
