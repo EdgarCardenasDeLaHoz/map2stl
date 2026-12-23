@@ -147,7 +147,7 @@
 
             <div class="vm-info vm-chip">
               <label v-if="styleKind === 'height'" class="vm-ramp">Ramp
-                <select aria-label="Height ramp" :value="lastRamp" @change="onRamp">
+                <select aria-label="Height ramp" :value="lastRamp" @input="onRamp">
                   <option value="terrain">Terrain</option>
                   <option value="viridis">Viridis</option>
                   <option value="gray">Gray</option>
@@ -1362,6 +1362,9 @@ function _setCmap(v: string) {
 function setStyle(k: 'height' | 'satellite' | 'layers') {
   _setCmap(k === 'height' ? lastRamp.value : k === 'satellite' ? 'satellite' : 'none');
 }
+// On `input`, not `change`: the container bumps formTick on the input event, and the
+// re-render that follows (before `change` fires) puts :value back to the old ramp, so a
+// `change` handler read the old value and the ramp never changed from the dropdown.
 function onRamp(e: Event) {
   lastRamp.value = (e.target as HTMLSelectElement).value;
   _setCmap(lastRamp.value);
