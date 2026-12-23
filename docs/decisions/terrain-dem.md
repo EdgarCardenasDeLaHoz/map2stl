@@ -2,6 +2,15 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
+### 2026-12-23 — ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
+- **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
+  v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,
+  nearest resampling to the EE grid (`grid_shape`: scale m / `M_PER_DEG_LAT` to degrees), tiles stitched, a 404 tile = ocean = class 0.
+  A network error falls back to the old EE path (`_ee_download`). Same disk cache, same shape and dtype.
+- **Why:** EE sign-in kept expiring and every region open wasted ~24 s on a failing EE call. Granada at scale 10: 199x346, classes 10-60, 4.3 s cold.
+- **Rejected:** removing EE — still the fallback; v100/2020 (EE's version) — v200/2021 is the current release, class codes are the same.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-12 â€” ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
 - **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
   `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/landcover.py::refine_land_cover`

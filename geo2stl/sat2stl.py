@@ -506,12 +506,34 @@ def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=Tru
         if arr is not None:
             return arr
         from geo2stl.perf import perf_step
+        if dataset == "esa":
+            arr = _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path)
+            if arr is not None:
+                return arr
         with perf_step("ee_download", key=bbox_str):
             return _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path)
 
 
 _EE_GUARD = threading.Lock()
 _EE_LOCKS: dict[str, threading.Lock] = {}   # one per image key; few distinct keys per session
+
+
+def _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path):
+    """ESA WorldCover from the public AWS tiles (no sign-in), cached like an EE image.
+
+    None on a network failure so the caller falls back to Earth Engine.
+    """
+    from geo2stl.perf import perf_step
+    from geo2stl.worldcover import fetch_worldcover
+    try:
+        with perf_step("worldcover_aws", key=f"{N}_{S}_{E}_{W}_{scale}"):
+            arr = fetch_worldcover(N, S, E, W, scale)
+    except Exception as e:
+        logger.warning("WorldCover AWS read failed, falling back to Earth Engine: %s", e)
+        return None
+    if use_cache:
+        _write_ee_cache(arr, N, S, E, W, scale, "esa", cache_path, meta_path)
+    return arr
 
 
 def _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path):
