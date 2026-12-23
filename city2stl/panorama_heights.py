@@ -36,6 +36,11 @@ smallest footprint that contains them. Each feature takes the best row: a photo 
 then the newest report, then the best overlap. The replaced value and source stay on the
 feature as ``height_prev_m`` / ``height_prev_source``; the new source is ``panorama_<tier>`` or
 ``photo_solve``, with ``height_tier`` and ``height_report`` (which report or photo store).
+
+Then the cadastre towers (:func:`city2stl.cadastre_towers.apply_cadastre_towers`, decision
+2026-12-23): where a cadastre covers the bbox, a tower's cadastre height publishes on a feature no
+row changed when an image reading of that footprint (any report row's drone, satellite or floors
+reading, a stored readings file, a photo-solve reading) is within 25 % of it.
 """
 
 from __future__ import annotations
@@ -61,8 +66,9 @@ PHOTO_TIER = "photo"
 PHOTO_SOURCE = "photo_solve"
 #: Every tier :func:`apply_panorama_heights` takes by default.
 APPLIED_TIERS = PANORAMA_TIERS + (PHOTO_TIER,)
-#: Sources this module writes; :func:`strip_applied` undoes exactly these.
-APPLIED_PREFIXES = ("panorama_", "photo_")
+#: Sources this module writes (``cadastre``: :mod:`city2stl.cadastre_towers`); :func:`strip_applied`
+#: undoes exactly these.
+APPLIED_PREFIXES = ("panorama_", "photo_", "cadastre")
 #: Smallest footprint overlap (intersection over union) that pairs a row with a feature.
 MIN_IOU = 0.5
 #: Height sources that are a measurement or a stated value: a panorama row never replaces them.
@@ -356,6 +362,17 @@ def heights_mode(value) -> str | list[str]:
     return [word]
 
 
+def _tower_parts(bbox) -> list[str]:
+    """The stored readings files :mod:`city2stl.cadastre_towers` reads, where a cadastre covers
+    the bbox: a new reading can confirm a tower."""
+    from city2stl.cadastre_towers import readings_files  # noqa: PLC0415
+    from city2stl.height.providers.co_catastro import dataset_for  # noqa: PLC0415
+
+    if dataset_for(_bbox4(bbox)) is None:
+        return []
+    return [f"{p.parent.name}/{p.name}@{p.stat().st_mtime_ns}" for p in readings_files()]
+
+
 def signature(bbox, mode="auto", *, reports_dir: Path | None = None,
               photos_dir: Path | None = None) -> str:
     """A short cache-key part for what :func:`apply_heights` would apply to ``bbox``: "" when
@@ -381,11 +398,16 @@ def signature(bbox, mode="auto", *, reports_dir: Path | None = None,
                     parts.append(f"{name}@missing")
                     continue
                 parts.append(f"{name}@{path.stat().st_mtime_ns}")
+        parts += _tower_parts(bbox)
     except OSError:
         return ""
     if not parts:
         return ""
     return "_ph" + hashlib.md5("|".join(parts).encode()).hexdigest()[:12]
+
+
+#: What :mod:`city2stl.cadastre_towers` writes besides the height and source.
+_TOWER_KEYS = ("height_confirmed_by", "height_confirm_m", "height_conf", "cadastre_floors")
 
 
 def strip_applied(buildings: dict) -> tuple[dict, int]:
@@ -401,7 +423,7 @@ def strip_applied(buildings: dict) -> tuple[dict, int]:
             continue
         props = dict(props)
         prev_m, prev_src = props.pop("height_prev_m", None), props.pop("height_prev_source", None)
-        for k in ("height_tier", "height_report", "height_m", "height_source"):
+        for k in ("height_tier", "height_report", "height_m", "height_source", *_TOWER_KEYS):
             props.pop(k, None)
         if prev_m is not None:
             props["height_m"] = prev_m
@@ -467,12 +489,19 @@ def apply_heights(buildings: dict, bbox, mode="auto", *, reports_dir: Path | Non
         rows += [{**r, "_rank": rank, "_report": rep["name"]} for r in rep_rows]
     out, applied = apply_panorama_heights(buildings, rows)
     summary.update(applied)
+    towers = 0
+    try:
+        from city2stl.cadastre_towers import apply_cadastre_towers  # noqa: PLC0415
+        out, summary["cadastre_towers"] = apply_cadastre_towers(out, _bbox4(bbox), rows)
+        towers = summary["cadastre_towers"]["applied"]   # a layer not cached: its own "error"
+    except Exception as exc:  # noqa: BLE001 - extra heights must not fail a city read
+        errors.append(f"cadastre towers: {exc}")
     by_report = applied["by_report"]
     summary["reports"] = [
         {**{k: rep.get(k) for k in ("name", "region", "generated_at", "rows", "rows_in_bbox")},
          "applied": by_report.get(rep["name"], 0)} for rep in reports]
     summary["photo"]["applied"] = sum(v for k, v in by_report.items() if k.startswith("photo:"))
-    summary["buildings"] = sum(by_report.values())
+    summary["buildings"] = sum(by_report.values()) + towers
     if errors:
         summary["error"] = "; ".join(errors)
     if not summary["buildings"] and not stripped:

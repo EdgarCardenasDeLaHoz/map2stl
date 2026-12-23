@@ -33,6 +33,12 @@ Confidence (``confidence``): ``CONF_LOW`` for 1-5 floors (above Overture 0.60 an
 lower above; over ``TOWER_FLOORS`` floors the cadastre is a reading only and drone, satellite and
 facade-floor evidence decide (``defers``).
 
+Confirmed towers (``confirming_reading``, the user 2026-12-23): a tower's count publishes after all
+when an image reading of the same footprint lies within ``TOWER_AGREE`` (25 %) of the cadastre
+height, ``|image - cadastre| / cadastre <= TOWER_AGREE``; it is published as the cadastre height
+(source ``cadastre``, confirmed by the reading's method) at ``CONF_TOWER_CONFIRMED``. Applied to
+city payloads by ``city2stl/cadastre_towers.py``.
+
 Licence: CC BY-SA 4.0 (``ATTRIBUTION``). Heights derived from it and published carry the
 attribution and the share-alike terms.
 
@@ -87,6 +93,16 @@ CONF_TOWER = 0.4
 #: Propiedad horizontal: the floor count is often a unit's (Hotel Estelar, 52 floors, reads 1),
 #: so it is kept as evidence only and never published (``publishable``).
 CONF_PH = 0.1
+#: A tower count publishes when an image reading is within this share of the cadastre height,
+#: measured against the cadastre: ``|image - cadastre| / cadastre <= TOWER_AGREE`` (the user,
+#: 2026-12-23; the same 25 % yardstick as ``satellite.readings.AGREE`` and the benchmark).
+TOWER_AGREE = 0.25
+#: Confidence of a tower height an image reading confirmed: the noisy-OR of two independent
+#: sources, 1 - (1 - ``CONF_TOWER``) x (1 - 0.5), with 0.5 the confidence of a single agreed image
+#: reading (``photo_mask`` from two views, ``geopose``, ``SAT_DISPUTE_CONF``). It equals
+#: ``CONF_LOW``, the 1-5-floor counts (88 % within 25 % of OSM tags), and stays below a measured
+#: height (survey, tags). Decision 2026-12-23 in docs/decisions/building-heights.md.
+CONF_TOWER_CONFIRMED = 0.7
 
 _TIMEOUT_S = 120
 
@@ -381,7 +397,11 @@ def _from_arrays(arrays: dict, meta: dict) -> CadastreLayer:
     geoms = shapely.from_ragged_array(
         shapely.GeometryType.MULTIPOLYGON, coords,
         (arrays["ring_off"], arrays["poly_off"], arrays["multi_off"]))
-    geoms = np.array([g.geoms[0] if len(g.geoms) == 1 else g for g in geoms], dtype=object)
+    # single-part multipolygons back to polygons, vectorised (a Python loop took ~40 s on
+    # Cartagena's 175,000 polygons)
+    geoms = np.asarray(geoms, dtype=object)
+    single = shapely.get_num_geometries(geoms) == 1
+    geoms[single] = shapely.get_geometry(geoms[single], 0)
     return CadastreLayer(
         geometry=geoms, floors=arrays["floors"].astype(float),
         raw_floors=arrays["raw_floors"].astype(int), basements=arrays["basements"].astype(int),
@@ -394,8 +414,11 @@ def _from_arrays(arrays: dict, meta: dict) -> CadastreLayer:
 _LAYERS: dict[str, CadastreLayer] = {}
 
 
-def fetch_layer(ds: CadastreDataset | str = "cartagena", refresh: bool = False) -> CadastreLayer:
-    """The cleaned layer of *ds* (memory, then the disk cache, then range reads of the zip)."""
+def fetch_layer(ds: CadastreDataset | str = "cartagena", refresh: bool = False,
+                cached_only: bool = False) -> CadastreLayer | None:
+    """The cleaned layer of *ds* (memory, then the disk cache, then range reads of the zip).
+    ``cached_only``: never fetch; None when neither memory nor the disk cache holds it (a city
+    read must not start a 25 MB download)."""
     from geo2stl.cache import read_array_cache, write_array_cache
 
     ds = DATASETS[ds] if isinstance(ds, str) else ds
@@ -405,6 +428,8 @@ def fetch_layer(ds: CadastreDataset | str = "cartagena", refresh: bool = False) 
     hit = None if refresh else read_array_cache(NAMESPACE, key)
     if hit is not None:
         layer = _from_arrays(*hit)
+    elif cached_only:
+        return None
     else:
         logger.info("[co_catastro] fetching %s %s by range requests", ds.dataset_id, ds.layer)
         with tempfile.TemporaryDirectory(prefix="co_catastro_") as tmp:
@@ -461,6 +486,40 @@ def defers(floors: float) -> bool:
     """Whether image evidence (drone, satellite, facade floors) decides instead of the cadastre:
     towers over ``TOWER_FLOORS`` floors."""
     return floors > TOWER_FLOORS
+
+
+def agrees(image_m: float, cadastre_m: float, tol: float = TOWER_AGREE) -> bool:
+    """``|image - cadastre| / cadastre <= tol`` for two positive heights."""
+    try:
+        image_m, cadastre_m = float(image_m), float(cadastre_m)
+    except (TypeError, ValueError):
+        return False
+    if not (math.isfinite(image_m) and math.isfinite(cadastre_m)) or image_m <= 0 or cadastre_m <= 0:
+        return False
+    return abs(image_m - cadastre_m) / cadastre_m <= tol
+
+
+def confirming_reading(floors: float, cadastre_m: float, readings, tol: float = TOWER_AGREE
+                       ) -> tuple[str, float] | None:
+    """``(method, height_m)`` of the image reading that confirms a tower's cadastre height, or
+    None. Only a valid tower count qualifies (``defers``, under ``MAX_FLOORS``); *readings* are
+    ``(method, height_m)`` pairs of real height readings (no lower bounds such as shadows). Of the
+    readings within *tol* (:func:`agrees`), the closest to the cadastre height is returned. A
+    propiedad-horizontal count qualifies too: a unit's count reads far too low, so an agreeing
+    image reading is what tells the building's count from a unit's."""
+    try:
+        floors = float(floors)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(floors) or not defers(floors) or floors >= MAX_FLOORS:
+        return None
+    best = None
+    for method, h in readings or ():
+        if agrees(h, cadastre_m, tol):
+            d = abs(float(h) - float(cadastre_m))
+            if best is None or d < best[0]:
+                best = (d, str(method), float(h))
+    return None if best is None else (best[1], best[2])
 
 
 @dataclass(frozen=True)
