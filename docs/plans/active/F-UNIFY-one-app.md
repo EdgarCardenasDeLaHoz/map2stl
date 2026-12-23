@@ -123,6 +123,9 @@ and the registration tools feed building heights into the city model automatical
     - `_pages.py` (1.2k).
   - The same applies to `city_model.py` (2.0k), `routers/terrain.py` (1.7k) and
     `app/session/terrain_session.py` (2.6k).
+    - [x] `routers/terrain.py`: now a facade over `routers/_terrain/` (`_common`, `dem`, `layers`,
+      `hydrology`, `vector`); one shared `router`, same 152 routes in the same order. Tests patch the
+      `_terrain` module that holds the name (`TEST_MODE`, `read_array_cache`, `_fetch_dem`, ...).
 - **Commons photo pipeline (part D done).**
   - Scripts 13–17 are thin CLI wrappers over `city2stl/skyline/commons_pipeline/` (`cache`,
     `profiles`, `groups`, `embed`, `placement`, `measure`, `readings`, `finish`, `pipeline`);

@@ -143,38 +143,43 @@ _QS = "north=46.02&south=46.0&east=7.02&west=7.0&dim=16"
 
 @pytest.fixture()
 def live_terrain(monkeypatch):
-    import app.server.routers.terrain as terrain
+    """The ``_terrain`` modules holding the trails / hydrology routes, with test mode and caches off."""
+    import types
 
-    monkeypatch.setattr(terrain, "TEST_MODE", False)
-    monkeypatch.setattr(terrain, "read_array_cache", lambda *a, **k: None)
-    monkeypatch.setattr(terrain, "write_array_cache", lambda *a, **k: None)
-    return terrain
+    import app.server.routers._terrain.hydrology as hydrology
+    import app.server.routers._terrain.vector as vector
+
+    for mod in (hydrology, vector):
+        monkeypatch.setattr(mod, "TEST_MODE", False)
+        monkeypatch.setattr(mod, "read_array_cache", lambda *a, **k: None)
+        monkeypatch.setattr(mod, "write_array_cache", lambda *a, **k: None)
+    return types.SimpleNamespace(hydrology=hydrology, vector=vector)
 
 
 def test_trails_route_upstream_error_payload(client, live_terrain, monkeypatch):
     def boom(*a, **k):
-        raise live_terrain.TrailsUpstreamError("overpass down")
+        raise live_terrain.vector.TrailsUpstreamError("overpass down")
 
-    monkeypatch.setattr(live_terrain, "_fetch_and_rasterize_trails", boom)
+    monkeypatch.setattr(live_terrain.vector, "_fetch_and_rasterize_trails", boom)
     r = client.get(f"/api/terrain/trails?{_QS}")
     assert r.status_code == 200
     body = r.json()
     assert body["upstream_error"] is True
     assert body["ski_count"] == 0
-    assert live_terrain._TRAILS_INFLIGHT == {}
+    assert live_terrain.vector._TRAILS_INFLIGHT == {}
 
 
 def test_hydrology_route_error_and_empty(client, live_terrain, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("pipeline broke")
 
-    monkeypatch.setattr(live_terrain, "_fetch_and_rasterize_hydrology", boom)
+    monkeypatch.setattr(live_terrain.hydrology, "_fetch_and_rasterize_hydrology", boom)
     r = client.get(f"/api/terrain/hydrology?{_QS}")
     assert r.status_code == 500
     assert r.json() == {"error": "Hydrology fetch failed"}
-    assert live_terrain._HYDRO_INFLIGHT == {}
+    assert live_terrain.hydrology._HYDRO_INFLIGHT == {}
 
-    monkeypatch.setattr(live_terrain, "_fetch_and_rasterize_hydrology",
+    monkeypatch.setattr(live_terrain.hydrology, "_fetch_and_rasterize_hydrology",
                         lambda *a, **k: None)
     r = client.get(f"/api/terrain/hydrology?{_QS}")
     assert r.status_code == 200

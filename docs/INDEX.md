@@ -82,7 +82,7 @@ Paths in this part are relative to `map2stl/`.
 
 | Concern | Router |
 |---|---|
-| DEM (`dem_id`), water, land cover, satellite, hydrology, trails, sources | `terrain.py` |
+| DEM (`dem_id`), water, land cover, satellite, hydrology, trails, sources | `terrain.py` (facade), routes in `_terrain/` (`dem`, `layers`, `hydrology`, `vector`) |
 | STL/OBJ/3MF, preview, preflight, puzzle, async export tasks | `export.py` |
 | OSM city layers, fetch tasks, city raster, height enhancement, landmarks | `cities.py` |
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
@@ -110,7 +110,7 @@ Paths in this part are relative to `map2stl/`.
 
 | I want to... | Start here |
 |---|---|
-| Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/terrain.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |

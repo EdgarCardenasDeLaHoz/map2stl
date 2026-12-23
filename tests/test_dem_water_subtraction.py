@@ -224,7 +224,7 @@ def test_defaults_subtract_water():
 def test_dem_route_shows_the_water_note_and_does_not_cache(monkeypatch):
     from fastapi.testclient import TestClient
 
-    import app.server.routers.terrain as terrain
+    import app.server.routers._terrain.dem as terrain
     from app.server.server import app
 
     monkeypatch.setattr(terrain, "TEST_MODE", False)

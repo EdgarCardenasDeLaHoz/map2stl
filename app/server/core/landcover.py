@@ -4,7 +4,7 @@ Runs the two refinements of ``geo2stl.landcover_refine`` on an ESA class grid th
 already projected to the request's grid: satellite-guided edges (ESRI imagery, the same
 fetch as ``/api/terrain/satellite``, tile disk-cached), then OpenStreetMap land-use
 polygons (``city2stl.fetch.fetch_osm_landcover``, OSM-cached) on top. Called by
-``app/server/routers/terrain.py::get_terrain_esa_land_cover``; blocking, run it in an executor.
+``app/server/routers/_terrain/layers.py::get_terrain_esa_land_cover``; blocking, run it in an executor.
 """
 
 from __future__ import annotations
