@@ -361,9 +361,20 @@ tr:last-child td { border-bottom: 0; }
 .bm-block { display: block; }
 .bm-right-v { float: right; }
 
+.bm-cards { flex-wrap: wrap; }
+.bm-stat { min-width: 140px; }
 @media (max-width: 1100px) {
   .bm-left { width: 230px; }
   .bm-right { width: 270px; }
-  .bm-cards { flex-wrap: wrap; }
+}
+/* Narrow window: one scrolling column (regions, results, Score again) instead of three columns
+   that each scroll and squeeze the results to ~140 px. Mockup: claude/mockups/2026-12-23-resize/. */
+@media (max-width: 900px) {
+  .benchmark-page { flex-direction: column; overflow-y: auto; }
+  .bm-left, .bm-right { width: auto; overflow: visible; border-left: 0; border-right: 0; }
+  .bm-left { border-bottom: 1px solid var(--b-line); }
+  .bm-right { border-top: 1px solid var(--b-line); }
+  .bm-left .bm-card { max-height: 210px; overflow-y: auto; }
+  .bm-main { flex: none; overflow: visible; }
 }
 </style>

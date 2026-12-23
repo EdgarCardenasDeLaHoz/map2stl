@@ -276,10 +276,30 @@ const COMPACT_KEY = 'map2stl_editLayersCompact';
 function readCompact(): boolean {
   try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; }
 }
-const compact = ref(readCompact());
+const savedCompact = ref(readCompact());
+// A narrow window (below 780 px) has no room for the full list beside the map and the settings
+// panel, so the list starts as icons only there; ▶▶ still opens it for this visit. The saved
+// choice is for wide windows and is left alone. Mockup: claude/mockups/2026-12-23-resize/.
+const NARROW_QUERY = '(max-width: 780px)';
+const narrowMq = typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY) : null;
+const narrow = ref(!!narrowMq?.matches);
+const openWhileNarrow = ref(false);
+const compact = computed(() => (narrow.value ? !openWhileNarrow.value : savedCompact.value));
+function onNarrowChange(e: MediaQueryListEvent) {
+  narrow.value = e.matches;
+  openWhileNarrow.value = false;
+  afterCompactChange();
+}
 function setCompact(c: boolean) {
-  compact.value = c;
-  try { localStorage.setItem(COMPACT_KEY, c ? '1' : '0'); } catch { /* private window */ }
+  if (narrow.value) {
+    openWhileNarrow.value = !c;
+  } else {
+    savedCompact.value = c;
+    try { localStorage.setItem(COMPACT_KEY, c ? '1' : '0'); } catch { /* private window */ }
+  }
+  afterCompactChange();
+}
+function afterCompactChange() {
   requestAnimationFrame(() => {
     paintThumbs();
     w().events?.emit(w().EV?.STACKED_UPDATE);
@@ -445,6 +465,7 @@ watch(() => app.lastDemData, (d) => { if (d) showPrintedPreviews(); });
 onMounted(() => {
   window.addEventListener('layer-stack-changed', bump);
   document.addEventListener('change', bump, true);
+  narrowMq?.addEventListener?.('change', onNarrowChange);
   timer = window.setInterval(() => {
     if (!document.getElementById('demContainer')?.classList.contains('hidden')) bump();
   }, 1500);
@@ -454,6 +475,7 @@ onBeforeUnmount(() => {
   endDrag();
   window.removeEventListener('layer-stack-changed', bump);
   document.removeEventListener('change', bump, true);
+  narrowMq?.removeEventListener?.('change', onNarrowChange);
   if (timer) window.clearInterval(timer);
 });
 </script>
