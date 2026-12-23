@@ -7,6 +7,21 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-23 — Photo heights add nothing to Granada; the source ranking is kept
+- **Decision:** no change to `city2stl/panorama_heights.py::apply_heights` or its `KEEP_SOURCES`
+  rule. Measured photo heights do not replace OSM levels or the lidar survey.
+- **Why:** the KO Granada render-quality pass (step 2) turned the Albaicín photo-label run
+  (`runs/photo/granada_albaicin/heights.json`, 676 footprints) into `granada_photo_heights.json`.
+  `photo_rows` read 652 of them, and all 652 came back `kept_measured`: 546 had OSM levels and 95
+  had the survey. On the 311 level-height buildings checked against CNIG, levels scored MAE
+  1.87 m (bias +0.55 m) and the photo solve 5.28 m (bias +0.35 m). Every building in the Granada
+  box already has levels or survey (osm_levels 16,244, survey 7,608, osm_tag 49, merged 5), so
+  the step-2 model equals the master baseline: 1,236,494 faces at d436e94, Alhambra cut.
+- **Rejected:** letting photo readings override levels in Granada (nearly 3x the error).
+- **Source:** KO session "Granada STL", notes in
+  `Code/claude/renders/2026-12-23-granada-baseline-d436e94/README.md`.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
 - **Decision:** `app/server/core/city_data.py::with_survey_heights` keeps its last three results
   in memory, keyed on the bbox and every fill-layer footprint (as the roof-shape memo), and both
