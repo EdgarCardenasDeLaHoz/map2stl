@@ -1,0 +1,214 @@
+{
+  "region": "granada",
+  "file": "panoview/5_plaza_nueva.jpg",
+  "image_px": [
+    640,
+    640
+  ],
+  "projection": "pinhole",
+  "labels": [
+    {
+      "label": "auto1",
+      "osm_names": [],
+      "x": 140.3096466064453,
+      "y": 186.23410034179688,
+      "lat": 37.176948524332566,
+      "lon": -3.59572078549661,
+      "h_ellipsoid_m": 739.3766846613981,
+      "auto": true
+    },
+    {
+      "label": "auto2",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 389.9952087402344,
+      "y": 281.6706237792969,
+      "lat": 37.176875017532794,
+      "lon": -3.595470057839021,
+      "h_ellipsoid_m": 749.3350172806684,
+      "auto": true
+    },
+    {
+      "label": "auto3",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 389.9952087402344,
+      "y": 281.6706237792969,
+      "lat": 37.176875017532794,
+      "lon": -3.595470057839021,
+      "h_ellipsoid_m": 749.3350172806684,
+      "auto": true
+    },
+    {
+      "label": "auto4",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 513.6871337890625,
+      "y": 251.90496826171875,
+      "lat": 37.17681777439667,
+      "lon": -3.5955694390429653,
+      "h_ellipsoid_m": 748.3370655324983,
+      "auto": true
+    },
+    {
+      "label": "auto5",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 513.6871337890625,
+      "y": 251.90496826171875,
+      "lat": 37.17681777439667,
+      "lon": -3.5955694390429653,
+      "h_ellipsoid_m": 748.3370655324983,
+      "auto": true
+    },
+    {
+      "label": "auto6",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 484.6197509765625,
+      "y": 254.49583435058594,
+      "lat": 37.17682790684195,
+      "lon": -3.5955538065880934,
+      "h_ellipsoid_m": 748.8532588281407,
+      "auto": true
+    },
+    {
+      "label": "auto7",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 320.0914001464844,
+      "y": 318.5943298339844,
+      "lat": 37.176937590580145,
+      "lon": -3.5953515372684697,
+      "h_ellipsoid_m": 747.9478032851314,
+      "auto": true
+    },
+    {
+      "label": "auto8",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 374.4326477050781,
+      "y": 291.6327209472656,
+      "lat": 37.17688541682081,
+      "lon": -3.5954491075651434,
+      "h_ellipsoid_m": 748.7739376696968,
+      "auto": true
+    },
+    {
+      "label": "auto9",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 460.9783020019531,
+      "y": 259.4783935546875,
+      "lat": 37.17683734869904,
+      "lon": -3.5955367745027953,
+      "h_ellipsoid_m": 749.2451950262157,
+      "auto": true
+    },
+    {
+      "label": "auto10",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 579.622802734375,
+      "y": 184.57176208496094,
+      "lat": 37.17679975611659,
+      "lon": -3.595607109420883,
+      "h_ellipsoid_m": 751.0234069685073,
+      "auto": true
+    },
+    {
+      "label": "auto11",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 312.2174987792969,
+      "y": 341.6223449707031,
+      "lat": 37.176949001322065,
+      "lon": -3.5953292489568685,
+      "h_ellipsoid_m": 744.9979458571585,
+      "auto": true
+    },
+    {
+      "label": "auto12",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 393.9130554199219,
+      "y": 274.9039306640625,
+      "lat": 37.17687295867303,
+      "lon": -3.5954743766128914,
+      "h_ellipsoid_m": 749.7284893770845,
+      "auto": true
+    },
+    {
+      "label": "auto13",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 457.80340576171875,
+      "y": 236.6780242919922,
+      "lat": 37.176837380728976,
+      "lon": -3.5955366273752523,
+      "h_ellipsoid_m": 750.9836035485594,
+      "auto": true
+    },
+    {
+      "label": "auto14",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 292.6507568359375,
+      "y": 320.5008850097656,
+      "lat": 37.176977562196384,
+      "lon": -3.5952786422536347,
+      "h_ellipsoid_m": 748.328328603134,
+      "auto": true
+    },
+    {
+      "label": "auto15",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 359.2873229980469,
+      "y": 344.5902404785156,
+      "lat": 37.17689957818072,
+      "lon": -3.595424062221755,
+      "h_ellipsoid_m": 743.6713229497279,
+      "auto": true
+    },
+    {
+      "label": "auto16",
+      "osm_names": [
+        "Juzgados de Granada"
+      ],
+      "x": 392.08892822265625,
+      "y": 328.3190002441406,
+      "lat": 37.176874639863144,
+      "lon": -3.5954668486316326,
+      "h_ellipsoid_m": 745.072897617484,
+      "auto": true
+    }
+  ],
+  "camera": {
+    "lat": 37.17692139134622,
+    "lon": -3.595756589058884,
+    "elev_m": 686.7181568959193,
+    "heading_deg": 86.88711424805085,
+    "pitch_deg": 17.00409346576963,
+    "roll_deg": 7.786067818230698,
+    "f_px": 273.36094942892,
+    "hfov_deg": 98.98858580314706,
+    "width": 640,
+    "height": 640
+  },
+  "camera_source": "auto"
+}

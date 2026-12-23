@@ -1,0 +1,16 @@
+{
+  "name": "busan",
+  "north": 35.2078,
+  "south": 35.1122,
+  "east": 129.2034,
+  "west": 129.0866,
+  "max_plausible_height_m": 300,
+  "use_satellite_footprints": false,
+  "use_cross_view_scoring": true,
+  "use_pano_coastline_recovery": true,
+  "drive_pano_recovery_anchor": true,
+  "pano_only_pdf": true,
+  "seed_urls": [],
+  "anchor_offsets_deg": {},
+  "negative_seeds": []
+}
