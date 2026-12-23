@@ -217,10 +217,10 @@ def test_mesh_layer_toggle_in_layer_view(strict_page, live_server_url_testmode, 
     _open_edit_and_load_dem(page)
 
     # The Edit page's Layers list carries the mesh layer as its "Import layer" row,
-    # with its on/off switch (the old View-tab layer-mode button is gone).
+    # with its eye (view-only rows have no model switch; the old View-tab layer-mode button is gone).
     mesh_row = page.locator('.el-row[data-layer="mesh"]')
     mesh_row.wait_for(state="visible", timeout=10_000)
-    mesh_layer_btn = mesh_row.locator('input.el-switch')
+    mesh_layer_btn = mesh_row.locator('button.el-eye, input.el-switch')
     assert mesh_layer_btn.count() == 1
     assert "Import" in mesh_row.inner_text()
 

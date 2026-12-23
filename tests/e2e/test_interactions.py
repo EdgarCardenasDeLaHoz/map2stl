@@ -170,6 +170,9 @@ def test_combined_view_resamples_mismatched_water_mask(strict_page, live_server_
 
     page.route("**/api/terrain/dem*", fulfill_dem)
     page.route("**/api/terrain/water-mask*", fulfill_water)
+    # The Final height layer (on by default) asks the server for the printed height of the mocked
+    # DEM, which it rejects (400); this test is not about that layer.
+    page.route("**/api/export/terrain-height", lambda route: route.fulfill(status=200, json={}))
 
     page.locator("#tabEdit").click()
     # The visible control is the Terrain panel's "Reload terrain" button (#loadDemBtn itself is hidden).

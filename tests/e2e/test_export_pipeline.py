@@ -39,12 +39,15 @@ def _select_region_and_load_dem(page, live_server_url_testmode) -> None:
     )
 
 
+_MORE_ROWS = {"engraving": "Engraving", "vertical": "Vertical", "crossSection": "Cross-section", "viewer": "3D view"}
+
+
 def _open_extrude_export_subtab(page, *, tool: str | None = None) -> None:
     """Open the Extrude page and wait for the first model.
 
     The Download card is always on the page (format switch + #modelDownloadBtn).
-    Optional sections ("More settings") are switched on with *tool*, a
-    uiMode tool id such as "engraving" or "puzzle".
+    Optional sections (the "More" card) are opened with *tool*, a
+    uiMode id such as "engraving" or "viewer".
     """
     page.locator("#tabExtrude").click()
     page.wait_for_function(
@@ -52,10 +55,11 @@ def _open_extrude_export_subtab(page, *, tool: str | None = None) -> None:
         timeout=15_000,
     )
     if tool:
-        sw = page.locator(f'input.ts-switch[data-tool="{tool}"]')
-        sw.wait_for(state="attached", timeout=10_000)
-        if not sw.is_checked():
-            sw.check()
+        # Extrude's "More" card: one row per optional section, one open at a time.
+        row = page.locator("button.grow-btn", has_text=_MORE_ROWS[tool]).first
+        row.wait_for(state="visible", timeout=10_000)
+        if row.get_attribute("aria-expanded") != "true":
+            row.click()
 
 
 def _download_stl(page) -> None:

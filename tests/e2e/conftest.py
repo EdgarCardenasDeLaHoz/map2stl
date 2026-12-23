@@ -114,14 +114,19 @@ def strict_page(page):
     def _on_page_error(exc):
         page_errors.append(str(exc))
 
+    bad_responses: list[str] = []
     page.on("console", _on_console)
     page.on("pageerror", _on_page_error)
+    # The console line for a failed fetch has no URL; keep them to name it in the failure.
+    page.on("response", lambda r: bad_responses.append(f"{r.status} {r.request.method} {r.url}") if r.status >= 400 else None)
 
     yield page
 
     failures = []
     if errors:
         failures.append("console errors:\n  - " + "\n  - ".join(errors))
+        if bad_responses:
+            failures.append("failed responses:\n  - " + "\n  - ".join(bad_responses))
     if page_errors:
         failures.append("page errors:\n  - " + "\n  - ".join(page_errors))
     if failures:
@@ -140,3 +145,10 @@ _IGNORED_PATTERNS: tuple[str, ...] = (
 def browser_type_launch_args(browser_type_launch_args: dict) -> dict:
     """Render WebGL on the GPU (D3D11 via ANGLE); without it Chromium falls back to swiftshader on the CPU."""
     return {**browser_type_launch_args, "args": [*browser_type_launch_args.get("args", []), "--use-angle=d3d11"]}
+
+
+@pytest.fixture(autouse=True)
+def _no_keys_dialog(context) -> None:
+    """The app opens the API-keys dialog on launch when the server has no keys (MainHeader.vue);
+    its overlay would cover the tabs. Mark it as already shown for this browser session."""
+    context.add_init_script("try { sessionStorage.setItem('map2stl_keysPrompted', '1'); } catch (e) {}")
