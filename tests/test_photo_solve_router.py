@@ -100,7 +100,7 @@ def test_labels_round_trip_and_status(client, region):
     path = client.get(f"/api/photo/regions/{RID}/photos").json()["photos"][0]["path"]
     body = {"photo": path, "image_px": [64, 48],
             "labels": [{"x": 5, "y": 6, "lat": 37.1801, "lon": -3.5899, "label": "A"}],
-            "camera": {"lat": 37.17, "lon": -3.59, "rms_px": 3.2}, "camera_source": "solve"}
+            "camera": {"lat": 37.17, "lon": -3.59, "elev_m": 700.0, "rms_px": 3.2}, "camera_source": "solve"}
     r = client.post(f"/api/photo/regions/{RID}/labels", json=body)
     assert r.status_code == 200 and r.json()["n"] == 1
     got = client.get(f"/api/photo/regions/{RID}/labels", params={"path": path}).json()
