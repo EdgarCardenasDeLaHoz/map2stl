@@ -34,8 +34,8 @@ _LOCK = threading.Lock()
 
 
 def _cache_dir() -> Path:
-    from geo2stl.hydrology import _MAP2STL_ROOT
-    return Path(_MAP2STL_ROOT) / "cache" / "natural_earth"
+    from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
+    return Path(_gc.CACHE_ROOT) / "natural_earth"
 
 
 def border_lines(kind: str):
