@@ -87,6 +87,7 @@ NAMESPACE_TTL = {
     "city_terrain":  30 * 86400,  # adaptive terrain TIN solids
     "city_models":   30 * 86400,  # finished models (merged + parts) for unchanged inputs
     "city_canopy":   30 * 86400,  # finished canopy layers (city2stl.canopy.canopy_layer)
+    "city_onread":   30 * 86400,  # survey fill applied on read (app city_data.with_survey_heights)
 }
 
 
@@ -126,7 +127,7 @@ def osm_cache_key(north: float, south: float, east: float, west: float,
 # ---------------------------------------------------------------------------
 
 def _array_dir(namespace: str) -> Path:
-    d = CACHE_ROOT / namespace
+    d = Path(CACHE_ROOT) / namespace
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -413,7 +414,7 @@ def write_json_cache(namespace: str, key: str, data: Any) -> None:
 
 def read_json_cache(namespace: str, key: str) -> Any | None:
     """Return the cached JSON value, or None if missing, unreadable or past the namespace TTL."""
-    path = CACHE_ROOT / namespace / f"{key}.json.gz"
+    path = Path(CACHE_ROOT) / namespace / f"{key}.json.gz"
     if not path.exists():
         return None
     try:

@@ -207,9 +207,12 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     bbox = (north, south, east, west)
     feats = [f for name in survey_fill.FILL_LAYERS if _is_fc(payload.get(name))
              for f in payload[name].get("features") or []]
-    # The raster source is part of the key, so a replaced fetcher is not served a stale fill.
-    key = (_roof_key(bbox, feats) + tuple(n for n in survey_fill.FILL_LAYERS if n in payload)
-           + (id(survey_fill._fetch_default),))
+    base = _roof_key(bbox, feats) + tuple(n for n in survey_fill.FILL_LAYERS if n in payload)
+    # The raster source is part of the key, so a replaced fetcher (tests) is not served a
+    # stale fill: by identity in memory, by name on disk.
+    fetch = survey_fill._fetch_default
+    key = base + (id(fetch),)
+    disk = ("survey", getattr(fetch, "__module__", ""), getattr(fetch, "__qualname__", "")) + base
 
     def compute():
         try:
@@ -223,7 +226,8 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
 
     # A failed fill (no stats, or an ``error``) is not kept: the next read tries again.
     hit = _memoised(_survey_memo, key, compute,
-                    keep=lambda v: v is not None and "error" not in v[1])
+                    keep=lambda v: v is not None and "error" not in v[1],
+                    disk=disk)
     if hit is None:
         return payload
     changed, stats = hit
@@ -239,11 +243,17 @@ _memo_locks: dict = {}
 _memo_guard = threading.Lock()
 
 
-def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True):
+def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True, disk: tuple | None = None,
+              disk_keep=None):
     """``memo[key]``, computing it once with ``compute()`` when missing. Concurrent callers
     with the same key wait for the first one's result instead of repeating it (two city
     jobs for one cut each read the layers at the same moment). A result ``keep`` refuses is
-    returned but not stored. Keeps :data:`_MEMO_SIZE` entries, oldest dropped first."""
+    returned but not stored. Keeps :data:`_MEMO_SIZE` entries, oldest dropped first.
+
+    With ``disk`` (a JSON-able key), a kept result is also written to the
+    :data:`ON_READ_NAMESPACE` disk cache and read back from it on a memory miss, so the
+    first read after a server restart does not redo the work; ``disk_keep`` (default
+    ``keep``) decides what goes to disk. The value must be JSON (tuples come back as lists)."""
     hit = memo.get(key, _MISSING)
     if hit is not _MISSING:
         return hit
@@ -252,7 +262,15 @@ def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True):
     with lock:
         hit = memo.get(key, _MISSING)
         if hit is _MISSING:
-            hit = compute()
+            dkey = (_gc.json_cache_key(ON_READ_NAMESPACE, ON_READ_VERSION, *disk)
+                    if disk is not None else None)
+            stored = _gc.read_json_cache(ON_READ_NAMESPACE, dkey) if dkey else None
+            if stored is not None:
+                hit = tuple(stored)
+            else:
+                hit = compute()
+                if dkey and (disk_keep or keep)(hit):
+                    _gc.write_json_cache(ON_READ_NAMESPACE, dkey, hit)
             if keep(hit):
                 memo[key] = hit
                 while len(memo) > _MEMO_SIZE:
@@ -263,6 +281,11 @@ def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True):
 
 
 _MISSING = object()
+#: Disk namespace of the survey fill on read (roof shapes need none: ``city2stl.roof_cache``
+#: already keeps each footprint's answer); TTL in ``geo2stl.cache.NAMESPACE_TTL``. Bump
+#: :data:`ON_READ_VERSION` when the fill changes its output for the same footprints.
+ON_READ_NAMESPACE = "city_onread"
+ON_READ_VERSION = 1
 
 
 #: ``roof_source`` values written by ``city2stl.roof_classifier.classify_roof_shapes``.

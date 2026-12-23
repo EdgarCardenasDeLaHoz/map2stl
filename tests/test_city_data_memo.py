@@ -71,3 +71,22 @@ def test_survey_fill_failure_is_retried(monkeypatch):
     city_data.with_survey_heights(_payload(5), 1, 0, 1, 0)
     assert len(calls) == 2
     city_data._survey_memo.clear()
+
+
+def test_survey_fill_result_survives_a_restart_on_disk(monkeypatch):
+    city_data._survey_memo.clear()
+    calls = []
+
+    def fake_fill(payload, bbox):
+        calls.append(1)
+        out = dict(payload)
+        out["buildings"] = {**payload["buildings"], "measured": True}
+        return out, {"filled": 1}
+
+    monkeypatch.setattr(city_data, "fill_layer_heights", fake_fill)
+    a = city_data.with_survey_heights(_payload(5), 1, 0, 1, 0)
+    city_data._survey_memo.clear()                               # a server restart
+    b = city_data.with_survey_heights(_payload(5), 1, 0, 1, 0)
+    assert len(calls) == 1
+    assert b["buildings"] == a["buildings"] and b["survey_fill"] == {"filled": 1}
+    city_data._survey_memo.clear()
