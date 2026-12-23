@@ -87,6 +87,8 @@ Paths in this part are relative to `map2stl/`.
 | OSM city layers, fetch tasks, city raster, height enhancement, landmarks | `cities.py` |
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
 | Saved regions, settings blob, landmark overrides | `regions.py` |
+| Region tags, ski-area detection | `core/region_tags.py` |
+| Printed flag (files in Final3mf matched to regions, 3MF dims) | `core/printed_models.py::printed_report`, `match_name`, `read_3mf_size`; route `routers/regions.py::printed_regions` |
 | Mesh import (upload / library) → heightmap → registration | `layers.py` |
 | Plate registration packs + tasks, model critic | `registration.py` |
 | Height sources | `height.py` |
@@ -98,7 +100,9 @@ Paths in this part are relative to `map2stl/`.
   - Control ids are the interface between them: grep an `id=` before renaming it.
   - `.vue`/`.ts` edits need `npm run build`; `modules/**` is served raw.
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
+  - Region tags / ski filter: list filter `vue/explore/regionList.ts::regionMatchesCategory` (+ `continentPool`; category state `vue/stores/regions.ts::setCategory`, menu `vue/explore/RegionList.vue` `#coordCategoryFilter`), editor chips `vue/explore/RegionEditor.vue` (tags / tags_auto / tags_removed); Printed chip and "differs" test `modules/regions/printed-models.js::printedDiff` (list row in `vue/explore/RegionList.vue`, header chip `vue/components/layout/MainHeader.vue::printedChip`), Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
+  - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
 - Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.
 - Shared state: `window.appState` (bridged into the Pinia store `app/client/static/js/vue/stores/app.ts`) — [reference/frontend.md](reference/frontend.md).
 
@@ -109,6 +113,7 @@ Paths in this part are relative to `map2stl/`.
 | Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/terrain.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
+| Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
 | Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
@@ -133,11 +138,14 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 | Frontend, guides and reports pages, Python SDK (function index: [reference/frontend-modules.md](reference/frontend-modules.md)) | [index/frontend-sdk.md](index/frontend-sdk.md) |
 | numpy2stl meshes, registration, plates, align tool | [index/numpy2stl-registration.md](index/numpy2stl-registration.md) |
 | Skyline (street-view building heights) | [index/skyline.md](index/skyline.md) |
-| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D | [index/photo-label.md](index/photo-label.md) |
+| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D, pano strip camera (`tools/photo_label/pano_camera.py::PanoCamera`, `fit_col0_heading`, `seeds.py::_seed_strip_pose`, `_solve_pano`), per-building pipeline heights (`footprints.py::load_heights`, `apply_heights`, `terrain_solve.py::drawn_height`, `tools/photo_label/static/map2d.js::heightText`) | [index/photo-label.md](index/photo-label.md) |
 | Entry points, scripts, tests, tooling | [index/entry-points.md](index/entry-points.md) |
 
 Most-used direct pointers
 - Stage 1, DEM to terrain: `map2stl/app/server/core/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/city_model.py::build_on_terrain`.
 - Export entry points: `map2stl/app/server/core/export.py::generate_stl`; request context `map2stl/app/server/core/export_params.py::ExportContext`.
+- Region cuts client (F-CUT): Cut card `app/client/static/js/vue/components/views/CutCard.vue` (map `modules/export/cut-map.js`), state, geometry, `withCut` request fields, `X-Recipe` decode `modules/export/cut-state.js`, "Recreate from export…" `vue/components/views/RecipeImport.vue` + `modules/export/recipe-import.js::planImport`/`openRecipe`; tests `tests/js/cutState.test.js`
+- Region cuts (F-CUT): validation, grid crop, scale rule `map2stl/app/server/core/cut.py::parse_cut`, `crop_grid`, `cut_size`, `cut_filename`; hook `map2stl/app/server/core/export_params.py::ExportContext.from_request`; city OSM bbox `map2stl/app/server/core/city_model_task.py::osm_bbox_for_cut`; tests `tests/test_cut.py`; [why](decisions/mesh-pipeline.md)
+- Recipes (saved with every export): `map2stl/app/server/core/recipe.py::build_recipe`, `embed_in_3mf`, `load_recipe`, `recipe_header`; route `map2stl/app/server/routers/recipes.py::import_recipe`; wiring `map2stl/app/server/core/export.py::_recipe_for`; tests `tests/test_recipe.py`
 - DEM cache key: `map2stl/app/server/core/dem_cache.py::dem_cache_key`.
 - Height service: `map2stl/city2stl/height/service.py`; providers `map2stl/city2stl/height/providers/`.

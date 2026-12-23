@@ -71,6 +71,20 @@ def test_roof_shapes_mode(value, expect):
     assert city_data.roof_shapes_mode(value) == expect
 
 
+@pytest.mark.parametrize("value,mm_per_m,expect", [
+    (None, 0.067, "off"),      # Breckenridge, 1:14,900: a house prints 0.7 mm wide
+    ("auto", 0.5, "auto"),     # 1:2000: a house is 5 mm, roofs read
+    ("auto", 0.2, "auto"),     # the threshold itself keeps roofs
+    ("off", 0.5, "off"),
+    ("auto", 0.0, "auto")])    # unknown scale never turns roofs off
+def test_roof_shapes_for_scale(value, mm_per_m, expect):
+    mode, reason = city_data.roof_shapes_for_scale(value, mm_per_m)
+    assert mode == expect
+    assert (reason is not None) == (expect == "off" and value != "off")
+    if reason:
+        assert "1:14,925" in reason and "0.7 mm" in reason
+
+
 def test_auto_classifies_untagged_never_overwrites_osm_and_reports_stats(fake_classifier):
     payload = _payload()
     before = copy.deepcopy(payload)
@@ -87,6 +101,19 @@ def test_auto_classifies_untagged_never_overwrites_osm_and_reports_stats(fake_cl
     # a second read of the same footprints is served from memory
     city_data.with_roof_shapes(payload, *BOX, "auto")
     assert len(fake_classifier) == 1
+
+
+def test_memo_does_not_hand_back_stale_heights_or_tags(fake_classifier):
+    """Same footprints, new heights and names: the memo must not return the old collection
+    (it once keyed on geometry and roof:shape only, and a test seeding the same rectangle
+    without a name made a later test read the old properties)."""
+    city_data.with_roof_shapes(_payload(), *BOX, "auto")
+    changed = _payload()
+    for f in changed["buildings"]["features"]:
+        f["properties"].update(height_m=30.0, name="changed")
+    out = city_data.with_roof_shapes(changed, *BOX, "auto")
+    props = [f["properties"] for f in out["buildings"]["features"]]
+    assert all(p["height_m"] == 30.0 and p["name"] == "changed" for p in props)
 
 
 def test_a_restart_reads_the_disk_cache_and_classifies_only_new_footprints(fake_classifier):
@@ -203,3 +230,13 @@ def test_model_is_byte_identical_off_and_changes_with_auto(monkeypatch, fake_cla
     assert off.faces.tobytes() == baseline.faces.tobytes()
     auto = build(city_data.get_city_layers(*BOX, ["buildings"], roof_shapes="auto"))
     assert auto.vertices.shape != baseline.vertices.shape or not np.array_equal(auto.vertices, baseline.vertices)
+
+
+def test_city_fetch_skips_roofs_when_the_model_is_too_fine():
+    """/api/cities (the Edit panel's load) follows the same scale gate as the model build."""
+    from types import SimpleNamespace
+
+    from app.server.routers.cities import _roof_mode
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=0.056)) == "off"
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=0.5)) == "auto"
+    assert _roof_mode(SimpleNamespace(roof_shapes="auto", mm_per_m=None)) == "auto"

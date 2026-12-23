@@ -3,7 +3,7 @@
  * (app/client/static/js/modules/export/city-quickview.js).
  */
 import { describe, it, expect } from 'vitest';
-import { buildingPrisms, groundRange, WALL_SINK_MM, demGroundMm, roofHeightM, roofKind, MIN_HEIGHT_MM } from '../../app/client/static/js/modules/export/city-quickview.js';
+import { buildingPrisms, groundRange, WALL_SINK_MM, demGroundMm, roofHeightM, roofKind, MIN_HEIGHT_MM, withoutOpenEnclosures } from '../../app/client/static/js/modules/export/city-quickview.js';
 
 // A square 2 x 2 px footprint; lon → x, lat → y directly.
 const square = (h) => ({
@@ -134,5 +134,33 @@ describe('wall foot on a slope', () => {
         const t = performance.now();
         buildingPrisms(feats, opts(() => 1));
         expect(performance.now() - t).toBeLessThan(5000);
+    });
+});
+
+describe('withoutOpenEnclosures', () => {
+    const box = (x0, y0, x1, y1, props = {}) => ({
+        properties: props,
+        geometry: { type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] },
+    });
+    const castle = box(0, 0, 100, 100, { historic: 'castle', name: 'Alhambra' });
+
+    it('drops a castle precinct with a few buildings inside (Alhambra)', () => {
+        const inner = [box(10, 10, 20, 20), box(50, 50, 60, 60)];
+        const out = withoutOpenEnclosures([castle, ...inner]);
+        expect(out).toHaveLength(2);
+        expect(out).not.toContain(castle);
+    });
+
+    it('keeps a castle that is mostly built over, or has under two buildings inside', () => {
+        expect(withoutOpenEnclosures([castle, box(1, 1, 99, 80), box(1, 81, 99, 99)])).toContain(castle);
+        expect(withoutOpenEnclosures([castle, box(10, 10, 20, 20)])).toContain(castle);
+    });
+
+    it('keeps a roofed castle and plain buildings, and ignores the twin outline', () => {
+        const palace = box(0, 0, 100, 100, { historic: 'castle', castle_type: 'palace' });
+        const inner = [box(10, 10, 20, 20), box(50, 50, 60, 60)];
+        expect(withoutOpenEnclosures([palace, ...inner])).toContain(palace);
+        expect(withoutOpenEnclosures([box(0, 0, 100, 100), ...inner])).toHaveLength(3);
+        expect(withoutOpenEnclosures([castle, box(0, 0, 100, 101), box(10, 10, 20, 20)])).toContain(castle);
     });
 });

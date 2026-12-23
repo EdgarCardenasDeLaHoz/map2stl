@@ -17,6 +17,20 @@ export interface Region {
     west: number;
     dim?: number;
     notes?: string;
+    description?: string | null;
+    /** Region tags (app/server/core/region_tags.py); tags_auto were found automatically,
+     *  tags_removed are auto tags the user removed (kept off on the next scan). */
+    tags?: string[] | null;
+    tags_auto?: string[] | null;
+    tags_removed?: string[] | null;
+}
+
+/** GET /api/regions/printed (app/server/core/printed_models.py). */
+export interface PrintedFile { name: string; kind: string; mtime: number; size_mm: number[] | null }
+export interface PrintedModels {
+    status: 'scanning' | 'done';
+    regions: Record<string, { files: PrintedFile[]; primary: string }>;
+    unmatched: string[];
 }
 
 export interface DemData {

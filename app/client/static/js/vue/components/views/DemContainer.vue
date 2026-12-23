@@ -48,6 +48,8 @@
               </div>
               <div class="layers-x-axis" id="layersXAxis"></div>
             </div>
+            <!-- Rotate the view (display only); outside #layersStack so it never turns -->
+            <ViewRotateControl />
           </div>
         </div>
       </div>
@@ -171,5 +173,6 @@ function readArea() {
 let timer: number | undefined;
 onMounted(() => { readArea(); timer = window.setInterval(readArea, 1000); document.addEventListener('input', readArea, true); });
 onBeforeUnmount(() => { clearInterval(timer); document.removeEventListener('input', readArea, true); });
+import ViewRotateControl from '../dem/ViewRotateControl.vue';
 // All canvas elements are never conditionally unmounted — JS modules hold direct refs
 </script>

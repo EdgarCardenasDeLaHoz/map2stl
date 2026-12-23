@@ -125,10 +125,18 @@ def test_standalone_tool_uses_the_same_save_and_load(pack):
     import sys
 
     from city2stl.registration.align_paths import ALIGN_TOOL
+    # Another tool's ``paths`` module may already be in sys.modules (photo_label has one too).
+    saved = sys.modules.pop("paths", None)
     sys.path.insert(0, str(ALIGN_TOOL))
-    spec = importlib.util.spec_from_file_location("align_tool_server_t", ALIGN_TOOL / "server.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    try:
+        spec = importlib.util.spec_from_file_location("align_tool_server_t", ALIGN_TOOL / "server.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.remove(str(ALIGN_TOOL))
+        sys.modules.pop("paths", None)
+        if saved is not None:
+            sys.modules["paths"] = saved
     assert mod.api_save is align_edit.api_save and mod.api_refine is align_edit.api_refine
     mod.api_save({"slug": SLUG, "payload": {"transform": IDENTITY}})
     assert align_edit.api_load({"slug": SLUG})["found"] is True

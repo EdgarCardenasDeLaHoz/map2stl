@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import type {
-    Region, DemData, WaterMaskData, BBox,
+    Region, PrintedModels, DemData, WaterMaskData, BBox,
     LayerBboxes, LayerStatus, DemParams, LandCoverConfig,
     CurvePoint, OsmCityData,
 } from './types';
@@ -35,6 +35,8 @@ export const useAppStore = defineStore('app', {
         // ── Region ────────────────────────────────────────────────────────────
         selectedRegion: null as Region | null,
         coordinatesData: [] as Region[],
+        // GET /api/regions/printed (modules/regions/printed-models.js); null until loaded.
+        printedModels: null as PrintedModels | null,
 
         // ── DEM & layers ──────────────────────────────────────────────────────
         lastDemData: null as DemData | null,
@@ -58,6 +60,9 @@ export const useAppStore = defineStore('app', {
         landCoverConfig: JSON.parse(JSON.stringify(DEFAULT_LAND_COVER)) as LandCoverConfig,
         landCoverConfigDefaults: JSON.parse(JSON.stringify(DEFAULT_LAND_COVER)) as LandCoverConfig,
         waterOpacity: 0.7,
+        // Edit-tab view rotation, degrees clockwise in (-180, 180]; display only
+        // (modules/layers/view-rotation.js). Saved per viewer in localStorage.
+        viewRotation: 0,
         // Smooth river channels (export request vector_rivers / _min_depth_mm), as the
         // last export sent them; the controls are #compositeVectorRivers(MinDepthMm).
         vectorRivers: 'auto' as 'auto' | boolean,
@@ -75,8 +80,13 @@ export const useAppStore = defineStore('app', {
         heightColours: 'source' as 'source' | 'plain',
         heightHover: null as null | Record<string, unknown>,
         panoHeights: { mode: 'auto', report: '', singles: true } as { mode: 'auto' | 'off'; report: string; singles: boolean },
+        // Id of the city fetch task whose result filled osmCityData; /api/cities/raster
+        // takes it instead of the geometry. Null when osmCityData did not come from a task.
+        osmCityTaskId: null as string | null,
         cityRasterSourceCanvas: null as HTMLCanvasElement | null,
         compositeDemSourceCanvas: null as HTMLCanvasElement | null,
+        finalHeightSourceCanvas: null as HTMLCanvasElement | null,
+        finalHeightStatus: '' as string,
         compositeCityRaster: null as unknown,
         satImgSourceCanvas: null as HTMLCanvasElement | null,
         _satImgRawCanvas: null as HTMLCanvasElement | null,
@@ -110,6 +120,10 @@ export const useAppStore = defineStore('app', {
         // draggable ('edit'). ModelContainer.vue sets it; model-viewer.js reads it.
         cutView: 'hidden' as 'hidden' | 'show' | 'edit',
 
+        // F-CUT: the region's named cuts, {active: id|null, items: [{id, name, shape}]}; saved in the
+        // region settings group `cuts` (modules/export/cut-state.js). null active = whole region.
+        cuts: { active: null, items: [] } as { active: string | null; items: Array<{ id: string; name: string; shape: Record<string, unknown> }> },
+
         // ── 3D viewer ─────────────────────────────────────────────────────────
         // Extrude preview lifecycle, set by model-viewer.js:previewModelIn3D;
         // ModelContainer.vue words its empty state from it.
@@ -117,8 +131,9 @@ export const useAppStore = defineStore('app', {
         generatedModelData: null as unknown,
         terrainMesh: null as unknown,
         // 3D view, Colours = Satellite image: also drape the image on buildings (roofs).
-        // ModelContainer.vue's switch sets it; model-viewer.js reads it. Off by default.
-        viewerSatRoofs: false,
+        // ModelContainer.vue's switch sets it; model-viewer.js reads it. On by default
+        // (user, 2026-12-12: "draw the satellite on top of the buildings").
+        viewerSatRoofs: true,
 
         // ── UI state ──────────────────────────────────────────────────────────
         activeView: 'map' as 'map' | 'dem' | 'model' | 'benchmark' | 'heights' | 'photo' | 'plate',

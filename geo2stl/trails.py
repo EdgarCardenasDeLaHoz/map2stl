@@ -327,6 +327,11 @@ def _line_features(gdf, keep_cols: list[str]) -> dict:
 # OpenStreetMap provider
 # ---------------------------------------------------------------------------
 
+def _all_empty(answer: dict) -> bool:
+    """True when every category of a trails answer has no features."""
+    return not any((fc or {}).get("features") for fc in answer.values())
+
+
 class OsmTrailsLayer(TrailsLayerBase):
     """OSM/Overpass provider — global, serves both categories."""
 
@@ -343,11 +348,13 @@ class OsmTrailsLayer(TrailsLayerBase):
         """
         key = trails_cache_key(north, south, east, west, categories)
         cached = read_json_cache(TRAILS_CACHE_NAMESPACE, key)
-        if isinstance(cached, dict):
+        if isinstance(cached, dict) and not _all_empty(cached):
             logger.debug("OSM trails cache hit: %s", key[:8])
             return cached
         out = self._fetch_uncached(north, south, east, west, categories)
-        if out:
+        # An all-empty answer is not cached: an overloaded mirror used to look exactly like
+        # a box with no trails (Snowbird, 2026-12), and a trail-less box is cheap to re-ask.
+        if out and not _all_empty(out):
             write_json_cache(TRAILS_CACHE_NAMESPACE, key, out)
         return out
 
@@ -357,6 +364,8 @@ class OsmTrailsLayer(TrailsLayerBase):
         except ImportError:
             logger.warning("osmnx is not installed; OSM trails unavailable")
             return {}
+        from geo2stl.osm import guard_osmnx_responses
+        guard_osmnx_responses(ox)
 
         endpoints = self._endpoints()
 

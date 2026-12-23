@@ -36,6 +36,8 @@ use the raster providers alone.
 from __future__ import annotations
 
 import logging
+import math
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -115,12 +117,16 @@ def _signed(href: str, tokens: dict[str, str]) -> str:
     host, _, path = href.split("://", 1)[1].partition("/")
     account, container = host.split(".", 1)[0], path.split("/", 1)[0]
     key = f"{account}/{container}"
-    if key not in tokens:
-        resp = requests.get(_SAS_TOKEN.format(account=account, container=container),
-                            timeout=_TIMEOUT_S)
-        resp.raise_for_status()
-        tokens[key] = resp.json()["token"]
+    with _TOKEN_LOCK:   # tiles are read concurrently; ask Planetary Computer once (it 429s)
+        if key not in tokens:
+            resp = requests.get(_SAS_TOKEN.format(account=account, container=container),
+                                timeout=_TIMEOUT_S)
+            resp.raise_for_status()
+            tokens[key] = resp.json()["token"]
     return f"{href}?{tokens[key]}"
+
+
+_TOKEN_LOCK = threading.Lock()
 
 
 def _item_crs(item: dict):
@@ -271,6 +277,7 @@ def footprint_heights(polygons: dict[int, object], bbox) -> tuple[dict[int, floa
 #: Ground returns are interpolated from this far around the bbox, so a landmark
 #: whose footprint fills the window still has ground on every side.
 _GRID_PAD_M = 15.0
+_GRID_TILE_WORKERS = 8   # tiles read at once by _grid_ndsm
 
 
 def ndsm_for_bbox(bbox, resolution_m: float = 1.0):
@@ -303,9 +310,9 @@ def _grid_ndsm(bbox, res: float):
         raise SurveyError(f"3DEP COPC: STAC search failed ({exc})") from exc
     if not items:
         return None
-    chunks = []
-    tokens: dict[str, str] = {}
-    for item in items:
+    tokens: dict[str, str] = {}   # shared by the workers (_signed locks it)
+
+    def read(item):
         horiz, h_unit, v_unit = _item_crs(item)
         to_native = Transformer.from_crs("EPSG:4326", horiz, always_xy=True)
         to_ll = Transformer.from_crs(horiz, "EPSG:4326", always_xy=True)
@@ -317,7 +324,15 @@ def _grid_ndsm(bbox, res: float):
         except Exception as exc:
             raise SurveyError(f"3DEP COPC tile {item.get('id')}: {exc}") from exc
         lon, lat = to_ll.transform(x, y)
-        chunks.append((np.asarray(lon), np.asarray(lat), z, cls))
+        return np.asarray(lon), np.asarray(lat), z, cls
+
+    # Tiles are read concurrently: one at a time, Breckenridge's 111 tiles took 20+
+    # minutes (each read is mostly HTTP latency); eight at a time, about six.
+    t0 = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=min(_GRID_TILE_WORKERS, len(items))) as pool:
+        chunks = list(pool.map(read, items))
+    logger.info("3DEP COPC grid: %d tile(s), %d returns in %.0f s", len(items),
+                sum(len(c[0]) for c in chunks), time.perf_counter() - t0)
     return grid_points_ndsm(chunks, (n, s, e, w), res)
 
 
@@ -330,8 +345,6 @@ def grid_points_ndsm(chunks, bbox, res: float, max_height_m: float = _MAX_HEIGHT
     (``lidar_3dep_ept_laspy``). ``(array row0=north, Affine)``, or None when there is no
     ground or no return lands in the bbox.
     """
-    from scipy.interpolate import griddata
-
     from ._survey import as_nsew, clean_heights, lonlat_grid
 
     n, s, e, w = as_nsew(bbox)
@@ -349,11 +362,61 @@ def grid_points_ndsm(chunks, bbox, res: float, max_height_m: float = _MAX_HEIGHT
     if not ground or not np.isfinite(dsm).any():
         return None
     gp = np.concatenate(ground)
-    cols, rows = np.meshgrid(np.arange(wd) + 0.5, np.arange(h) + 0.5)
-    cx, cy = transform * (cols, rows)
-    dtm = griddata(gp[:, :2], gp[:, 2], (cx, cy), method="linear")
-    if np.isnan(dtm).any():
-        near = griddata(gp[:, :2], gp[:, 2], (cx, cy), method="nearest")
-        dtm = np.where(np.isnan(dtm), near, dtm)
+    k = max(1, math.ceil(max(h, wd) / _GROUND_GRID_SIDE))
+    if k == 1:
+        cols, rows = np.meshgrid(np.arange(wd) + 0.5, np.arange(h) + 0.5)
+        cx, cy = transform * (cols, rows)
+        dtm = _interp_ground(gp, (cx, cy))
+    else:
+        dtm = _coarse_ground(gp, transform, (h, wd), k)
     out = np.where(np.isfinite(dsm), dsm - dtm, np.nan)
     return clean_heights(out, hi=max_height_m), transform
+
+
+#: Side of the grid the ground surface is interpolated on. Above it the ground returns
+#: are averaged into coarse cells first: Breckenridge's 8.2 x 8.8 km canopy grid
+#: (4096 a side, about 10 million ground returns) spent over ten minutes in one
+#: Delaunay triangulation of every return. Bare earth is smooth at that scale; the
+#: surface (DSM) keeps the full grid.
+_GROUND_GRID_SIDE = 1024
+
+
+def _interp_ground(points: np.ndarray, targets) -> np.ndarray:
+    """Linear interpolation of ``(x, y, z)`` ground points, nearest outside their hull."""
+    from scipy.interpolate import griddata
+
+    dtm = griddata(points[:, :2], points[:, 2], targets, method="linear")
+    if np.isnan(dtm).any():
+        near = griddata(points[:, :2], points[:, 2], targets, method="nearest")
+        dtm = np.where(np.isnan(dtm), near, dtm)
+    return dtm
+
+
+def _coarse_ground(gp: np.ndarray, transform, shape: tuple[int, int], k: int) -> np.ndarray:
+    """Ground on the fine grid via a ``k`` times coarser one: mean ground return per coarse
+    cell, interpolated over the coarse grid's empty cells, then bilinear back up."""
+    from scipy.interpolate import RegularGridInterpolator
+
+    h, wd = shape
+    hc, wc = math.ceil(h / k), math.ceil(wd / k)
+    col = np.floor((gp[:, 0] - transform.c) / transform.a / k).astype(np.int64)
+    row = np.floor((gp[:, 1] - transform.f) / transform.e / k).astype(np.int64)
+    ok = (col >= 0) & (col < wc) & (row >= 0) & (row < hc)
+    total = np.zeros((hc, wc))
+    count = np.zeros((hc, wc))
+    np.add.at(total, (row[ok], col[ok]), gp[ok, 2])
+    np.add.at(count, (row[ok], col[ok]), 1)
+    have = count > 0
+    coarse = np.full((hc, wc), np.nan)
+    coarse[have] = total[have] / count[have]
+    if not have.all():
+        r, c = np.nonzero(have)
+        pts = np.column_stack([c + 0.5, r + 0.5, coarse[have]])
+        cc, rr = np.meshgrid(np.arange(wc) + 0.5, np.arange(hc) + 0.5)
+        coarse = _interp_ground(pts, (cc, rr))
+    # fine cell centres in coarse-cell-centre units, clamped to the outermost centres
+    fr = np.clip((np.arange(h) + 0.5) / k - 0.5, 0, hc - 1)
+    fc = np.clip((np.arange(wd) + 0.5) / k - 0.5, 0, wc - 1)
+    interp = RegularGridInterpolator((np.arange(hc), np.arange(wc)), coarse)
+    rr, cc = np.meshgrid(fr, fc, indexing="ij")
+    return interp(np.stack([rr.ravel(), cc.ravel()], axis=1)).reshape(h, wd)

@@ -80,7 +80,7 @@ describe('parseLayerState', () => {
     it('returns null when nothing usable was saved', () => {
         expect(parseLayerState(null)).toBeNull();
         expect(parseLayerState('x')).toBeNull();
-        expect(parseLayerState({ order: ['Bogus'], opacity: { Bogus: 1 }, visible: { Trails: true } })).toBeNull();
+        expect(parseLayerState({ order: ['Bogus'], opacity: { Bogus: 1 }, visible: { Bogus: true } })).toBeNull();
     });
     it('drops unknown and duplicate keys, restores missing ones', () => {
         const { order } = parseLayerState({ order: ['Borders', 'Dem', 'Dem', 'Bogus', 'Sat'] });
@@ -97,18 +97,25 @@ describe('parseLayerState', () => {
     it('clamps opacity and keeps only boolean visibility of saved keys', () => {
         const st = parseLayerState({
             opacity: { Sat: 1.7, Trails: -1, Borders: null, Dem: 'x', Bogus: 0.5, WaterHydrology: 0.42 },
-            visible: { Dem: false, Sat: 'yes', Borders: true, Trails: true },
+            visible: { Dem: false, Sat: 'yes', Borders: true, Trails: true, Bogus: true },
         });
         expect(st.order).toBeNull();
         expect(st.opacity).toEqual({ Sat: 1, Trails: 0, WaterHydrology: 0.42 });
-        expect(st.visible).toEqual({ Dem: false, Borders: true });
+        expect(st.visible).toEqual({ Dem: false, Borders: true, Trails: true });
     });
 });
 
 describe('serializeLayerState', () => {
+    it('keeps a layer that is in the model but hidden on the map hidden after a reload', () => {
+        // The eye is independent of the model switch: City hidden (not active) must save as false.
+        const st = serializeLayerState(DEFAULT_LAYER_ORDER, {}, new Set(['Dem', 'Trails']));
+        const back = parseLayerState(JSON.parse(JSON.stringify(st)));
+        expect(back.visible.CityOverlay).toBe(false);
+        expect(back.visible.Trails).toBe(true);
+    });
     it('writes order, rounded opacity and the saved visibility', () => {
         const st = serializeLayerState(['Dem', 'Sat'], { Dem: 1, Sat: 0.333333, Extra: 1 }, new Set(['Sat']));
-        expect(st).toEqual({ order: ['Dem', 'Sat'], opacity: { Dem: 1, Sat: 0.33 }, visible: { Dem: false, Sat: true, Borders: false } });
+        expect(st).toEqual({ order: ['Dem', 'Sat'], opacity: { Dem: 1, Sat: 0.33 }, visible: { Dem: false, Sat: true, Borders: false, FinalHeight: false, SatImg: false, WaterHydrology: false, CityOverlay: false, Trails: false } });
     });
     it('round-trips through parseLayerState', () => {
         const order = moveRow(DEFAULT_LAYER_ORDER, RAIL, 'Sat', 0);
@@ -116,6 +123,6 @@ describe('serializeLayerState', () => {
         const back = parseLayerState(JSON.parse(JSON.stringify(st)));
         expect(back.order).toEqual(order);
         expect(back.opacity).toEqual({ Sat: 0.5 });
-        expect(back.visible).toEqual({ Dem: true, Sat: false, Borders: true });
+        expect(back.visible).toEqual({ Dem: true, Sat: false, Borders: true, FinalHeight: false, SatImg: false, WaterHydrology: false, CityOverlay: false, Trails: false });
     });
 });

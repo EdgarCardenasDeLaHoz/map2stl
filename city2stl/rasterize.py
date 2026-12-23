@@ -108,7 +108,7 @@ def rasterize_city_data(
         if not geom:
             continue
         try:
-            width_m = (feat.get("properties") or {}).get("road_width_m", 4.0)
+            width_m = (feat.get("properties") or {}).get("road_width_m") or 4.0
             # Convert metres to degrees (approximate at this latitude)
             mid_lat = (north + south) / 2
             metres_per_deg_lon = m_per_deg_lon(mid_lat)
@@ -126,7 +126,7 @@ def rasterize_city_data(
 
     # -- Buildings --------------------------------------------------------
     # Tallest building wins where footprints overlap (burn mode "max"); the
-    # building layer (0 off-footprint) is then np.maximum'd into the grid.
+    # building layer (-inf off-footprint) is then np.maximum'd into the grid.
     building_shapes = []
     for feat in (buildings_geojson.get("features") or []):
         geom = feat.get("geometry")
@@ -146,7 +146,8 @@ def rasterize_city_data(
         try:
             tmp = burn_polygons([g for g, _ in building_shapes], (dim, dim), bounds=bounds,
                                 values=[h for _, h in building_shapes], mode="max",
-                                dtype=np.float32)
+                                dtype=np.float32, fill=-np.inf)
+            # -inf off the footprints: a water / road depression there stays negative.
             np.maximum(grid, tmp, out=grid)
         except Exception as e:
             skipped["buildings"] += len(building_shapes)

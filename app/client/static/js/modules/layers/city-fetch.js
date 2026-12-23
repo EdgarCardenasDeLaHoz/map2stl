@@ -20,6 +20,8 @@ export const LAYER_STATE_ICON = {
     cancelled: '–',
 };
 
+import { modelScale } from '../export/print-scale.js';
+
 /** Cities panel defaults (#citySimplifyTolerance, #cityMinArea in FetchLayersSection.vue). */
 const CITY_SIMPLIFY_TOLERANCE_DEFAULT = 3.0;
 const CITY_MIN_AREA_DEFAULT = 5.0;
@@ -40,6 +42,44 @@ export function cityPanelOsmParams(tolerance, minArea) {
 }
 
 /**
+ * "print" | "large" from the Buildings drill-in's #cityCoarseBuildings value: how the coarse
+ * tier (regions over 10 km across) picks its smallest building. "print" (default) keeps the
+ * buildings at least 1 mm wide on the print, "large" the fixed 1200 m2 floor.
+ * @param {string|undefined} raw
+ * @returns {'print'|'large'}
+ */
+export function coarseBuildingsMode(raw) {
+    return raw === 'large' ? 'large' : 'print';
+}
+
+/**
+ * Print millimetres per ground metre of the model the DEM will become (1 / "1 mm = X m" in
+ * the Extrude tab), or null while the DEM or its scale is not known. The server turns it into
+ * the coarse tier's building floor (city_data.coarse_min_area).
+ * @param {{bbox?:object, dem?:{width?:number,height?:number}, mmPerPx?:number}} s
+ * @returns {number|null}
+ */
+export function modelMmPerM({ bbox, dem, mmPerPx }) {
+    const s = modelScale({ bbox, cols: dem?.width, rows: dem?.height, mmPerPx });
+    return s && s.mPerMm > 0 ? 1 / s.mPerMm : null;
+}
+
+/**
+ * The fields of a city fetch that depend on the model's scale: only the coarse tier
+ * uses them, so a full-detail request is unchanged.
+ * @param {'full'|'coarse'} detail
+ * @param {number|null} mmPerM
+ * @param {string|undefined} mode  #cityCoarseBuildings value
+ * @returns {{mm_per_m?:number, coarse_buildings?:string}}
+ */
+export function coarseFetchFields(detail, mmPerM, mode) {
+    if (detail !== 'coarse') return {};
+    const out = { coarse_buildings: coarseBuildingsMode(mode) };
+    if (Number.isFinite(mmPerM) && mmPerM > 0) out.mm_per_m = mmPerM;
+    return out;
+}
+
+/**
  * OSM settings for the City Model build: those the loaded city data was
  * fetched with (appState.osmCityParams), else the panel's current values. The
  * server reads the OSM cache entry with this key, so the build reuses exactly
@@ -56,6 +96,7 @@ export function cityBuildOsmParams(loaded, tolerance, minArea) {
             simplify_tolerance: loaded.simplify_tolerance,
             min_area: loaded.min_area,
             detail: loaded.detail || 'full',
+            ...(loaded.coarse_buildings ? { coarse_buildings: loaded.coarse_buildings } : {}),
         };
     }
     return { ...cityPanelOsmParams(tolerance, minArea), detail: 'full' };

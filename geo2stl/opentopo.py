@@ -189,13 +189,14 @@ def fetch_opentopo_dem(
             f"Fetching OpenTopography DEM: {demtype} bbox=({north},{south},{east},{west})")
         from geo2stl.perf import perf_step
         with perf_step("opentopo_download", demtype=demtype, bbox=[north, south, east, west]):
-            cache_file.write_bytes(
-                request_geotiff(demtype, north, south, east, west, api_key=api_key))
+            blob = request_geotiff(demtype, north, south, east, west, api_key=api_key)
+            _geo_cache.atomic_write(cache_file, lambda f: f.write(blob))
         logger.info(f"Cached OpenTopography response to {cache_file}")
 
     try:
         data = read_geotiff(cache_file, fit_dim=dim, dtype=np.float64)[0]
-    except ValueError as exc:
+    except Exception as exc:  # noqa: BLE001 - a truncated/corrupt cached file must not be trusted again
+        cache_file.unlink(missing_ok=True)      # the next call refetches; this one does not spend another API call
         raise RuntimeError(f"Cannot read the OpenTopography GeoTIFF: {exc}") from exc
     if data.size == 0:
         raise RuntimeError(

@@ -50,6 +50,33 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 - **Supersedes / superseded by:** supersedes the "app loads `tools/photo_label/server.py`" note in the Phase 4 part 3 entry of `docs/index/photo-label.md`.
 - **Source:** F-UNIFY Phase 3 (`docs/plans/active/F-UNIFY-one-app.md`). Tests: `tests/test_photo_label_*.py`, `tests/test_skyline_camera_solver.py`, `tests/test_registration_*.py`.
 
+### 2026-11-01 — The photo-label server is split into modules; job state lives on Config
+- **Decision:** `tools/photo_label/server.py` keeps only the HTTP handler, `make_server` and `main`,
+  plus explicit re-exports for its importers (`app/server/core/photo_solve.py`, `claude/scripts`,
+  `register_model.py`). The work moved to `paths`, `footprints`, `regions`, `photos`, `seeds`,
+  `solve`, `screening`, `depth`, `tiles`, `modelapi` and `latlon` in the same folder. The screen and
+  depth job tables and their locks moved from module globals onto `regions.py::Config`. Distance and
+  bearing use one flat-earth helper (`latlon.py::dist_m`, `bearing_deg`); the server's bearing was
+  great-circle before (user approved the small change). `auto_pose.viewpoints_from_overpass` (no
+  callers) was deleted.
+- **Why:** an audit found a ~1500-line server with three copies of the distance helper and two of
+  the camera-from-dict code. Tests load `server.py` by file path for fresh state; sibling modules
+  imported by plain name are shared across those copies, so per-module job tables would have leaked
+  between test files. On `Config` each test's region gets its own.
+- **Rejected:** keeping the job tables in `server.py` — every route module would then reach back
+  into the handler module. Re-exporting the patched names (`urlopen`, the job tables) — a patch on a
+  re-export does not reach the module that looks the name up, so tests patch the owning module and
+  `server` deliberately does not re-export them.
+- **Supersedes / superseded by:** —
+- **Source:** photo-label audit 2026-11-01. Merge note: branch `tools-pages` adds
+  `google_usage.record("tiles_root")` in `LabelHandler._proxy_tiles`; that call is now `tiles.urlopen`.
+- **Merge note (2026-12-23, photopano-sattall into master):** master's F-UNIFY Phase 3 (entry
+  above) moved the same server logic into `city2stl/photo_label/` at the same time. The merge keeps
+  this split for the tool (`tools/photo_label/server.py` imports its sibling modules, and
+  `terrain_solve.py` keeps its own copy with the panorama-strip, fixed-height and off-DEM changes),
+  while the app goes through `city2stl/photo_label/`. `tools/photo_label/auto_pose.py` stays master's
+  shim. Folding the tool modules into the package is open work.
+
 ### 2026-10-31 — A skyline run is one library call with one SkylineConfig and a JSON report sidecar
 - **Decision:**
   - `city2stl/skyline/config.py::SkylineConfig` holds every run switch. It is built from site JSON, then env, then request overrides (`SkylineConfig.build`). An unknown override raises.

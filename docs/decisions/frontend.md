@@ -3,6 +3,106 @@
 Choices about the browser client: framework, state ownership, layer toggles, map overlays and layout
 rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
+### 2026-12-12 — A layer is never fetched coarser than the terrain
+- **Decision:** satellite, water, land cover and trails fetch at `max(own resolution, #paramDim)`, capped at 2000 (`ui-helpers.js::layerResolution`). "Own resolution" in the Edit panel only means finer than the terrain.
+- **Why:** user: "for the most part layers, should be the same resolution as the terrain if not more resolved". Granada's saved satellite resolution of 600 px gave 4.6 m pixels under a 1000 px (2.8 m) terrain; the follow-Detail rule only moved values that equalled the old Detail, so saved or default 600s stayed behind.
+- **Rejected:** rewriting saved region settings to the terrain's value — the max at fetch time fixes every region without a migration.
+- **Supersedes / superseded by:** refines the 2026-10-04 "layers follow Detail unless overridden" rule.
+
+### 2026-12-11 — Layers rail is compact, and the eye (view) is separate from the switch (model)
+- **Decision:** rows are ~36 px (tile 26 px, 11 px subtitle, dividers after Canvas and before Final height, rail 296 px). Each row has an eye (map visibility only, `setPreviewVisible`) and, for Rivers & lakes, Buildings & roads, Satellite and Trails, a switch (the print only, `setInModel`). Borders, Land cover, Final height, Import layer and Terrain have the eye alone (`EditLayer.viewOnly`); Canvas neither. Switching a layer on also shows it; after that they are independent. Mixed states read "In the model · hidden on map" and "Shown · not in the model". Visibility of the four switchable layers is saved with the region (`SAVED_VISIBILITY`), and a hide by the eye is remembered (`getHiddenLayers`) so the terrain's "show what prints" pass leaves it hidden.
+- **Why:** user 2026-12-11: toggling a layer to view a render of it should be decoupled from toggling its contribution to final height. Compact so all 10 rows and the footer fit an 820 px window.
+- **Rejected:** one control doing both (the old `toggle`) — hiding a render silently dropped the layer from the print.
+- **Supersedes / superseded by:** —
+- **Source:** user 2026-12-11; mockup `claude/mockups/2026-12-11-compact-layers/compact-c.png` and `compact-c-hidden.png`.
+
+### 2026-12-06 — Cities are a region category, tagged by hand
+- **Decision:** the Category select gains "🏙 Cities", backed by a manual `city` region tag (same tag columns as ski). Tagged: Philadelphia, Granada, Cartagena, the five `*_eval` cities, BarcelonaEixample, Miami, FL, Miami, FL (2) and SanFranciso.
+- **Why:** user, 2026-12-06: "add another region catagory called cities, this should include all the cities we have". Only three rows had the old `city` column set; the tag makes the category editable from the Edit tags row like ski.
+- **Rejected:** auto-detection by size or by the `city` column — too few rows carry the column, and size alone also catches ski resorts. Regions named after a city but covering its surroundings (San Fran 66 × 83 km, Medellin 110 km, StatenIsland, Wiss) were left untagged.
+- **Supersedes / superseded by:** —
+
+### 2026-12-06 — Printed flag comes from scanning Final3mf, shown as a badge only
+- **Decision:** a region is "printed" when a `.3mf`/`.stl`/`.gcode` in `3D Maps/Final3mf` (or the folders in env `MAP2STL_PRINTED_DIRS`) has a stem equal to the region name plus known variant suffixes (`_RTP`, trailing digits, Final, Emboss, Cut, Base, Turned, -uncut, _Split); case and separators are ignored, the longest region name wins (`SnowbirdAlta` is not `Snowbird`, `Killington Small` is not `Killington`). Footprint and height come from the 3MF build (streamed, build-item transforms and unit applied). `GET /api/regions/printed` serves it; the chip shows in the Explore row, the Category select and beside the header's region pill. The header chip turns amber "Printed · differs" when the current longest side differs from the printed one by more than 2 % or the footprint aspect by more than 3 %. List rows always show plain "Printed" (their settings are not loaded, and a list chip would go stale as the user edits). G-code tile folders count too: each `3D Maps/Map_files/<folder>` holding `.gcode` (any depth; env `MAP2STL_GCODE_DIRS`) is one entry for the region named like the folder, with `FOLDER_ALIASES` for NorthNJ → North Jersey and Ibera → Iberia (user, 2026-12-06: "use the gcode in map_files/*/*gcode to populate the printed list"). Folders with no region (Africa, alps, Antillas_38deg, Antwerpen, Barranquilla, carbe, GreatLakes, Lagoon, UK) are reported as unmatched rather than guessed.
+- **Why:** user had already printed ~60 models and wanted to see which regions they cover and when a rebuild would not match; choices: scan existing files (no hand-kept list), badge only (no banner, no blocking), list and header.
+- **Rejected:** a `printed` column or config.json list — to maintain by hand and drifts from the files. A banner or blocking export — the user asked for a badge. Comparing orientation — some prints are deliberately turned, so aspect is short side over long side.
+- **Supersedes / superseded by:** —
+- **Source:** mockups `claude/mockups/2026-12-06-printed-flag/`.
+
+### 2026-12-06 — Regions carry tags; Explore filters by category, and ski areas are found from OSM pistes
+- **Decision:** regions get `tags`, `tags_auto` and `tags_removed` (JSON columns in data.db's `regions` table, added by `app/server/core/db.py::_migrate_regions`). Explore has a Category select beside the continent select (All / Ski areas / Untagged) that filters the list, the map boxes and the "In view" count; search matches name, description and tags. "Find ski areas" (header "?" menu > Region tags) checks regions with a diagonal up to 50 km: a cached trails answer first, else an Overpass `out count` of `piste:type` ways and relations, ski at 3 or more (`app/server/core/region_tags.py`). A tag the user removes goes to `tags_removed` and is never re-added.
+- **Why:** user asked to filter the Explore page for ski areas; form answers "Auto + editable", "Category select", search on descriptions and tags, tags in a data.db column, detection on demand under 50 km. The app has no Settings screen, so the tool sits in the header menu beside Keys and Diagnostics.
+- **Rejected:** a sidecar JSON for tags — tags would not travel with region export/import. Detection at startup — dozens of Overpass queries for every new region set. Checking regions over 50 km — a country-sized box always has pistes somewhere and one count query can time out.
+- **Supersedes / superseded by:** —
+- **Source:** mockups `claude/mockups/2026-12-06-ski-filter/`.
+
+### 2026-12-05 — Extrude's panel is grouped cards with drill-ins; "More" opens one section at a time
+- **Decision:** the Extrude panel is Printed size (one fit line, with Fit bed / Split links),
+  Size, Pieces (grid, cut lines, Joints drill-in, lay out on plates), Layers (city boxes: one row
+  per layer with a summary, drill-in for mode and amount; Buildings lists its four sub-layers),
+  Download, and a "More" card whose rows open their section in place, one at a time, all closed
+  at start (`stores/uiMode.ts::openOnly`). City layers and puzzle details are no longer optional
+  tools. Every control id stays in the DOM (drill-ins use `v-show`); buttons that drive a real
+  control dispatch a bubbling `change` so the module listeners fire.
+- **Why:** user, 2026-12-01: "clean up the menu on the right of the extrude"; named duplicated
+  controls (three size warnings), too long with everything open, a cluttered layers table, and
+  poor grouping. Mockup `docs/mockups/extrude-panel-cleanup.png`, approved 2026-12-05.
+- **Rejected:** keeping the "More settings" switch list — several sections open at once made the
+  panel long, and the list repeated the section titles under it.
+- **Supersedes / superseded by:** supersedes the Extrude half of [2026-10-02 — Page settings live
+  in the page's right-hand panel](#2026-10-02--page-settings-live-in-the-pages-right-hand-panel-no-mode-help-is-a-header-menu).
+- **Source:** [F-EXTRUDEPANEL](../plans/done/F-EXTRUDEPANEL-extrude-panel-cleanup.md)
+
+### 2026-12-11 — The Final height layer is on by default and its grid is cached on disk
+- **Decision:** `FinalHeight` starts active, and a region whose saved `view.layers.visible` has no `FinalHeight` key gets it on (`stacked-layers.js::applyLayerStackState`); its visibility is now saved with the region (`layer-stack-state.js::SAVED_VISIBILITY`), so an explicit "off" stays off. `final-height.js` fetches on `DEM_LOADED` without a click. The server stores each clean result at `CACHE_ROOT/terrain_height/<sha256>.json.gz`, keyed by the normalized request body plus `CACHE_VERSION`, newest 60 kept; a result with "Canopy skipped" is not stored. Stack order is unchanged.
+- **Why:** user, 2026-12-11: "the Final height layer should compute the final height and show it by default, it should also cache it." The grid is recomputed through the whole terrain stage on every region open otherwise.
+- **Rejected:** a client-only cache — lost on reload and not shared across sessions. Caching canopy-skipped results — an outage would stick until the version bumps.
+- **Supersedes / superseded by:** refines "off by default, never autoloaded" in the 2026-12-01 entry below.
+- **Source:** user request 2026-12-11
+
+### 2026-12-01 — The Edit tab shows the printed terrain height as a view-only "Final height" layer from the server
+- **Decision:** the "Final height" row draws the float32 mm grid the printed terrain is built
+  from, computed by the server (`app/server/core/terrain_height.py::terrain_height`, `POST
+  /api/export/terrain-height`) from the same body as the city export: water subtraction, raster
+  river carve, sea cap, plus the tree canopy when Trees is on. Buildings and roads are not drawn.
+  It is off by default, never autoloaded, and switching it on by hand raises it to the top of the
+  stack (`stacked-layers.js::RAISE_ON_SHOW`), because under Land cover or Satellite it was hidden
+  and looked broken. A settings panel with content in only one tab shows no tab bar.
+- **Why:** user asked (2026-12-01) to see "what the heightmap of the composite layer is"; the
+  browser-side composite canvas is not what the mesh export uses, so only the server's grid is
+  honest. On Breckenridge: 600 × 550 cells, 10.0–87.6 mm; trees raise 14 % of cells by up to 1.5 mm.
+- **Rejected:** redrawing the browser composite (`#layerCompositeDemCanvas`): it skips the carve,
+  sea cap and canopy. Rasterising buildings and roads into it: they are separate solids.
+- **Supersedes / superseded by:** —
+- **Source:** [plans/done/F-FINALHEIGHT-final-height-layer.md](../plans/done/F-FINALHEIGHT-final-height-layer.md)
+
+### 2026-12-01 — The Extrude size control is the model's longest side, typed or slid
+- **Decision:** "Width" became "Max size": a number input and a slider that set the longest side
+  (width or depth) in mm, written to `#mmPerPixel`
+  (`app/client/static/js/vue/components/views/ModelContainer.vue::onWidthChange`).
+- **Why:** user, 2026-12-01: "width should be max width and correspond to the maximum of the
+  dimensions and also be input". A region taller than wide came out deeper than the bed.
+- **Rejected:** separate width and depth fields: the aspect ratio is fixed by the region.
+- **Supersedes / superseded by:** —
+
+### 2026-12-01 — Edit view rotation is display-only: a CSS transform on the stack, snapped to 15°
+- **Decision:** the Edit tab's 2D map can be turned (`#viewRotateControl`: a compass dial, a slider,
+  the angle in degrees, "Reset north"). `#layersStack` gets `rotate(θ) scale(fit)` about its
+  centre (`app/client/static/js/modules/layers/view-rotation.js::applyViewRotation`); the scale
+  keeps the turned box inside its footprint. Drag and slider snap to multiples of 15°, Shift gives
+  any whole degree. The angle is `appState.viewRotation` (Pinia) plus localStorage per viewer.
+  The model, the exports and the server never see it.
+- **Why:** user asked to rotate the canvas; chose "2D Edit view only", "free angle with 15° snap"
+  and a reset button. A CSS transform leaves every canvas drawing routine untouched; only code
+  that turns a pointer into stack pixels (`view-rotation.js::stackPoint`: hover readout, pan,
+  wheel zoom, building pick in `city-overlay.js`) or reads the stack's size
+  (`view-rotation.js::stackLayoutRect`) changed, because a rotated element's
+  `getBoundingClientRect()` is the bounding box of the turned shape.
+- **Rejected:** rotating inside the draw code — every layer, the grid and the city worker would
+  need a rotated projection; rotating the model/export — not asked, and prints stay north-up.
+- **Supersedes / superseded by:** —
+- **Source:** user request 2026-12-01.
+
 ### 2026-11-21 — Edit and Extrude are Vue pages as mocked; 22 dead or hidden controls go; Street View heights get a card and a colour mode
 - **Decision:** the Edit and Extrude pages follow the approved mockups (`claude/mockups/2026-11-21-edit-extrude-vue`).
   - Edit: the layer settings are iOS-style rows (`dem/LayerSettings.vue`), the Area strip is one collapsed line (`dem/DemContainer.vue`, `#demInfoHandle`, `#bboxEditor`), and the JSON editor lives in `? > Diagnostics > Settings as JSON`.
@@ -343,6 +443,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Source:** [F-EDITPANEL](../plans/active/F-EDITPANEL-fetch-view-composite.md)
 
 ### 2026-10-02 — Page settings live in the page's right-hand panel; no mode; help is a header menu
+- **Note:** Extrude's switch list was replaced on 2026-12-05 (see the entry above, F-EXTRUDEPANEL).
 - **Decision:** each page's right-hand panel ends with "More settings": one switch per optional
   section (Edit: Data sources & fetch details, Display, Composite & imports, Settings as JSON;
   Extrude: Vertical & surface, 3D view, City model layers, Puzzle details, Engraving & contours,
@@ -638,3 +739,29 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Why:** the rasters on disk are what the registration code was validated against; tests and
   scratch servers must not write into the tracked `ground_truth/` folder.
 - **Supersedes / superseded by:** —
+
+### 2026-12-05 — Print view colours like Cura
+- **Decision:** layers are coloured by line type with Cura 5.12's SimulationView colours (cura-light
+  `theme.json`: inset_0 #e60000, inset_x #00e600, skin #e6e600, infill #e67300, support #00e6e6,
+  support interface #3f7fff, skirt #00e6e6, prime tower #00ffff, travel #0000ff), with a "Colour by"
+  menu (speed, line width, layer height, flow) on a blue-green-yellow-red ramp over the 2nd-98th
+  percentile. The parser keeps speed and width per segment; the viewer rewrites only the colour
+  attribute, and hidden line types are left out of a shared index buffer (vertex colours cannot be transparent).
+- **Why:** the old 5-group palette did not match what users see in Cura; support and skirt were
+  both "other".
+- **Note:** Cura's support alpha (127) is not applied; line width is derived from E, so it is exact
+  only for a 1.75 mm filament (`parseGcode` option `filamentMm`).
+- **Source:** F-VIEWMODES phase C, `gcode-view.js`, `model-viewer.js::setGcodeColorBy`
+
+
+### 2026-12-06 — Extrude side panel shows the cards for the current view
+- **Decision:** `ModelContainer.vue` computes `panelMode = hasMesh ? viewMode : 'model'` and shows
+  Model: Printed size, Size, Layers (city only), More, Download; Pieces: Printed size, Pieces,
+  Download; Print: new Print card (printer, piece, profile, Slice) and Result card (time, filament,
+  layers, Open in Cura, G-code). The existing cards are hidden with `v-show`, never `v-if`, because
+  the plain modules under `js/modules/` read their control ids from the DOM at any time. Only the
+  layer bar (bottom centre) and the colour/legend/travel card (top right) float over the 3D view.
+- **Why:** user request 2026-12-06: "when we are in model mode certain things should show, when we
+  are in print mode, other things should show".
+- **Rejected:** `v-if` on the cards (breaks id lookups); keeping the Print controls as a floating overlay.
+- **Source:** `ModelContainer.vue`, mockup `claude/mockups/2026-12-06-view-panels/`

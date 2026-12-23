@@ -12,6 +12,16 @@
  *   window.setViewerAutoRotate(val)             — orbit the camera around the model
  *   window.resetViewerCamera()                  — fit camera to everything shown
  *   window.rebuildViewerColors(cmap)            — recolor mesh from a colormap name
+ *   window.viewerColorbar()                     — {ramp, minMm, maxMm, cmap} for the Model view's
+ *                                                 colour bar (null without a mesh); window event
+ *                                                 'viewer-colors-changed' fires after every recolour
+ *                                                 or mesh build
+ *   window.viewerLayers()                       — [{name, label, color, visible, count}] for the parts
+ *                                                 drawn now (sublayers grouped under their legend
+ *                                                 label, e.g. Buildings): the Layers style's legend
+ *                                                 (colours: city-fullmodel.js LAYER_COLORS)
+ *   window.setViewerLayerVisible(label, on)     — hide/show those meshes (view only, the export is
+ *                                                 unchanged); reset when the model is rebuilt
  *   window.setViewerNormals(bool)               — toggle normals-debug material (every mesh)
  *   window.setViewerWireframe(bool)             — toggle wireframe (every mesh)
  *   window.refreshCityLayers()                  — City model layer edited: quick view now,
@@ -21,7 +31,36 @@
  *                                                 row_edges_mm} for that grid, or null
  *   window.resetPuzzleEdges()                   — back to the even split
  *   window.clearViewerModel()                   — drop the previous region's mesh,
- *                                                 overlays, HUD and dragged cuts
+ *                                                 overlays, HUD and dragged cuts, and the pieces
+ *   Pieces view (F-VIEWMODES phase B; helpers in pieces-utils.js):
+ *   window.showPieces(buffer, info)             — build one mesh per piece from a parts file
+ *                                                 (/api/export/pieces/{id}, model mm) in the group
+ *                                                 `piecesGroup`; info = [{key, bbox_mm}] or null.
+ *                                                 Returns [{key, color, size:[w,d,h] mm, col, row}]
+ *   window.setPiecesMode(on)                    — Pieces view on: the normal model and cut lines
+ *                                                 are not drawn, the pieces are; off restores it
+ *   window.setPieceVisible(key, on)             — show / hide one piece
+ *   window.setPiecesExplode(mm)                 — move each piece outward by mm per grid step
+ *   window.isolatePiece(key|null)               — only that piece, or null for all again
+ *   window.selectPiece(key|null)                — highlight a piece (the list calls it)
+ *   window.clearPieces()                        — drop the pieces
+ *   event 'pieces-selected' {detail:{key|null}} — a click on a piece (or on empty space)
+ *   Print view (F-VIEWMODES phase C; the parser is gcode-view.js):
+ *   window.showGcode(parsed)                    — draw parseGcode() output as line segments in
+ *                                                 `gcodeGroup` (bed mm -> viewer frame: x, y -> -z,
+ *                                                 z -> y, centred on the bed, model SCALE), one
+ *                                                 buffer with a draw range per layer. Returns the
+ *                                                 layer count; shows the top layer
+ *   window.setGcodeLayer(n)                     — layers 1..n shown, layer n bright, the rest dimmed
+ *   window.setGcodeTravel(on)                   — blue travel moves of the current layer
+ *   window.setGcodeColorBy(mode)                — 'type' (Cura's line-type colours), 'speed', 'width',
+ *                                                 'height' or 'flow' (blue-green-yellow-red ramp over the
+ *                                                 2nd-98th percentile); recolours, no re-parse
+ *   window.setGcodeTypeVisible(name, on)        — show/hide one ";TYPE:" (Line type mode); name is e.g. 'SKIN'
+ *   window.gcodeLegend()                        — legend of the current colouring (see its doc), null without gcode
+ *   window.setGcodeMode(on)                     — Print view on: the model and pieces are not drawn,
+ *                                                 the gcode is; camera fits the gcode. Off restores
+ *   window.clearGcode()                         — drop the gcode
  *
  * Puzzle cut lines (updatePuzzlePreview) are drawn at appState.puzzleEdges when
  * they belong to the current grid, else evenly, with the jigsaw knobs the
@@ -48,13 +87,18 @@
  *   window.mapElevationToColor(t, cmap)         — from dem-loader.js (loaded first)
  */
 
-import { parseBedSize, piecesNeeded } from './print-scale.js';
-import { buildingPrisms, demGroundMm } from './city-quickview.js';
+import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
+import { defaultPieceMm, parseBedSize, piecesNeeded } from './print-scale.js';
+import { buildingPrisms, demGroundMm, withoutOpenEnclosures } from './city-quickview.js';
 import { HEIGHT_CLASS_COLOURS, heightClass, hexToRgb, hoverCard, streetViewCount } from '../layers/pano-heights.js';
 import {
-    SOIL_COLOR, parseModelParts, partColor, satelliteUVs, splitFacesBySlope, staleParts,
+    SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
 } from './city-fullmodel.js';
+import { explodeOffsets, orientationSigns, parsePieceKey, pieceColor } from './pieces-utils.js';
+import { topSurfaceRange } from './top-range.js';
+import { COLOR_MODES, TRAVEL_COLOR, TYPE_COLORS, TYPE_LABELS, TYPE_NAMES, legendText, percentileRange, rampColor,
+    rampCss, segmentValues } from './gcode-view.js';
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
 import {
     MIN_AUTO_PIECE_MM, evenEdges, gridKey, isCustom, jigsawCuts, minPieceMm, moveEdge,
@@ -70,12 +114,28 @@ let modelCamera   = null;
 let modelRenderer = null;
 let terrainMesh   = null;
 let cityQuickMesh = null;      // buildings on the preview until the City Model replaces them
+const _hiddenLayers = new Set();   // legend labels switched off in the Layers legend
 let cityFullGroup = null;      // the finished City Model's parts (city-fullmodel.js)
+let piecesGroup = null;        // Pieces view: one mesh per printed piece (showPieces)
+let _piecesMode = false;       // Pieces view on: draw piecesGroup instead of the model
+let gcodeGroup = null;         // Print view: the sliced layers as line segments (showGcode)
+let _gcodeMode = false;        // Print view on: draw gcodeGroup instead of the model and pieces
+// Gcode state: draw ranges per layer (extRanges: [start, end) in the shared extrude INDEX, so hidden
+// line types can be left out; trvRanges: vertex ranges of the travel buffer), the shown layer
+// (1-based), the travel switch, the bright/dim/travel objects and the fit box. `layers` keeps the
+// parsed arrays so a new colouring only rewrites the colour attribute. colorBy and hidden (line
+// types switched off) survive a new slice.
+const _gcode = { extRanges: [], trvRanges: [], layer: 0, travel: false, bright: null, dim: null,
+                 trv: null, box: null, zs: [], layers: [], vBase: [], colAttr: null, idxAttr: null,
+                 range: null, colorBy: 'type', hidden: new Set() };
+// Pieces state: mesh per key, per-key switch, isolated key, selection, explode mm, axis signs.
+const _pieces = { meshes: new Map(), shown: new Map(), isolated: null, selected: null,
+                  explodeMm: 0, signs: { colSign: 1, rowSign: 1 } };
 // The background City Model build: its request key and layers, state ('idle' |
 // 'scheduled' | 'running' | 'done' | 'error'), finished parts file, the preview
 // status line its progress is appended to, and the display frame of its preview.
 const _full = { key: '', layers: {}, state: 'idle', buffer: null, timer: null, frame: null,
-                status: '', run: null };
+                status: '', run: null, taskId: null };
 // What a City model layer edit needs from the last good preview (refreshCityLayers):
 // the few fields of its data and its status line for a given quick-view count.
 let _lastPreview = null;
@@ -199,7 +259,9 @@ function initModelViewer() {
         if (document.hidden || !container.isConnected || container.offsetParent === null) return;
         if (viewerAutoRotate && !_isDragging && !_cutDrag) _orbitBy(0.005, 0);
         if (needsRender) {
+            const hidden = _piecesMode || _gcodeMode ? _hideModelForPieces() : null;
             modelRenderer.render(modelScene, modelCamera);
+            hidden?.forEach(([o, v]) => { o.visible = v; });
             needsRender = false;
         }
     })();
@@ -213,8 +275,10 @@ function initModelViewer() {
 function _setupOrbitControls() {
     const el = modelRenderer.domElement;
 
+    let downAt = null;   // Pieces view: a click without a drag selects a piece
     el.addEventListener('mousedown', e => {
-        if (e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
+        downAt = e.button === 0 && !e.shiftKey ? { x: e.clientX, y: e.clientY } : null;
+        if (!_piecesMode && !_gcodeMode && e.button === 0 && !e.shiftKey && _startCutDrag(e)) { e.preventDefault(); return; }
         _isDragging = true;
         _isPanning  = e.shiftKey || e.button === 1;
         _prevMouse  = { x: e.clientX, y: e.clientY };
@@ -225,7 +289,7 @@ function _setupOrbitControls() {
     el.addEventListener('mousemove', e => {
         if (_cutDrag) { _moveCutDrag(e); return; }
         if (!_isDragging) {
-            el.style.cursor = _cutUnderMouse(e)?.cursor || '';
+            el.style.cursor = _piecesMode || _gcodeMode ? '' : _cutUnderMouse(e)?.cursor || '';
             _hoverBuilding(e);
             return;
         }
@@ -237,7 +301,11 @@ function _setupOrbitControls() {
         if (_isPanning) _orbitPan(dx, dy); else _orbitRotate(dx, dy);
     });
 
-    el.addEventListener('mouseup',    () => { _isDragging = false; _endCutDrag(); });
+    el.addEventListener('mouseup', e => {
+        _isDragging = false; _endCutDrag();
+        if (_piecesMode && !_gcodeMode && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 4) _pickPiece(e);
+        downAt = null;
+    });
     el.addEventListener('mouseleave', () => { _isDragging = false; _endCutDrag(); window.appState.heightHover = null; });
 
     el.addEventListener('wheel', e => {
@@ -406,6 +474,11 @@ function _orbitPan(dx, dy) {
 /** Bounds of every displayed model mesh: the terrain or the finished model, and the buildings. */
 function _visibleBounds() {
     const box = new THREE.Box3();
+    if (_gcodeMode && gcodeGroup && _gcode.box) return _gcode.box.clone();
+    if (_piecesMode && piecesGroup) {
+        piecesGroup.traverseVisible(o => { if (o.isMesh) box.expandByObject(o); });
+        if (!box.isEmpty()) return box;
+    }
     // Box3.setFromObject counts hidden children too (the preview terrain under the
     // finished model, a disabled layer's part), so only the visible meshes go in.
     for (const root of [terrainMesh, cityQuickMesh, cityFullGroup]) {
@@ -707,13 +780,14 @@ async function previewModelIn3D() {
 
     const build = _readBuildParams();
     const ds = window._demSettings ? window._demSettings() : {};
-    const body = {
+    // F-CUT: the active cut crops the preview; a change of cut is a new key, so it rebuilds.
+    const body = withCut({
         ...ds,
         ...build,
         // View-only: the exported file is always a closed solid. Absent
         // checkbox means solid, matching the server default.
         solid: document.getElementById('viewerSolidPreview')?.checked ?? true,
-    };
+    });
     const key = JSON.stringify(body);
     // Once generatedModelData is cleared (a failed rebuild, a reset) the viewer no
     // longer shows this key's mesh, so the same body is worth sending again.
@@ -738,6 +812,7 @@ async function previewModelIn3D() {
 
         const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
         _replaceMesh(_buildMeshFromPreview(data, cmap));
+        _emitColorsChanged();
         if (cmap === 'satellite') _applySatelliteTexture();
         _updateHud(data);
         _updateSceneOverlays(data);
@@ -763,7 +838,7 @@ async function previewModelIn3D() {
         window._setExportButtonsEnabled?.(true);
         window.updatePrintDimensions?.();     // peak height from this preview's z_max
         window.appState._updateWorkflowStepper?.();
-        const w = ldd.width, h = ldd.height;
+        const w = data.cols ?? ldd.width, h = data.rows ?? ldd.height;   // a cut shows its own grid
         const warn = data.composite_error ? `  ⚠ composite failed, raw DEM shown` : '';
         const statusFor = (n) => `Preview: ${w}×${h}, `
             + `${data.face_count.toLocaleString()} faces, `
@@ -956,8 +1031,10 @@ function _removeCityFull() {
     modelScene.remove(cityFullGroup);
     cityFullGroup.traverse(o => { if (o.isMesh) _disposeMesh(o); });
     cityFullGroup = null;
+    _hiddenLayers.clear();
     if (terrainMesh) terrainMesh.visible = true;   // hidden while the model's own terrain was shown
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /** Back to the preview terrain and the quick view when a shown finished model goes stale. */
@@ -974,11 +1051,19 @@ function _setStatusSuffix(base, suffix) {
     if (el) el.textContent = base + (suffix ? ` · ${suffix}` : '');
 }
 
+/** Stop the server task of the running background build (POST /api/jobs/{id}/cancel): it stops between layers. */
+function _cancelFullTask() {
+    const id = _full.taskId;
+    _full.taskId = null;
+    if (id) fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+}
+
 /** Drop the background City Model build: a running poll returns on its next tick. */
 function _cancelFullModel() {
     clearTimeout(_full.timer);
+    _cancelFullTask();
     Object.assign(_full, { key: '', layers: {}, state: 'idle', buffer: null, timer: null,
-        status: '', run: null });
+        status: '', run: null, taskId: null });
 }
 
 /** The City Model request the Download button would send now, or null outside a city box. */
@@ -987,6 +1072,7 @@ function _fullModelRequest() {
     const body = window.cityExportBody();
     // The key spans the whole body, so it already carries reference_landmarks / roof_shapes;
     // named here so a change to any of them can never be served the cached model.
+    delete body.puzzle;   // the viewer reads only the parts: no puzzle cut (preview_only, _runFullModel)
     const key = JSON.stringify({ ...body, reference_landmarks: !!body.reference_landmarks,
         roof_shapes: body.roof_shapes ?? 'auto', trees: body.layers?.trees?.enabled === true });
     return { key, layers: body.layers || {} };
@@ -998,8 +1084,10 @@ function _fullModelRequest() {
  * show its parts in place of the quick view. Waits 1.5 s for the settings to settle.
  *
  * A new request takes over at once, not when its timer fires: the older build's
- * poll stops and its result is dropped, so it can never be drawn in the new
- * preview's frame (the server task still runs to its end). `keepShown` (a layer
+ * poll stops, its result is dropped (so it can never be drawn in the new preview's
+ * frame) and its server task is cancelled (it stops between layers).
+ * The request carries `preview_only` and no puzzle: the server writes only the parts
+ * file, not the STL/3MF zip or the puzzle cut (city_model_task.py::run_city_model). `keepShown` (a layer
  * edit, same preview) leaves the shown model up until the new one arrives.
  */
 function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullModelRequest() } = {}) {
@@ -1007,6 +1095,7 @@ function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullMo
     _full.timer = null;
     if (!keepShown) _removeCityFull();
     if (!req) { _cancelFullModel(); _removeCityFull(); return; }
+    if (_full.state === 'running' && _full.key !== req.key) _cancelFullTask();   // superseded: stop its server build
     const { scale, xOffset, zOffset } = geometry_scale_for_overlays;
     _full.frame = { scale, xOffset, zOffset, cols: data.cols, rows: data.rows, mmPerPx: data.mm_per_pixel ?? 1 };
     _full.status = baseStatus;
@@ -1030,6 +1119,7 @@ function _scheduleFullModel(data, baseStatus, { keepShown = false, req = _fullMo
  * identical builds at once took 320 s).
  */
 window.cityFullModelRun = function cityFullModelRun(key) {
+    key = sameBuildKey(key);   // the Download body has the puzzle, the viewer's request does not
     if (_full.timer && _full.key === key) {
         clearTimeout(_full.timer);
         _full.timer = null;
@@ -1043,10 +1133,15 @@ async function _runFullModel(key) {
     _full.state = 'running';
     try {
         const start = await fetch('/api/export/start', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: key,
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: previewRequestBody(key),
         });
         if (!start.ok) throw new Error(`HTTP ${start.status}`);
         const { task_id: id } = await start.json();
+        if (_full.key !== key) {                               // superseded while the request was in flight
+            fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+            return;
+        }
+        _full.taskId = id;
         for (;;) {
             await new Promise(r => setTimeout(r, 1000));
             if (_full.key !== key) return;                     // superseded or cancelled
@@ -1054,6 +1149,7 @@ async function _runFullModel(key) {
             if (_full.key !== key) return;
             if (!st) throw new Error('the build task is gone');
             if (st.status === 'error') throw new Error(st.message);
+            if (st.status === 'cancelled') throw new Error('the build was cancelled');
             if (st.status === 'complete') break;
             _setStatusSuffix(_full.status, `finished model ${st.progress}%: ${st.message}`);
         }
@@ -1061,7 +1157,7 @@ async function _runFullModel(key) {
         if (!res.ok) throw new Error(`parts HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();
         if (_full.key !== key) return;
-        Object.assign(_full, { state: 'done', buffer });
+        Object.assign(_full, { state: 'done', buffer, taskId: null });
         _showCityFull();
     } catch (e) {
         if (_full.key !== key) return;
@@ -1136,6 +1232,8 @@ function _showCityFull() {
     needsRender = true;
     _setStatusSuffix(_withoutQuickView(_full.status), _fullModelLabel(faces));
     if (cmap === 'satellite') _applySatelliteTexture();   // the parts show the ramp until the image is in
+    else if (HEIGHT_RAMPS.has(cmap) || cmap === 'none') _paintFullParts(cmap); // shared height scale / Layers palette
+    _emitColorsChanged();   // the legend now lists the finished model's parts
 }
 
 /**
@@ -1152,7 +1250,10 @@ function refreshCityLayers() {
     let quick = 0;
     if (cityFullGroup) {
         const hide = staleParts(cityFullGroup.userData.layers, req?.layers);
-        for (const m of cityFullGroup.children) m.visible = !hide.has(m.name);
+        for (const m of cityFullGroup.children) {
+            m.userData.stale = hide.has(m.name);
+            m.visible = !m.userData.stale && !_hiddenLayers.has(layerLabel(m.name));
+        }
         if (hide.has('buildings')) quick = _updateCityQuickView(last.data);
         else _removeCityQuick();
         needsRender = true;
@@ -1178,8 +1279,16 @@ function _updateCityQuickView(data) {
         || haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west) > (window.CITY_COARSE_MAX_DIAG_KM ?? 25)) {
         return 0;
     }
+    // F-CUT: the preview grid is the cut's crop of the DEM, so map onto that crop.
+    let dem = _raw(st.lastDemData), box = bbox;
+    const cut = getActiveCut();
+    if (cut) {
+        const crop = cropDemToCut(dem, bbox, cut.shape);
+        if (crop !== dem) { dem = crop; box = crop.bbox; feats = featuresInBox(feats, box); }
+    }
     if (hasOverrides(st.cityHeightOverrides)) feats = buildingsWithOverrides(feats, st.cityHeightOverrides);
-    const geoToPx = window._buildGeoToPx(bbox.north, bbox.south, bbox.east, bbox.west, 0, 0, data.cols, data.rows);
+    feats = withoutOpenEnclosures(feats);   // the finished model prints these as a wall ring
+    const geoToPx = window._buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
     const bySource = st.heightColours !== 'plain' && streetViewCount(feats) > 0;
     const g = buildingPrisms(feats, {
@@ -1187,7 +1296,7 @@ function _updateCityQuickView(data) {
         // geoToPx gives pixel-edge coordinates; preview vertices sit on pixel centres.
         toPx: (lat, lon) => { const p = geoToPx(lat, lon); return { x: p.x - 0.5, y: p.y - 0.5 }; },
         // lastDemData stays reactive (vmin/vmax change in place); read its raw grid.
-        groundMm: demGroundMm(_raw(st.lastDemData), data.cols, data.rows, data.scale),
+        groundMm: demGroundMm(dem, data.cols, data.rows, data.scale),
         zMmPerM: data.scale.z_mm_per_m,
         mmPerPx: data.mm_per_pixel ?? 1,
         multiplier: parseFloat(document.getElementById('cityLayer_buildings_value')?.value) || 1,
@@ -1205,15 +1314,19 @@ function _updateCityQuickView(data) {
     geometry.setIndex(new THREE.BufferAttribute(g.indices, 1));
     if (g.colors) geometry.setAttribute('color', new THREE.BufferAttribute(g.colors, 3));
     geometry.computeVertexNormals();
-    const color = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
+    const color = _quickColor();
     // flatShading for the same reason as the finished parts: extruded footprints
     // share roof and wall vertices, and smooth normals round their edges away.
     cityQuickMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
         color: g.colors ? '#ffffff' : color, vertexColors: !!g.colors, side: THREE.DoubleSide, flatShading: true }));
     cityQuickMesh.userData.pick = { owners: g.owners, feats };
+    cityQuickMesh.userData.origIndex = g.indices;
     _applyViewMode(cityQuickMesh);
+    _paintQuickSatellite();
+    cityQuickMesh.visible = !_hiddenLayers.has('Buildings');
     modelScene.add(cityQuickMesh);
     needsRender = true;
+    _emitColorsChanged();
     console.info(`[preview] ${g.count} buildings (quick view) in ${Math.round(performance.now() - t0)} ms`);
     return g.count;
 }
@@ -1236,7 +1349,7 @@ function _hoverBuilding(e) {
     if (now - _hoverAt < 60) return;      // a raycast over tens of thousands of faces: not every move
     _hoverAt = now;
     const st = window.appState;
-    const pick = cityQuickMesh?.userData.pick;
+    const pick = cityQuickMesh?.userData.reordered ? null : cityQuickMesh?.userData.pick;
     if (!pick || !modelCamera) { if (st.heightHover) st.heightHover = null; return; }
     const rect = modelRenderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -1257,13 +1370,66 @@ function _hoverBuilding(e) {
     st.heightHover = props ? { ...hoverCard(props), x: e.clientX - rect.left, y: e.clientY - rect.top } : null;
 }
 
+/** Quick-view building colour: the palette's in the Layers style, else the Edit tab's. */
+function _quickColor() {
+    if (document.getElementById('viewerColormap')?.value === 'none') return layerColor('buildings');
+    return document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
+}
+
+/**
+ * Quick-view buildings in Satellite mode with "Satellite image on roofs": roofs take the
+ * terrain's drape (same texture, same pixel mapping as _buildMeshFromPreview, so a roof
+ * shows the image of the ground it stands on) and walls keep the building colour.
+ * Otherwise one plain material. Called when the quick view is built, when the terrain's
+ * drape lands (_applySatelliteTexture), on a colour change and when the switch flips.
+ */
+function _paintQuickSatellite() {
+    const mesh = cityQuickMesh;
+    if (!mesh) return;
+    const g = mesh.geometry;
+    const tex = (document.getElementById('viewerColormap')?.value === 'satellite' && window.appState?.viewerSatRoofs)
+        ? (terrainMesh && _realMaterial(terrainMesh).map) : null;
+    const frame = geometry_scale_for_overlays;
+    const color = _quickColor();
+    const hasVC = !!g.attributes.color;   // colours by height source (Colours menu)
+    let mats;
+    if (tex && frame?.cols) {
+        if (!mesh.userData.split) mesh.userData.split = splitFacesBySlope(g.attributes.position.array, mesh.userData.origIndex);
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(satelliteUVs(g.attributes.position.array, frame), 2));
+        const { flat, steep } = mesh.userData.split;
+        const ordered = new Uint32Array(flat.length + steep.length);
+        ordered.set(flat);
+        ordered.set(steep, flat.length);
+        g.setIndex(new THREE.BufferAttribute(ordered, 1));
+        g.clearGroups();
+        g.addGroup(0, flat.length, 0);
+        g.addGroup(flat.length, steep.length, 1);
+        // The map is the terrain's: _removeCityQuick and _swapMaterial leave it alone.
+        mesh.userData.reordered = true;   // face order no longer matches userData.pick.owners: no hover card
+        mats = [new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color: hasVC ? '#ffffff' : color, vertexColors: hasVC, side: THREE.DoubleSide, flatShading: true })];
+    } else {
+        g.setIndex(new THREE.BufferAttribute(mesh.userData.origIndex, 1));
+        g.clearGroups();
+        mesh.userData.reordered = false;
+        mats = new THREE.MeshStandardMaterial({ color: hasVC ? '#ffffff' : color, vertexColors: hasVC, side: THREE.DoubleSide, flatShading: true });
+    }
+    _swapMaterial(mesh, mats);   // disposes the old materials, not their (shared) map
+    needsRender = true;
+}
+
 function _removeCityQuick() {
     if (window.appState) window.appState.heightHover = null;
     if (!cityQuickMesh) return;
     modelScene.remove(cityQuickMesh);
-    _disposeMesh(cityQuickMesh);
+    // Not _disposeMesh: its roofs may carry the terrain's texture, which stays in use.
+    cityQuickMesh.geometry.dispose();
+    const real = _realMaterial(cityQuickMesh);
+    [].concat(real).forEach(m => m.dispose());
+    if (cityQuickMesh.material !== real) cityQuickMesh.material.dispose();
     cityQuickMesh = null;
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /**
@@ -1292,6 +1458,8 @@ function clearViewerModel() {
     // writes its progress into #modelStatus; clearing the key supersedes it (the
     // poll returns on its next tick) and cancels one that is only scheduled.
     _cancelFullModel();
+    clearPieces();
+    clearGcode();
     if (!modelScene) return;
     _removeCityFull();
     _removeCityQuick();
@@ -1340,7 +1508,7 @@ const TERRAIN_DESAT = 0.4, TERRAIN_DIM = 0.85;
  * (`mapElevationToColor`).
  */
 function _elevColor(t, cmap) {
-    if (cmap === 'none') return [0.55, 0.55, 0.55];
+    if (cmap === 'none') return hexToRgb01(layerColor('terrain'));   // Layers style
     // dem-loader.js is always loaded before this file
     const rgb = window.mapElevationToColor(t, cmap);
     const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
@@ -1356,27 +1524,54 @@ function _elevColor(t, cmap) {
  * @param {Float32Array} positions viewer-frame xyz triples (y up)
  * @returns {Float32Array} one rgb triple per vertex
  */
-function _heightColors(positions, cmap) {
+function _heightColors(positions, cmap, shared = null) {
     const n = positions.length / 3;
-    let yMin = Infinity, yMax = -Infinity;
-    for (let i = 0; i < n; i++) {
-        const y = positions[i * 3 + 1];
-        if (y < yMin) yMin = y;
-        if (y > yMax) yMax = y;
-    }
+    // The top surface only: the solid's floor at y = 0 would stretch the ramp over 0..max and
+    // the colour bar (viewerColorbar, same range) would read 0 mm. Floor vertices clamp to 0.
+    // `shared` ({min, max} display y) gives one scale across the finished model's parts.
+    const { min: yMin, max: yMax } = shared || topSurfaceRange(positions, _floorEps());
     const range = Math.max(yMax - yMin, 1e-6);
     const ramp = cmap === 'satellite' ? 'terrain' : cmap;
     const colors = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-        const rgb = _elevColor((positions[i * 3 + 1] - yMin) / range, ramp);
+        const t = Math.min(1, Math.max(0, (positions[i * 3 + 1] - yMin) / range));
+        const rgb = _elevColor(t, ramp);
         colors[i * 3] = rgb[0]; colors[i * 3 + 1] = rgb[1]; colors[i * 3 + 2] = rgb[2];
     }
     return colors;
 }
 
+const HEIGHT_RAMPS = new Set(['terrain', 'viridis', 'gray']);
+
 /**
- * Re-colour the finished model's parts for `cmap`, in place (no refetch). Terrain takes
- * the colour ramp. In Satellite mode, once `_partsTex` exists, the parts
+ * One height scale for every part of the finished model: the lowest point of the terrain's
+ * top surface up to the highest point of any part (buildings and canopy stand above the
+ * terrain). Null when there is no finished model.
+ */
+function _fullPartsRange() {
+    if (!cityFullGroup) return null;
+    const eps = _floorEps(cityFullGroup.userData.frame?.scale);
+    let min = Infinity, max = -Infinity;
+    cityFullGroup.traverse(m => {
+        const pos = m.isMesh && m.geometry?.attributes?.position?.array;
+        if (!pos || !pos.length) return;
+        const r = topSurfaceRange(pos, eps);
+        if (m.name === 'terrain') min = Math.min(min, r.min);
+        max = Math.max(max, r.max);
+    });
+    return Number.isFinite(min) && max > min ? { min, max } : null;
+}
+
+/** Display height (y) at or below which a vertex is the solid's floor: 0.001 mm. */
+function _floorEps(scale = geometry_scale_for_overlays.scale) {
+    return 1e-3 * (scale > 0 ? scale : 1);
+}
+
+/**
+ * Re-colour the finished model's parts for `cmap`, in place (no refetch). A height ramp
+ * colours every part on one scale (_fullPartsRange); other choices give terrain the ramp
+ * and the other parts their flat colour; Layers ('none') gives every part, terrain included,
+ * its LAYER_COLORS colour. In Satellite mode, once `_partsTex` exists, the parts
  * `takesSatelliteImage` names take the shared image on their flat faces and a plain
  * colour on their steep ones; everything else keeps its flat colour. Called again when
  * "Satellite image on roofs" flips.
@@ -1388,11 +1583,13 @@ function _paintFullParts(cmap) {
     const roofs = !!window.appState?.viewerSatRoofs;
     const tex = cmap === 'satellite' && frame ? _partsTex : null;
     if (!tex) _dropPartsTexture();
+    const heightRange = HEIGHT_RAMPS.has(cmap) ? _fullPartsRange() : null;
     cityFullGroup.traverse(mesh => {
         if (!mesh.isMesh) return;
         const g = mesh.geometry;
         if (!mesh.userData.origIndex) mesh.userData.origIndex = g.index.array;
-        const plain = partColor(mesh.name, buildingsColor);
+        const layers = cmap === 'none';   // Layers style: the palette colour for every part, terrain too
+        const plain = layers ? layerColor(mesh.name) : partColor(mesh.name, buildingsColor);
         let mats;
         if (tex && takesSatelliteImage(mesh.name, roofs)) {
             if (!mesh.userData.split) {
@@ -1417,9 +1614,11 @@ function _paintFullParts(cmap) {
             g.setIndex(new THREE.BufferAttribute(mesh.userData.origIndex, 1));   // original order, one group
             g.clearGroups();
             mats = new THREE.MeshStandardMaterial({ color: plain, flatShading: true });
-            if (mesh.name === 'terrain') {
+            // Height ramps colour every part on one scale (user, 2026-12-05: "how come
+            // everything is not colored by the height"); otherwise only the terrain takes it.
+            if (!layers && (mesh.name === 'terrain' || (heightRange && HEIGHT_RAMPS.has(cmap)))) {
                 g.setAttribute('color', new THREE.BufferAttribute(
-                    _heightColors(g.attributes.position.array, cmap), 3));
+                    _heightColors(g.attributes.position.array, cmap, heightRange), 3));
                 mats.vertexColors = true;
                 mats.color.set(0xffffff);
             }
@@ -1427,6 +1626,7 @@ function _paintFullParts(cmap) {
         _swapMaterial(mesh, mats);
     });
     needsRender = true;
+    _emitColorsChanged();
 }
 
 /** Replace a mesh's own material(s), freeing the old ones; Normals keeps its stand-in. */
@@ -1445,6 +1645,87 @@ function _dropPartsTexture() {
 
 /** Recolor the current mesh with a new colormap (no server round-trip). */
 function _rebuildColors(cmap) {
+    try { _recolor(cmap); } finally { _emitColorsChanged(); }
+}
+
+/**
+ * Layers legend: the parts drawn now, grouped under their legend label. Before the finished
+ * model only the preview terrain and the quick-view buildings exist.
+ * @returns {{name: string, label: string, color: string, visible: boolean, count: number}[]}
+ */
+function viewerLayers() {
+    const tris = new Map();   // part name -> triangles
+    const add = (name, mesh) => {
+        const n = (mesh.geometry?.index?.count || 0) / 3;
+        tris.set(name, (tris.get(name) || 0) + n);
+    };
+    if (cityFullGroup) {
+        for (const m of cityFullGroup.children) if (m.isMesh && !m.userData.stale) add(m.name, m);
+    } else {
+        if (terrainMesh) add('terrain', terrainMesh);
+        if (cityQuickMesh) add('buildings', cityQuickMesh);
+    }
+    return layerLegend([...tris.keys()]).map(g => ({
+        name: g.names[0], label: g.label, color: g.color,
+        visible: !_hiddenLayers.has(g.label),
+        count: g.names.reduce((a, n) => a + tris.get(n), 0),
+    }));
+}
+
+/** Show or hide every drawn mesh of a legend label (view only; the export is unchanged). */
+function setViewerLayerVisible(label, on) {
+    if (on) _hiddenLayers.delete(label); else _hiddenLayers.add(label);
+    if (cityFullGroup) {
+        for (const m of cityFullGroup.children) {
+            if (layerLabel(m.name) === label) m.visible = !!on && !m.userData.stale;
+        }
+    } else {
+        if (label === 'Terrain' && terrainMesh) terrainMesh.visible = !!on;
+        if (label === 'Buildings' && cityQuickMesh) cityQuickMesh.visible = !!on;
+    }
+    needsRender = true;
+    _emitColorsChanged();
+}
+
+/** Tell the Model-view colour bar (ModelContainer.vue) to re-read viewerColorbar(). */
+function _emitColorsChanged() {
+    window.dispatchEvent(new CustomEvent('viewer-colors-changed'));
+}
+
+/**
+ * Data for the Model view's colour bar: the active height ramp and the displayed mesh's z
+ * range in mm. Display y is mm * SCALE (_buildMeshFromPreview, _full.frame), and
+ * _heightColors normalises over the mesh's top-surface min/max y (the floor at y = 0 is
+ * left out, top-range.js), so mm = y / SCALE. The finished
+ * model's terrain part is preferred over the preview mesh when it is shown.
+ * @returns {{ramp: number[][], minMm: number, maxMm: number, cmap: string}|null}
+ *   ramp = [[t, r, g, b], ...] (t 0..1, rgb 0..255); null while there is no mesh.
+ */
+function viewerColorbar() {
+    let mesh = terrainMesh;
+    let scale = geometry_scale_for_overlays?.scale;
+    if (cityFullGroup) {
+        cityFullGroup.traverse(m => { if (m.isMesh && m.name === 'terrain') mesh = m; });
+        scale = cityFullGroup.userData.frame?.scale ?? scale;
+    }
+    if (!mesh || !(scale > 0)) return null;
+    const pos = mesh.geometry?.attributes?.position?.array;
+    if (!pos || !pos.length) return null;
+    // Same range as the colours: the finished model's shared scale, else the mesh's top surface.
+    const { min: yMin, max: yMax } = _fullPartsRange() || topSurfaceRange(pos, _floorEps(scale));
+    const cmap = document.getElementById('viewerColormap')?.value || 'terrain';
+    const name = cmap === 'satellite' ? 'terrain' : cmap;
+    const ramp = [];
+    for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
+        const rgb = _elevColor(t, name);
+        ramp.push([t, ...rgb.map(c => Math.round(Math.max(0, Math.min(1, c)) * 255))]);
+    }
+    return { ramp, minMm: yMin / scale, maxMm: yMax / scale, cmap };
+}
+
+function _recolor(cmap) {
+    _paintQuickSatellite();      // plain colour now; roofs take the image once the drape is in
     _satToken++;                 // a satellite drape still fetching was for the previous choice
     // The finished model's parts show the ramp (terrain) and flat colours until the
     // satellite image is in; with it already loaded they take it at once.
@@ -1472,7 +1753,37 @@ function setViewerSatRoofs(on) {
     if (window.appState) window.appState.viewerSatRoofs = !!on;
     if ((document.getElementById('viewerColormap')?.value ?? 'terrain') === 'satellite') {
         _paintFullParts('satellite');
+        _paintQuickSatellite();
     }
+}
+
+let _cutCanvas = { src: null, key: '', canvas: null };
+/**
+ * The satellite canvas covers the whole region; under a cut the meshes span only the cut's
+ * cells (cropDemToCut, the same snapped box the server keeps), so hand them that part of
+ * the image, or the whole region's picture is squeezed onto the cut. Cached per source
+ * canvas and box so _partsTex keeps one image.
+ */
+function _satCanvasForCut(src) {
+    const st = window.appState;
+    const cut = getActiveCut();
+    const region = st?.currentDemBbox?.north != null ? st.currentDemBbox : st?.selectedRegion;
+    const dem = st?.lastDemData ? _raw(st.lastDemData) : null;
+    if (!src || !cut || !region || !dem) return src;
+    const crop = cropDemToCut(dem, region, cut.shape);
+    if (crop === dem || !crop.bbox) return src;
+    const b = crop.bbox;
+    const key = [b.north, b.south, b.east, b.west].join(',');
+    if (_cutCanvas.src === src && _cutCanvas.key === key) return _cutCanvas.canvas;
+    const dlon = region.east - region.west, dlat = region.north - region.south;
+    const x0 = (b.west - region.west) / dlon * src.width, x1 = (b.east - region.west) / dlon * src.width;
+    const y0 = (region.north - b.north) / dlat * src.height, y1 = (region.north - b.south) / dlat * src.height;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(x1 - x0));
+    out.height = Math.max(1, Math.round(y1 - y0));
+    out.getContext('2d').drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, out.width, out.height);
+    _cutCanvas = { src, key, canvas: out };
+    return out;
 }
 
 /** Same box as the loaded DEM (the satellite canvas is fetched per box). */
@@ -1501,7 +1812,7 @@ async function _applySatelliteTexture() {
     if (!have || have < 0.9 * want || !_sameBbox(st._satImgBbox, st.currentDemBbox)) {
         try { await window.loadSatelliteRGBImage?.({ dim: want }); } catch (_) { /* toast shown there */ }
     }
-    const canvas = window.appState?.satImgSourceCanvas;
+    const canvas = _satCanvasForCut(window.appState?.satImgSourceCanvas);
     // Dropped unless it is still the latest request, for the same meshes (a rebuild
     // re-drapes its own) and with Satellite still chosen: a colormap picked while
     // the image loaded must not be painted over.
@@ -1529,6 +1840,7 @@ async function _applySatelliteTexture() {
     mat.vertexColors = false;
     mat.color.set(0xffffff);
     mat.needsUpdate = true;
+    _paintQuickSatellite();      // quick-view roofs share this texture
     needsRender = true;
 }
 
@@ -1640,11 +1952,15 @@ function _puzzleGrid() {
     if (!g.modelWidthMm) return null;
     const num = (id, fallback) => _num(id, fallback, { positive: true });
     let cols, rows;
+    // Largest piece, tab included (server puzzle.py::piece_limit): the City field, else the bed.
+    let limitMm = defaultPieceMm(parseBedSize(document.getElementById('bedSizeSelect')?.value,
+        document.getElementById('bedCustomW')?.value, document.getElementById('bedCustomH')?.value));
     if (document.getElementById('puzzleEnabled')?.checked) {
         cols = Math.max(1, Math.round(num('splitCols', 3)));
         rows = Math.max(1, Math.round(num('splitRows', 3)));
     } else if (document.getElementById('cityPuzzleEnabled')?.checked) {
-        const piece = num('cityPieceMm', 200);
+        const piece = num('cityPieceMm', limitMm);
+        limitMm = piece;
         ({ cols, rows } = piecesNeeded(g.modelWidthMm, g.modelDepthMm, { w: piece, h: piece }, piece));
     } else {
         return null;
@@ -1656,10 +1972,13 @@ function _puzzleGrid() {
     // the drawn cut is the one the server cuts.
     const knob = {
         shape: document.getElementById('splitKnobShape')?.value || 'notched',
+        // 1 or 2 (Joints page); the server gets the same (export-handlers.js::_puzzleOptions).
+        tabsPerEdge: parseInt(document.getElementById('splitTabsPerEdge')?.value, 10) === 1 ? 1 : 2,
         // Blank or 0: scale to the piece (puzzle-cuts.js::knobSize).
         knobWidth: num('splitKnobWidth', 0),
         knobDepth: num('splitKnobDepth', 0),
         clearance: _num('splitClearance', 0.45),
+        limitMm,
     };
     return {
         cols, rows, key, knob,
@@ -1738,6 +2057,378 @@ function updatePuzzlePreview() {
         group.add(label);
     }
     modelScene.add(group);
+    needsRender = true;
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pieces view (F-VIEWMODES phase B)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Hide the normal model for one render (Pieces and Print views); returns [object, previous visible] pairs to restore. */
+function _hideModelForPieces() {
+    const saved = [];
+    for (const o of [terrainMesh, cityQuickMesh, cityFullGroup, modelScene?.getObjectByName('puzzleCuts')]) {
+        if (o) { saved.push([o, o.visible]); o.visible = false; }
+    }
+    if (piecesGroup) { saved.push([piecesGroup, piecesGroup.visible]); piecesGroup.visible = !_gcodeMode; }
+    if (gcodeGroup) { saved.push([gcodeGroup, gcodeGroup.visible]); gcodeGroup.visible = _gcodeMode; }
+    return saved;
+}
+
+/** Display frame of the current preview, which the pieces file (model mm) is placed in. */
+function _pieceFrame() {
+    const g = geometry_scale_for_overlays;
+    return _full.frame || { scale: g.scale, xOffset: g.xOffset, zOffset: g.zOffset,
+                            cols: g.cols, rows: g.rows, mmPerPx: g.mmPerPx ?? 1 };
+}
+
+/**
+ * Pieces view: one mesh per part of a pieces file (parseModelParts), each its own palette colour,
+ * flat-shaded under the scene's lights. Replaces earlier pieces. Returns the list the overlay
+ * shows; sizes come from `info` ([{key, bbox_mm:[w,d,h]}]) or, without it, the geometry bounds.
+ */
+function showPieces(buffer, info = null) {
+    if (!modelScene) return [];
+    clearPieces();
+    const frame = _pieceFrame();
+    const sizes = new Map((info || []).map(i => [i.key, i.bbox_mm]));
+    const group = new THREE.Group();
+    group.name = 'piecesGroup';
+    const items = [];
+    const list = [];
+    parseModelParts(buffer.slice(0)).forEach((part, i) => {
+        toViewerFrame(part, frame);
+        const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({
+            color: pieceColor(i), flatShading: true }));
+        mesh.name = part.name;
+        group.add(mesh);
+        const g = mesh.geometry;
+        g.setAttribute('position', new THREE.BufferAttribute(part.positions, 3));
+        g.setIndex(new THREE.BufferAttribute(part.indices, 1));
+        g.computeVertexNormals();
+        g.computeBoundingBox();
+        const b = g.boundingBox, s = frame.scale || 1;
+        const k = parsePieceKey(part.name) || { col: i + 1, row: 1 };
+        const size = sizes.get(part.name) || [(b.max.x - b.min.x) / s, (b.max.z - b.min.z) / s,
+                                              (b.max.y - b.min.y) / s];
+        _pieces.meshes.set(part.name, mesh);
+        _pieces.shown.set(part.name, true);
+        items.push({ ...k, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 });
+        list.push({ key: part.name, color: '#' + mesh.material.color.getHexString(), size, col: k.col, row: k.row });
+    });
+    _pieces.signs = orientationSigns(items);
+    piecesGroup = group;
+    piecesGroup.userData.scale = frame.scale || 1;
+    modelScene.add(group);
+    _applyPieceState();
+    if (_piecesMode) _fitCamera(_visibleBounds());
+    needsRender = true;
+    return list;
+}
+
+/** Drop the pieces (no-op without any). */
+function clearPieces() {
+    if (piecesGroup) {
+        modelScene?.remove(piecesGroup);
+        piecesGroup.traverse(o => { if (o.isMesh) _disposeMesh(o); });
+        piecesGroup = null;
+    }
+    _pieces.meshes.clear();
+    _pieces.shown.clear();
+    _pieces.isolated = null;
+    _pieces.selected = null;
+    needsRender = true;
+}
+
+/** Pieces view on or off: on draws the pieces instead of the model, off brings the model back. */
+function setPiecesMode(on) {
+    on = !!on;
+    if (on === _piecesMode) return;
+    _piecesMode = on;
+    if (piecesGroup) piecesGroup.visible = on;
+    if (on && piecesGroup) _fitCamera(_visibleBounds());
+    needsRender = true;
+}
+
+/** Visibility, explode offset and highlight of every piece, from _pieces. */
+function _applyPieceState() {
+    if (!piecesGroup) return;
+    const scale = piecesGroup.userData.scale || 1;
+    const off = explodeOffsets([..._pieces.meshes.keys()], _pieces.explodeMm, _pieces.signs);
+    for (const [key, mesh] of _pieces.meshes) {
+        mesh.visible = _pieces.isolated ? key === _pieces.isolated : _pieces.shown.get(key) !== false;
+        mesh.position.set(off[key].dx * scale, 0, off[key].dz * scale);
+        mesh.material.emissive.set(key === _pieces.selected ? 0x444444 : 0x000000);
+    }
+    piecesGroup.visible = _piecesMode;
+    needsRender = true;
+}
+
+function setPieceVisible(key, on) {
+    if (!_pieces.meshes.has(key)) return;
+    _pieces.shown.set(key, !!on);
+    _applyPieceState();
+}
+
+/** Explode: each piece moves outward from the centre by `mm` per grid step (0 puts them back). */
+function setPiecesExplode(mm) {
+    _pieces.explodeMm = Math.max(0, Number(mm) || 0);
+    _applyPieceState();
+}
+
+/** Show only `key`; null shows every piece the list has on again. */
+function isolatePiece(key) {
+    _pieces.isolated = key && _pieces.meshes.has(key) ? key : null;
+    _applyPieceState();
+}
+
+function selectPiece(key) {
+    _pieces.selected = key && _pieces.meshes.has(key) ? key : null;
+    _applyPieceState();
+}
+
+/** A click in the Pieces view: pick the nearest visible piece under the cursor and report it. */
+function _pickPiece(e) {
+    if (!piecesGroup || !modelCamera) return;
+    const rect = modelRenderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
+                                  -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    _raycaster = _raycaster || new THREE.Raycaster();
+    _raycaster.setFromCamera(ndc, modelCamera);
+    const visible = piecesGroup.children.filter(m => m.visible);
+    const hit = _raycaster.intersectObjects(visible, false)[0];
+    const key = hit ? hit.object.name : null;
+    selectPiece(key);
+    window.dispatchEvent(new CustomEvent('pieces-selected', { detail: { key } }));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Print view (F-VIEWMODES phase C): the sliced gcode as coloured line segments
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Bed centre in mm, from the printer select (Ender 220 x 220 by default). */
+function _bedCentre() {
+    const bed = parseBedSize(document.getElementById('bedSizeSelect')?.value,
+        document.getElementById('bedCustomW')?.value, document.getElementById('bedCustomH')?.value);
+    return { cx: bed.w / 2, cy: bed.h / 2 };
+}
+
+/**
+ * Print view: draw parseGcode() output (gcode-view.js). Two buffers hold every extrude and
+ * travel segment, layer after layer, so a layer is a draw range, not a mesh: a 50 MB gcode
+ * costs two geometries. The extrude buffer is drawn twice, sharing its attributes: dimmed up to
+ * the shown layer, bright for the shown layer. Gcode mm map to the viewer frame at the model's
+ * SCALE (bed x -> x, bed y -> -z, z -> y, bed centre at the origin). Returns the layer count.
+ */
+function showGcode(parsed) {
+    if (!modelScene) return 0;
+    clearGcode();
+    const layers = parsed?.layers || [];
+    if (!layers.length) return 0;
+    const S = _pieceFrame().scale || 1;
+    const { cx, cy } = _bedCentre();
+    let nExt = 0, nTrv = 0;
+    for (const L of layers) { nExt += L.extrude.length / 3; nTrv += L.travel.length / 3; }
+    const ePos = new Float32Array(nExt * 3), eCol = new Float32Array(nExt * 3);
+    const tPos = new Float32Array(nTrv * 3);
+    const put = (dst, o, src, i) => {
+        dst[o] = (src[i] - cx) * S; dst[o + 1] = src[i + 2] * S; dst[o + 2] = -(src[i + 1] - cy) * S;
+    };
+    let eo = 0, to = 0;
+    _gcode.trvRanges = []; _gcode.zs = []; _gcode.vBase = [];
+    for (const L of layers) {
+        const t0 = to / 3;
+        _gcode.vBase.push(eo / 3);
+        for (let i = 0; i < L.extrude.length; i += 3) { put(ePos, eo, L.extrude, i); eo += 3; }
+        for (let i = 0; i < L.travel.length; i += 3) { put(tPos, to, L.travel, i); to += 3; }
+        _gcode.trvRanges.push([t0, to / 3]);
+        _gcode.zs.push(L.z);
+    }
+    const posAttr = new THREE.BufferAttribute(ePos, 3), colAttr = new THREE.BufferAttribute(eCol, 3);
+    const idxAttr = new THREE.BufferAttribute(new Uint32Array(nExt), 1);
+    const mkGeo = () => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', posAttr);
+        g.setAttribute('color', colAttr);
+        g.setIndex(idxAttr);
+        return g;
+    };
+    const dim = new THREE.LineSegments(mkGeo(), new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }));
+    const bright = new THREE.LineSegments(mkGeo(), new THREE.LineBasicMaterial({ vertexColors: true }));
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+    const trv = new THREE.LineSegments(tGeo, new THREE.LineBasicMaterial({
+        color: new THREE.Color(TRAVEL_COLOR), transparent: true, opacity: 0.7 }));
+    for (const o of [dim, bright, trv]) o.frustumCulled = false;
+    const group = new THREE.Group();
+    group.name = 'gcodeGroup';
+    group.add(dim, bright, trv);
+    group.visible = _gcodeMode;
+    modelScene.add(group);
+    gcodeGroup = group;
+    Object.assign(_gcode, { dim, bright, trv, layers, colAttr, idxAttr });
+    _recolorGcode();
+    _rebuildGcodeIndex();
+    const b = parsed.bounds;
+    _gcode.box = b ? new THREE.Box3(
+        new THREE.Vector3((b.min[0] - cx) * S, b.min[2] * S, -(b.max[1] - cy) * S),
+        new THREE.Vector3((b.max[0] - cx) * S, b.max[2] * S, -(b.min[1] - cy) * S)) : null;
+    setGcodeLayer(layers.length);
+    if (_gcodeMode) _fitCamera(_visibleBounds());
+    return layers.length;
+}
+
+/** Line types shown: all but the switched-off ones, and only in Line type mode. */
+function _gcodeHiddenIds() {
+    if (_gcode.colorBy !== 'type') return null;
+    const ids = TYPE_NAMES.map((n, i) => (_gcode.hidden.has(n) ? i : -1)).filter(i => i >= 0);
+    return ids.length ? new Set(ids) : null;
+}
+
+/** Fill the shared index with the segments of the visible types and set each layer's index range. */
+function _rebuildGcodeIndex() {
+    if (!_gcode.idxAttr) return;
+    const hid = _gcodeHiddenIds(), arr = _gcode.idxAttr.array;
+    let o = 0;
+    _gcode.extRanges = [];
+    _gcode.layers.forEach((L, li) => {
+        const start = o, base = _gcode.vBase[li], n = L.types.length;
+        for (let i = 0; i < n; i++) {
+            if (hid && hid.has(L.types[i])) continue;
+            arr[o++] = base + 2 * i; arr[o++] = base + 2 * i + 1;
+        }
+        _gcode.extRanges.push([start, o]);
+    });
+    _gcode.idxAttr.needsUpdate = true;
+    if (_gcode.layer) setGcodeLayer(_gcode.layer);
+}
+
+/** Rewrite the colour attribute for the current mode (palette, or ramp over the 2nd-98th percentile). */
+function _recolorGcode() {
+    const { layers, colAttr, colorBy } = _gcode;
+    if (!colAttr) return;
+    const col = colAttr.array;
+    _gcode.range = null;
+    if (colorBy === 'type') {
+        const pal = TYPE_COLORS.map(h => new THREE.Color(h));
+        layers.forEach((L, li) => {
+            let o = _gcode.vBase[li] * 3;
+            for (let i = 0; i < L.types.length; i++) {
+                const c = pal[L.types[i]] || pal[pal.length - 1];
+                for (let k = 0; k < 2; k++, o += 3) { col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+            }
+        });
+    } else {
+        let n = 0;
+        for (const L of layers) n += L.types.length;
+        const all = new Float32Array(n);
+        let k = 0;
+        for (const L of layers) { all.set(segmentValues(L, colorBy), k); k += L.types.length; }
+        const r = percentileRange(all) || [0, 0];
+        _gcode.range = r;
+        const span = r[1] - r[0];
+        const lut = [];
+        for (let i = 0; i <= 255; i++) lut.push(rampColor(i / 255));
+        k = 0;
+        layers.forEach((L, li) => {
+            let o = _gcode.vBase[li] * 3;
+            for (let i = 0; i < L.types.length; i++, k++) {
+                const c = lut[span > 0 ? Math.round(Math.min(1, Math.max(0, (all[k] - r[0]) / span)) * 255) : 128];
+                for (let j = 0; j < 2; j++, o += 3) { col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2]; }
+            }
+        });
+    }
+    colAttr.needsUpdate = true;
+    needsRender = true;
+}
+
+/** Colour the layers by 'type' | 'speed' | 'width' | 'height' | 'flow'. No re-parse; unknown ids are ignored. */
+function setGcodeColorBy(mode) {
+    if (!COLOR_MODES.some(m => m.id === mode)) return;
+    const typeChanged = (mode === 'type') !== (_gcode.colorBy === 'type');
+    _gcode.colorBy = mode;
+    _recolorGcode();
+    if (typeChanged) _rebuildGcodeIndex();   // hidden types only apply in Line type mode
+}
+
+/** Show or hide one line type (a ";TYPE:" name such as 'SKIN'); takes effect in Line type mode. */
+function setGcodeTypeVisible(name, on) {
+    const n = String(name || '').toUpperCase();
+    if (!TYPE_NAMES.includes(n)) return;
+    if (on) _gcode.hidden.delete(n); else _gcode.hidden.add(n);
+    _rebuildGcodeIndex();
+    needsRender = true;
+}
+
+/**
+ * Legend of the current colouring, or null without gcode. Line type:
+ * { mode: 'type', items: [{ name, label, color, visible }] } for the types present in the file.
+ * Numeric: { mode, unit, min, mid, max (numbers), minText, midText, maxText, gradient (CSS) }.
+ */
+function gcodeLegend() {
+    if (!_gcode.layers.length) return null;
+    const mode = _gcode.colorBy, def = COLOR_MODES.find(m => m.id === mode);
+    if (mode === 'type') {
+        const present = new Set();
+        for (const L of _gcode.layers) for (let i = 0; i < L.types.length; i++) present.add(L.types[i]);
+        return { mode, label: def.label, unit: '', items: TYPE_NAMES.map((name, id) => ({
+            name, label: TYPE_LABELS[id], color: TYPE_COLORS[id], visible: !_gcode.hidden.has(name), id,
+        })).filter(it => present.has(it.id)) };
+    }
+    const [min, max] = _gcode.range || [0, 0], mid = (min + max) / 2;
+    return { mode, label: def.label, unit: def.unit, min, mid, max, minText: legendText(min),
+        midText: legendText(mid), maxText: legendText(max), gradient: rampCss() };
+}
+
+/** Layers 1..n are drawn (clamped to what exists); layer n is bright, the earlier ones dimmed. */
+function setGcodeLayer(n) {
+    const count = _gcode.extRanges.length;
+    if (!gcodeGroup || !count) return;
+    n = Math.min(Math.max(Math.round(Number(n)) || 1, 1), count);
+    _gcode.layer = n;
+    const [s, e] = _gcode.extRanges[n - 1];
+    _gcode.dim.geometry.setDrawRange(0, s);
+    _gcode.bright.geometry.setDrawRange(s, e - s);
+    _applyGcodeTravel();
+    needsRender = true;
+}
+
+function _applyGcodeTravel() {
+    if (!_gcode.trv || !_gcode.layer) return;
+    const [s, e] = _gcode.trvRanges[_gcode.layer - 1];
+    _gcode.trv.geometry.setDrawRange(s, e - s);
+    _gcode.trv.visible = _gcode.travel;
+}
+
+/** Show the travel (non-printing) moves of the current layer. */
+function setGcodeTravel(on) {
+    _gcode.travel = !!on;
+    _applyGcodeTravel();
+    needsRender = true;
+}
+
+/** Print view on or off: on draws the gcode instead of the model and pieces and fits the camera to it. */
+function setGcodeMode(on) {
+    on = !!on;
+    if (on === _gcodeMode) return;
+    _gcodeMode = on;
+    if (gcodeGroup) gcodeGroup.visible = on;
+    // Off: refit to what is shown again (the pieces or the model).
+    if ((on && gcodeGroup) || !on) _fitCamera(_visibleBounds());
+    needsRender = true;
+}
+
+/** Drop the gcode (no-op without any). */
+function clearGcode() {
+    if (gcodeGroup) {
+        modelScene?.remove(gcodeGroup);
+        gcodeGroup.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+        gcodeGroup = null;
+    }
+    Object.assign(_gcode, { extRanges: [], trvRanges: [], layer: 0, bright: null, dim: null, trv: null,
+                            box: null, zs: [], layers: [], vBase: [], colAttr: null, idxAttr: null, range: null });
     needsRender = true;
 }
 
@@ -1873,13 +2564,16 @@ window._readBuildParams     = _readBuildParams;
 window.setViewerAutoRotate  = setViewerAutoRotate;
 window.resetViewerCamera    = resetViewerCamera;
 window.rebuildViewerColors  = _rebuildColors;
+window.viewerColorbar       = viewerColorbar;
+window.viewerLayers         = viewerLayers;
+window.setViewerLayerVisible = setViewerLayerVisible;
 window.setViewerSatRoofs    = setViewerSatRoofs;
 window.setViewerNormals     = setViewerNormals;
 window.setViewerWireframe   = setViewerWireframe;
 window.refreshCityLayers    = refreshCityLayers;
 // The F-DETAIL switches are part of the finished model's request (cityExportBody) too.
 if (typeof document !== 'undefined') {
-    const detailControl = /^city(Alhambra|RoofShapes|Trees)$/;
+    const detailControl = /^(city(Alhambra|RoofShapes|Trees)|trailsShow(Ski|Hiking|Areas))$/;
     ['input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
         if (detailControl.test(e.target?.id || '')) refreshCityLayers();
     }));
@@ -1888,6 +2582,21 @@ window.updateBedOutline     = updateBedOutline;
 window.puzzleEdgesFor       = puzzleEdgesFor;
 window.resetPuzzleEdges     = resetPuzzleEdges;
 window.clearViewerModel     = clearViewerModel;
+window.showPieces           = showPieces;
+window.setPiecesMode        = setPiecesMode;
+window.setPieceVisible      = setPieceVisible;
+window.setPiecesExplode     = setPiecesExplode;
+window.isolatePiece         = isolatePiece;
+window.selectPiece          = selectPiece;
+window.clearPieces          = clearPieces;
+window.showGcode            = showGcode;
+window.setGcodeLayer        = setGcodeLayer;
+window.setGcodeTravel       = setGcodeTravel;
+window.setGcodeColorBy      = setGcodeColorBy;
+window.setGcodeTypeVisible  = setGcodeTypeVisible;
+window.gcodeLegend          = gcodeLegend;
+window.setGcodeMode         = setGcodeMode;
+window.clearGcode           = clearGcode;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auto-rebuild wiring

@@ -45,16 +45,16 @@ app.mount('#vue-app');
 const ALL_KEYS = [
     'map', 'globeScene', 'globe',
     'drawnItems', 'preloadedLayer', 'editMarkersLayer', 'boundingBox',
-    'selectedRegion', 'coordinatesData',
+    'selectedRegion', 'coordinatesData', 'printedModels',
     'lastDemData', 'currentDemBbox', 'lastWaterMaskData',
     'layerBboxes', 'layerStatus', 'demParams',
     'landCoverConfig', 'landCoverConfigDefaults',
-    'waterOpacity', 'curvePoints', 'activeCurvePreset',
+    'waterOpacity', 'viewRotation', 'curvePoints', 'activeCurvePreset',
     'originalDemValues', 'curveDataVmin', 'curveDataVmax',
-    'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas',
+    'osmCityData', 'cityRasterSourceCanvas', 'compositeDemSourceCanvas', 'finalHeightSourceCanvas', 'finalHeightStatus',
     'compositeCityRaster',
     'satImgSourceCanvas', '_satImgRawCanvas', '_satImgBbox',
-    'generatedModelData', 'terrainMesh',
+    'generatedModelData', 'terrainMesh', 'cuts',
     '_updateWorkflowStepper', '_applyCurveSettings',
     'haversineDiagKm',
 ] as const;
@@ -63,7 +63,7 @@ const ALL_KEYS = [
 const RAW_KEYS = new Set([
     'map', 'globeScene', 'globe',
     'drawnItems', 'preloadedLayer', 'editMarkersLayer', 'boundingBox',
-    'cityRasterSourceCanvas', 'compositeDemSourceCanvas',
+    'cityRasterSourceCanvas', 'compositeDemSourceCanvas', 'finalHeightSourceCanvas',
     'satImgSourceCanvas', '_satImgRawCanvas',
     'terrainMesh',
     // Tens of thousands of features: deep reactivity put a Vue proxy on every read of
@@ -131,6 +131,9 @@ function installAppStateBridge(): void {
 
     // (d) Replace window.appState
     (window as unknown as Record<string, unknown>).appState = bridgeProxy;
+
+    // The city data can arrive after the preview was built (reload): redraw the quick view.
+    _methods.on('osmCityData', (v) => { if (v) window.refreshCityLayers?.(); });
 
     console.log('[vue] appState bridge installed — backed by Pinia store');
 }

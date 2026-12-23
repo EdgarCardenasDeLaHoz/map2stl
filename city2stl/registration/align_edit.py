@@ -13,6 +13,8 @@ from __future__ import annotations
 import base64
 import json
 import math
+import os
+import re
 
 import numpy as np
 
@@ -40,6 +42,20 @@ def _norm_u8(hm: np.ndarray) -> np.ndarray:
     return np.clip(a / hi * 255.0, 0, 255).astype(np.uint8)
 
 
+_SLUG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _slug_dir(slug, base):
+    """`base / slug`, after checking the request's slug is a plain name and the path stays inside `base`
+    (ValueError otherwise: a slug goes into file paths, so no separators, dots or drive letters)."""
+    if not isinstance(slug, str) or not _SLUG_RE.match(slug):
+        raise ValueError(f"bad city slug: {slug!r}")
+    p = (base / slug).resolve()
+    if base.resolve() not in p.parents:
+        raise ValueError(f"bad city slug: {slug!r}")
+    return p
+
+
 def _load_gray(slug: str, name: str) -> np.ndarray:
     """Load a per-city raster as float64, NaNs INTACT.
 
@@ -54,11 +70,11 @@ def _load_gray(slug: str, name: str) -> np.ndarray:
     signal api_refine hands to OpenCV is the binary building_edges output,
     which carries no NaN, so no filling is needed downstream either.
     """
-    npy = data_dir() / slug / f"{name}.npy"
+    npy = _slug_dir(slug, data_dir()) / f"{name}.npy"
     if npy.exists():
         return np.load(npy).astype(np.float64)
     import cv2
-    png = data_dir() / slug / f"{name}.png"
+    png = _slug_dir(slug, data_dir()) / f"{name}.png"
     if not png.exists():
         raise FileNotFoundError(f"missing raster: {png}")
     img = cv2.imread(str(png), cv2.IMREAD_GRAYSCALE)
@@ -68,7 +84,7 @@ def _load_gray(slug: str, name: str) -> np.ndarray:
 
 
 def _meta(slug: str) -> dict:
-    p = data_dir() / slug / "meta.json"
+    p = _slug_dir(slug, data_dir()) / "meta.json"
     if not p.exists():
         raise FileNotFoundError(f"unknown city slug: {slug}")
     return json.loads(p.read_text())
@@ -139,8 +155,10 @@ def api_save(body: dict) -> dict:
     slug = str(body["slug"])
     payload = body.get("payload") or body
     ground_truth_dir().mkdir(parents=True, exist_ok=True)
-    out = ground_truth_dir() / f"{slug}.json"
-    out.write_text(json.dumps(payload, indent=2))
+    out = _slug_dir(slug, ground_truth_dir()).with_name(f"{slug}.json")
+    tmp = out.with_name(f"{slug}.json.tmp{os.getpid()}")
+    tmp.write_text(json.dumps(payload, indent=2))
+    os.replace(tmp, out)
     return {"ok": True, "path": str(out), "bytes": out.stat().st_size}
 
 
@@ -154,7 +172,7 @@ def api_load(body: dict) -> dict:
     and the caller falls back to the guess.
     """
     slug = str(body["slug"])
-    path = ground_truth_dir() / f"{slug}.json"
+    path = _slug_dir(slug, ground_truth_dir()).with_name(f"{slug}.json")
     if not path.is_file():
         return {"ok": True, "found": False, "path": str(path)}
     try:

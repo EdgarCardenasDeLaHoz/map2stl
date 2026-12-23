@@ -11,6 +11,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
+
 logger = logging.getLogger(__name__)
 
 
@@ -232,6 +234,13 @@ class ExportContext:
     # after the export, what the feature stage cut (see export.mesh_terrain_stage).
     vector_rivers_note: str | None = None
     vector_rivers_report: dict | None = None
+    # F-CUT (core/cut.py): the active cut (None = whole region), the whole region's bbox and
+    # grid shape before the crop, and its elevation relief (m) so "fit" keeps the region's
+    # vertical scale.
+    cut: Any = None
+    region_bbox: dict | None = None
+    region_shape: tuple | None = None
+    region_relief_m: float | None = None
 
     @classmethod
     def from_request(cls, data: dict) -> ExportContext:
@@ -303,6 +312,31 @@ class ExportContext:
             except DemGone:
                 bbox = None
 
+        # F-CUT: crop the region's grid to the active cut (before the wings crop, which
+        # then works on the cut piece). mm_per_pixel is corrected so mm per metre stays the
+        # region's (cut.cut_size); "auto" vertical scale is decided on the whole region.
+        from app.server.core.cut import crop_grid, cut_filename, cut_size, parse_cut
+        cut = parse_cut(data, bbox)
+        mm_per_pixel = float(data.get("mm_per_pixel", 1.0))
+        z_mode = str(data.get("z_mode", "auto"))
+        region_bbox = region_shape = region_relief = None
+        name = data.get("name", "terrain")
+        if cut is not None:
+            region_bbox, region_shape = dict(bbox), (height, width)
+            arr = np.asarray(dem_values, dtype=np.float64)
+            arr = arr[np.isfinite(arr)]
+            if data.get("sea_level_cap"):
+                arr = np.maximum(arr, 0.0)
+            region_relief = float(arr.max() - arr.min()) if arr.size else None
+            if z_mode == "auto":
+                from city2stl.city_model import AUTO_TRUE_SCALE_MAX_KM, bbox_diagonal_km
+                z_mode = "true" if bbox_diagonal_km(bbox) < AUTO_TRUE_SCALE_MAX_KM else "fit"
+            dem_values, height, width, bbox, carve_m = crop_grid(
+                dem_values, height, width, region_bbox, cut, dem_settings, water, carve_m)
+            mm_per_pixel = cut_size(mm_per_pixel, region_bbox, region_shape, bbox,
+                                    (height, width))
+            name = cut_filename(name, cut)
+
         # Opt-in: the largest wing-free rectangle keeps only ~43% of a Europe-sized LAEA
         # region (user, 2026-10-17), so it stays off until the projected frame's Inside mode
         # (F-FRAME) turns it on.
@@ -319,12 +353,12 @@ class ExportContext:
             base_height=float(data.get("base_height", 5)),
             exaggeration=float(data.get("exaggeration", 1.0)),
             sea_level_cap=bool(data.get("sea_level_cap", False)),
-            name=data.get("name", "terrain"),
-            mm_per_pixel=float(data.get("mm_per_pixel", 1.0)),
+            name=name,
+            mm_per_pixel=mm_per_pixel,
             composite_layers=composite_layers,
             bbox=bbox,
             composite_error=composite_error,
-            z_mode=str(data.get("z_mode", "auto")),
+            z_mode=z_mode,
             median_size=int(data.get("median_size", 3)),
             carve_m=carve_m,
             river_depth_mm=float(data["river_depth_mm"]) if data.get("river_depth_mm") else None,
@@ -336,6 +370,8 @@ class ExportContext:
             lake_carve_m=water.get("lake_carve") if vector_rivers else None,
             river_layers=river_layers if vector_rivers else None,
             vector_rivers_note=vector_note,
+            cut=cut, region_bbox=region_bbox, region_shape=region_shape,
+            region_relief_m=region_relief,
         )
 
 

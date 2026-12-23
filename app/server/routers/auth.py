@@ -4,16 +4,15 @@ routers/auth.py — /api/auth/* endpoints for service authentication status and 
 
 from __future__ import annotations
 
-import json
+import asyncio
 import logging
 
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
-# config.json lives at the map2stl root, which is where config.py and geo2stl both
-# look for it. This module used to derive its own path one `.parent` short, so a saved
-# key was written to app/config.json — a file nothing reads.
-from app.server.core.tile_store import CONFIG_PATH as _CONFIG_PATH
+# config.json lives at the map2stl root (tile_store.CONFIG_PATH); every write goes
+# through tile_store.update_config, the one locked, atomic writer.
+from app.server.core import tile_store
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])
@@ -62,8 +61,10 @@ def _check_opentopo() -> dict:
 @router.get("/api/auth/status")
 async def auth_status():
     """Return authentication status for all external services."""
+    # initialize_earth_engine() can block for seconds: keep it off the event loop.
+    earth_engine = await asyncio.to_thread(_check_earth_engine)
     return JSONResponse(content={
-        "earth_engine": _check_earth_engine(),
+        "earth_engine": earth_engine,
         "opentopo": _check_opentopo(),
     })
 
@@ -76,11 +77,7 @@ async def save_opentopo_key(body: dict = Body(...)):
         return JSONResponse(status_code=400, content={"error": "Key must not be empty"})
 
     try:
-        cfg = {}
-        if _CONFIG_PATH.exists():
-            cfg = json.loads(_CONFIG_PATH.read_text())
-        cfg["opentopo_api_key"] = key
-        _CONFIG_PATH.write_text(json.dumps(cfg, indent=2))
+        await asyncio.to_thread(tile_store.update_config, {"opentopo_api_key": key})
         logger.info("OpenTopography API key saved to config.json")
 
         # Apply immediately to the running process so the user doesn't have to
@@ -100,7 +97,6 @@ async def get_tile_store():
     fetch returns zeros and the map goes flat — so the state of the folder is
     surfaced next to the API keys rather than left to be inferred.
     """
-    from app.server.core import tile_store
     return JSONResponse(content=tile_store.status())
 
 
@@ -115,9 +111,8 @@ async def save_tile_store(body: dict = Body(...)):
     if not path:
         return JSONResponse(status_code=400, content={"error": "Path must not be empty"})
 
-    from app.server.core import tile_store
     try:
-        result = tile_store.set_path(path)
+        result = await asyncio.to_thread(tile_store.set_path, path)
     except Exception as exc:
         logger.error("Failed to save the tile store path: %s", exc)
         return JSONResponse(status_code=500, content={"error": str(exc)})
@@ -136,7 +131,6 @@ async def browse_tile_store():
     desktop app. The dialog blocks until the user answers it, so it runs in the
     executor rather than on the event loop.
     """
-    from app.server.core import tile_store
     from app.server.core.validation import run_sync
 
     try:
@@ -200,14 +194,14 @@ async def complete_earth_engine_auth(body: dict = Body(...)):
         )
 
     try:
-        _ee_auth_flow.save_code(code)
+        await asyncio.to_thread(_ee_auth_flow.save_code, code)
         _ee_auth_flow = None
 
         from geo2stl.sat2stl import reset_earth_engine_status_cache
         reset_earth_engine_status_cache()
 
         # Confirm it actually works before telling the client "authenticated".
-        status = _check_earth_engine()
+        status = await asyncio.to_thread(_check_earth_engine)
         return JSONResponse(content={"ok": bool(status["authenticated"]), "error": status["error"]})
     except Exception as exc:
         logger.error("Failed to complete Earth Engine auth: %s", exc)

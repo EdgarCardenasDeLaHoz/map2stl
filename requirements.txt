@@ -18,7 +18,7 @@ numpy==1.26.4
 scipy==1.15.2
 pillow==11.2.1
 opencv-python==4.11.0.86
-shapely==2.1.0
+shapely==2.1.2
 trimesh==4.6.8
 triangle==20250106   # constrained triangulation for numpy2stl 3MF/puzzle export
 rtree>=1.0           # BVH index required by trimesh ray-casting (stl_import.py)
@@ -66,7 +66,7 @@ scikit-image==0.26.0
 # uncomment below (and optionally add segmentation-models-pytorch) for the CPU build.
 # torch>=2.0
 # torchvision>=0.15
-# timm>=0.9
+# timm>=0.9  # also needed by city2stl/height/satellite/geopose.py (RS3DAda, AltiMap backends)
 # transformers>=4.40
 # segmentation-models-pytorch>=0.3  # optional U-Net via smp; timm fallback used otherwise
 

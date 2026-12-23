@@ -82,3 +82,6 @@ tools/align_tool/_debug/
 .claude/worktrees/
 # OneDrive conflict copies and strays, archived instead of deleted
 data/archive/
+
+# Meshes written for "Open in Cura" (app/server/routers/print.py)
+exports/

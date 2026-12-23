@@ -2,7 +2,7 @@
   <div id="sidebarListView" class="rl">
     <div class="rl-filters">
       <input id="coordSearch" v-model="search" type="search" class="rl-search" autocomplete="off"
-             placeholder="Search regions…" aria-label="Search regions">
+             placeholder="Search names, descriptions, tags…" aria-label="Search regions">
       <div class="rl-bar">
         <div v-if="list.showScopeTabs" class="rl-seg" role="tablist" aria-label="Which regions to list">
           <button type="button" role="tab" :aria-selected="list.effectiveScope === 'view'"
@@ -17,6 +17,10 @@
                 aria-label="Filter regions by continent">
           <option value="all">All continents</option>
           <option v-for="c in store.continents" :key="c" :value="c">{{ c }}</option>
+        </select>
+        <select id="coordCategoryFilter" v-model="category" class="rl-continent"
+                :class="{ filtered: category !== 'all' }" aria-label="Filter regions by category">
+          <option v-for="c in store.categories" :key="c.value" :value="c.value">{{ c.label }} ({{ c.count }})</option>
         </select>
       </div>
     </div>
@@ -54,6 +58,9 @@
                 <span class="rl-name coordinate-item-name">{{ r.name }}</span>
                 <span class="rl-meta">{{ meta(r) }}</span>
               </span>
+              <span v-if="hasTag(r, 'ski')" class="rl-pill">Ski</span>
+              <span v-if="hasTag(r, 'city')" class="rl-pill">City</span>
+              <span v-if="printedOf(r.name)" class="rl-pill printed" :title="printedTitle(printedOf(r.name))">Printed</span>
               <button type="button" class="rl-edit coordinate-item-edit" :aria-label="`Edit ${r.name}`"
                       title="Edit name, group and bounds" @click.stop="store.openEditor(r.name)">✎</button>
             </div>
@@ -83,7 +90,9 @@ import { useRegionsStore } from '../stores/regions';
 
 function startDraw() { (window as any).newRegion?.startDraw(); }
 import { formatBboxDims, regionColor } from '../../modules/regions/region-geometry.js';
-import { metaLine } from './regionList';
+import { metaLine, regionTags } from './regionList';
+import { printedEntry, printedTitle } from '../../modules/regions/printed-models.js';
+import { useAppStore } from '../stores/app';
 
 const store = useRegionsStore();
 const list = computed(() => store.list);
@@ -91,6 +100,10 @@ const listEl = ref<HTMLElement | null>(null);
 
 const search = computed({ get: () => store.search, set: (v: string) => store.setSearch(v) });
 const continent = computed({ get: () => store.continent, set: (v: string) => store.setContinent(v) });
+const category = computed({ get: () => store.category, set: (v: string) => store.setCategory(v) });
+const app = useAppStore();
+const hasTag = (r: any, tag: string) => regionTags(r).includes(tag);
+const printedOf = (name: string) => printedEntry(name, app.printedModels);
 
 const isCollapsed = (c: string) => store.collapsed.includes(c);
 const colorOf = (name: string) => regionColor(name);
@@ -141,6 +154,13 @@ watch(() => store.selectedName, async (name) => {
   padding: 4px 8px; max-width: 128px; cursor: pointer;
 }
 .rl-continent option { background: #2c2c2e; color: #f2f2f7; }
+.rl-continent.filtered { outline: 2px solid #fff; outline-offset: -2px; }
+/* Tag / Printed pills on a row */
+.rl-pill {
+  flex: none; padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600;
+  color: #8fc1ff; background: rgba(74, 158, 255, 0.16);
+}
+.rl-pill.printed { color: #7fd99a; background: rgba(48, 209, 88, 0.16); }
 .rl-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 8px; }
 .rl-empty { display: flex; flex-direction: column; gap: 6px; padding: 24px 12px; text-align: center; color: var(--dim, #98989f); font-size: 12px; }
 .rl-empty b { color: var(--text, #f2f2f7); font-size: 13px; }

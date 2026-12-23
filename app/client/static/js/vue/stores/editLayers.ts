@@ -11,7 +11,7 @@
 import { defineStore } from 'pinia';
 import { checked, num, setChecked, setField, val } from '../dom-fields';
 
-export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders';
+export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders' | 'finalHeight';
 
 export interface EditLayer {
   id: EditLayerId;
@@ -23,6 +23,11 @@ export interface EditLayer {
   fixed?: boolean;
   /** Only with this ⚙ tool (or Everything). */
   tool?: string;
+  /**
+   * No model side: its eye is the whole control (Borders, Land cover, Final height, Mesh,
+   * Terrain). inModel() then only mirrors map visibility and is never a print input.
+   */
+  viewOnly?: boolean;
   /** Whether it is in the model now. */
   inModel: () => boolean;
   /** Put it in the model or take it out (writes the existing controls). */
@@ -51,7 +56,7 @@ export const EDIT_LAYERS: EditLayer[] = [
     pictures: () => [],
   },
   {
-    id: 'terrain', name: 'Terrain', icon: '⛰', stack: 'Dem', fixed: true,
+    id: 'terrain', name: 'Terrain', icon: '⛰', stack: 'Dem', fixed: true, viewOnly: true,
     inModel: () => true,
     setInModel: () => {},
     pictures: () => [
@@ -60,7 +65,7 @@ export const EDIT_LAYERS: EditLayer[] = [
     ],
   },
   {
-    id: 'landcover', name: 'Land cover', icon: '🌿', stack: 'Sat',
+    id: 'landcover', name: 'Land cover', icon: '🌿', stack: 'Sat', viewOnly: true,
     // Preview only: land cover has no server-side channel yet (composite-spec.js).
     inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('Sat'),
     setInModel: () => {},
@@ -87,11 +92,18 @@ export const EDIT_LAYERS: EditLayer[] = [
     pictures: () => [w().appState?.waterHydrologyCanvas],
   },
   {
-    id: 'borders', name: 'Borders', icon: '🗺', stack: 'Borders',
+    id: 'borders', name: 'Borders', icon: '🗺', stack: 'Borders', viewOnly: true,
     // View only (user 2026-10-05): country and state lines on the map, never in the print.
     inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('Borders'),
     setInModel: () => {},
     pictures: () => [w().appState?.bordersSourceCanvas],
+  },
+  {
+    id: 'finalHeight', name: 'Final height', icon: '📈', stack: 'FinalHeight', viewOnly: true,
+    // View only: the height grid the terrain prints from (water, rivers, sea cap, trees).
+    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('FinalHeight'),
+    setInModel: () => {},
+    pictures: () => [w().appState?.finalHeightSourceCanvas],
   },
   {
     id: 'trails', name: 'Trails', icon: '🥾', stack: 'Trails',
@@ -106,7 +118,7 @@ export const EDIT_LAYERS: EditLayer[] = [
     pictures: () => [w().appState?.cityRasterSourceCanvas, document.getElementById('layerCityRasterCanvas') as HTMLCanvasElement | null],
   },
   {
-    id: 'mesh', name: 'Import layer', icon: '📐', stack: 'MeshImport',
+    id: 'mesh', name: 'Import layer', icon: '📐', stack: 'MeshImport', viewOnly: true,
     inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('MeshImport'),
     setInModel: () => {},
     pictures: () => [],
@@ -138,9 +150,12 @@ export function isEditLayerWanted(id: EditLayerId): boolean {
 }
 w().isEditLayerWanted = isEditLayerWanted;
 
-/** Show or hide a layer's preview on the canvas (loads it the first time). */
-export function setPreviewVisible(stack: string, on: boolean): void {
-  if (w().setLayerVisible) { w().setLayerVisible(stack, on); return; }
+/**
+ * Show or hide a layer's preview on the canvas (loads it the first time). `user` true is the
+ * rail's eye: a hide is remembered, so it survives the terrain's "show what prints" pass.
+ */
+export function setPreviewVisible(stack: string, on: boolean, user = false): void {
+  if (w().setLayerVisible) { w().setLayerVisible(stack, on, user ? { user: true } : {}); return; }
   const active = w().getActiveLayers?.() as Set<string> | undefined;
   if (!active) return;
   if (active.has(stack) !== on) w().setStackMode?.(stack);

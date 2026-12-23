@@ -19,14 +19,36 @@ covers the box, no vegetation signal, nothing survives the cleanup).
     nDSM > 2.5 m
     AND NOT within 2 m of an OSM building
     AND (inside an OSM green polygon OR ExG > 0.115)
-    -> depinch -> open with a 0.8 mm disk -> drop components < 1 mm2 -> fill holes < 0.5 mm2
+    -> majority (binary median) over a 1 mm disk -> depinch -> open with a 0.4 mm disk
+    -> drop components < 1 mm2 -> fill holes < 0.5 mm2
+
+The majority filter (:func:`majority_filter`) reads the mask as stand-level cover: a cell is
+canopy when at least half of the disk around it is. Lidar crowns of conifer forest are spiky
+(narrow crowns, ground between them on a ~2 m grid), so the study's 0.8 mm opening alone
+erased open stands and left speckle: on Breckenridge it kept 41 % of the ESA WorldCover tree
+area in 6,260 fragments; majority + a 0.4 mm opening keep 72 % in 2,341 (97 % of the mask inside
+ESA tree either way; ``docs/decisions/mesh-pipeline.md``, 2026-12-05).
+
+**Disk cache** (``city_canopy``, :func:`canopy_layer`): the layer is stored under a key of the box,
+scale, providers, params, a digest of the OSM buildings / green, the zoom of the ExG image and
+the fingerprint (file, mtime, size) of the survey nDSM entries on disk. A hit skips the lidar
+load, the photo load, the ExG and the mask (19-27 s on Breckenridge). Only complete layers
+(survey + satellite ExG) are stored; ``MAP2STL_CITY_CACHE=0`` bypasses it.
 
 ExG is ``2g - r - b`` on chromaticity-normalised colours (Woebbecke); 0.115 is the study's
 Youden optimum (TPR 0.95 on tall park pixels, FPR 0.05 on roofs). The study's two signals:
 lidar is necessary, greenness adds street trees and patios OSM lacks (46 % of the canopy).
 
-**Heights:** nDSM clipped to 30 m, smoothed with a 0.4 mm gaussian (normalised by the mask, so
-crowns do not droop at the edge), at least 2.5 m.
+**Heights (crowns, CANOPY_VERSION 3):** the mask is split into crowns by a marker watershed on
+the lightly smoothed nDSM (markers = local maxima at least ``max(crown_sep_min_m, crown_sep_mm)``
+apart, so crowns closer than a print can show stay one crown). Each crown gets one robust top,
+the highest cell of the 3x3-median-filtered nDSM (clipped to 30 m, at least 2.5 m), and a dome:
+``top * (edge + (1 - edge) * (1 - (1 - d/R)^2))`` (a paraboloid: flat at the top, a finite slope at
+the edge), ``d`` the distance to the crown's own outline, ``R`` its largest ``d``. So a crown is rounded, its outer wall is ``edge_frac`` of its
+top instead of a full-height cliff, and two touching crowns meet in a valley. Measured on
+Granada (``docs/decisions/mesh-pipeline.md``, 2026-12-12): the earlier mask-normalised blur
+held crown peaks at 0.88 of the nDSM, kept the outer wall at 45 % of the crown top, and left
+69 % of crown peaks inside a component shared with others (one held 503).
 
 **Stage 2, :func:`canopy_solids`:** one watertight solid per connected crown area. Outline
 from the mask (simplified to 0.2 mm), top from the heightfield TIN's vertices inside it
@@ -60,12 +82,14 @@ logger = logging.getLogger(__name__)
 Mesh = tuple[np.ndarray, np.ndarray]
 
 #: Bump when the canopy geometry changes: part of the solid's cache key.
-CANOPY_VERSION = 1
+CANOPY_VERSION = 3
 #: Survey providers whose surface includes vegetation, in order of preference. CNIG MDSn is
 #: left out: it models buildings only.
 TREE_PROVIDERS = ("rediam_mdhn", "ign_lidarhd", "cuzk_dmp", "usgs_3dep", "usgs_3dep_ept")
 #: Metres per cell asked of the satellite image for the ExG test.
 RGB_TARGET_M_PER_PX = 1.0
+#: Disk-cache namespace of finished layers (``geo2stl.cache.NAMESPACE_TTL``).
+NS_CANOPY = "city_canopy"
 
 
 @dataclass(frozen=True)
@@ -75,11 +99,16 @@ class CanopyParams:
     min_height_m: float = 2.5          # nDSM above this is a crown candidate
     building_buffer_m: float = 2.0     # no canopy within this of an OSM building
     exg_min: float = 0.115             # greenness that stands in for OSM green
-    open_mm: float = 0.8               # morphological opening, disk diameter
+    majority_mm: float = 1.0           # majority (binary median) filter, disk diameter; 0 = off
+    majority_frac: float = 0.5         # share of that disk that must be canopy (0.5 = median)
+    open_mm: float = 0.4               # morphological opening, disk diameter (0 = off)
     min_area_mm2: float = 1.0          # smaller crown areas are dropped
     hole_mm2: float = 0.5              # smaller holes are filled
     clip_m: float = 30.0               # crown height cap
-    sigma_mm: float = 0.4              # height smoothing
+    sigma_mm: float = 0.4              # nDSM smoothing for crown peaks (capped at crown_sep/3)
+    crown_sep_mm: float = 0.8          # crown peaks closer than this at print scale merge...
+    crown_sep_min_m: float = 3.0       # ...or closer than this on the ground
+    edge_frac: float = 0.25            # crown height at its outline, share of its top
     seat_mm: float = 0.6               # the solid reaches this far below the terrain
     tin_tol_mm: float = 0.25           # heightfield TIN vertical tolerance
     outline_tol_mm: float = 0.3        # outline simplification (study 0.2: +20 % faces here)
@@ -132,10 +161,17 @@ class CanopyFetch:
 
     ndsm: Callable[[dict, Sequence[str]], tuple[str, np.ndarray, Affine] | None] = None  # type: ignore[assignment]
     rgb: Callable[[dict], tuple[np.ndarray, dict] | None] = None  # type: ignore[assignment]
+    #: ``fingerprint(bbox, providers) -> JSON-able | None``: identifies the data ``ndsm`` / ``rgb``
+    #: would return without loading it (None = unknown, so the layer is not cached). The default
+    #: reads the survey cache files; replace it for tests that exercise the layer cache.
+    fingerprint: Callable[[dict, Sequence[str]], object] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
+        # only the default loaders can be fingerprinted: custom ones are never cached
+        custom = self.ndsm is not None or self.rgb is not None
         self.ndsm = self.ndsm or _default_ndsm
         self.rgb = self.rgb or _default_rgb
+        self.fingerprint = self.fingerprint or (None if custom else _default_fingerprint)
 
 
 def _grid_resolution_m(bbox: dict, native_m: float) -> float:
@@ -160,6 +196,73 @@ def _default_ndsm(bbox: dict, providers: Sequence[str]):
         if got is not None:
             return name, got[0], got[1]
     return None
+
+
+def _default_fingerprint(bbox: dict, providers: Sequence[str]):
+    """Survey nDSM cache files (path, mtime, size) the default loaders would read, plus the
+    ExG image's zoom and tile range; None when no nDSM is cached yet (nothing to key on)."""
+    import glob
+    import os
+
+    from city2stl.height.providers import survey
+    from geo2stl import cache as gc
+    from geo2stl.cache import make_cache_key
+    from geo2stl.imagery import choose_zoom, tile_range
+
+    n, s, e, w = (bbox[k] for k in ("north", "south", "east", "west"))
+    found = []
+    for name in providers:
+        p = survey.PROVIDERS.get(name)
+        if p is None or not p.covers(bbox):
+            continue
+        res = round(float(_grid_resolution_m(bbox, p.resolution_m)), 3)
+        for ns_dir in sorted(glob.glob(os.path.join(str(gc.CACHE_ROOT), f"survey_{name}*"))):
+            ns = os.path.basename(ns_dir)
+            key = make_cache_key(ns, n, s, e, w, {"resolution_m": res})
+            f = os.path.join(ns_dir, f"{key}.npz")
+            try:
+                st = os.stat(f)
+            except OSError:
+                continue
+            found.append([ns, key, st.st_mtime_ns, st.st_size])
+        if found:
+            break   # the first provider with data is the one ``_default_ndsm`` uses
+    if not found:
+        return None
+    zoom = choose_zoom(bbox, target_m_per_px=RGB_TARGET_M_PER_PX)
+    return {"ndsm": found, "zoom": zoom, "tiles": list(tile_range(bbox, zoom))}
+
+
+def _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fingerprint) -> str:
+    from city2stl import model_cache as mc
+
+    return mc.digest(mc.MODEL_CACHE_VERSION, CANOPY_VERSION, "canopy_layer",
+                     {k: float(bbox[k]) for k in ("north", "south", "east", "west")},
+                     round(mm_per_m, 9), bool(preview), list(providers), p.__dict__,
+                     mc.digest(buildings_fc), mc.digest(green_fc), fingerprint)
+
+
+def _layer_read(key: str, p: CanopyParams, preview: bool) -> CanopyLayer | None:
+    from geo2stl.cache import read_array_cache
+
+    got = read_array_cache(NS_CANOPY, key)
+    if got is None:
+        return None
+    arrays, meta = got
+    try:
+        return CanopyLayer(arrays["height_m"].astype(np.float32), Affine(*meta["transform"][:6]),
+                           float(meta["mm_per_m"]), meta["provider"], preview, p, meta["stats"])
+    except (KeyError, TypeError, ValueError) as exc:   # a corrupt entry is a miss
+        logger.warning("canopy cache %s unreadable: %s", key[:8], exc)
+        return None
+
+
+def _layer_write(key: str, layer: CanopyLayer) -> None:
+    from geo2stl.cache import write_array_cache
+
+    write_array_cache(NS_CANOPY, key, {"height_m": layer.height_m},
+                      {"transform": list(layer.transform)[:6], "mm_per_m": layer.mm_per_m,
+                       "provider": layer.provider, "stats": layer.stats}, keep_dtype=True)
 
 
 def _default_rgb(bbox: dict):
@@ -234,6 +337,22 @@ def _disk(radius_px: float) -> np.ndarray:
     return (x * x + y * y) <= r * r + 1e-9
 
 
+def majority_filter(mask: np.ndarray, radius_px: float, frac: float = 0.5) -> np.ndarray:
+    """``mask`` voted over a disk of ``radius_px`` cells: a cell is set when at least ``frac``
+    of the disk around it is (``frac`` 0.5 is the binary median filter). Cells past the array
+    edge do not vote, so the edge is not eroded. Removes speckle and fills the gaps between
+    crowns of a stand in one pass."""
+    from scipy.signal import fftconvolve
+
+    m = np.asarray(mask, dtype=bool)
+    disk = _disk(radius_px).astype(np.float32)
+    if disk.size == 1 or not m.any():
+        return m.copy()
+    votes = fftconvolve(m.astype(np.float32), disk, mode="same")
+    voters = fftconvolve(np.ones(m.shape, np.float32), disk, mode="same")
+    return votes >= frac * np.maximum(voters, 1e-6) - 1e-3
+
+
 def canopy_mask(ndsm: np.ndarray, *, px_m: tuple[float, float], mm_per_m: float,
                 buildings: np.ndarray | None = None, green: np.ndarray | None = None,
                 exg: np.ndarray | None = None, params: CanopyParams | None = None
@@ -260,8 +379,13 @@ def canopy_mask(ndsm: np.ndarray, *, px_m: tuple[float, float], mm_per_m: float,
 
     px_mm = (px_m[0] * mm_per_m, px_m[1] * mm_per_m)
     px_mm_mean = float(np.mean(px_mm))
-    mask = depinch(raw)
-    if mask.any():
+    mask = raw
+    if p.majority_mm > 0 and mask.any():
+        # the vote fills gaps, so a house inside a stand would be painted over: re-exclude
+        mask = majority_filter(mask, 0.5 * p.majority_mm / px_mm_mean, p.majority_frac) & ~near
+    stats["majority_ha"] = _ha(mask, px_m)
+    mask = depinch(mask)
+    if p.open_mm > 0 and mask.any():
         mask = ndi.binary_opening(mask, structure=_disk(0.5 * p.open_mm / px_mm_mean))
     cell_mm2 = px_mm[0] * px_mm[1]
     mask = _drop_small(mask, p.min_area_mm2 / cell_mm2)
@@ -294,18 +418,82 @@ def _ha(mask: np.ndarray, px_m: tuple[float, float]) -> float:
     return round(float(mask.sum()) * px_m[0] * px_m[1] / 1e4, 2)
 
 
+def crown_labels(ndsm: np.ndarray, mask: np.ndarray, *, mm_per_m: float,
+                 px_m: tuple[float, float], params: CanopyParams | None = None
+                 ) -> tuple[np.ndarray, int]:
+    """(labels, count): ``mask`` split into one label per crown, 0 outside.
+
+    Markers are the local maxima of the nDSM smoothed with ``min(sigma_mm, sep / 3)`` that are
+    the highest point within ``sep = max(crown_sep_min_m, crown_sep_mm / mm_per_m)`` metres and
+    above ``min_height_m``; a mask component without one gets one at its highest cell. A
+    watershed of the inverted smoothed nDSM from those markers, inside the mask, gives crowns.
+    """
+    from skimage.segmentation import watershed
+
+    p = params or CanopyParams()
+    h = np.clip(np.nan_to_num(ndsm, nan=0.0), 0.0, p.clip_m).astype(np.float32)
+    sep_m = max(p.crown_sep_min_m, p.crown_sep_mm / max(mm_per_m, 1e-12))
+    sig_m = min(p.sigma_mm / max(mm_per_m, 1e-12), sep_m / 3.0)
+    sm = ndi.gaussian_filter(h, (sig_m / px_m[0], sig_m / px_m[1]))
+    ry, rx = max(1, int(round(sep_m / px_m[0]))), max(1, int(round(sep_m / px_m[1])))
+    yy, xx = np.ogrid[-ry:ry + 1, -rx:rx + 1]
+    foot = (yy / ry) ** 2 + (xx / rx) ** 2 <= 1.0
+    peak = (sm >= ndi.maximum_filter(sm, footprint=foot) - 1e-6) & mask & (sm > p.min_height_m)
+    markers, n = ndi.label(peak, structure=np.ones((3, 3), bool))   # a plateau is one marker
+    comp, nc = ndi.label(mask)
+    if nc:
+        has = np.zeros(nc + 1, bool)
+        has[comp[peak]] = True
+        has[0] = True
+        if not has.all():
+            missing = np.flatnonzero(~has)
+            at = ndi.maximum_position(np.where(mask, sm, -np.inf), comp, missing)
+            for k, (r, c) in enumerate(at):
+                markers[r, c] = n + 1 + k
+            n += len(missing)
+    if not n:
+        return np.zeros(mask.shape, np.int32), 0
+    lab = watershed(-sm, markers, mask=mask).astype(np.int32)
+    return lab, int(lab.max())
+
+
 def canopy_heights(ndsm: np.ndarray, mask: np.ndarray, *, mm_per_m: float,
                    px_m: tuple[float, float], params: CanopyParams | None = None) -> np.ndarray:
-    """Crown height (m) inside ``mask``, NaN outside: nDSM clipped to ``clip_m``, smoothed
-    with a ``sigma_mm`` gaussian normalised by the mask, at least ``min_height_m``."""
+    """Crown height (m) inside ``mask``, NaN outside: one rounded dome per crown.
+
+    Crowns from :func:`crown_labels`. A crown's top is its highest cell of the 3x3-median
+    nDSM (one-cell spikes do not count), clipped to ``clip_m``, at least ``min_height_m``.
+    Its surface is ``top * (edge + (1 - edge) * (1 - (1 - d / R) ** 2))``: ``d`` the
+    distance (m) to the crown's own outline, ``R`` the crown's largest ``d``, ``edge`` =
+    ``edge_frac``. Neighbouring crowns meet at ``edge_frac`` of their tops (a valley).
+    """
     p = params or CanopyParams()
+    out = np.full(mask.shape, np.nan, np.float32)
+    lab, n = crown_labels(ndsm, mask, mm_per_m=mm_per_m, px_m=px_m, params=p)
+    if not n:
+        return out
     h = np.clip(np.nan_to_num(ndsm, nan=0.0), 0.0, p.clip_m)
-    m = mask.astype(np.float64)
-    sig = (p.sigma_mm / (px_m[0] * mm_per_m), p.sigma_mm / (px_m[1] * mm_per_m))
-    num = ndi.gaussian_filter(h * m, sig)
-    den = ndi.gaussian_filter(m, sig)
-    sm = np.where(den > 1e-6, num / np.maximum(den, 1e-6), 0.0)
-    return np.where(mask, np.maximum(sm, p.min_height_m), np.nan).astype(np.float32)
+    med = ndi.median_filter(h, size=3)
+    idx = np.arange(n + 1)
+    top = np.maximum(np.asarray(ndi.maximum(med, lab, idx)), p.min_height_m)
+    # distance to the crown's own edge: a cell whose 4-neighbour is another label (or none)
+    # is an edge cell (d = 0, the wall the outline samples); t = d / R reaches 1 at the
+    # crown's centre. A crown with no inner cell (one or two cells across) keeps its top.
+    inner = lab > 0
+    for sl_a, sl_b in (((slice(1, None), slice(None)), (slice(None, -1), slice(None))),
+                       ((slice(None), slice(1, None)), (slice(None), slice(None, -1)))):
+        diff = lab[sl_a] != lab[sl_b]
+        inner[sl_a] &= ~diff
+        inner[sl_b] &= ~diff
+    inner[0, :] = inner[-1, :] = False
+    inner[:, 0] = inner[:, -1] = False
+    d = np.where(inner, ndi.distance_transform_edt(inner, sampling=px_m), 0.0)
+    rad = np.asarray(ndi.maximum(d, lab, idx))
+    r = rad[lab]
+    t = np.where(r > 0, np.clip(d / np.maximum(r, 1e-9), 0.0, 1.0), 1.0)
+    dome = p.edge_frac + (1.0 - p.edge_frac) * (1.0 - (1.0 - t) ** 2)
+    out[lab > 0] = (top[lab] * dome)[lab > 0]
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -335,6 +523,26 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     p = p.preview() if preview else p
     mm_per_m = float(scale.mm_per_px / scale.m_per_px)
     off = CanopyLayer(preview=preview, params=p, mm_per_m=mm_per_m)
+    from city2stl import model_cache as mc
+
+    use_cache = mc.enabled() and fetch.fingerprint is not None
+
+    def _fingerprint():
+        try:
+            return fetch.fingerprint(bbox, providers)
+        except Exception as exc:  # noqa: BLE001 - an unreadable cache dir only costs the speed-up
+            logger.warning("canopy: cache fingerprint failed (%s); computing", exc)
+            return None
+
+    if use_cache:
+        fp = _fingerprint()
+        if fp is not None:
+            key = _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fp)
+            hit = _layer_read(key, p, preview)
+            if hit is not None:
+                hit.stats = {**hit.stats, "cache": "hit",
+                             "seconds": round(time.perf_counter() - t0, 2)}
+                return hit
     try:
         got = fetch.ndsm(bbox, providers)
     except (SurveyError, OSError) as exc:
@@ -373,7 +581,17 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     stats.update({"provider": provider, "exg": exg_note, "preview": preview,
                   "grid": list(ndsm.shape), "px_m": [round(v, 3) for v in px_m],
                   "seconds": round(time.perf_counter() - t0, 2)})
-    return CanopyLayer(heights, transform, mm_per_m, provider, preview, p, stats)
+    layer = CanopyLayer(heights, transform, mm_per_m, provider, preview, p, stats)
+    if use_cache and exg_note == "satellite":
+        # keyed after the load: the survey fetch may have just written its own cache entry
+        fp = _fingerprint()
+        if fp is not None:
+            try:
+                _layer_write(_layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview,
+                                        providers, p, fp), layer)
+            except OSError as exc:
+                logger.warning("canopy: cache write failed: %s", exc)
+    return layer
 
 
 # ---------------------------------------------------------------------------
@@ -387,19 +605,49 @@ def _mm_affine(layer: CanopyLayer, terrain) -> Affine:
     return Affine(t.a * k[0], 0.0, t.c * k[0] + off[0], 0.0, t.e * k[1], t.f * k[1] + off[1])
 
 
-def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01) -> list[Polygon]:
+WALL_CLEARANCE_M = 4.0
+WALL_CLEARANCE_MIN_MM = 1.0
+
+
+def wall_clearance_mm(mm_per_m: float) -> float:
+    """How far canopy keeps from a wall, fortification or tower footprint, in model mm.
+
+    ``max(WALL_CLEARANCE_M, 1 mm at the print scale)``: 4 m of ground (a crown's reach past
+    its trunk) so the wall reads as a wall, but never under 1 mm so a small print still shows
+    a gap. ``mm_per_m`` is the model's horizontal mm per ground metre.
+    """
+    return max(WALL_CLEARANCE_M * mm_per_m, WALL_CLEARANCE_MIN_MM)
+
+
+def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01,
+                    clear=None) -> list[Polygon]:
     """The canopy outlines in model mm: one polygon per connected area, simplified to the
-    outline tolerance, clipped to the terrain, snapped; pinches opened."""
+    outline tolerance, clipped to the terrain, snapped; pinches opened.
+
+    ``clear`` (a shapely geometry in model mm, or None) is cut out of the outlines in 2D
+    before anything is triangulated: the keep-out around walls (see :func:`wall_clearance_mm`).
+    """
+    return _canopy_polygons(layer, terrain, snap_mm, clear)[0]
+
+
+def _canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float, clear
+                     ) -> tuple[list[Polygon], float]:
+    """(:func:`canopy_polygons`, canopy area in mm2 that ``clear`` removed)."""
     p = layer.params
     mask = np.isfinite(layer.height_m)
     to_mm = _mm_affine(layer, terrain)
     geoms = [shapely.geometry.shape(g) for g, v in
              shapes(mask.astype(np.uint8), mask=mask, transform=to_mm, connectivity=4) if v]
     if not geoms:
-        return []
+        return [], 0.0
     arr = np.asarray(geoms, dtype=object)
     arr = shapely.simplify(arr, p.outline_tol_mm, preserve_topology=True)
     arr = shapely.intersection(arr, terrain.rect)
+    cleared = 0.0
+    if clear is not None and not clear.is_empty:
+        before = float(shapely.area(arr).sum())
+        arr = shapely.difference(arr, clear)
+        cleared = before - float(shapely.area(arr).sum())
     arr = shapely.set_precision(arr, snap_mm)
     parts = shapely.get_parts(arr)
     parts = parts[(shapely.get_type_id(parts) == 3)]
@@ -409,7 +657,7 @@ def canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float = 0.01) -> list[
                                       snap_mm, join_style="mitre")
         parts = shapely.get_parts(parts)
         parts = parts[(shapely.get_type_id(parts) == 3)]
-    return [q for q in parts if q.area >= p.min_area_mm2]
+    return [q for q in parts if q.area >= p.min_area_mm2], cleared
 
 
 def _tin_vertices(field_mm: np.ndarray, p: CanopyParams) -> np.ndarray:
@@ -421,11 +669,14 @@ def _tin_vertices(field_mm: np.ndarray, p: CanopyParams) -> np.ndarray:
     return np.column_stack([cols, rows])
 
 
-def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float) -> tuple[list[Mesh], dict]:
+def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float,
+                  clear=None) -> tuple[list[Mesh], dict]:
     """Watertight solids for ``layer`` standing on ``terrain`` (a ``city_model.Terrain``).
 
     Top = terrain + crown height at the vertices of the outline and of the heightfield TIN
-    inside it; bottom = terrain - ``seat_mm`` at the same xy. Returns (meshes, counts).
+    inside it; bottom = terrain - ``seat_mm`` at the same xy. ``clear`` is a 2D keep-out
+    (model mm) cut from the outlines first. Returns (meshes, counts); ``counts`` has
+    ``cleared_near_walls_m2`` when ``clear`` is given.
     """
     from numpy2stl.core.extrude import close_surface, orient_ccw
     from scipy.ndimage import map_coordinates
@@ -435,8 +686,10 @@ def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float) -> tuple[list[
     p = layer.params
     if abs(terrain.mm_per_m - layer.mm_per_m) > 1e-6 * layer.mm_per_m:
         raise ValueError("the canopy was cleaned at a different model scale than the terrain's")
-    polys = canopy_polygons(layer, terrain)
+    polys, cleared = _canopy_polygons(layer, terrain, 0.01, clear)
     stats = {"polygons": len(polys), "dropped_slivers": 0, "failed": 0}
+    if clear is not None:
+        stats["cleared_near_walls_m2"] = round(cleared / terrain.mm_per_m ** 2, 1)
     if not polys:
         return [], stats
     mask = np.isfinite(layer.height_m)
@@ -483,5 +736,7 @@ def _volume(v: np.ndarray, f: np.ndarray) -> float:
 
 
 __all__ = ["CANOPY_VERSION", "TREE_PROVIDERS", "CanopyFetch", "CanopyLayer", "CanopyParams",
+           "WALL_CLEARANCE_M", "WALL_CLEARANCE_MIN_MM", "wall_clearance_mm",
            "canopy_heights", "canopy_layer", "canopy_mask", "canopy_polygons", "canopy_solids",
-           "depinch", "exg_on_grid", "rasterize_polygons"]
+           "crown_labels",
+           "depinch", "exg_on_grid", "majority_filter", "rasterize_polygons"]

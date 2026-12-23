@@ -263,3 +263,34 @@ class TestCourtyardsAndKeptOsm:
 def _rect_in(lon, lat, dlon, dlat):
     from test_landmarks import _rect
     return _rect(lon, lat, dlon, dlat)
+
+
+def test_reference_wins_over_a_height_only_override():
+    ref = {"way/1": lm.LandmarkOverride("way/1", "reference"),
+           "way/2": lm.LandmarkOverride("way/2", "reference"),
+           "way/3": lm.LandmarkOverride("way/3", "reference")}
+    own = {"way/1": lm.LandmarkOverride("way/1", "height", height_m=17.0),
+           "way/2": lm.LandmarkOverride("way/2", "mesh"),
+           "way/9": lm.LandmarkOverride("way/9", "height", height_m=5.0)}
+    merged, replaced = lm.merge_reference_overrides(ref, own)
+    assert replaced == ["way/1"]
+    assert merged["way/1"].kind == "reference"          # the model beats the stored height
+    assert merged["way/2"].kind == "mesh"               # any other kind still wins
+    assert merged["way/3"].kind == "reference"
+    assert merged["way/9"].kind == "height"             # no reference unit: kept
+    assert own["way/1"].kind == "height"                # input untouched
+
+
+def test_alhambra_towers_file_sourced_and_patches_height():
+    files = lm.load_parts_files()
+    towers = {oid: s for oid, s in files.items() if oid in
+              ("way/196481141", "way/26935508", "way/196481147")}
+    assert set(towers) == {"way/196481141", "way/26935508", "way/196481147"}
+    for oid, spec in towers.items():
+        assert spec["source"].startswith("http"), oid
+        assert 20 < spec["parts"][oid]["height_m"] < 60
+    rule = json.load(open(lm.REFERENCE_DIR / "alhambra_reference_rule.json", encoding="utf-8"))
+    assert not set(towers) & {str(u.get("osm_id")) for u in rule["units"]}   # reference wins
+    props = {"osm_id": "way/196481141", "height_m": 10.0}
+    out = lm.apply_parts_patch(props, towers["way/196481141"]["parts"]["way/196481141"])
+    assert out["height_m"] == 45.0 and props["height_m"] == 10.0

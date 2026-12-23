@@ -84,9 +84,7 @@ async function loadWaterMask() {
     const { north, south, east, west } = bbox;
 
     // waterResolution is the authoritative control in the Water section.
-    const dim = parseInt(
-        document.getElementById('waterResolution')?.value || '600'
-    );
+    const dim = window.layerResolution('waterResolution');
 
     const waterDataset = document.getElementById('waterDataset')?.value || 'esa';
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
@@ -118,8 +116,15 @@ async function loadWaterMask() {
         // Dedupe against any concurrent caller wanting this same bbox+params
         // (e.g. the combined Water+Hydrology layer) so they share one request
         // instead of both paying for a slow (or slow-and-failing) fetch.
+        // The shared fetch takes no per-caller signal: aborting it would fail the other
+        // caller (the combined layer) and hand a newer call of this one the aborted promise.
+        // Each caller instead ignores a result that arrives after it was superseded.
         const { data, error: wmErr } = await window.waterMaskCache.dedupe(
-            cacheKey, () => window.api.dem.waterMask(params, signal));
+            cacheKey, () => window.api.dem.waterMask(params).then((res) => {
+                if (!res.error && res.data && !res.data.error) window.waterMaskCache.set(cacheKey, res.data);
+                return res;
+            }));
+        if (signal.aborted) return;
         if (wmErr) {
             window.showErrInEl('waterMaskImage', wmErr);
             window.setLayerStatus('water', 'error');
@@ -163,8 +168,10 @@ let _esaAbortController = null;
 
 /**
  * Fetch ESA WorldCover land-cover data independently from the water mask.
- * Reuses the ESA grid of a cached water-mask response with the same box, size and
- * projection (`waterMaskCache.findEsa`); otherwise calls `/api/terrain/esa-land-cover`.
+ * With "Sharpen edges" (`#esaRefine`, default on) it always calls
+ * `/api/terrain/esa-land-cover?refine=true` (satellite edges + OSM land use, server-side);
+ * with it off it first reuses the ESA grid of a cached water-mask response with the same
+ * box, size and projection (`waterMaskCache.findEsa`), which is unrefined.
  * Renders to `#satelliteImage`.
  */
 async function loadEsaLandCover() {
@@ -181,17 +188,17 @@ async function loadEsaLandCover() {
     }
     const { north, south, east, west } = bbox;
 
-    const dim = parseInt(
-        document.getElementById('esaResolution')?.value || '600'
-    );
+    const dim = window.layerResolution('esaResolution');
     const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';
 
-    const params = new URLSearchParams({ north, south, east, west, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans });
+    const refine = document.getElementById('esaRefine')?.checked ?? true;
+    const params = new URLSearchParams({ north, south, east, west, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans, refine: refine ? 'true' : 'false' });
 
-    // A water mask loaded for this box, size and projection already carries the ESA grid.
-    const reused = window.waterMaskCache?.findEsa({
+    // A water mask loaded for this box, size and projection already carries the ESA grid
+    // (raw, so only when not sharpening).
+    const reused = refine ? null : window.waterMaskCache?.findEsa({
         ...bbox, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans,
     });
 
@@ -202,6 +209,9 @@ async function loadEsaLandCover() {
         const { data, error: esaErr } = reused
             ? { data: reused, error: null }
             : await window.api.dem.esaLandCover(params, signal);
+        // A newer load aborted this one: the api wrapper reports that as an error
+        // string, not an AbortError, and it toasted "signal is aborted" on every reload.
+        if (esaErr && signal?.aborted) return;
         if (esaErr) {
             window.setLayerStatus?.('landCover', 'error');
             window.showToast('Failed to load ESA land cover: ' + esaErr, 'error');
@@ -214,7 +224,10 @@ async function loadEsaLandCover() {
 
         renderEsaLandCover(data);
         window.emitStackUpdate();
-        window.showToast('ESA land cover loaded', 'success');
+        const osm = data.refined?.osm || '';
+        window.showToast(osm.startsWith('pending')
+            ? 'Land cover loaded; OSM land use is still loading, reload in a minute'
+            : 'ESA land cover loaded', osm.startsWith('pending') ? 'info' : 'success');
     } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Error loading ESA land cover:', error);

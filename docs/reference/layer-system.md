@@ -128,7 +128,10 @@ sequenceDiagram
   through Earth Engine).
 - Client LRU: `waterMaskCache` (`cache.js`, max 20 entries).
 - Land cover (`Sat` key): `GET /api/terrain/esa-land-cover` →
-  `app/server/routers/terrain.py::get_terrain_esa_land_cover`.
+  `app/server/routers/terrain.py::get_terrain_esa_land_cover`; with `refine` (default, "Sharpen
+  edges") refined after projection by `app/server/core/landcover.py::refine_land_cover`
+  (satellite edges, then OSM land use). The composite's land cover channel and therefore the
+  print read this response (`appState.lastEsaData`), so they get the refined grid too.
 
 ### Satellite imagery (`SatImg`)
 

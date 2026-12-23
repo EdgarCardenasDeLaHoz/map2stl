@@ -11,7 +11,9 @@
  *     W:    number,          // canvas pixel width
  *     H:    number,          // canvas pixel height
  *     tX, tY, tW, tH: number,  // letterbox draw rect
- *     invZ: number,          // 1 / stackZoom.scale
+ *     invZ: number,          // 1 / stackZoom.scale (DEM overlay: 1 / scale)
+ *     scale: number,         // optional, default 1: ctx scale; W/H are then backing pixels
+ *                            //   (DEM overlay at display resolution), coords/tX..tH stay in DEM pixels
  *     layers: {
  *       waterways: LayerData | null,
  *       buildings: LayerData | null,
@@ -50,6 +52,7 @@
 'use strict';
 
 const ALPHA_BUCKETS = 8;
+const PATH_CHUNK = 32;   // footprints per canvas path (same as city-overlay.js)
 
 // ---------------------------------------------------------------------------
 // Draw helpers
@@ -71,6 +74,7 @@ function _culled(feat, x0, y0, x1, y1) {
 
 function _renderLayer(ctx, msg, onlyLayer) {
     const { tX, tY, tW, tH, invZ, layers, styles, toggles, selectedBuildingIndex } = msg;
+    const pxScale = msg.scale || 1;
     const { bboxLonM } = styles;
     const drawW = tW;
     const metrePerPx = bboxLonM / drawW;
@@ -117,11 +121,17 @@ function _renderLayer(ctx, msg, onlyLayer) {
     // ── Buildings — batched by opacity bucket ─────────────────────────────────
     if (_shouldDraw('buildings') && layers.buildings?.features?.length) {
         const baseC = styles.buildingsColor;
-        ctx.strokeStyle = baseC;
-        ctx.lineWidth = 0.5 * invZ;
+        const palette = styles.buildingPalette;               // null = one colour
+        const hLo = styles.hLo ?? 3, hHi = styles.hHi ?? 80;
+        // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
+        // after each bucket's translucent fill so every footprint reads on any terrain.
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1 * invZ;
         ctx.fillStyle = baseC;
 
-        const buckets = Array.from({ length: ALPHA_BUCKETS }, () => []);
+        // Outlines first, then building:part features on top (low to high in each), as the
+        // 3D model does: a tall outline (Granada Cathedral, 45 m) hid its own lower parts.
+        const buckets = Array.from({ length: 2 * ALPHA_BUCKETS }, () => []);
         let selectedFeat = null;
         for (const feat of layers.buildings.features) {
             if (feat.srcIndex === selectedBuildingIndex) {
@@ -131,18 +141,29 @@ function _renderLayer(ctx, msg, onlyLayer) {
             if (feat.x1 - feat.x0 < 0.5 && feat.y1 - feat.y0 < 0.5) continue; // sub-pixel
             if (_culled(feat, clipX0, clipY0, clipX1, clipY1)) continue;
             const h = feat.height_m || 10;
-            const t = Math.min(1, Math.max(0, (h - 3) / 77));
+            const t = Math.min(1, Math.max(0, (h - hLo) / (hHi - hLo)));
             const bi = Math.min(ALPHA_BUCKETS - 1, Math.floor(t * ALPHA_BUCKETS));
-            buckets[bi].push(feat);
+            buckets[bi + (feat.part ? ALPHA_BUCKETS : 0)].push(feat);
         }
 
-        for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
-            if (!buckets[bi].length) continue;
-            ctx.globalAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
-            ctx.beginPath();
-            for (const feat of buckets[bi]) _drawFeatPath(ctx, feat, true);
-            ctx.fill();
-            ctx.stroke();
+        for (let b = 0; b < 2 * ALPHA_BUCKETS; b++) {
+            if (!buckets[b].length) continue;
+            const bi = b % ALPHA_BUCKETS;
+            // Colour by height: one colormap colour per bucket. One colour: alpha by height.
+            const fillAlpha = palette ? 0.85 : 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            ctx.fillStyle = palette ? palette[bi] : baseC;
+            // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
+            // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
+            const feats = buckets[b];
+            for (let s = 0; s < feats.length; s += PATH_CHUNK) {
+                ctx.beginPath();
+                const end = Math.min(feats.length, s + PATH_CHUNK);
+                for (let j = s; j < end; j++) _drawFeatPath(ctx, feats[j], true);
+                ctx.globalAlpha = fillAlpha;
+                ctx.fill();
+                ctx.globalAlpha = 0.9;
+                ctx.stroke();
+            }
         }
 
         if (selectedFeat) {
@@ -170,7 +191,7 @@ function _renderLayer(ctx, msg, onlyLayer) {
         for (const feat of layers.roads.features) {
             if (_culled(feat, clipX0, clipY0, clipX1, clipY1)) continue;
             const widthM = feat.road_width_m || styles.roadBaseWidth;
-            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ);
+            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ * pxScale);
             const key = Math.round(widthPx * 2) / 2;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(feat);
@@ -230,6 +251,8 @@ self.onmessage = function (e) {
     try {
         const canvas = new OffscreenCanvas(W, H);
         const ctx = canvas.getContext('2d');
+        const sx = msg.scale || 1;   // hi-res DEM overlay: W/H are backing pixels, coords stay in DEM pixels
+        ctx.setTransform(sx, 0, 0, sx, 0, 0);
 
         ctx.save();
         ctx.beginPath();

@@ -241,48 +241,139 @@ def prune_all_caches() -> dict[str, int]:
     results: dict[str, int] = {}
     for ns in list(NAMESPACE_TTL.keys()):
         results[ns] = prune_cache(ns)
+    results[UPLOAD_NAMESPACE] = prune_upload_dirs()
     return results
+
+
+def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
+    """``(north, south, east, west)`` recorded for one cache entry, or None.
+
+    Reads the ``{key}.params.json`` sidecar (osm) or the ``{key}.json`` metadata
+    sidecar (array entries) and accepts ``north/south/east/west`` at top level or
+    under ``bbox``. Entries that record no bbox (their key is an opaque hash)
+    give None.
+    """
+    for p in paths:
+        if not (p.name.endswith(".params.json") or p.name.endswith(".json")):
+            continue
+        try:
+            meta = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(meta, dict):
+            continue
+        box = meta.get("bbox") if isinstance(meta.get("bbox"), dict) else meta
+        try:
+            return (float(box["north"]), float(box["south"]),
+                    float(box["east"]), float(box["west"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+def _bbox_intersects(a: tuple[float, float, float, float],
+                     b: tuple[float, float, float, float]) -> bool:
+    """Whether two ``(north, south, east, west)`` boxes overlap (touching counts)."""
+    n1, s1, e1, w1 = a
+    n2, s2, e2, w2 = b
+    return (min(n1, n2) >= max(s1, s2)) and (min(e1, e2) >= max(w1, w2))
 
 
 def clear_bbox_cache(north: float, south: float,
-                     east: float, west: float) -> dict[str, int]:
-    """Delete all cached entries across all namespaces.
+                     east: float, west: float) -> dict[str, Any]:
+    """Delete cached entries whose recorded bbox intersects the given one.
 
-    Cache keys are MD5 hashes that embed the bbox, so we cannot selectively
-    filter without recomputing every possible parameter combination.  Instead,
-    delete all files in every namespace directory — this is safe because the
-    data will be re-fetched on the next request.
+    Cache keys are MD5 hashes, so the bbox is read from each entry's sidecar
+    (:func:`_entry_bbox`: osm ``.params.json``, array ``.json`` metadata). Entries
+    that record no bbox are left alone and counted as skipped; ``.tmp`` files are
+    never touched. Blocking: call from a worker thread.
 
-    Returns ``{namespace: deleted_count}``.
+    Returns ``{"deleted": {namespace: files}, "skipped_no_bbox": {namespace: files}}``.
     """
-    results: dict[str, int] = {}
+    target = (north, south, east, west)
+    deleted: dict[str, int] = {}
+    skipped: dict[str, int] = {}
 
     for ns in list(NAMESPACE_TTL.keys()):
         d = _gc.CACHE_ROOT / ns
-        if not d.exists():
+        if not d.is_dir():
             continue
-        deleted = 0
-        for f in list(d.iterdir()):
+        groups: dict[str, list[Path]] = {}
+        for f in d.iterdir():
+            if f.name.endswith(".tmp") or not f.is_file():
+                continue
+            groups.setdefault(_entry_stem(f.name), []).append(f)
+        n_del = n_skip = 0
+        for paths in groups.values():
+            box = _entry_bbox(paths)
+            if box is None:
+                n_skip += len(paths)
+            elif _bbox_intersects(box, target):
+                for f in paths:
+                    try:
+                        f.unlink()
+                        n_del += 1
+                    except FileNotFoundError:
+                        pass
+                    except OSError:
+                        logger.debug('Could not delete cache file during clear', exc_info=True)
+        if n_del:
+            deleted[ns] = n_del
+        if n_skip:
+            skipped[ns] = n_skip
+
+    if deleted:
+        logger.info(f"clear_bbox_cache: deleted {deleted}")
+    return {"deleted": deleted, "skipped_no_bbox": skipped}
+
+
+UPLOAD_NAMESPACE = "mesh_imports"
+
+
+def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None) -> int:
+    """Delete upload directories under *root* (default ``CACHE_ROOT/mesh_imports``)
+    whose newest file is older than the TTL (``NAMESPACE_TTL['mesh_imports']``,
+    else 7 days). Whole directories go, like entries in :func:`prune_cache`.
+    ``library_sessions`` (keyed scratch, not uploads) is pruned by the same age rule.
+    Returns the number of directories removed.
+    """
+    import shutil
+    base = root if root is not None else _gc.CACHE_ROOT / UPLOAD_NAMESPACE
+    if not base.is_dir():
+        return 0
+    ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
+        UPLOAD_NAMESPACE, 7 * 86400)
+    now = time.time()
+
+    def _newest(d: Path) -> float:
+        newest = 0.0
+        try:
+            newest = d.stat().st_mtime
+            for f in d.rglob("*"):
+                try:
+                    newest = max(newest, f.stat().st_mtime)
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        return newest
+
+    dirs: list[Path] = []
+    for d in base.iterdir():
+        if not d.is_dir():
+            continue
+        if d.name == "library_sessions":
+            dirs.extend(c for c in d.iterdir() if c.is_dir())
+        else:
+            dirs.append(d)
+    removed = 0
+    for d in dirs:
+        if now - _newest(d) > ttl:
             try:
-                f.unlink()
-                deleted += 1
-            except Exception:
-                logger.debug('Could not delete cache file during clear', exc_info=True)
-        results[ns] = deleted
-
-    # Also clear the legacy EE cache directory
-    ee_dir = _gc.CACHE_ROOT / "ee"
-    if ee_dir.exists():
-        deleted = 0
-        for f in list(ee_dir.iterdir()):
-            try:
-                f.unlink()
-                deleted += 1
-            except Exception:
-                logger.debug('Could not delete EE cache file during clear', exc_info=True)
-        results["ee"] = deleted
-
-    if any(results.values()):
-        logger.info(f"clear_bbox_cache: deleted {results}")
-    return results
-
+                shutil.rmtree(d)
+                removed += 1
+            except OSError:
+                logger.debug('Could not delete upload dir during prune', exc_info=True)
+    if removed:
+        logger.info(f"prune_upload_dirs: removed {removed} directories")
+    return removed

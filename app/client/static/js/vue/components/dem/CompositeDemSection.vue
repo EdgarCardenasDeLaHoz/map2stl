@@ -164,8 +164,6 @@
              next Load Cities. -->
         <div class="composite-subhead">City heights raster (next Load Cities)</div>
         <div class="composite-num-grid">
-          <label for="cityBuildingScale" title="Building height scale: mm per real metre.">Bldg scale (mm/m)</label>
-          <input type="number" id="cityBuildingScale" value="0.5" min="0" max="10" step="0.1" class="ctrl-input composite-num">
           <label for="cityRoadDepression" title="Road depression relative to terrain (m).">Road dep (m)</label>
           <input type="number" id="cityRoadDepression" value="0.0" min="-10" max="2" step="0.5" class="ctrl-input composite-num">
           <label for="cityWaterOffset" title="Waterway surface height relative to ground (m).">Water off (m)</label>

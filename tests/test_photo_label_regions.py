@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import math
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -145,7 +146,7 @@ def test_labels_keep_region_paths(world, mod):
     # Saving a photo of another region's roots fails.
     code, out = _post(base, "/api/labels", {"region": "alpha", "photo": "one/x/b.png", "image_px": [40, 30],
                                             "labels": []})
-    assert code == 500 and "no such photo" in out["error"]
+    assert code == 404 and "no such photo" in out["error"]
 
 
 def test_label_camera_round_trip(world):
@@ -193,7 +194,7 @@ def test_cli_overrides_replace_the_default_regions_entry(mod, tmp_path, monkeypa
     osm.write_text(json.dumps(_overpass("Only")), encoding="utf-8")
     photos = tmp_path / "ph"
     _png(photos / "p.png")
-    monkeypatch.setattr(mod, "load_regions", lambda: {"alpha": {"label": "A", "osm": str(osm), "dem": "",
+    monkeypatch.setattr(sys.modules["regions"], "load_regions", lambda: {"alpha": {"label": "A", "osm": str(osm), "dem": "",
                                                                    "photos": {"": str(tmp_path / "other")}}})
     reg = mod.build_regions("alpha", osm=str(osm), dem="", photos=str(photos))
     cfg = reg.get("alpha")

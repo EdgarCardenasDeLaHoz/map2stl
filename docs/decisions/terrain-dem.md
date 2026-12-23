@@ -2,6 +2,54 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
+### 2026-12-23 � ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
+- **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
+  v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,
+  nearest resampling to the EE grid (`grid_shape`: scale m / `M_PER_DEG_LAT` to degrees), tiles stitched, a 404 tile = ocean = class 0.
+  A network error falls back to the old EE path (`_ee_download`). Same disk cache, same shape and dtype.
+- **Why:** EE sign-in kept expiring and every region open wasted ~24 s on a failing EE call. Granada at scale 10: 199x346, classes 10-60, 4.3 s cold.
+- **Rejected:** removing EE � still the fallback; v100/2020 (EE's version) � v200/2021 is the current release, class codes are the same.
+- **Supersedes / superseded by:** �
+
+### 2026-12-12 — ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
+- **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
+  `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/landcover.py::refine_land_cover`
+  on the projected grid: (1) `geo2stl/landcover_refine.py::refine_edges` — pixels within
+  ceil(cells px) of an ESA class boundary take the neighbouring class whose local mean
+  satellite colour (interior pixels, 8-cell window) is nearest, then a 3x3 majority; interior
+  pixels never change; (2) OSM `landuse`/`natural`/`leisure`/`water` polygons
+  (`city2stl/fetch.py::fetch_osm_landcover`, new `landcover` Overpass layer, OSM-cached, 20 s
+  wait then served without OSM while the fetch finishes) drawn at full grid resolution over
+  it, small polygons over large, on boxes up to 25 km diagonal (`OSM_LANDCOVER_MAX_DIAGONAL_KM`,
+  the city-layer limit). ESA water (80) and no-data (0) are frozen in both steps so land cover
+  never disagrees with the water mask; an OSM built-up polygon does not paint over ESA tree,
+  shrub, grass or wetland (`BUILTUP_KEEPS`). The raw `esa_lc` cache is unchanged, so no version bump.
+- **Why:** user 2026-12-12, "land cover should also be better resolved", answer "Both".
+  Granada at 1000 px (2.8 m/px, 3.6 px per ESA cell): 152 654 px moved by the satellite step,
+  90 375 px from 643 OSM polygons; request 1.4-1.9 s warm (satellite 0.7 s, edges 0.7 s,
+  OSM read and raster 1.5 s), first OSM fetch about 2 min. Before/after:
+  `Code/claude/mockups/2026-12-12-landcover-refined.png`. The first OSM pass let
+  `landuse=residential` erase garden trees that both ESA and the image show; it is a zoning
+  area, not a cover, hence `BUILTUP_KEEPS`.
+- **Rejected:** refining in the browser (`water-mask.js::renderEsaLandCover`) — the composite and
+  print read `appState.lastEsaData`, the server response, so a server step reaches both with
+  one implementation; global class colour means — town and hillside "tree" differ in colour,
+  so means are local with the global mean only as fallback; moving water edges — the water mask
+  is a separate layer and would disagree.
+- **Supersedes / superseded by:** —
+
+### 2026-12-01 — A refused Earth Engine session is re-initialised once before the download fails
+- **Decision:** `geo2stl/sat2stl.py::_ee_download` catches an authorisation error from
+  `getThumbURL`, resets the remembered status, re-initialises and retries once; a second failure
+  marks the status not authenticated, so the Keys panel stops saying "Authenticated". The water
+  notes in `geo2stl/dem.py` now say WorldCover "could not be read from Earth Engine" and that the
+  city model still cuts in the OpenStreetMap rivers and lakes.
+- **Why:** 2026-12-01 the Keys panel said Authenticated while land cover failed with "Please
+  authorize": `initialize_earth_engine` memoises success forever, and the server-side session had
+  lapsed.
+- **Rejected:** dropping the memo: every tile would pay an initialise round trip.
+- **Supersedes / superseded by:** —
+
 ### 2026-10-13 — Every DEM source subtracts water, and water subtraction is on by default
 - **Decision:** depth scaling and water subtraction have one definition,
   `geo2stl/dem.py::apply_water_and_depth`, and `geo2stl/dem.py::fetch_dem` runs it on the grid

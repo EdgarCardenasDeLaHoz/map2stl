@@ -102,7 +102,8 @@ window._setupSettingsJsonToggle = function _setupSettingsJsonToggle() {
                 window.showToast?.(`Cache clear failed: ${error}`, 'error');
             } else {
                 const n = data?.files_deleted ?? 0;
-                window.showToast?.(`Cleared ${n} cached files`, 'success');
+                const kept = Object.values(data?.skipped_no_bbox ?? {}).reduce((a, b) => a + b, 0);
+                window.showToast?.(`Cleared ${n} cached files for this region` + (kept ? ` (${kept} files with no recorded region were kept)` : ''), 'success');
             }
         } catch (e) {
             window.showToast?.(`Cache clear error: ${e.message}`, 'error');

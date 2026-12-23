@@ -5,6 +5,39 @@ overrides: which endpoints work, how they are read, and what they can and cannot
 Endpoint catalogue: [../reference/survey-sources.md](../reference/survey-sources.md). Related:
 [building-heights.md](building-heights.md), [roofs-landmarks.md](roofs-landmarks.md).
 
+### 2026-12-01 — The 3DEP point-cloud nDSM interpolates ground on a grid of at most 1024 cells a side
+- **Decision:** `city2stl/height/providers/lidar_3dep_copc.py::grid_points_ndsm` triangulates ground returns directly only when the output grid fits in `_GROUND_GRID_SIDE` (1024) cells a side. Larger grids average ground returns into coarse cells of k x k fine cells (`_coarse_ground`), fill empty coarse cells by linear interpolation over the coarse centres, and bilinearly resample back to the fine grid. The PDAL EPT fallback (`lidar_3dep_ept.py::get_ndsm`) now passes a `resolution` limit to `readers.ept` (`_ept_resolution_limit`) for cells coarser than 1.5 m, so it stops reading full-density octree levels the grid cannot use.
+  `lidar_3dep_copc.py::_grid_ndsm` reads tiles eight at a time (`_GRID_TILE_WORKERS`; `_signed` locks the shared SAS-token dict, since Planetary Computer answers parallel token requests with 429), and `_survey.py::cached_ndsm` holds a per-key lock so a second request for the same grid waits for the first fetch and reads its cache entry.
+- **Why:** the Breckenridge finished model (8.2 x 8.8 km, ~2 m canopy cells) sat at "Loading tree canopy" for over ten minutes: `scipy.interpolate.griddata` built a Delaunay triangulation over ~10M ground returns. The box needs 111 COPC tiles (~450M points); read one at a time at 10–25 s each it took 20+ minutes, and the app's preview and zip exports each read them at once. Eight tiles concurrently took 28 s (measured), about six minutes for the box. Ground is smooth at the scale of a canopy cell, so a coarse ground model loses nothing measurable (test: tilted plane plus a 12 m box, coarse and fine paths agree).
+- **Rejected:** thinning ground points at random before griddata — still one Delaunay over millions of points, and the density varies by flight line.
+- **Supersedes / superseded by:** —.
+- **Source:** `tests/test_survey_providers.py::test_grid_points_ndsm_coarse_ground_matches_fine`, `test_ept_resolution_limit_reads_full_density_only_for_fine_grids`.
+
+### 2026-11-15 — Over Granada Cathedral, REDIAM's holes are in the source and CNIG's east half has a high ground model
+- **Decision:** both readers stay as they are. The cathedral's part heights
+  (`data/landmarks/granada_cathedral_parts.json`, F-LANDMARK §7) take the CNIG nDSM only west of
+  lon -3.5994. East of it they use REDIAM where at least 50 % of cells are valid, else the published
+  figure, else the OSM tag.
+- **Why:** REDIAM, checked with one range read of the original file at 1 m:
+  - 57 % of the cells in the outline hold -9999, which is not the declared nodata value of 255.
+  - The cache matches the source (valid 0.43 against 0.42, p95 34.1 m against 34.4 m).
+  - The product is a vegetation height model and drops cells classed as building
+    (`city2stl/height/providers/rediam_mdhn.py` docstring), so the holes are a data gap.
+- **Why:** CNIG reads 8-13 m low east of the line. A fresh read matches the cache, so the reader
+  is not the cause. The cause is the product's ground model:
+  - The roof surface is flat at 713 m across the building.
+  - The ground implied under it (surface minus building height) rises from 691 m to 701 m.
+  - The street rises only from 681 m to 685 m.
+  - So the ground model sits 12-15 m above the street under the apse, probably because roof
+    points were classed as ground.
+  - The fall in height is gradual and does not follow a sheet line, which rules out a tile seam.
+- **Rejected:** fixing either reader, since neither is at fault. A general guard (reject CNIG
+  where the implied ground is more than about 5 m above the nearby street) belongs in the
+  height-fill code. It is not built yet.
+- **Supersedes / superseded by:** —
+- **Source:** [F-LANDMARK §7](../plans/active/F-LANDMARK-roofs-and-building-parts.md); probe
+  scripts in the session scratchpad.
+
 ### 2026-10-13 — Granada is a survey-only truth city: REDIAM 1 m read by window over three screened areas
 - **Decision:** `benchmark.REGIONS["granada"] = "rediam_mdhn"`, `TRUTH_AREAS["granada"]` (cathedral,
   alhambra, centre; union ~1.7 x 2.3 km) in `scripts/19_refresh_survey_truth.py`, and
@@ -25,7 +58,7 @@ Endpoint catalogue: [../reference/survey-sources.md](../reference/survey-sources
     records. Stale: 0 (29 OSM `start_date`s in the bbox, 13 truth records predate the survey, none
     postdate it; `readings_2x` needs image readings, none yet).
   - Sanity: Cathedral outline (8,341 m2, tag 45 m) is void, as `survey-sources.md` says; its small
-    parts read 37-40 m, tags 40 m. The 81 m tower is not read (no record above 40.4 m). Alhambra:
+    parts read 37-40 m, tags 40 m. The tower (57 m as built; 81 m was the unbuilt design) is not read (no record above 40.4 m). Alhambra:
     Torre de la Vela 29.3 m, Homenaje 23.4 m, Alcazaba 22.4 m (p95), Palacio de Carlos V 22.5 m,
     against a 10 m tag; the REDIAM flight is 2020-21.
 - **Rejected:** reading the whole bbox (3.3 x 4.9 km) now; the three areas are what the drone

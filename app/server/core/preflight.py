@@ -39,7 +39,11 @@ PLA_G_PER_CM3 = 1.24
 INFILL = 0.15
 PERIMETERS = 2
 LINE_WIDTH_MM = 0.45
-FLOW_MM3_S = 8.0
+# Average plastic per second over a whole print, not the nozzle's peak: walls run at
+# half speed, plus travel, retraction and acceleration. Measured 2026-12-01 by slicing
+# three Breckenridge puzzle pieces in CuraEngine (Ender-3 Pro, 0.2 mm layers, 15%
+# cubic, 2 x 0.45 mm walls): 2.5, 3.1 and 3.5 mm3/s. 8.0 had times 2.4-3.6x short.
+FLOW_MM3_S = 3.0
 DEFAULT_BED_MM = (220.0, 220.0)   # Ender 220 x 220, the client default (decisions/frontend.md 2026-10-01)
 FACE_WARN = 2_000_000
 PRINT_HOURS_WARN = 48.0
