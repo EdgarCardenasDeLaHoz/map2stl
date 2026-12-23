@@ -732,6 +732,8 @@ class Google3DProvider:
         # share across threads.
         import trimesh
         local = threading.local()
+        fail_lock = threading.Lock()
+        n_failed = [0]
 
         def _load_tile(uri: str):
             sess = getattr(local, "session", None)
@@ -747,6 +749,8 @@ class Google3DProvider:
                 )
             except Exception as exc:
                 logger.debug("Failed to load tile: %s", exc)
+                with fail_lock:
+                    n_failed[0] += 1
                 return None
             if isinstance(scene_or_mesh, trimesh.Scene):
                 # Concatenate through the scene graph, not over ``.geometry``
@@ -802,10 +806,15 @@ class Google3DProvider:
         confidence = np.where(np.isnan(raster), 0.0,
                               _CONFIDENCE).astype(np.float32)
 
-        # Cache result
-        write_array_cache(_NAMESPACE, cache_key, {"height": raster},
-                          metadata={"n_tiles": len(uris),
-                                    "resolution_m": _RESOLUTION_M})
+        # Cache result -- but never a holed one: a retry should fill the missing tiles.
+        if n_failed[0]:
+            logger.warning("Google 3D Tiles: %d of %d tile downloads failed; "
+                           "returning the partial raster without caching it",
+                           n_failed[0], len(uris))
+        else:
+            write_array_cache(_NAMESPACE, cache_key, {"height": raster},
+                              metadata={"n_tiles": len(uris),
+                                        "resolution_m": _RESOLUTION_M})
 
         return HeightResult(
             raster=raster,

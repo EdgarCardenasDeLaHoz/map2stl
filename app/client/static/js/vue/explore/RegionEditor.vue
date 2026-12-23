@@ -21,7 +21,18 @@
             <option v-for="g in groups" :key="g" :value="g"></option>
           </datalist>
         </label>
+        <div class="re-field">
+          <small><label for="regionTagsInput">Tags</label></small>
+          <div id="regionTagsBox" class="re-tags">
+            <span v-for="t in tags" :key="t" class="re-tag">{{ t }}<button type="button" :data-tag="t"
+                    :aria-label="`Remove tag ${t}`" title="Remove" @click="removeTag(t)">×</button><span
+                    v-if="tagsAuto.includes(t)" class="re-tag-auto">found automatically</span></span>
+            <input id="regionTagsInput" v-model="tagInput" type="text" class="re-tags-input" maxlength="32"
+                   autocomplete="off" placeholder="Add tag…" @keydown="onTagKey">
+          </div>
+        </div>
       </div>
+      <p class="re-tags-help">Removing an auto tag keeps it off; “Find ski areas” won't re-add it.</p>
 
       <h3 class="re-h">Bounds · degrees</h3>
       <div class="re-card re-grid">
@@ -70,6 +81,40 @@ const notesOpen = ref(false);
 const saving = ref(false);
 const nameEl = ref<HTMLInputElement | null>(null);
 const bounds = reactive({ north: '', south: '', east: '', west: '' });
+/**
+ * Working copies of the region's tag lists. Removing an auto tag also records it in
+ * tags_removed (so "Find ski areas" will not re-add it); all three go in the same PUT.
+ */
+const tags = ref<string[]>([]);
+const tagsAuto = ref<string[]>([]);
+const tagsRemoved = ref<string[]>([]);
+const tagInput = ref('');
+const listOf = (v: unknown) => (Array.isArray(v) ? [...v] as string[] : []);
+
+function addTag(raw: string) {
+  const tag = String(raw || '').trim().toLowerCase();
+  if (!tag) return;
+  tagsRemoved.value = tagsRemoved.value.filter((t) => t !== tag);
+  if (!tags.value.includes(tag)) tags.value.push(tag);
+}
+
+function removeTag(tag: string) {
+  tags.value = tags.value.filter((t) => t !== tag);
+  if (tagsAuto.value.includes(tag)) {
+    tagsAuto.value = tagsAuto.value.filter((t) => t !== tag);
+    if (!tagsRemoved.value.includes(tag)) tagsRemoved.value.push(tag);
+  }
+}
+
+/** Enter adds the typed tag (and must not submit the form); Backspace on empty removes the last. */
+function onTagKey(e: KeyboardEvent) {
+  if (e.key === 'Enter') {
+    e.preventDefault(); e.stopPropagation();
+    addTag(tagInput.value); tagInput.value = '';
+  } else if (e.key === 'Backspace' && !tagInput.value && tags.value.length) {
+    removeTag(tags.value[tags.value.length - 1]);
+  }
+}
 
 const dirs = [
   { key: 'north', id: 'sbNorth', label: 'North', min: -90, max: 90 },
@@ -93,6 +138,10 @@ function fill() {
   bounds.west = Number(r.west).toFixed(5);
   notes.value = store.noteOf(r);
   notesOpen.value = false;
+  tags.value = listOf(r.tags);
+  tagsAuto.value = listOf(r.tags_auto);
+  tagsRemoved.value = listOf(r.tags_removed);
+  tagInput.value = '';
 }
 
 /** The map's working box follows the N/S/E/W fields as they are typed. */
@@ -107,9 +156,14 @@ async function save() {
   if (!newName) { (window as any).showToast?.('Name is required', 'error'); nameEl.value?.focus(); return; }
   const b = box.value;
   if (!b) { (window as any).showToast?.('Fix the bounds before saving', 'error'); return; }
+  addTag(tagInput.value);   // a tag typed but not yet confirmed with Enter
+  tagInput.value = '';
   saving.value = true;
   try {
-    await store.update(oldName, { name: newName, label: label.value.trim(), ...b }, notes.value);
+    await store.update(oldName, {
+      name: newName, label: label.value.trim(), ...b,
+      tags: tags.value, tags_auto: tagsAuto.value, tags_removed: tagsRemoved.value,
+    }, notes.value);
   } finally { saving.value = false; }
 }
 
@@ -158,6 +212,18 @@ defineExpose({ back });
   color: var(--text, #f2f2f7); font-family: inherit;
 }
 .re-field input:focus-visible { outline: 2px solid var(--accent, #0a84ff); outline-offset: 2px; border-radius: 4px; }
+.re-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 3px; }
+.re-tag {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; font-size: 12px;
+  color: #cfe3ff; background: rgba(74, 158, 255, 0.22); border-radius: 10px;
+}
+.re-tag button {
+  min-width: 18px; min-height: 18px; padding: 0; background: transparent; border: 0; color: inherit;
+  cursor: pointer; line-height: 1;
+}
+.re-tag-auto { font-size: 10px; color: var(--dim, #98989f); }
+.re-field .re-tags-input { flex: 1 1 70px; width: auto; min-width: 60px; font-size: 13px; }
+.re-tags-help { margin: 6px 4px 0; font-size: 11px; color: var(--dim, #98989f); }
 .re-grid { display: grid; grid-template-columns: 1fr 1fr; }
 .re-grid .re-field:nth-child(odd) { border-right: 1px solid var(--line, #3a3a3c); }
 .re-grid .re-field:nth-child(n + 3) { border-bottom: 0; }

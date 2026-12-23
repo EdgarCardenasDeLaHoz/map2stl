@@ -27,6 +27,7 @@
  */
 
 import { projectedFrac } from './graticule.js';
+import { readGridSettings, explicitStepDeg, capStep, autoDegreeStep, withAlpha } from './grid-options.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gridlines overlay
@@ -48,8 +49,9 @@ function drawGridlinesOverlay(containerId = 'demImage') {
     if (!canvas) return;
 
     // The geographic graticule and the pixel grid are independent overlays.
-    const geoGridOn = !!document.getElementById('showGridlines')?.checked;
-    const pixelGridOn = !!document.getElementById('showPixelGrid')?.checked;
+    const grid = readGridSettings(document);
+    const geoGridOn = grid.straight.on;
+    const pixelGridOn = grid.pixel.on;
     if (!geoGridOn && !pixelGridOn) {
         const existing = container.querySelector('.dem-gridlines-overlay');
         if (existing) existing.remove();
@@ -99,15 +101,11 @@ function drawGridlinesOverlay(containerId = 'demImage') {
     const ctx = overlay.getContext('2d');
     // No clearRect needed — setting overlay.width above already clears the canvas.
 
-    const gridCount = parseInt(document.getElementById('gridlineCount')?.value || '5');
     const W = overlay.width, H = overlay.height;
     const SEG = 48;  // polyline segments per graticule line (smooth curves)
 
-    // Line colour is user-configurable and defaults to black.
-    const lineColor = document.getElementById('gridLineColor')?.value || '#000000';
-    // Grid mode: 'degrees' = lat/lon graticule; 'meters' = constant real-world
-    // distance section grid (constant-km cells) so real-space distortion shows.
-    const unitMode = document.getElementById('gridUnitMode')?.value || 'degrees';
+    // Straight-grid colour, opacity and spacing come from the shared grid controls.
+    const lineColor = grid.straight.color;
 
     // A readable label colour that contrasts with the (possibly dark) lines.
     ctx.font = 'bold 12px sans-serif';
@@ -124,7 +122,7 @@ function drawGridlinesOverlay(containerId = 'demImage') {
         ctx.beginPath();
         ctx.lineWidth = bold ? 2.5 : 1.25;
         ctx.strokeStyle = lineColor;
-        ctx.globalAlpha = bold ? 1.0 : 0.8;
+        ctx.globalAlpha = bold ? 1.0 : grid.straight.alpha;
         ctx.setLineDash(bold ? [] : [6, 4]);
         let started = false, anchor = null;
         for (const p of pts) {
@@ -150,10 +148,12 @@ function drawGridlinesOverlay(containerId = 'demImage') {
 
     let lonLines = [], latLines = [];
     let spacingLabel = '';
-    if (unitMode === 'meters') {
-        const spacingKm = parseFloat(document.getElementById('gridMetersSpacing')?.value || '5');
-        const dLat = spacingKm / KM_PER_DEG_LAT;         // deg latitude per cell
-        const dLon = spacingKm / kmPerDegLon;            // deg longitude per cell
+    const unitMode = grid.straight.mode;                 // 'auto' | 'km' | 'degrees'
+    const gridCount = grid.straight.count;
+    if (unitMode === 'km' || unitMode === 'degrees') {
+        const spacingKm = unitMode === 'km' ? grid.straight.value : null;
+        const dLat = unitMode === 'km' ? spacingKm / KM_PER_DEG_LAT : grid.straight.value;   // deg latitude per cell
+        const dLon = unitMode === 'km' ? spacingKm / kmPerDegLon : grid.straight.value;      // deg longitude per cell
         // Anchor the grid on the region centre so cells are symmetric.
         const cLon = (east + west) / 2, cLat = midLat;
         for (let lon = cLon; lon <= east + 1e-9; lon += dLon) lonLines.push(lon);
@@ -166,7 +166,7 @@ function drawGridlinesOverlay(containerId = 'demImage') {
             lonLines = lonLines.filter((_, i) => i % Math.ceil(lonLines.length / 100) === 0);
             latLines = latLines.filter((_, i) => i % Math.ceil(latLines.length / 100) === 0);
         }
-        spacingLabel = `${spacingKm} km cells`;
+        spacingLabel = unitMode === 'km' ? `${spacingKm} km cells` : `${grid.straight.value}° cells`;
     } else {
         for (let i = 0; i <= gridCount; i++) lonLines.push(west + (i / gridCount) * lonRange);
         for (let i = 0; i <= gridCount; i++) latLines.push(north - (i / gridCount) * latRange);
@@ -184,7 +184,7 @@ function drawGridlinesOverlay(containerId = 'demImage') {
         for (let s = 0; s <= SEG; s++) pts.push({ lat: north - (s / SEG) * latRange, lon });
         const isBold = pmLon != null && Math.abs(lon - pmLon) < lonRange / 200;
         const a = drawLine(pts, { bold: isBold });
-        if (a && unitMode === 'degrees') {
+        if (a && unitMode !== 'km') {
             const label = lon.toFixed(2) + '°';
             const tw = ctx.measureText(label).width;
             ctx.fillText(label, Math.max(2, Math.min(a.x - tw / 2, W - tw - 2)), H - 4);
@@ -197,7 +197,7 @@ function drawGridlinesOverlay(containerId = 'demImage') {
         for (let s = 0; s <= SEG; s++) pts.push({ lat, lon: west + (s / SEG) * lonRange });
         const isBold = eqLat != null && Math.abs(lat - eqLat) < latRange / 200;
         const a = drawLine(pts, { bold: isBold });
-        if (a && unitMode === 'degrees') ctx.fillText(lat.toFixed(2) + '°', Math.max(2, Math.min(a.x + 4, W - 46)), Math.max(12, a.y - 3));
+        if (a && unitMode !== 'km') ctx.fillText(lat.toFixed(2) + '°', Math.max(2, Math.min(a.x + 4, W - 46)), Math.max(12, a.y - 3));
     }
 
     // Outline the reprojected data footprint (the warped border) so the overall
@@ -237,7 +237,35 @@ function drawGridlinesOverlay(containerId = 'demImage') {
     ctx.fillRect(6, 6, bw, 22);
     ctx.fillStyle = '#ffec78';
     ctx.fillText(badge, 13, 22);
-    }  // end geographic graticule
+    }  // end drawLine
+
+    // ── Straight grid: lines of constant lat / lon, bent only by the projection ──
+    // Auto uses the line-count select; km / degrees use the explicit spacing (same helper as
+    // the Edit map, modules/dem/grid-options.js).
+    if (geoGridOn) {
+        const fixed = explicitStepDeg(grid.straight.mode, grid.straight.value, (north + south) / 2);
+        const lonStep = fixed ? capStep(fixed.lon, lonRange) : autoDegreeStep(lonRange, grid.straight.count);
+        const latStep = fixed ? capStep(fixed.lat, latRange) : autoDegreeStep(latRange, grid.straight.count);
+        const place = (anchor, text, side) => {
+            if (!anchor) return;
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+            ctx.fillStyle = lineColor;
+            ctx.fillText(text, side === 'x' ? Math.min(anchor.x + 3, W - 40) : 3, side === 'x' ? 12 : Math.min(anchor.y - 3, H - 3));
+            ctx.restore();
+        };
+        for (let lon = Math.ceil((west - 1e-9) / lonStep) * lonStep; lon <= east + 1e-9; lon = Math.round((lon + lonStep) * 1e8) / 1e8) {
+            const pts = [];
+            for (let i = 0; i <= SEG; i++) pts.push({ lat: south + latRange * i / SEG, lon });
+            place(drawLine(pts), `${lon.toFixed(lonStep < 0.1 ? 3 : 2)}°`, 'x');
+        }
+        for (let lat = Math.ceil((south - 1e-9) / latStep) * latStep; lat <= north + 1e-9; lat = Math.round((lat + latStep) * 1e8) / 1e8) {
+            const pts = [];
+            for (let i = 0; i <= SEG; i++) pts.push({ lat, lon: west + lonRange * i / SEG });
+            place(drawLine(pts), `${lat.toFixed(latStep < 0.1 ? 3 : 2)}°`, 'y');
+        }
+    }
 
     // ── Pixel grid (independent, DEM pixel space, default red) ──────────────
     if (pixelGridOn) {
@@ -261,15 +289,15 @@ function _drawPixelGrid(ctx, W, H, canvas) {
     const demH = dem?.height || canvas.height || 0;
     if (!demW || !demH) return;
 
-    const color = document.getElementById('pixelGridColor')?.value || '#ff0000';
-    let spacing = parseInt(document.getElementById('pixelGridSpacing')?.value, 10);
-    if (!Number.isFinite(spacing) || spacing < 1) spacing = 1000;
+    const { pixel } = readGridSettings(document);
+    const color = pixel.color;
+    const spacing = pixel.spacing;
 
     // Map DEM-pixel coordinates onto the (possibly rescaled) display canvas.
     const sx = W / demW, sy = H / demH;
 
     ctx.save();
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = withAlpha(color, pixel.alpha);
     ctx.fillStyle = color;
     ctx.lineWidth = 1.25;
     ctx.setLineDash([]);

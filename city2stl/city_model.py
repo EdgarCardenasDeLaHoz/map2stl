@@ -195,6 +195,10 @@ DEFAULT_LAYERS: dict[str, LayerStyle] = {
     # town (geo2stl.trails, filter_trails); the Mountain preset turns it on.
     "trails":         LayerStyle("raised", enabled=False, offset_mm=0.3, line_width_m=3.0),
     "green":          LayerStyle("raised", offset_mm=0.2),
+    # OSM landuse residential / commercial / retail / industrial as a flat plateau under
+    # the buildings (they extrude on top). Off unless a request enables it; the city
+    # model task turns it on by itself on models finer than 1:5000 (builtup_for_scale).
+    "builtup":        LayerStyle("raised", enabled=False, offset_mm=0.5),
     "waterways":      LayerStyle("water", offset_mm=1.0, line_width_m=6.0),
     # Vector rivers (HydroRIVERS / Natural Earth reaches from the mesh export's
     # river_features, not from OSM): each reach cut to its own print depth
@@ -208,7 +212,7 @@ DEFAULT_LAYERS: dict[str, LayerStyle] = {
 }
 # Earlier layers win where layers overlap in the multi-part output.
 LAYER_PRIORITY = ["buildings", "fortifications", "walls", "towers", "churches",
-                  "waterways", "rivers", "roads", "railways", "trails", "green", "trees"]
+                  "waterways", "rivers", "roads", "railways", "trails", "green", "builtup", "trees"]
 
 # Layers whose *polygons* print as their outline ring (exterior and interior rings
 # buffered by the layer's line width), not as a filled area: a castle precinct or a
@@ -239,6 +243,37 @@ def is_downhill_piste(props: dict) -> bool:
     if ptype:
         return ptype == "downhill"
     return tag("route") in ("piste", "ski")
+
+
+def trail_kind(props: dict) -> str:
+    """``"ski"`` for a ski feature (any ``piste:*`` tag, ``route=piste|ski``,
+    ``landuse=winter_sports``), else ``"hiking"``."""
+    def tag(key: str) -> str:
+        v = props.get(key)
+        return v.strip().lower() if isinstance(v, str) else ""
+    if any(str(k).startswith("piste:") and v not in (None, "") for k, v in props.items()):
+        return "ski"
+    if tag("route") in ("piste", "ski") or tag("landuse") == "winter_sports":
+        return "ski"
+    return "hiking"
+
+
+def filter_trail_kinds(features: list[dict], kinds: dict | None) -> list[dict]:
+    """The trail features the ``{ski, hiking, areas}`` switches keep (a missing or
+    non-False key keeps all of that kind). ``areas`` False drops Polygon/MultiPolygon
+    features; ski runs mapped as lines stay."""
+    k = kinds if isinstance(kinds, dict) else {}
+    ski, hiking, areas = (k.get(n) is not False for n in ("ski", "hiking", "areas"))
+    if ski and hiking and areas:
+        return list(features)
+    out = []
+    for f in features:
+        if not (ski if trail_kind(f.get("properties") or {}) == "ski" else hiking):
+            continue
+        if not areas and (f.get("geometry") or {}).get("type") in ("Polygon", "MultiPolygon"):
+            continue
+        out.append(f)
+    return out
 
 
 def resolve_layers(overrides: dict | None) -> dict[str, LayerStyle]:
@@ -560,31 +595,49 @@ def feature_polygons(name: str, features: list[dict], style: LayerStyle,
     return out_polys, out_props, counts
 
 
-def _roof(props: dict, height_m: float, z_per_m: float) -> tuple[str, float]:
-    """(roof shape, roof height in mm) as built: a roof lower than 0.2 mm is flat."""
+def _part_height_m(height_m: float, base_m: float) -> float:
+    """Top (m above the ground) of a part whose own height is *height_m* above *base_m*.
+
+    A ``height_m`` at or under the base was worked out from the ground (a default or a
+    levels guess, e.g. 10 m for a part with ``min_height=20``): read it as the part's
+    own extent, so the part gets a body instead of vanishing.
+    """
+    return height_m if height_m > base_m else base_m + height_m
+
+
+def _roof(props: dict, height_m: float, z_per_m: float, base_m: float = 0.0
+          ) -> tuple[str, float]:
+    """(roof shape, roof height in mm) as built: a roof lower than 0.2 mm is flat.
+
+    The default roof height and its cap follow the part's own extent (top - base).
+    """
     shape_ = str(props.get("roof:shape") or "flat").lower().strip()
     if shape_ == "flat":
         return shape_, 0.0
     try:
         roof_m = float(str(props.get("roof:height")).split()[0])
     except (TypeError, ValueError, IndexError):
-        roof_m = 0.3 * height_m
-    roof_mm = min(max(roof_m, 0.0), 0.5 * height_m) * z_per_m
+        roof_m = 0.3 * (height_m - base_m)
+    roof_mm = min(max(roof_m, 0.0), 0.5 * (height_m - base_m)) * z_per_m
     if roof_mm <= 0.2:            # below print resolution: flat at full height
         return "flat", 0.0
     return shape_, roof_mm
 
 
 def _roofed(poly: Polygon, props: dict, z_floor: float, ground_hi: float,
-            z_per_m: float, style: LayerStyle, cap_mm: float = math.inf) -> list[Mesh]:
+            z_per_m: float, style: LayerStyle, cap_mm: float = math.inf,
+            base_mm: float = 0.0) -> list[Mesh]:
     """Solids for one building from the skirt floor to its roof (``city2stl.roofs``).
 
     OSM ``height`` includes the roof: the eave sits roof-height below the top.
-    ``cap_mm`` limits the height above the ground (slenderness rule).
+    ``cap_mm`` limits the height above the ground (slenderness rule); ``base_mm`` is
+    the part's base above the ground (the roof never reaches below it).
     """
-    height_m = float(props.get("height_m") or 10.0)
+    base_m = base_mm / z_per_m if z_per_m > 0 else 0.0
+    height_m = _part_height_m(float(props.get("height_m") or 10.0), base_m)
     total = max(min(height_m * z_per_m, cap_mm), style.min_height_mm)
-    shape_, roof_mm = _roof(props, height_m, z_per_m)
+    shape_, roof_mm = _roof(props, height_m, z_per_m, base_m)
+    roof_mm = min(roof_mm, max(total - base_mm, 0.0))
     top = ground_hi + total
     if shape_ == "flat":   # a prism (GEOS triangulation) is closed by construction
         m = prism(poly, z_floor, top)
@@ -1231,16 +1284,25 @@ def build_layer(name: str, features: list[dict], style: LayerStyle,
         # As _roofed: floor on the tower for a part, the skirt otherwise; flat
         # roofs as prisms in one vectorised pass, other roofs one by one.
         z_floor = np.where(base > 0, hi + base, np.maximum(lo - 0.2, 0.0))
-        height = np.array([float(p.get("height_m") or 10.0) for p in props])
+        base_m = base / z_per_m if z_per_m > 0 else np.zeros(len(base))
+        height = np.array([_part_height_m(float(p.get("height_m") or 10.0), float(b))
+                           for p, b in zip(props, base_m, strict=True)])
         top = hi + np.maximum(np.minimum(height * z_per_m, base + cap), style.min_height_mm)
         rest = np.flatnonzero(~merged)
-        flat = np.array([_roof(props[k], height[k], z_per_m)[0] == "flat" for k in rest], bool)
+        flat = np.array([_roof(props[k], height[k], z_per_m, base_m[k])[0] == "flat"
+                         for k in rest], bool)
         fk = rest[flat] if len(rest) else rest
-        solids.extend(m for m in prisms(np.asarray(polys, dtype=object)[fk], z_floor[fk], top[fk])
-                      if m is not None)
+        built = list(prisms(np.asarray(polys, dtype=object)[fk], z_floor[fk], top[fk]))
+        solids.extend(m for m in built if m is not None)
+        dropped_parts = sum(m is None for m in built)
         for k in (rest[~flat] if len(rest) else rest):
-            solids.extend(_roofed(polys[k], props[k], z_floor[k], hi[k], z_per_m, style,
-                                  base[k] + cap[k]))
+            got = _roofed(polys[k], props[k], z_floor[k], hi[k], z_per_m, style,
+                          base[k] + cap[k], base[k])
+            solids.extend(got)
+            dropped_parts += not got
+        if dropped_parts:
+            stats["dropped"] = stats.get("dropped", 0) + dropped_parts
+            logger.warning("layer %s: %d building(s) produced no solid", name, dropped_parts)
     elif style.mode == "water":
         # Standing water (lakes, reservoirs, the sea) is cut flat below its lowest
         # shore; flowing water follows the valley floor. Cut flat, a river on a
@@ -1387,20 +1449,46 @@ def _layer_solid(name: str, feats: list[dict], style: LayerStyle, terrain: Terra
     return u, rep, key
 
 
+TREE_CLEAR_LAYERS = ("walls", "fortifications", "towers")   # canopy keeps clear of these
+
+
+def _wall_keepout(layers_geojson: dict, styles: dict, terrain: Terrain, cache: bool):
+    """The 2D zone (model mm) where canopy is removed: the footprints of the enabled
+    ``TREE_CLEAR_LAYERS`` as printed (walls widened to the minimum width), grown by
+    ``canopy.wall_clearance_mm``. None when no such layer is on the model."""
+    from city2stl import canopy as cn
+
+    polys: list = []
+    for name in TREE_CLEAR_LAYERS:
+        style = styles.get(name)
+        feats = (layers_geojson.get(name) or {}).get("features") or []
+        if style is None or not style.enabled or not feats:
+            continue
+        polys += layer_polygons(name, feats, style, terrain, cache)[0]
+    if not polys:
+        return None
+    zone = shapely.buffer(union_polygons(polys), cn.wall_clearance_mm(terrain.mm_per_m))
+    return None if zone.is_empty else zone
+
+
 def _canopy_solid(canopy, terrain: Terrain, style: LayerStyle, terrain_digest: str,
-                  cache: bool) -> tuple[mf.Manifold | None, dict, str]:
-    """The ``trees`` layer's union solid, report block and cache key (``city_solids`` cache)."""
+                  cache: bool, clear=None) -> tuple[mf.Manifold | None, dict, str]:
+    """The ``trees`` layer's union solid, report block and cache key (``city_solids`` cache).
+
+    ``clear``: the keep-out from :func:`_wall_keepout`, cut from the canopy in 2D.
+    """
     from city2stl import canopy as cn
     from city2stl import model_cache as mc
 
+    clear_key = shapely.to_wkb(clear).hex() if clear is not None else ""
     key = (mc.digest(mc.MODEL_CACHE_VERSION, "trees", cn.CANOPY_VERSION, canopy.digest(),
                      terrain_digest, terrain.scale.mm_per_px, terrain.scale.z_mm_per_m,
-                     terrain.bbox, style.enabled) if cache else "")
+                     terrain.bbox, style.enabled, clear_key) if cache else "")
     hit = mc.read_mesh(mc.NS_SOLIDS, key) if cache else None
     if hit is not None:
         v, f, meta = hit
         return (to_manifold(v, f, strict=False) if len(f) else None),             {**meta["report"], "cached": True}, key
-    solids, stats = cn.canopy_solids(canopy, terrain, terrain.scale.z_mm_per_m)
+    solids, stats = cn.canopy_solids(canopy, terrain, terrain.scale.z_mm_per_m, clear)
     u, rejected = union(solids)
     rep = {**stats, "rejected": rejected, "provider": canopy.provider, "preview": canopy.preview,
            "canopy_ha": canopy.stats.get("mask_ha")}
@@ -1408,6 +1496,89 @@ def _canopy_solid(canopy, terrain: Terrain, style: LayerStyle, terrain_digest: s
         v, f = from_manifold(u) if u is not None else (np.zeros((0, 3)), np.zeros((0, 3), np.int64))
         mc.write_mesh(mc.NS_SOLIDS, key, v, f, {"report": rep})
     return u, rep, key
+
+
+def _clear_canopy_under(u: mf.Manifold, key: str, feats: list[dict], style: LayerStyle,
+                        terrain: Terrain, cache: bool) -> tuple[mf.Manifold, str]:
+    """The canopy union ``u`` without the columns above a cut-in layer's footprints.
+
+    A groove cut 0.6 mm into the ground only removes the first millimetre above it, so a
+    crown 10 mm tall would overhang it. The footprints are extruded over the whole model
+    height and subtracted from the canopy (the canopy mask itself is not touched).
+    Returns (solid, cache key) -- the key covers the canopy key and the footprints.
+    """
+    from city2stl import model_cache as mc
+
+    polys, _props, _counts, pkey = layer_polygons("trails", feats, style, terrain, cache)
+    if not polys:
+        return u, key
+    ckey = mc.digest(mc.MODEL_CACHE_VERSION, "trees-clear", key, pkey) if cache else ""
+    hit = mc.read_mesh(mc.NS_SOLIDS, ckey) if cache else None
+    if hit is not None:
+        v, f, _meta = hit
+        return (to_manifold(v, f, strict=False) if len(f) else u), ckey
+    merged = shapely.set_precision(union_polygons(polys), SNAP_MM)
+    lo, hi = float(np.min(terrain.z)) - 1.0, float(np.max(terrain.z)) + 100.0
+    cols = [prism(p, lo, hi) for p in shapely.get_parts(merged) if p.geom_type == "Polygon"]
+    tall, _ = union([c for c in cols if c is not None])
+    out = u - tall if tall is not None else u
+    if cache:
+        v, f = from_manifold(out)
+        mc.write_mesh(mc.NS_SOLIDS, ckey, v, f, {"report": {}})
+    return out, ckey
+
+
+def viewer_parts(model: CityModel, pad_mm: float = 0.02) -> dict[str, trimesh.Trimesh]:
+    """``model.parts`` for the Extrude viewer, with the cut-in regions split out of the terrain.
+
+    Trails cut into the ground and water carved out of it have no solid of their own, so
+    the Layers view would show them as terrain. The terrain faces whose centre lies in a
+    cut footprint (the groove floor and walls) move to a part named ``trails`` / ``water``,
+    which the viewer's palette, legend and switches already know. The printed STL / 3MF is
+    unaffected: the face counts of the pieces add up to the terrain's.
+    """
+    parts = dict(model.parts)
+    terr = parts.get("terrain")
+    if terr is None or not model.cut_sources or not len(terr.faces):
+        return parts
+    v = np.asarray(terr.vertices, np.float64)
+    f = np.asarray(terr.faces, np.int64)
+    tri = v[f]
+    cx, cy = tri[:, :, 0].mean(1), tri[:, :, 1].mean(1)
+    # Side walls of the block (all three corners on one edge) and the underside are not groove.
+    free = tri[:, :, 2].mean(1) > v[:, 2].min() + 1e-6
+    for axis in (0, 1):
+        lo_, hi_ = v[:, axis].min(), v[:, axis].max()
+        free &= ~(np.all(np.abs(tri[:, :, axis] - lo_) < 1e-3, 1)
+                  | np.all(np.abs(tri[:, :, axis] - hi_) < 1e-3, 1))
+    nz = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])[:, 2]
+    free &= nz > -1e-9
+    taken = np.zeros(len(f), bool)
+    pieces: dict[str, np.ndarray] = {}
+    for group in ("trails", "water"):
+        src = model.cut_sources.get(group)
+        if src is None:
+            continue
+        polys = [p for p in src() if p is not None and not p.is_empty]
+        if not polys:
+            continue
+        area = shapely.buffer(shapely.union_all(polys), pad_mm)
+        sel = free & ~taken
+        sel[sel] = shapely.contains_xy(area, cx[sel], cy[sel])
+        if sel.any():
+            pieces[group] = sel
+            taken |= sel
+    if not pieces:
+        return parts
+
+    def sub(mask: np.ndarray) -> trimesh.Trimesh:
+        used, inv = np.unique(f[mask], return_inverse=True)
+        return trimesh.Trimesh(v[used], inv.reshape(-1, 3), process=False)
+
+    parts["terrain"] = sub(~taken)
+    for group, sel in pieces.items():
+        parts[group] = sub(sel)
+    return parts
 
 
 # ---------------------------------------------------------------------------
@@ -1515,6 +1686,9 @@ class CityModel:
     parts: dict[str, trimesh.Trimesh]
     scale: ModelScale
     report: dict
+    # Viewer only: {"trails" | "water": zero-argument callable -> the footprints (mm) of the
+    # layers cut into the terrain}; see :func:`viewer_parts`.
+    cut_sources: dict = field(default_factory=dict)
 
 
 def build_city_model(
@@ -1765,6 +1939,7 @@ def build_on_terrain(
     trail_context: dict | None = None,
     canopy=None,
     level_ground: bool = False,
+    progress=None,
 ) -> CityModel:
     """The feature stage: OSM layers on a finished terrain heightfield.
 
@@ -1784,6 +1959,11 @@ def build_on_terrain(
     uploaded mesh or a surveyed nDSM solid; the report's ``landmarks`` block says
     which were applied and why any was not.
 
+    ``progress(fraction, message)`` (optional): called with 0..1 before the terrain, each
+    layer's solid, the assembly and the simplification. It may raise to stop the build
+    (the city task raises ``FetchCancelled`` when its job was cancelled), so a cancel
+    takes effect between layers.
+
     ``cache``: the terrain solid, each layer's polygons and each layer's union
     solid are read from / written to the disk caches of ``city2stl.model_cache``
     (keyed by digests of everything they depend on), so a rebuild with unchanged
@@ -1799,6 +1979,11 @@ def build_on_terrain(
     """
     from city2stl import model_cache as mc
 
+    def _step(frac: float, message: str) -> None:
+        if progress is not None:
+            progress(min(max(frac, 0.0), 1.0), message)
+
+    _step(0.0, "Building terrain...")
     cache = cache and mc.enabled()
     dem_shape = z_mm.shape
     terrain = Terrain(np.asarray(z_mm, np.float64), bbox or {}, scale)
@@ -1842,11 +2027,16 @@ def build_on_terrain(
         layers_geojson = {**layers_geojson, "trails": {"type": "FeatureCollection", "features": kept}}
     adds: dict[str, mf.Manifold] = {}
     cuts: dict[str, mf.Manifold] = {}
+    cut_layers: dict[str, tuple[list[dict], LayerStyle]] = {}
     layer_keys: dict[str, str] = {}
     plan = LandmarkPlan(landmark_overrides) if landmark_overrides else None
     building_feats = (layers_geojson.get("buildings") or {}).get("features") or []
     buildings_on = bool(building_feats) and getattr(styles.get("buildings"), "enabled", False)
     cover = None  # built on first use: indexing a city's footprints takes seconds
+    # Steps for the progress callback: the layers to build, the canopy, assembly, simplify.
+    n_layers = sum(1 for n in styles if styles[n].enabled and (layers_geojson.get(n) or {}).get("features"))
+    n_steps = n_layers + (1 if canopy else 0) + 2
+    done_steps = 0
     for name in LAYER_PRIORITY + [n for n in styles if n not in LAYER_PRIORITY]:
         style = styles.get(name)
         feats = (layers_geojson.get(name) or {}).get("features") or []
@@ -1862,6 +2052,8 @@ def build_on_terrain(
             if not feats:
                 report["layers"][name] = {"mode": style.mode, "building_copies_dropped": copies}
                 continue
+        _step(0.05 + 0.85 * done_steps / n_steps, f"Building {name}...")
+        done_steps += 1
         t0 = time.perf_counter()
         u, rep, layer_keys[name] = _layer_solid(name, feats, style, terrain, plan,
                                                 terrain_digest, cache)
@@ -1873,18 +2065,35 @@ def build_on_terrain(
             report["layers"][name].update(trail_stats)
         if u is not None:
             (cuts if style.mode in ("engraved", "water") else adds)[name] = u
+        if style.mode in ("engraved", "water"):
+            cut_layers[name] = (feats, style)
     tstyle = styles.get("trees")
     if canopy and tstyle is not None and tstyle.enabled and bbox:
+        _step(0.05 + 0.85 * done_steps / n_steps, "Building trees...")
+        done_steps += 1
         t0 = time.perf_counter()
-        u, rep, layer_keys["trees"] = _canopy_solid(canopy, terrain, tstyle, terrain_digest, cache)
+        u, rep, layer_keys["trees"] = _canopy_solid(
+            canopy, terrain, tstyle, terrain_digest, cache,
+            _wall_keepout(layers_geojson, styles, terrain, cache))
         rep["seconds"] = {"total": round(time.perf_counter() - t0, 2)}
         report["layers"]["trees"] = {"mode": tstyle.mode, **rep}
+        if u is not None and "trails" in cut_layers:
+            u, layer_keys["trees"] = _clear_canopy_under(
+                u, layer_keys["trees"], *cut_layers["trails"], terrain, cache)
         if u is not None:
             adds["trees"] = u
     elif canopy is not None and not canopy and getattr(canopy, "reason", ""):
         report["layers"]["trees"] = {"mode": "canopy", "off": canopy.reason}
     if plan is not None:
         report["landmarks"] = plan.report
+
+    sources = {}
+    for lname, (lfeats, lstyle) in cut_layers.items():
+        group = "trails" if lname == "trails" else "water"
+        sources.setdefault(group, []).append(
+            lambda lname=lname, lfeats=lfeats, lstyle=lstyle:
+                layer_polygons(lname, lfeats, lstyle, terrain, cache)[0])
+    sources = {g: (lambda fs=fs: [p for f in fs for p in f()]) for g, fs in sources.items()}
 
     # The whole model: with every input unchanged, assembly and the lossless
     # simplification (most of a rebuild) are skipped too.
@@ -1898,13 +2107,15 @@ def build_on_terrain(
         report["model_cached"] = True
         timings["assemble"] = 0.0
         report["seconds"] = timings
-        return CityModel(merged, parts, scale, report)
+        return CityModel(merged, parts, scale, report, sources)
 
+    _step(0.05 + 0.85 * done_steps / n_steps, "Assembling the model...")
     t0 = time.perf_counter()
     merged, parts = assemble_model(ground_m, adds, cuts)
     timings["assemble"] = round(time.perf_counter() - t0, 2)
     t0 = time.perf_counter()
     if simplify:
+        _step(0.05 + 0.85 * (done_steps + 1) / n_steps, "Simplifying the model...")
         before = len(merged.faces)
         # The merged model and every part are simplified separately (shared surfaces
         # simplify differently on each side, so merged cannot be rebuilt from the
@@ -1929,7 +2140,7 @@ def build_on_terrain(
     if cache:
         _write_model(model_key, merged, parts,
                      {k: report[k] for k in ("merged", "parts", "lossless_simplify") if k in report})
-    return CityModel(merged, parts, scale, report)
+    return CityModel(merged, parts, scale, report, sources)
 
 
 def assemble_model(ground_m: mf.Manifold, adds: dict[str, mf.Manifold],

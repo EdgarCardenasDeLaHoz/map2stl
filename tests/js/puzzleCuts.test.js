@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     cutPolyline, evenEdges, gridKey, isCustom, jigsawCuts, knobFits, knobSize, minPieceMm,
-    moveEdge, nearestEdge, roundEdges, tonguePath,
+    moveEdge, nearestEdge, roundEdges, tabCentres, tonguePath, TWO_TABS_MIN_MM,
 } from '../../app/client/static/js/modules/export/puzzle-cuts.js';
 
 describe('evenEdges', () => {
@@ -79,6 +79,7 @@ describe('tonguePath', () => {
     });
     it('notched is the plain tab too (it only differs in size)', () => {
         expect(tonguePath('notched', 10, 8)).toEqual(tonguePath('rectangular', 10, 8));
+        expect(tonguePath('legacy', 10, 8)).toEqual(tonguePath('rectangular', 10, 8));
     });
     it('classic is a neck at half width and a head the full width', () => {
         const p = tonguePath('classic', 10, 8, 16);
@@ -106,22 +107,103 @@ describe('knobFits', () => {
 describe('knobSize', () => {
     const e100 = evenEdges(300, 3);
     it('is 0.3x and 0.15x the smallest piece when unset', () => {
-        expect(knobSize(e100, e100, 0, 0, 'dovetail')).toEqual({ knobWidth: 30, knobDepth: 15 });
+        expect(knobSize(e100, e100, 0, 0, 'dovetail')).toEqual({ knobWidth: 30, knobDepth: 15, tabsPerEdge: 1 });
         expect(knobSize([0, 40, 300], e100, 0, 0, 'dovetail'))
-            .toEqual({ knobWidth: 12, knobDepth: 6 });
+            .toEqual({ knobWidth: 12, knobDepth: 6, tabsPerEdge: 1 });
     });
     it('keeps a smaller request and caps a larger one', () => {
-        expect(knobSize(e100, e100, 20, 8, 'dovetail')).toEqual({ knobWidth: 20, knobDepth: 8 });
-        expect(knobSize(e100, e100, 50, 40, 'dovetail')).toEqual({ knobWidth: 30, knobDepth: 15 });
+        expect(knobSize(e100, e100, 20, 8, 'dovetail')).toEqual({ knobWidth: 20, knobDepth: 8, tabsPerEdge: 1 });
+        expect(knobSize(e100, e100, 50, 40, 'dovetail'))
+            .toEqual({ knobWidth: 30, knobDepth: 15, tabsPerEdge: 1 });
     });
     it('defaults to the notched tab', () => {
         expect(knobSize(e100, e100)).toEqual(knobSize(e100, e100, 0, 0, 'notched'));
+    });
+    it('holds cell + tab within the piece limit, never under 10 mm (server fit_depth)', () => {
+        const e200 = evenEdges(600, 3);
+        const { knobWidth, knobDepth } = knobSize(e200, e200, 0, 0, 'notched', 0.45, 50, 215);
+        expect(knobDepth).toBe(15);
+        expect(knobWidth).toBe(50);   // two tabs: 58.2 allowed, capped at 100 / 2
+        expect(knobSize(evenEdges(420, 2), evenEdges(420, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
+            .toBe(10);
+        // over the limit already: no fit cap, only the 15 mm automatic cap; legacy keeps 10 mm
+        expect(knobSize(evenEdges(500, 2), evenEdges(500, 2), 0, 0, 'dovetail', 0, 50, 215).knobDepth)
+            .toBe(15);
+        expect(knobSize(e200, e200, 0, 0, 'legacy', 0.4, 50, 205).knobDepth).toBe(10);
+        expect(knobSize(e200, e200, 0, 0, 'notched').knobDepth).toBe(15);   // automatic cap
+        expect(knobSize(e200, e200, 0, 25, 'notched').knobDepth).toBe(25);  // typed depth may go deeper
+        // Granada: 177 mm cells, clearance 0.3, two tabs ~48 mm wide, 15 deep
+        const g = knobSize(evenEdges(530, 3), evenEdges(553, 3), 0, 0, 'notched', 0.3, 50, 215);
+        expect(g.knobDepth).toBe(15);
+        expect(g.knobWidth).toBeCloseTo(0.9 * 530 / 3 / 2 - 30 - 1.2, 6);
+    });
+    it('sizes a legacy notch by a fixed 50 mm corner margin, like the April 2026 prints', () => {
+        const e200 = evenEdges(400, 2);
+        const e180 = evenEdges(360, 2);
+        expect(knobSize(e200, e200, 0, 0, 'legacy', 0.4)).toEqual({ knobWidth: 100, knobDepth: 10, tabsPerEdge: 1 });
+        // knob width ignored, margin and depth honoured
+        expect(knobSize(e200, e200, 30, 12, 'legacy', 0.4, 60)).toEqual({ knobWidth: 80, knobDepth: 12, tabsPerEdge: 1 });
+        expect(knobSize(e200, e180, 0, 0, 'legacy', 0.4)).toEqual({ knobWidth: 80, knobDepth: 10, tabsPerEdge: 1 });
+        expect(knobSize(evenEdges(200, 2), evenEdges(200, 2), 0, 0, 'legacy').knobWidth).toBe(50);
+        // each cut follows its own edge: vertical cuts span rows (180), horizontal columns (200)
+        const { polylines, knobs } = jigsawCuts(e200, e180, { shape: 'legacy', clearance: 0.4 });
+        expect(knobs).toBe(true);
+        const across = (pl, axis) => Math.max(...pl.slice(1, -1).map(p => p[1 - axis]))
+            - Math.min(...pl.slice(1, -1).map(p => p[1 - axis]));
+        expect(across(polylines[0], 0)).toBeCloseTo(80, 9);
+        expect(across(polylines[polylines.length - 1], 1)).toBeCloseTo(100, 9);
     });
     it('makes a notched tab as wide as the fit rule allows, less a 5 % margin', () => {
         const { knobWidth, knobDepth } = knobSize(e100, e100, 0, 0, 'notched', 0.3);
         expect(knobDepth).toBe(15);
         expect(knobWidth).toBeCloseTo(100 * 0.9 - 30 - 1.2, 9);          // 58.8
         expect(knobFits(knobWidth, knobDepth, 0.3, 100, 100)).toBe(true);
+    });
+});
+
+describe('two tabs per edge', () => {
+    const e = evenEdges(600, 3);
+    it('is 2 for notched cells of 120 mm or more, 1 below and for other shapes', () => {
+        expect(TWO_TABS_MIN_MM).toBe(120);
+        const big = knobSize(e, e, 0, 0, 'notched', 0.45, 50, 215);
+        expect(big.tabsPerEdge).toBe(2);
+        expect(big.knobDepth).toBe(15);
+        expect(big.knobWidth).toBe(50);
+        expect(knobSize(evenEdges(300, 3), evenEdges(300, 3)).tabsPerEdge).toBe(1);
+        expect(knobSize(evenEdges(600, 3), evenEdges(600, 3), 0, 0, 'dovetail').tabsPerEdge).toBe(1);
+        expect(knobSize(e, e, 0, 0, 'legacy').tabsPerEdge).toBe(1);
+    });
+    it('honours an explicit tabsPerEdge for notched only', () => {
+        expect(knobSize(evenEdges(300, 3), evenEdges(300, 3), 0, 0, 'notched', 0, 50, 0, 3)
+            .tabsPerEdge).toBe(3);
+        expect(knobSize(e, e, 0, 0, 'notched', 0, 50, 0, 1).tabsPerEdge).toBe(1);
+        expect(knobSize(e, e, 0, 0, 'dovetail', 0, 50, 0, 3).tabsPerEdge).toBe(1);
+    });
+    it('draws two knobs on each interior edge', () => {
+        const opts = { shape: 'notched', clearance: 0.45, limitMm: 215 };
+        const two = jigsawCuts(evenEdges(400, 2), evenEdges(400, 2), opts).polylines[0];
+        const one = jigsawCuts(evenEdges(400, 2), evenEdges(400, 2),
+            { ...opts, tabsPerEdge: 1 }).polylines[0];
+        const tipSide = (pl) => pl.filter(q => q[0] > 200).length;
+        expect(tipSide(two)).toBe(2 * tipSide(one));
+        // knobs spaced evenly (tabCentres) on the 200 mm edge
+        const size = knobSize(evenEdges(400, 2), evenEdges(400, 2), 0, 0, 'notched', 0.45, 50, 215);
+        const cs = tabCentres(0, 200, 2, size.knobWidth, size.knobDepth, 0.45);
+        const ys = two.filter(q => q[0] > 200).map(q => q[1]);
+        const first = ys.filter(y => y < 100);
+        expect((Math.min(...first) + Math.max(...first)) / 2).toBeCloseTo(cs[0], 6);
+    });
+    it('spaces tabs so corner necks equal the gap between grooves', () => {
+        const [w, d, c] = [48, 15, 0.3];
+        const cs = tabCentres(0, 177, 2, w, d, c);
+        const slot = w + 2 * c;
+        const reach = d + 2 * c;
+        const corner = cs[0] - slot / 2 - reach;
+        const between = cs[1] - cs[0] - slot;
+        expect(corner).toBeCloseTo(between, 9);
+        expect(177 - reach - (cs[1] + slot / 2)).toBeCloseTo(corner, 9);
+        expect(corner).toBeGreaterThan(15);
+        expect(tabCentres(0, 177, 1, w, d, c)).toEqual([88.5]);
     });
 });
 

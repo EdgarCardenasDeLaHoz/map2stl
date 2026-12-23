@@ -1,5 +1,5 @@
 """
-core/export_tasks.py — Async export task tracking and lifecycle.
+core/export_tasks.py — Async export task tracking (status, download, viewer and pieces files) and lifecycle.
 
 Manages the state of long-running export jobs (STL/OBJ/3MF generation).
 Tracks progress, stores results in temp files, handles cleanup.
@@ -7,6 +7,7 @@ Tracks progress, stores results in temp files, handles cleanup.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 
@@ -22,9 +23,29 @@ class ExportTask(Job):
     result_path: str | None = None
     # City builds: the model's parts for the Extrude viewer (numpy2stl.io.write_parts_file).
     viewer_path: str | None = None
+    # Puzzle builds: the cut pieces as one parts file (puzzle.write_pieces_file) and
+    # their [{key, bbox_mm}] summary, for the Pieces view.
+    pieces_path: str | None = None
+    piece_info: list = field(default_factory=list)
     filename: str | None = None
     media_type: str = "application/octet-stream"
     headers: dict[str, str] = field(default_factory=dict)
+
+    def update(self, progress: int, message: str) -> None:
+        """Report progress; also the cancel point of every export worker.
+
+        Workers call this between their major steps (and between puzzle stages), so a
+        cancelled job stops at the next report by raising ``JobCancelled``.
+        """
+        self.check_cancel()
+        super().update(progress, message)
+
+    def snapshot(self) -> dict:
+        snap = super().snapshot()
+        snap["pieces"] = bool(self.pieces_path)
+        if self.pieces_path:
+            snap["piece_info"] = self.piece_info
+        return snap
 
     def complete(self, result_path: str, filename: str, headers: dict = None) -> None:
         self.progress = 100
@@ -39,7 +60,7 @@ class ExportTask(Job):
 
 
 def _unlink_files(task: ExportTask) -> None:
-    for path in (task.result_path, task.viewer_path):
+    for path in (task.result_path, task.viewer_path, task.pieces_path):
         if path and os.path.exists(path):
             try:
                 os.unlink(path)
@@ -103,6 +124,26 @@ def get_task_viewer_file(task_id: str):
     return FileResponse(task.viewer_path, media_type="application/octet-stream")
 
 
+def get_task_pieces_file(task_id: str):
+    """The finished puzzle's pieces parts file, or None. Like the viewer file, reading it
+    keeps the task (the client fetches it before the download, which drops the task)."""
+    from fastapi.responses import FileResponse
+    task = _registry.get(task_id)
+    if not task or task.status != "complete" or not task.pieces_path \
+            or not os.path.exists(task.pieces_path):
+        return None
+    return FileResponse(task.pieces_path, media_type="application/octet-stream")
+
+
+def new_pieces_path(task: ExportTask) -> str:
+    """A temp ``.parts`` path recorded on the task so the sweep deletes it."""
+    import tempfile
+    fd, path = tempfile.mkstemp(suffix=".parts")
+    os.close(fd)
+    task.pieces_path = path
+    return path
+
+
 def start_export_task(data: dict, fmt: str) -> str:
     """Start an export in a background thread. Returns task_id."""
     # Lazy imports to avoid circular dependency with export.py
@@ -117,4 +158,11 @@ def start_export_task(data: dict, fmt: str) -> str:
         else:
             _run_export_pipeline(data, fmt, task)
 
-    return _registry.start(lambda tid: ExportTask(task_id=tid), work).task_id
+    # A city build identical to a running one joins it: the viewer and the Download
+    # button can both ask for the same model a moment apart, and two identical builds
+    # at once double the wait. The body nests dicts, so its JSON is the key.
+    # Other formats never join: their download pops the task, which would leave a
+    # second caller with nothing to fetch.
+    params = {"body": json.dumps(data, sort_keys=True)} if fmt == "city" else {}
+    return _registry.start(lambda tid: ExportTask(task_id=tid, params=params), work,
+                           join_identical=params if fmt == "city" else None).task_id

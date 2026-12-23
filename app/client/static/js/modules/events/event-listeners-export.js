@@ -85,6 +85,16 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
             window.renderCityOnDEM?.();
         });
     });
+    // "Colour buildings by" (#cityColormap; 'inherit' follows #demColormap) recolours the
+    // Edit-map buildings (city-overlay.js::_buildingPalette).
+    ['cityColormap', 'demColormap'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+            if (id === 'demColormap' && document.getElementById('cityColormap')?.value !== 'inherit') return;
+            window._invalidateCityCache?.();
+            window.renderCityOverlay?.();
+            window.renderCityOnDEM?.();
+        });
+    });
     // cityRoadWidth removed — road canvas width is now a fixed default; road_depression_m is for 3D export
 
     document.getElementById('exportCityBtn')?.addEventListener('click', () => window.exportCityModel?.());
@@ -99,8 +109,10 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
         .forEach(id => {
             document.getElementById(id)?.addEventListener('input', () => window.updatePuzzlePreview?.());
         });
-    document.getElementById('splitKnobShape')
-        ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+    ['splitKnobShape', 'splitTabsPerEdge'].forEach(id => {
+        document.getElementById(id)
+            ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+    });
     document.getElementById('cityPuzzleEnabled')
         ?.addEventListener('change', () => window.updatePuzzlePreview?.());
 

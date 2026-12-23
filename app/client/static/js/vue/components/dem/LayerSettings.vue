@@ -15,7 +15,8 @@
       <h2 class="ls-title">{{ layer.name }}</h2>
       <div class="ls-subt">{{ subtitle }}</div>
 
-      <div class="ls-tabs" role="tablist" :aria-label="`${layer.name} settings`">
+      <!-- One tab with anything in it needs no tab bar (Final height: Colours only). -->
+      <div v-if="groups.filter(hasContent).length > 1" class="ls-tabs" role="tablist" :aria-label="`${layer.name} settings`">
         <button v-for="g in groups" :key="g.tab" type="button" role="tab" class="ls-tab"
                 :class="{ on: g.tab === tab }" :aria-selected="g.tab === tab" :disabled="!hasContent(g)"
                 :title="hasContent(g) ? '' : `Nothing to ${g.tab} for ${layer.name.toLowerCase()}`"
@@ -70,6 +71,7 @@ const SUBTITLES: Record<string, string> = {
   trails: 'Ski pistes and hiking paths',
   landcover: 'Forest, fields, built-up areas',
   mesh: 'A model you imported, placed on the terrain',
+  finalHeight: 'Terrain, water, rivers and trees as printed; no buildings or roads',
   borders: 'Country and state lines on the map; not printed',
 };
 const subtitle = computed(() => SUBTITLES[layer.value.id] || '');

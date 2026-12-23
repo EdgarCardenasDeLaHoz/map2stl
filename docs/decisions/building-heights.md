@@ -7,6 +7,28 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
+- **Decision:** `app/server/core/city_data.py::with_survey_heights` keeps its last three results
+  in memory, keyed on the bbox and every fill-layer footprint (as the roof-shape memo), and both
+  memos go through `city_data.py::_memoised`, so two readers of the same city wait for one
+  computation. A failed fill is not kept.
+- **Why:** profiled on the Granada Alhambra cut: the fill was 27 s of a 56 s layer read and ran on
+  every read; the Extrude tab started two city jobs for one cut, which each paid the whole read.
+  After: first read 16 s, repeat 1.8 s, two parallel reads 17.9 s (one read).
+- **Update 2026-12-23 (later):** the fill is also cached on disk (`city_onread` namespace, keyed on
+  the footprints and `city_data.ON_READ_VERSION`), so the first read after a server restart is
+  4.0 s, not 13.8 s. Roof shapes need no such cache: `city2stl.roof_cache` keeps each footprint.
+- **Rejected:** a disk cache for the roof memo — `roof_cache` already persists per footprint, and
+  the memo stats (`cached`) would read stale.
+- **Supersedes / superseded by:** —
+
+### 2026-12-06 — Building scale is a height multiplier that Extrude honours
+- **Decision:** one control, the Edit > Buildings & roads "Building height" slider (`#cityLayer_buildings_value`, x1 = true height, default 1). Extrude already sent it as the buildings layer `height_scale` (`export-handlers.js::_cityLayerSettings`); the raster path (`city-render.js::loadCityRaster`) now reads the same slider, and the presets save/restore it as `city.building_scale` (default 1.0). The hidden `#cityBuildingScale` field (0.5, "mm per metre") is removed. A saved region holding exactly 0.5 was the old default, not a choice, and loads as x1 (`presets.js::_legacyBuildingScale`); data.db is not rewritten, the value updates at the next autosave. Raster heights of such regions double against before.
+- **Why:** the Granada diagnosis found the old control fed only the raster path while Extrude ignored it; the user asked for it fixed.
+- **Rejected:** hiding the control — the multiplier is useful; a second slider or a separate Extrude multiplier — two knobs for one idea.
+- **Supersedes / superseded by:** —
+- **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
+
 ### 2026-11-17 — Photo mask heights match footprints to blobs; the depth stop is opt-in
 - **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` (now `city2stl/photo_label/mask_heights.py`) shifts each tower-class footprint
   (visible box at least 40 px tall) by up to 6 deg onto one SegFormer building blob, solved with
@@ -38,6 +60,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   - Photo-solve readings (`<annotations>/<region>_photo_heights.json`) rank first, as `height_source` "photo_solve", tier "photo".
   - Each changed building carries `height_source`, `height_tier`, `height_report`, `height_prev_m` and `height_prev_source`. `strip_applied` restores the previous height first, so re-applying is idempotent and "off" undoes it on a client copy.
   - The raster cache key adds `signature()`, which is empty when no report covers the bbox, so existing keys stay valid. Nothing is written to the OSM cache, so there is no version bump.
+  - Merge note (photopano-sattall, 2026-12-23): the raster cache key is now the features' content digest (`routers/cities.py::_features_digest`), which already changes with the applied heights, so `signature()` is no longer part of it.
 - **Why:**
   - Measured heights were reaching only the export, and only when named. The preview showed 10 m estimates for buildings we had measured, so what you saw was not what you printed.
   - "Newest per region" because runs of one region overlap and later runs fix earlier ones. Mixing v19 and v20 would apply readings that v20 rejected.

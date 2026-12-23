@@ -130,6 +130,55 @@ class TestFinerEntryReuse:
         assert out["buildings"]["features"]
 
 
+class TestRawFetch:
+    """Overpass is asked once, for raw layers; settings are applied on read."""
+
+    def test_fetch_is_raw_and_stored_under_the_raw_key(self, tmp_data_dir):
+        big = _building(100, 100, 20, 10, jog_m=1.0)
+        small = _building(300, 300, 3, 3)
+        out, fetch = _get(3.0, 20.0, fetched=_payload([big, small]))
+        assert fetch.call_args.args[5:7] == (city_data.RAW_TOLERANCE, city_data.RAW_MIN_AREA)
+        assert len(out["buildings"]["features"]) == 1       # filtered on read
+        raw = read_osm_cache(city_data.raw_cache_key(*BBOX.values()))
+        assert len(raw["buildings"]["features"]) == 2       # raw keeps the small one
+        assert read_osm_cache(osm_cache_key(*BBOX.values(), 3.0, 20.0))
+
+    def test_changing_min_area_or_tolerance_never_refetches(self, tmp_data_dir):
+        feats = [_building(100, 100, 20, 10), _building(300, 300, 3, 3)]
+        _get(5.0, 5.0, fetched=_payload(feats))
+        for tol, area in ((5.0, 1200.0), (0.5, 5.0), (2.0, 20.0), (0.0, 0.0)):
+            _, fetch = _get(tol, area)
+            assert fetch.call_count == 0, (tol, area)
+
+    def test_breckenridge_case_min_area_1200_then_5(self, tmp_data_dir):
+        _get(3.0, 1200.0, fetched=_payload([_building(100, 100, 50, 40)]))   # 2000 m^2
+        out, fetch = _get(3.0, 5.0)
+        assert fetch.call_count == 0 and len(out["buildings"]["features"]) == 1
+
+    def test_legacy_entry_at_the_requested_settings_is_still_used(self, tmp_data_dir):
+        _seed(_payload([_building(100, 100, 20, 10)]), tol=3.0, min_area=5.0)
+        _, fetch = _get(3.0, 5.0)
+        assert fetch.call_count == 0
+
+    def test_new_layers_merge_into_the_raw_entry(self, tmp_data_dir):
+        _get(3.0, 5.0, layers=("buildings",), fetched={"buildings": _fc(_building(100, 100, 20, 10))})
+        out, fetch = _get(3.0, 5.0, fetched={"roads": _fc(), "waterways": _fc()})
+        assert fetch.call_args.args[4] == ["roads", "waterways"]
+        assert out["buildings"]["features"]
+        raw = read_osm_cache(city_data.raw_cache_key(*BBOX.values()))
+        assert set(raw) >= {"buildings", "roads", "waterways"}
+
+    def test_layers_are_gathered_across_entries(self, tmp_data_dir):
+        a = _payload([_building(100, 100, 20, 10)])
+        del a["roads"], a["waterways"]
+        _seed(a, tol=3.0, min_area=5.0)                       # buildings only, settings 3/5
+        b = {"roads": _fc(_building(0, 0, 5, 5)), "city_pipeline_version": CITY_PIPELINE_VERSION}
+        _seed(b, tol=0.0, min_area=0.0)                       # raw: roads only
+        out, fetch = _get(5.0, 5.0, layers=("buildings", "roads"))
+        assert fetch.call_count == 0
+        assert out["buildings"]["features"] and out["roads"]["features"]
+
+
 class TestEnclosingBbox:
     def test_sub_bbox_is_clipped_from_a_larger_entry(self, tmp_data_dir):
         inside = _building(100, 100, 20, 10, name="inside")

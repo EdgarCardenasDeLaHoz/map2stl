@@ -12,6 +12,12 @@
       <template v-else>Choose a region</template>
       <span class="ctx-caret" aria-hidden="true">▾</span>
     </button>
+    <!-- A printed file exists for this region; amber when a new build would not match it
+         (size or aspect). Badge only: nothing is blocked. modules/regions/printed-models.js. -->
+    <span v-if="printedChip" class="printed-chip" id="printedChip"
+          :class="{ differs: printedChip.differs }" :title="printedChip.title">
+      {{ printedChip.differs ? 'Printed · differs' : 'Printed' }}
+    </span>
     <div class="tabs">
       <!-- data-view attributes must stay — window.switchView() reads them via querySelector -->
       <button class="tab active" data-view="map" id="tabExplore">
@@ -185,6 +191,45 @@
       </div>
     </div>
 
+    <!-- Region tags modal: "Find ski areas" (POST /api/regions/detect-ski, polled) and a link to the
+         Explore list filtered to ski areas (#coordCategoryFilter). -->
+    <div v-if="tagsOpen" class="keys-overlay" @click.self="tagsOpen = false">
+      <div class="keys-modal">
+        <div class="keys-modal-header">
+          <span>🏷 Region tags</span>
+          <button class="keys-close-btn" aria-label="Close region tags" title="Close" @click="tagsOpen = false">✕</button>
+        </div>
+        <div class="keys-modal-body">
+          <div class="tag-row">
+            <div class="tag-row-text">
+              <div class="tag-row-title">Find ski areas</div>
+              <div class="tag-row-sub">Checks regions under 50 km for OSM ski pistes. Uses saved trail data first; asks Overpass only for the rest.</div>
+            </div>
+            <button id="detectSkiBtn" type="button" class="tag-find-btn" :disabled="skiRunning" @click="startDetectSki">
+              {{ skiRunning ? 'Finding…' : 'Find' }}
+            </button>
+          </div>
+          <div v-if="skiProgress" class="tag-progress" aria-live="polite">
+            <div id="detectSkiProgress" class="tag-progress-line">
+              <template v-if="skiProgress.status === 'error'">{{ skiProgress.error || skiProgress.message || 'Search failed.' }}</template>
+              <template v-else>
+                {{ skiProgress.status === 'done' ? 'Checked' : 'Checking' }} {{ skiProgress.checked }} of {{ skiProgress.total }} regions
+                · {{ skiProgress.found }} ski areas found · {{ skiProgress.skipped }} skipped
+              </template>
+            </div>
+            <div class="tag-bar"><div class="tag-bar-fill" :style="{ width: skiPct + '%' }"></div></div>
+          </div>
+          <div class="tag-row tag-row-link">
+            <div class="tag-row-text">
+              <div class="tag-row-title">Ski areas</div>
+              <div class="tag-row-sub">{{ skiCount }} regions tagged</div>
+            </div>
+            <button id="showSkiInExploreBtn" type="button" class="tag-link-btn" @click="showSkiInExplore">Show in Explore ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Diagnostics modal -->
     <div v-if="diagOpen" class="keys-overlay" @click.self="diagOpen = false">
       <div class="keys-modal">
@@ -253,6 +298,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import {
+  printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,
+} from '../../../modules/regions/printed-models.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -278,6 +326,7 @@ function openTool(t: { view?: string }) {
 }
 const HELP = [
   { icon: '🔑', label: 'Keys & data folders', hint: 'Earth Engine, OpenTopography, local elevation tiles', action: () => openKeys() },
+  { icon: '🏷', label: 'Region tags', hint: 'Find ski areas and tag regions', action: () => openTags() },
   { icon: '🩺', label: 'Diagnostics', hint: 'Server, keys, elevation sources, cache', action: () => openDiag() },
   { icon: '📘', label: 'Guides', hint: 'Step-by-step guides with screenshots', href: '/guides' },
   { icon: '📊', label: 'Pipeline results', hint: 'Skyline and registration reports', href: '/reports' },
@@ -290,6 +339,33 @@ const HELP = [
 const regionPill = computed(() => {
   const r = store.selectedRegion as { name: string; north: number; south: number; east: number; west: number } | null;
   return r ? { name: r.name, size: formatBboxDims(r) } : null;
+});
+
+// Longest model side in mm, as the Extrude "Max size" shows it: the longer DEM side times
+// mm/px. The mm/px field is a plain DOM control, so re-read it after any input in the page.
+const formTick = ref(0);
+function bumpFormTick() { formTick.value++; }
+onMounted(() => {
+  document.addEventListener('input', bumpFormTick);
+  document.addEventListener('change', bumpFormTick);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('input', bumpFormTick);
+  document.removeEventListener('change', bumpFormTick);
+});
+
+const printedChip = computed(() => {
+  void formTick.value;
+  const r = store.selectedRegion as { name: string; north: number; south: number; east: number; west: number } | null;
+  const entry = r ? printedEntry(r.name, store.printedModels) : null;
+  if (!r || !entry) return null;
+  const d = store.lastDemData as { width?: number; height?: number } | null;
+  const mmPx = parseFloat((document.getElementById('mmPerPixel') as HTMLInputElement | null)?.value || '');
+  const longest = d?.width && d?.height && mmPx > 0 ? Math.max(d.width, d.height) * mmPx : null;
+  const diff = printedDiff(entry, r, longest);
+  return hasDiff(diff)
+    ? { differs: true, title: printedDiffTitle(entry, diff) }
+    : { differs: false, title: printedTitle(entry) };
 });
 
 function goExplore() {
@@ -360,6 +436,21 @@ function openKeys() {
   fetchTileStore();
 }
 
+// On opening the app, ask for the keys when the server has none (user 2026-12-12: "when I
+// open the app it should ask me to sign in if there are no keys"). Once per browser
+// session, so closing the dialog is not undone by every reload.
+const KEYS_PROMPTED = 'map2stl_keysPrompted';
+onMounted(async () => {
+  try {
+    if (sessionStorage.getItem(KEYS_PROMPTED)) return;
+    const res = await fetch('/api/auth/status');
+    const data = await res.json();
+    if (data.earth_engine?.authenticated && data.opentopo?.authenticated) return;
+    sessionStorage.setItem(KEYS_PROMPTED, '1');
+    openKeys();
+  } catch { /* server unreachable: other banners report that */ }
+});
+
 async function startEeAuth() {
   eeStarting.value = true;
   eeMsg.value = '';
@@ -414,6 +505,83 @@ async function completeEeAuth() {
     eeCompleting.value = false;
   }
 }
+
+// Region tags modal state
+interface SkiStatus { status: string; checked: number; total: number; found: number; skipped: number; message?: string; error?: string }
+const tagsOpen = ref(false);
+const skiRunning = ref(false);
+const skiProgress = ref<SkiStatus | null>(null);
+const skiCount = ref(0);
+let skiTimer: number | undefined;
+const skiPct = computed(() => {
+  const p = skiProgress.value;
+  return p && p.total ? Math.min(100, Math.round((100 * p.checked) / p.total)) : 0;
+});
+
+function countSkiRegions() {
+  const all = ((window as any).getCoordinatesData?.() || []) as Array<{ tags?: string[] }>;
+  skiCount.value = all.filter((r) => Array.isArray(r.tags) && r.tags.includes('ski')).length;
+}
+
+// The page's region list is loaded once, so tags written since (a run in another tab, or the
+// server-side run still going) only show after a reload: refresh it whenever the dialog opens.
+async function openTags() {
+  tagsOpen.value = true;
+  countSkiRegions();
+  await (window as any).loadCoordinates?.();
+  countSkiRegions();
+}
+
+async function pollDetectSki(taskId: string) {
+  try {
+    const res = await fetch(`/api/regions/detect-ski/status/${encodeURIComponent(taskId)}`);
+    const data = (await res.json()) as SkiStatus;
+    const foundBefore = skiProgress.value?.found ?? 0;
+    skiProgress.value = data;
+    if (data.found > foundBefore) {
+      // New ski areas are saved as they are found; show them in the list straight away.
+      await (window as any).loadCoordinates?.();
+      countSkiRegions();
+    }
+    if (data.status === 'running') {
+      skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
+      return;
+    }
+    skiRunning.value = false;
+    if (data.status === 'done') {
+      await (window as any).loadCoordinates?.();
+      countSkiRegions();
+    }
+  } catch {
+    skiRunning.value = false;
+    skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: 'Lost contact with the server.' };
+  }
+}
+
+async function startDetectSki() {
+  skiRunning.value = true;
+  skiProgress.value = { status: 'running', checked: 0, total: 0, found: 0, skipped: 0 };
+  try {
+    const res = await fetch('/api/regions/detect-ski', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data.task_id) throw new Error(data.error || data.detail || 'Could not start the search.');
+    await pollDetectSki(data.task_id);
+  } catch (e: any) {
+    skiRunning.value = false;
+    skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: String(e?.message || e) };
+  }
+}
+
+function showSkiInExplore() {
+  tagsOpen.value = false;
+  (window as any).switchView?.('map');
+  const sel = document.getElementById('coordCategoryFilter') as HTMLSelectElement | null;
+  if (sel) {
+    sel.value = 'ski';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+onBeforeUnmount(() => window.clearTimeout(skiTimer));
 
 // Diagnostics modal state
 const diagOpen = ref(false);
@@ -535,6 +703,20 @@ async function saveTilePath() {
 </script>
 
 <style scoped>
+.tag-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tag-row-link { border-top: 1px solid var(--border); }
+.tag-row-text { flex: 1; min-width: 0; }
+.tag-row-title { font-size: 13px; font-weight: 600; }
+.tag-row-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.tag-find-btn { padding: 6px 16px; border: 0; border-radius: 8px; background: #2a6fdb; color: #fff; font-weight: 600; cursor: pointer; }
+.tag-find-btn:disabled { opacity: 0.6; cursor: default; }
+.tag-link-btn { background: transparent; border: 0; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+.tag-link-btn:hover { color: #fff; }
+.tag-progress { padding: 8px 0 12px; border-top: 1px solid var(--border); }
+.tag-progress-line { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.tag-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.tag-bar-fill { height: 100%; background: #2a6fdb; transition: width 0.3s; }
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -553,6 +735,15 @@ async function saveTilePath() {
 .save-status.pending { color: var(--text-muted); }
 .save-status.failed  { color: #ff6b6b; }
 
+.printed-chip {
+  flex-shrink: 0; padding: 2px 9px; font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: #7fd99a; background: rgba(48, 209, 88, 0.16); border-radius: 10px; cursor: default;
+}
+.printed-chip.differs { color: #ffd28a; background: rgba(255, 159, 10, 0.16); }
+.printed-chip.differs::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px;
+  vertical-align: 1px; border-radius: 50%; background: #ff9f0a;
+}
 .ctx-pill {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
   background: #2c2c2e; color: #f5f5f7; border: 0; border-radius: 999px; padding: 6px 12px;

@@ -29,9 +29,14 @@ Where each piece of browser code lives, and a one-line index of its functions.
 | `app/client/static/js/modules/export/puzzle-cuts.js` | `model-viewer.js` |
 | `app/client/static/js/modules/export/city-quickview.js` | `model-viewer.js` |
 | `app/client/static/js/modules/export/city-fullmodel.js` | `model-viewer.js` |
+| `app/client/static/js/modules/export/colorbar-utils.js` | Vue (`ModelContainer.vue` colour bar) |
+| `app/client/static/js/modules/export/pieces-utils.js` | `model-viewer.js`, `export-handlers.js`, Vue (`ModelContainer.vue` Pieces view) |
+| `app/client/static/js/modules/export/gcode-view.js` | `model-viewer.js` (colours), Vue (`ModelContainer.vue` Print view: parse, time and filament text) |
+| `app/client/static/js/modules/export/top-range.js` | `model-viewer.js` (height colours over the top surface, floor excluded) |
 | `app/client/static/js/modules/export/export-poll.js` | `export-handlers.js` |
 | `app/client/static/js/modules/layers/composite-spec.js` | `composite-dem.js`, `export-handlers.js` |
 | `app/client/static/js/modules/layers/hydrology-print.js` | `composite-dem.js`, `water-hydrology-combined.js`, Vue (`layerGroups.ts`, `EditLayersPanel.vue`) |
+| `app/client/static/js/modules/layers/view-rotation.js` | `stacked-layers.js`, `city-overlay.js`, `city-render.js`, `river-lines.js`, Vue (`ViewRotateControl.vue`) |
 | `app/client/static/js/modules/layers/river-style.js` | `water-hydrology-combined.js`, `river-lines.js` |
 | `app/client/static/js/modules/layers/city-fetch.js` | `city-overlay.js`, `export-handlers.js`, Vue |
 | `app/client/static/js/modules/layers/building-heights.js` | `export-handlers.js`, Vue |
@@ -65,9 +70,9 @@ flowchart LR
 | `state.js` | `window.appState` | Pre-Vue Proxy store (`get/set/on/off/emit`); replaced by the Pinia bridge at DOMContentLoaded ([frontend.md](frontend.md#how-state-flows-windowappstate--pinia)) |
 | `events.js` | `window.events`, `window.EV` | Event bus + constants. `EV.BBOX_CHANGED` fires from `setBboxRectangle`, the mini-map drag and a drawn rectangle; `EV.VIEW_CHANGED` from the end of `switchView` |
 | `api.js` | `window.api` | All fetch helpers: regions, terrain, export, cities (`start/status/result/cancel`, landmarks), composite (`demMerge`, city raster), registration, mesh, geocode, cache (`clearRegion` only), settings (`default` only) |
-| `ui-helpers.js` | `showToast`, `toastAnimation`, `toastDropIndex`, `toastLane`, `setLayerStatus`, `getProjectionParams`, `emitStackUpdate`, `decode*Values` | Toasts (plain text, max 3, errors persist until closed and stay closed, centred between the side panels; see frontend.md "Feedback surfaces"), layer status; `getProjectionParams()` is the single source of projection settings for every layer fetch (F-PROJ-DIMS); `emitStackUpdate` coalesces to one stack redraw per animation frame; base64 grid decoders |
+| `ui-helpers.js` | `showToast`, `toastAnimation`, `toastDropIndex`, `toastLane`, `setLayerStatus`, `getProjectionParams`, `layerResolution`, `emitStackUpdate`, `decode*Values` | Toasts (plain text, max 3, errors persist until closed and stay closed, centred between the side panels; see frontend.md "Feedback surfaces"), layer status; `layerResolution(id)` is the grid a layer is fetched at (its own control, never below `#paramDim`, max 2000); `getProjectionParams()` is the single source of projection settings for every layer fetch (F-PROJ-DIMS); `emitStackUpdate` coalesces to one stack redraw per animation frame; base64 grid decoders |
 | `usage-log.js` | `window.usageLog` (`pause`, `resume`, `flush`, `session`) | Local usage log (F-USAGE): capture-phase clicks and committed changes, `EV.BBOX_CHANGED` / `REGION_SELECTED` / `DEM_LOADED`, wraps `window.fetch` (every `/api/` call's status and ms), `showToast`, errors; batches to `POST /api/usage` every 5 s. Secret-looking controls are redacted; `map2stl_usage_log` = `off` pauses |
-| `cache.js` | `waterMaskCache` | In-memory water-mask cache, oldest-inserted evicted first; `findEsa` lends a cached response's ESA grid to `loadEsaLandCover` (F-SPEED #10) (the cache-status panel and its 5 s poll were removed 2026-09-30) |
+| `cache.js` | `waterMaskCache` | In-memory water-mask cache, oldest-inserted evicted first; `findEsa` lends a cached response's ESA grid to `loadEsaLandCover` when "Sharpen edges" (`#esaRefine`) is off (F-SPEED #10) (the cache-status panel and its 5 s poll were removed 2026-09-30) |
 
 ### `dem/` — DEM rendering
 
@@ -77,6 +82,7 @@ flowchart LR
 | `dem-stats.js` | `finiteRange`, `binCounts` | Pure one-pass range and histogram bins over the DEM values (used by `dem-main.js::_applyDemResult` and `drawHistogram`; it was filter + reduce + forEach over 1M values); tests `tests/js/demStats.test.js` |
 | `dem-gridlines.js` | `drawGridlinesOverlay`, `recolorDEM`, `rescaleDEM`, `resetRescale` | Lat/lon gridlines; recolour / rescale the rendered DEM |
 | `graticule.js` | `projectedFrac`, `geoAtFrac`, `conicAzimuthalModel`, `lccParameters`, `projectedAspect`, `projectedShape`, `graticuleLines`, `niceDegreeStep`, `formatDegree`, `bendsMeridians`, `frameAspect` | Pure: where a lat/lon lands in the projected height map (mirrors `geo2stl/projections.py`) and its inverse (`geoAtFrac`); the raster shape the server will return for a projection (`projectedShape`, mirrors `projected_shape`); the true grid's lines and labels; the shape the Edit map shows the height map at (`frameAspect`: the projected raster's own aspect, cosine bbox without a projection) |
+| `grid-options.js` | `readGridSettings`, `explicitStepDeg`, `capStep`, `autoDegreeStep`, `normalizeSpacingMode`, `opacityFraction`, `withAlpha`, `parsePixelSpacing`, `parseCount`, `kmToDegLat`, `kmToDegLon`, `GRID_DEFAULTS`, `GRID_PRESET_FIELDS` | Pure: the Canvas grid controls read as one object (colour, opacity 0-100, spacing mode auto / km / degrees for the straight and true grids, DEM-pixel spacing for the pixel grid) and the km-to-degree arithmetic; shared by `drawLayerGrid`, `drawGridlinesOverlay` and `presets.js`. Test: `tests/js/gridOptions.test.js` |
 | `projection-default.js` | `LARGE_PROJECTION_REGION_KM`, `defaultProjectionFor`, `applyDefaultProjection` | Projection a region without saved settings starts on: `laea` when its longest ground side is at least 1000 km, else `cosine`; `applyDefaultProjection` sets `#paramProjection` (and fires `change`) only while it is still on a default, called from `regions/regions.js::selectCoordinate`; tests `tests/js/projectionDefault.test.js` |
 | `projection-switch.js` | `afterPaint`, `awaitNewestDemLoad` | Pure timing helpers for `_switchProjection` (`events/event-listeners-map.js`): resolve once the queued frame has painted (rAF then one task, 50 ms fallback for a hidden tab), and wait for the switch's DEM load or whichever `loadDEM` replaced it (`window.loadDEM._controller` / `_promise`, set by `dem-main.js`), returning `landed`, `stale` (a newer pick) or `failed` (failed or cancelled); tests `tests/js/projectionSwitch.test.js` |
 | `projection-preview.js` | `warpPixels`, `startProjectionPreview`, `markPreviewDemLanded`, `releaseProjectionPreview`, `settleProjectionPreview`, `endProjectionPreview`, `settlePreviewLayer`, `layerHasLanded`, `layerSettled`, `settleLayer`, `releaseSettles`, `previewCanEnd`, `unsettledModes`, `previewSize`, `isProjectionPreviewActive`, `projectionPreviewSource`, `projectionPreviewFrame`, `projectionPreviewTiming`, `projTiming`, `projTimingStart` | Instant preview when the projection changes: snapshots each loaded layer at most 600 px (`previewSize`), warps it into the new projection (pure `warpPixels`, row-affine nearest sample; a per-pixel inverse for `laea` / `lcc`, whose rows are not affine in latitude) and serves it as that layer's source until that layer has settled for the current pick (the DEM: landed and painted by the render worker, `canvas.dataset.pending` cleared; others: their own reload finished, with a picture, empty, cached or failed, via `settlePreviewLayer(mode, pick)`; a stale pick is ignored). The reload releases the preview rather than ending it, so layers that reload on their own (Rivers & lakes, Borders, Trails) keep their preview until they settle or 30 s pass (layers nothing reloads, e.g. the composite, are never settled by the release: they keep their preview until a new canvas appears). The end check runs at the release, at each `settlePreviewLayer`, at the DEM worker's paint (`dem/dem-main.js::_onDemWorkerMessage`) and on each stack redraw: the redraw alone (a requestAnimationFrame) never runs in a hidden pane, which held the pill 30 s whenever a layer settled after the release. The 30 s timeout logs the modes still unsettled (`unsettledModes`). When it ends, the module hides the `#projectionPreviewStatus` pill. Driven by the `#paramProjection` handler in `events/event-listeners-map.js` (`_switchProjection`), which reads the loaded frame (`_loadedFrame`) before `loadDEM` clears it, sends the DEM request, warps and paints the preview (`projection-switch.js::afterPaint`), then sends the other layer requests (Borders, Rivers & lakes, Trails, composite merge, water mask, land cover). A newer `loadDEM` that aborts the switch's DEM is waited for (`projection-switch.js::awaitNewestDemLoad`), not taken for a failure. `window.DEBUG_PROJ_TIMING = true` logs `[proj-timing]` request/landed times; tests `tests/js/projectionPreview.test.js` |
@@ -87,7 +93,7 @@ flowchart LR
 
 | File | Key symbols | Purpose |
 |---|---|---|
-| `stacked-layers.js` | `updateStackedLayers`, `setStackMode`, `setLayerVisible`, `moveLayer`, `setLayerOrder`, `setLayerOpacity`, `getLayerOpacities`, `getLayerStackState`, `applyLayerStackState`, `getLayerOrder`, `getActiveLayers`, `applyStackedTransform`, `setSplitViewEnabled`, `clearAllLayerBuffers`, `drawLayerGrid`, `LAYER_CANVAS_IDS`, `LAYER_AUTOLOAD`, `LAYER_SOURCES`, `window.getLayerSourceCanvases` | The multi-layer stack; owns order and active set. See [layer-system.md](layer-system.md) |
+| `stacked-layers.js` | `updateStackedLayers`, `setStackMode`, `setLayerVisible`, `moveLayer`, `setLayerOrder`, `setLayerOpacity`, `getLayerOpacities`, `getLayerStackState`, `applyLayerStackState`, `getLayerOrder`, `getActiveLayers`, `getHiddenLayers`, `applyStackedTransform`, `setSplitViewEnabled`, `clearAllLayerBuffers`, `drawLayerGrid`, `LAYER_CANVAS_IDS`, `LAYER_AUTOLOAD`, `LAYER_SOURCES`, `window.getLayerSourceCanvases` | The multi-layer stack; owns order and active set. See [layer-system.md](layer-system.md) |
 | `layer-stack-state.js` | `DEFAULT_LAYER_ORDER`, `DEFAULT_LAYER_OPACITY`, `COMPANIONS`, `stackToRailOrder`, `railOrderToStack`, `moveRow`, `parseLayerState`, `serializeLayerState` | Pure: stack order (bottom first) vs the Layers rail order (top first), companion layers, the saved `view.layers` shape |
 | `composite-dem.js` | `computeCompositeDem`, `applyCompositeToDem`, `previewComposite`, `buildCompositeLayerSpec`, `setupCompositeDemControls`, `window.prefetchCompositeHydro` | Additive, toggleable height channels + histograms. `prefetchCompositeHydro({bbox, grid})` starts the rivers/lakes dem-merge before the DEM lands (projection switch); the recompute reuses that fetch. OSM channels are 2D preview only; Apply/export use the terrain-only composite (F-ARCH). The only composite UI (the old merge panel and dem-merge.js were removed) |
 | `composite-spec.js` | `FEATURE_SOURCES`, `WATER_TERRAIN_SOURCES`, `RIVER_SOURCES`, `waterTerrainLayers`, `buildCompositeLayerSpec`, `anyFeatureChannelEnabled`, `compositeInputKey`, `compositeApplyCheck` | Pure: panel params → server `MergeLayerSpec` list; Apply-to-DEM staleness guard |
@@ -99,7 +105,9 @@ flowchart LR
 | `trails-overlay.js` | `loadTrails`, `renderTrails`, `refreshTrailsCategories`, `clearTrails`, `cancelTrailsLoad` | Ski + hiking grids from `/api/terrain/trails`; retains `appState.lastTrailsData` so display controls repaint without refetching |
 | `river-style.js` | `RIVER_RGB`, `RIVER_EDGE_RGB`, `RIVER_EDGE_ALPHA`, `HYDRO_ORDER_COLORS`, `orderColor`, `riverPixelColor`, `riverEdgeMask`, `riverLineWidthPx`, `rgb` | Pure: how rivers look on the Edit map (light cyan with a dark edge; Size colouring by Strahler order), for the carve layer and the river lines |
 | `river-lines.js` | `window.drawRiverLines`, `window.riverLinesCSSDelta`; pure `decodeRiverLines`, `projectLines`, `visibleFrac`, `fracInside`, `fracToBbox`, `riverLinesQuery`, `strokeRiverLines` | River lines over the Edit map (`#hydroShowLines`, view only): `/api/terrain/river-lines` for the visible part of the region plus 25 %, refetched when the view leaves it or the zoom changes ×1.6; drawn screen-space on `#riverLinesCanvas` like the grid (stacked-layers.js `applyStackedTransform` / `_applyTransformCSS` call it); status key `layerStatus.riverLines` |
+| `view-rotation.js` | `window.setViewRotation`, `resetViewRotation`, `applyViewRotation`, `restoreViewRotation`; pure `normalizeAngle`, `snapAngle`, `fitScale`, `rotationCss`, `unrotateClientPoint`, `angleFromPointer`, `ROTATE_SNAP_DEG`; DOM `stackLayoutRect`, `stackPoint`, `currentRotation` | Display-only rotation of the Edit map (CSS `rotate() scale()` on `#layersStack`, angle in `appState.viewRotation` + localStorage). Pointer code uses `stackPoint`, sizing code `stackLayoutRect`; control is `vue/components/dem/ViewRotateControl.vue` |
 | `borders-overlay.js` | `loadBorders`, `renderBorders`, `clearBorders` | Border grid from `/api/terrain/borders` (view only); `loadBorders({activate, bbox, dim})` can fetch before the DEM lands (dim defaults to the DEM request's); keeps the grid so the Countries / States switches and colours repaint without refetching |
+| `final-height.js` | `decodeFloat32`, `refreshFinalHeight`, `renderFinalHeight`, `finalHeightSubtitle` | Edit layer "Final height" (stack key `FinalHeight`, view only): POSTs `window.cityExportBody()` to `/api/export/terrain-height` when the layer is on and the body changes (1.5 s debounce, stale request aborted), draws the float32 mm grid min-max scaled through `buildColorLUT(#finalHeightColormap)` into `appState.finalHeightSourceCanvas`; `finalHeightSubtitle` gives the rail row's "min–max mm" / "computing…". Shows terrain, water, rivers and trees; no buildings or roads |
 | `city-overlay.js` | `loadCityData`, `cancelCityFetch`, `clearCityOverlay`, `selectCityBuilding`, `enhanceBuildingHeights`, `_drawCityCanvas` | OSM fetch (via `city-fetch.js`), terrain Z, feature pre-bake, building picking |
 | `city-render.js` | `renderCityOverlay`, `renderCityOnDEM`, `_renderViaWorker`, `loadCityRaster` | City overlay painting (off-thread in `app/client/static/js/workers/city-worker.js` when OffscreenCanvas is available; each view keeps its last picture) + `/api/cities/raster` layer |
 | `city-fetch.js` | `runCityFetch`, `summarizeCityFetch`, `mirrorHost`, `LAYER_STATE_ICON`, `cityPanelOsmParams`, `cityBuildOsmParams` | Pure: start → poll → result of the background city fetch; per-layer summary for `CityFetchProgress.vue` |
@@ -121,11 +129,11 @@ flowchart LR
 |---|---|---|
 | `regions.js` | `loadCoordinates`, `selectCoordinate`, `goToEdit` | Region load, selection |
 | `region-links.js` | `openRegionFromLocation`, `parseRegionHash`, `regionHash`, `findRegionIndex` | Shortcut links `#region=<name>&tab=explore\|globe\|edit\|extrude`: opens the named region on start-up and on `hashchange`; keeps the address bar in step on `EV.REGION_SELECTED` and `EV.VIEW_CHANGED` (`history.replaceState`) |
-| `region-ui.js` | `renderCoordinatesList`, `setupContinentFilter`, `groupRegionsByContinent`, `resolveRegionContinent`, `detectContinent` (from `continent.js`), `initRegionNotes`, `getRegionNote`, `setRegionNote`, `renameRegionLocalData` | Sidebar list (the map's viewport set under a "Showing N of M in view · Show all" line; a search or Show all lists every region; ✎ button per row; row ↔ box hover link), continent filter, notes in localStorage |
-| `region-boxes.js` | `drawRegionBoxes`, `refreshRegionViewSet`, `getViewportRegionSet`, `highlightRegionBox` | Saved-region boxes on the Explore map: outlines over a dark halo, selected = accent, hover = brighter + name tooltip; only the viewport set is drawn, recomputed on moveend/zoomend/resize (150 ms debounce), load, selection, continent filter; the list reads the same set |
+| `printed-models.js` | `loadPrintedModels` (fetch `/api/regions/printed`, poll 3 s while scanning, sets `appState.printedModels`), `printedEntry`, `printedPrimary`, `printedTitle`, `printedDiff`, `hasDiff`, `printedDiffTitle`, `regionAspect`, `formatSizeMm` | "Printed" flag: pure lookup, tooltip and "differs from the printed file" helpers (longest side > 2 %, footprint aspect > 3 %); shared by `vue/explore/RegionList.vue` and `MainHeader.vue` |
+| `vue/explore/regionList.ts` | `REGION_CATEGORIES`, `regionTags`, `regionMatchesCategory`, `categoryMenu`, `matchesSearch`, `continentPool`, `buildListModel`, `groupByContinent`, `resolveContinent` | Pure (replaces `region-ui.js`): list model for the Explore sidebar (viewport set or all, paged 20, continent groups) and the category filter (all / ski / printed / untagged) with live counts |
+| `vue/explore/RegionList.vue`, `RegionEditor.vue`, `regionBoxes.ts` | `#coordCategoryFilter` select, Ski / City / Printed pills; tag-chip editor writing `tags` / `tags_auto` / `tags_removed`; `startRegionBoxes` | Vue Explore sidebar list, region editor (replaces `SidebarListView` / `SidebarEditView` / `region-editor.js`) and saved-region boxes on the Leaflet map (replaces `region-boxes.js`); category state in `vue/stores/regions.ts` (`setCategory`, `isPrinted`, `categories`) |
 | `viewport-regions.js` | `selectViewportRegions`, `VIEWPORT_REGION_LIMIT` | Pure: regions that intersect and fit the view, largest first, ≤ 20, plus the selected one |
 | `region-geometry.js` | `bboxSizeKm`, `formatBboxSize`, `formatBboxDims`, `boxAround`, `placeBox`, `parseBbox`, `regionBoxStyle`, `regionHaloStyle`, `REGION_ACCENT` | Pure: box size in km ("12.4 × 8.1 km · 100 km²"), N/S/E/W parsing, Leaflet box styles |
-| `region-editor.js` | `openRegionEditor`, `setupRegionEditor` | Sidebar region editor (`SidebarEditView.vue`): name (rename), group, N/S/E/W with live size readout and map box, Save (one `PUT /api/regions/{old name}`), Delete (`deleteRegion`), Notes |
 | `continent.js` | `detectContinent` | Pure: continent of a lat/lon for sidebar grouping. Coarse polylines: Mediterranean coast (southern Spain, Sicily, Malta, Crete are Europe), Suez / Red Sea (Sinai, Levant, Arabia are Asia), Bosphorus (Istanbul's historic centre is Europe), Caucasus crest, Urals at 60 E |
 | `regions-import-export.js` | `exportRegionsJson`, `importRegionsJsonFile` | Bulk JSON export/import |
 
@@ -133,13 +141,17 @@ flowchart LR
 
 | File | Key symbols | Purpose |
 |---|---|---|
-| `city-fullmodel.js` | `parseModelParts`, `toViewerFrame`, `partColor`, `staleParts`, `satelliteUVs`, `splitFacesBySlope`, `takesSatelliteImage` | Pure: the finished City Model's parts file (`/api/export/model-parts/{task_id}`) mapped into the viewer's frame; planar satellite UVs, the 60 deg steep-face split and the part-to-image mapping |
+| `city-fullmodel.js` | `parseModelParts`, `toViewerFrame`, `partColor`, `staleParts`, `satelliteUVs`, `splitFacesBySlope`, `takesSatelliteImage`, `sameBuildKey`, `previewRequestBody` | Pure: the finished City Model's parts file (`/api/export/model-parts/{task_id}`) mapped into the viewer's frame; planar satellite UVs, the 60 deg steep-face split and the part-to-image mapping |
 | `city-detail.js` | `cityDetailFields`, `roofShapesValue`, `bboxIntersects`, `coversTrees`, `surveyCoverage`, `surveyCoverageReady`, `fetchSurveySources`, `clearSurveyCoverage`, `ALHAMBRA_BBOX`, `TREE_PROVIDERS` | F-DETAIL request fields (`roof_shapes`, `reference_landmarks`, `layers.trees`), the Alhambra extent test, and the per-box survey-coverage cache (GET `/api/cities/survey-sources`) |
-| `city-quickview.js` | `buildingPrisms`, `groundRange` (min/max terrain under a footprint: corners, edges, interior), `WALL_SINK_MM`, `demGroundMm`, `roofKind`, `roofHeightM`, `MIN_HEIGHT_MM`, `ROOF_HEIGHT_SHARE`, `ROOF_MAX_SHARE`, `MIN_ROOF_MM` | Pure: building footprints as prisms on the 3D preview by the City Model's height rule (quick view until the City Model build); gabled / hipped roofs from `roof:shape` + `roof:height` (hip needs a convex outline; internal `_pitchedRoof`, `_isConvex`) |
-| `model-viewer.js` | `initModelViewer`, `previewModelIn3D`, `haversineDiagKm`, `updatePuzzlePreview`, `puzzleEdgesFor`, `resetPuzzleEdges`, `clearViewerModel`, `resetViewerCamera`, `setViewerNormals`, `setViewerWireframe`, `setViewerSatRoofs`, `setViewerAutoRotate`, `refreshCityLayers`, `updateBedOutline`, `rebuildViewerColors` (`_applySatelliteTexture`, `_paintFullParts`, `_swapMaterial`, `_dropPartsTexture`, `_paintWater`, `_updateCityQuickView`, `_scheduleFullModel`, `_runFullModel`, `_cancelFullModel`, `_showCityFull`, `_fallBackToQuickView`, `_applyViewMode`, `_realMaterial`, `_visibleBounds`, `_fitCamera`, `_orbitBy`, `_wheelZoom`, `_cursorHit`, `_interacting`, `_setPixelRatio`, `_renderHud`, `_elevColor`, `_heightColors`) | Three.js preview of the server's mesh; puzzle cuts draped on the terrain (`_topSurfaceGrid`, `_surfaceMm`), hidden unless `appState.cutView` shows them and draggable only in its `edit` setting; HUD (mesh stats, ground-grid cell size, printer bed) instead of labels over the model; layer solids flat-shaded and the colormap muted; colormap or satellite drape (texture from the Edit tab's satellite canvas, fetched at ≥ the DEM's resolution, UVs from each vertex's DEM pixel); on the finished model one shared texture drapes terrain, roads, railways, trails and green (and buildings with the roofs switch), faces steeper than 60 deg get plain soil colour via material groups |
-| `export-handlers.js` | `downloadSTL`, `downloadModel`, `downloadCrossSection`, `downloadFitTest`, `exportPuzzle`, `exportCityModel`, `runPreflight`, `cancelExport`, `_demSettings`, `_asyncExport` | Exports, puzzle and City Model builds, pre-flight |
+| `city-quickview.js` | `buildingPrisms`, `groundRange` (min/max terrain under a footprint: corners, edges, interior), `WALL_SINK_MM`, `demGroundMm`, `roofKind`, `roofHeightM`, `MIN_HEIGHT_MM`, `ROOF_HEIGHT_SHARE`, `ROOF_MAX_SHARE`, `MIN_ROOF_MM`, `withoutOpenEnclosures`, `isLowDefaultFootprint` | Pure: building footprints as prisms on the 3D preview by the City Model's height rule (quick view until the City Model build); open castle / fort enclosures left out, as the City Model prints them as a wall ring (`city_model.is_open_enclosure`); gabled / hipped roofs from `roof:shape` + `roof:height` (hip needs a convex outline; internal `_pitchedRoof`, `_isConvex`) |
+| `model-viewer.js` | `initModelViewer`, `previewModelIn3D`, `haversineDiagKm`, `updatePuzzlePreview`, `puzzleEdgesFor`, `resetPuzzleEdges`, `clearViewerModel`, `resetViewerCamera`, `setViewerNormals`, `setViewerWireframe`, `setViewerSatRoofs`, `setViewerAutoRotate`, `refreshCityLayers`, `updateBedOutline`, `rebuildViewerColors`, `viewerColorbar`, `showPieces`, `setPiecesMode`, `setPieceVisible`, `setPiecesExplode`, `isolatePiece`, `selectPiece`, `clearPieces` (Pieces view: one mesh per split piece, `pieces-selected` event on click), `showGcode`, `setGcodeLayer`, `setGcodeTravel`, `setGcodeColorBy`, `setGcodeTypeVisible`, `gcodeLegend`, `setGcodeMode`, `clearGcode` (Print view: sliced layers as line segments, one buffer with a draw range per layer over a shared index, last layer bright and the rest dimmed; Cura-style colouring by line type or a speed / width / layer height / flow ramp, recoloured in place without re-parsing, hidden line types dropped from the index; `_recolorGcode`, `_rebuildGcodeIndex`, `_gcodeHiddenIds`) (ramp stops and the displayed mesh's z range in mm; `viewer-colors-changed` window event after each recolour or mesh build) (`_recolor`, `_emitColorsChanged`, `_applySatelliteTexture`, `_paintFullParts`, `_swapMaterial`, `_dropPartsTexture`, `_paintWater`, `_updateCityQuickView`, `_scheduleFullModel`, `_runFullModel`, `_cancelFullModel`, `_cancelFullTask`, `_showCityFull`, `_fallBackToQuickView`, `_applyViewMode`, `_realMaterial`, `_visibleBounds`, `_fitCamera`, `_orbitBy`, `_wheelZoom`, `_cursorHit`, `_interacting`, `_setPixelRatio`, `_renderHud`, `_elevColor`, `_heightColors`) | Three.js preview of the server's mesh; puzzle cuts draped on the terrain (`_topSurfaceGrid`, `_surfaceMm`), hidden unless `appState.cutView` shows them and draggable only in its `edit` setting; HUD (mesh stats, ground-grid cell size, printer bed) instead of labels over the model; layer solids flat-shaded and the colormap muted; colormap or satellite drape (texture from the Edit tab's satellite canvas, fetched at ≥ the DEM's resolution, UVs from each vertex's DEM pixel); on the finished model one shared texture drapes terrain, roads, railways, trails and green (and buildings with the roofs switch), faces steeper than 60 deg get plain soil colour via material groups |
+| `gcode-view.js` | `parseGcode`, `typeId`, `formatPrintTime`, `formatFilament`, `layerText`, `TYPE_NAMES`, `TYPE_COLORS`, `TYPE_LABELS`, `TRAVEL_COLOR`, `COLOR_MODES`, `segmentValues`, `percentileRange`, `rampColor`, `rampCss`, `lineWidth`, `flowMm3s`, `legendText` | Pure Cura-flavour G-code parser for the Print view: layers with extrude / travel segments, a type, speed (F) and line width (from E, 1.75 mm filament) per segment and a layer height (merged when collinear or shorter than 0.2 mm; G92 E and M83 handled), the Cura 5 line-type palette, the blue-green-yellow-red ramp with a 2nd-98th percentile range for the numeric Colour by modes, plus the time, filament and layer texts |
+| `export-handlers.js` | `downloadSTL`, `runSplitForView`, `cancelSplitForView`, `splitBodyKey`, `splitTask` (Pieces view: the download's job, kept for reuse; `pieces-progress` / `pieces-loaded` / `pieces-failed` events), `downloadModel`, `downloadCrossSection`, `downloadFitTest`, `exportPuzzle`, `exportCityModel`, `runPreflight`, `cancelExport`, `_demSettings`, `_asyncExport` | Exports, puzzle and City Model builds, pre-flight |
 | `export-poll.js` | `EXPORT_STALL_TIMEOUT_MS`, `createStallWatch`, `formatElapsed`, `exportProgressText` | Pure: stall-based give-up, progress text |
-| `puzzle-cuts.js` | `evenEdges`, `nearestEdge`, `moveEdge`, `minPieceMm`, `gridKey`, `isCustom`, `roundEdges`, `tonguePath`, `knobFits`, `knobSize`, `MIN_AUTO_PIECE_MM`, `cutPolyline`, `jigsawCuts` | Pure: puzzle cut positions (mm from west / south) and the jigsaw outline the server cuts |
+| `puzzle-cuts.js` | `evenEdges`, `nearestEdge`, `moveEdge`, `minPieceMm`, `gridKey`, `isCustom`, `roundEdges`, `tonguePath`, `knobFits`, `knobSize`, `legacyMargin`, `legacyHalfWidth`, `LEGACY_MARGIN_MM`, `LEGACY_DEPTH_MM`, `MIN_AUTO_PIECE_MM`, `cutPolyline`, `jigsawCuts` | Pure: puzzle cut positions (mm from west / south) and the jigsaw outline the server cuts |
+| `cut-state.js` | `normalizeCuts`, `activeCut`, `cutsWith*` (Active/Added/Renamed/Box/without), `nextCutName`, `clampBox`, `resizeBox`, `moveBox`, `cropDemToCut` (DEM grid cropped like server `crop_grid`), `featuresInBox`, `cutPrintMm`, `cutReadout`, `cutScaleNote`, `cutFilename`, `sidecarName`, `decodeRecipeHeader`, `mergeRecipeCuts`, `getCuts`, `setCuts` (stores `appState.cuts`, autosaves, re-runs preview + Final height), `withCut` (adds `cut`, `region_name`, optionally `region_settings`) | F-CUT: the region's named cuts and the request fields every export carries |
+| `cut-map.js` | `createCutMap` | F-CUT: the Cut card's Leaflet mini map (region outline, draggable cut, draw mode) |
+| `recipe-import.js` | `uploadRecipe`, `planImport`, `summaryRows`, `uniqueName`, `openRecipe` | F-CUT: "Recreate from export…" (POST `/api/recipes/import`, select or create the region, apply settings and cut) |
 | `print-scale.js` | `modelScale`, `bboxDiagonalKm`, `bboxLongestSideKm`, `formatGroundLength`, `parseBedSize`, `DEFAULT_BED`, `defaultPieceMm`, `piecesNeeded`, `fillBedMmPerPx`, `bedFitMm` | Pure: model scale, bed size, piece grid (ports of `city_model.choose_scale` / `puzzle.plan_grid`) |
 
 ### `ui/`
@@ -148,7 +160,7 @@ flowchart LR
 |---|---|---|
 | `view-management.js` | `switchView`, `switchDemSubtab`, `setupDemSubtabs`, `saveCurrentRegion`, `deleteRegion`, `renderSidebarTable`, `toggleBboxLayerVisibility`, `toggleDemSettingsPanel`, `_setSidebarViews`, `loadSelectedRegionDem` | Tabs and sub-tabs (`switchView` is null-safe for any view name); sidebar list/table view (the mode itself is `SidebarPanel.vue`'s); region delete (confirm → `DELETE /api/regions/{name}` → reload); show/hide region boxes on the map; "Load DEM ›" on the Explore map (clicks `#tabEdit` then `#loadDemBtn`) |
 | `app-setup.js` | `setupStackedLayers`, `loadAllLayers`, `setupAutoReload` | Init wiring; `loadAllLayers` uses `Promise.allSettled` |
-| `presets.js` | `initPresetProfiles`, `applyPreset`, `collectAllSettings`, `applyAllSettings`, `saveNewPreset`, `revertPreset`, `loadSelectedPreset`, `setupAutoSave`, `_migratePreset` | Presets, auto-save, `PRESET_VERSION` migration, revert snapshot. Sends `projection.clip_valid_region` only |
+| `presets.js` | `initPresetProfiles`, `applyPreset`, `collectAllSettings`, `applyAllSettings`, `saveNewPreset`, `revertPreset`, `loadSelectedPreset`, `setupAutoSave`, `_migratePreset`, `loadAndApplyRegionSettings`, `flushPendingAutoSave` | Presets, auto-save, `PRESET_VERSION` migration, revert snapshot. Region settings are a whole-JSON PUT, so: a stale settings GET (another region selected meanwhile) applies nothing and returns null; a failed GET blocks autosave for that region until a load succeeds; `flushPendingAutoSave` (called by `regions.js::selectCoordinate`) saves a debounced edit under the region being left; PUTs go out in order on one chain. `city.building_scale` is the "Building height" slider (`#cityLayer_buildings_value`, default 1); a saved 0.5 loads as 1 (`_legacyBuildingScale`). Sends `projection.clip_valid_region` only; `city.trails_layer` `{enabled, mode, value}` (Off / Raised / Cut in and the amount) is restored through `window.setCityLayer` (`ModelContainer.vue`) |
 | `curve-editor-state.js` | `CurveEditorState`, `CURVE_PRESETS` | Curve editor state class + presets |
 | `curve-editor.js` | `initCurveEditor`, `applyCurveTodem`, `undoCurve`, `redoCurve`, `setCurvePreset`, `drawCurve` | Elevation curve editor |
 | `keyboard-shortcuts.js` | `setupKeyboardShortcuts` | Ctrl+1/2/3 = Explore / Edit / Extrude (the header tabs; no Globe shortcut), Ctrl+S, Ctrl+R, Ctrl+Z/Y, Escape, arrows, G |
@@ -178,20 +190,25 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 
 | Folder | Components (parent) |
 |---|---|
-| `layout/` | `AppShell` (App), `MainHeader`, `MeshRegistrationModal` (AppShell) |
-| `shared/` | `CollapsibleSection`, `ToolSwitches` (DemSettingsPanel, ModelContainer) |
+| `layout/` | `AppShell` (App), `MainHeader` ("?" menu; also the Region tags modal: `startDetectSki`, `pollDetectSki`, `showSkiInExplore`), `MeshRegistrationModal` (AppShell) |
+| `shared/` | `CollapsibleSection` |
 | `dem/` (F-DESIGN, F-EDITPANEL) | `EditLayersPanel` (DemContainer), `LayerSettings` + `settings/SetRow` (DemSettingsPanel) |
-| `sidebar/` | `SidebarPanel` (App); `SidebarListView`, `SidebarEditView`, `RegionListTable` (SidebarPanel) |
-| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); 
+| `sidebar/` | `SidebarPanel` (App); `RegionListTable` (SidebarPanel); list and editor now in `vue/explore/` (`RegionList`, `RegionEditor`) |
+| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel`, `CutCard`, `RecipeImport` (ModelContainer) |
 | `views/` (Tools) | `BenchmarkPage` (ContentArea; shown when `activeView === 'benchmark'`, opened from the `MainHeader` Tools menu; formatting helpers `modules/ui/benchmark-format.js`) |
 | `dem/` | `DemSettingsPanel`, `CityBuildingsPanel` (DemContainer); in DemSettingsPanel: `PresetsSection`, `ProjectionSection`, `FetchLayersSection`, `CityLandmarksSection`, `VisualizationSection`, `LayerViewSection`, `LayerDisplaySections`, `CompositeDemSection`, `MeshImportSection`, `PlateRegistrationSection`; in FetchLayersSection: `CityFetchProgress`, `DemSamplingInfo` |
 | `shared/` | `CollapsibleSection` (used throughout) |
 
-- **Layers rail (Edit, left):** `EditLayersPanel.vue` owns visibility (a switch on every row,
-  Terrain included; Terrain off hides it in 2D only), opacity (selected row) and order (drag or
+- **Layers rail (Edit, left):** `EditLayersPanel.vue` owns visibility (an eye on every row but
+  Canvas: `toggleEye` -> `setPreviewVisible`, map only; Terrain's eye hides it in 2D only), the model
+  (a switch on Rivers, Buildings, Satellite, Trails only: `toggleModel` -> `setInModel`; putting a
+  layer in also shows it, nothing else couples them; `EditLayer.viewOnly` rows have the eye alone),
+  opacity (selected row) and order (drag or
   Alt+Up/Down; top of the list is drawn on top). Saved per region as `view.layers`.
   `#layersHideBtn` (◀ Hide) folds it to the `#layersCollapsedTab` (▶ Layers) tab, remembered per
-  browser (`localStorage` `map2stl_editLayersCollapsed`). The water row's dot is busy and says
+  browser (`localStorage` `map2stl_editLayersCollapsed`). `#layersCompactBtn` (◀◀) narrows it to a
+  56 px icons-only rail (thumbnail, dim when off the map, corner dot green when in the print, name and
+  status as the title; `map2stl_editLayersCompact`). The water row's dot is busy and says
   `riverLoadingMessage` while `layerStatus.waterHydrology` or `riverCarve` (composite-dem.js
   `_fetchHydro`) is `loading`.
 - **Layer rack:** `LayerViewSection.vue` is a view over `stacked-layers.js` and rebuilds on the
@@ -219,9 +236,9 @@ dem/dem-loader → dem/dem-gridlines → ui/presets → ui/curve-editor-state �
 layers/city-overlay → layers/city-render → layers/stacked-layers → layers/composite-dem
 layers/mesh-layer → layers/mesh-registration
 export/export-handlers → export/model-viewer → map/compare-view
-regions/region-ui → regions/regions-import-export → layers/water-mask
+regions/regions-import-export → layers/water-mask
 layers/water-hydrology-combined → layers/trails-overlay
-map/map-globe → regions/region-boxes → regions/regions → regions/region-editor → map/bbox-panel
+map/map-globe → regions/regions → map/bbox-panel
 ui/app-setup → ui/keyboard-shortcuts
 events/event-listeners-map → events/event-listeners-export → events/event-listeners-ui → events/event-listeners
 ui/view-management → dem/dem-main → app.js
@@ -288,7 +305,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `drawColorbar(min, max, cmap)` | Colourbar legend |
 | `drawHistogram(values)` | Elevation histogram + cumulative |
 | `enableZoomAndPan(canvas)` | Wheel/drag zoom on the DEM canvas |
-| `drawGridlinesOverlay()` | Lat/lon gridlines (Explore overlay); positions through `graticule.js::projectedFrac` |
+| `drawGridlinesOverlay()` | Height-map overlay: straight grid (colour, opacity, auto/km/degrees spacing) and pixel grid; positions through `graticule.js::projectedFrac`; settings from `grid-options.js::readGridSettings` |
 | `recolorDEM()` | Re-render the DEM with current settings |
 | `rescaleDEM(vmin, vmax)` / `resetRescale()` | Rescale display / back to data range |
 
@@ -319,7 +336,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | Function | Purpose |
 |---|---|
 | `loadTrails({activate})` | Fetch `/api/terrain/trails`, retain payload, render. `activate` (default true) switches the layer on; `loadAllLayers` and `LAYER_AUTOLOAD` pass false |
-| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty; fires `trails-rendered` |
+| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty (palette by region: green/blue/black in North America and Australia/NZ, green/blue/red/black elsewhere; `window.TRAILS_DIFFICULTY_RGB` is a getter for the legend); fires `trails-rendered` |
 | `_viewSettings()` (private) | Read every Trails Display control in one place |
 | `refreshTrailsCategories()` | Repaint from the retained payload; never refetches |
 | `clearTrails()` / `cancelTrailsLoad()` | Clear / abort |
@@ -332,10 +349,14 @@ One line per function. `window.*` unless marked (private) or (export).
 | `cancelCityFetch()` | Abort and cancel the server task |
 | `clearCityOverlay()` | Remove city overlays |
 | `selectCityBuilding(...)` | Pick a building on the overlay |
-| `_drawCityCanvas(ctx, ...)` | Core draw: alpha-batched buildings, sub-pixel skipped |
+| `_drawCityCanvas(ctx, ...)` | Core draw: buildings in height buckets, coloured by height (thin black outline, 32 footprints per path, `pxScale` arg for the hi-res DEM overlay), sub-pixel skipped |
+| `_buildingPalette()` | One colour per height bucket from `#cityColormap` ("Colour buildings by"; `inherit` = DEM colormap); `null` for `single` (one colour, opacity by height) |
+| `isBuildingPart(props)` | True for an OSM `building:part` (mirrors city2stl `is_part`); the map draws parts after outlines (both `_drawCityCanvas` and `city-worker.js`), so a tall outline never hides its own parts |
+| `_buildingHeightRange(fc)` | 2nd-98th percentile of `height_m`, the span the building colours cover; cached on the FeatureCollection |
+| `_observeDemCanvasSize(canvas)` (city-render.js) | ResizeObserver re-rendering the DEM overlay when its displayed size changes |
 | `renderCityOverlay()` | Paint the overlay on the stack (worker when available) |
 | `renderCityOnDEM()` | Paint `.city-dem-overlay` on the DEM image |
-| `loadCityRaster()` | `/api/cities/raster` → `appState.cityRasterSourceCanvas` |
+| `loadCityRaster()` | `/api/cities/raster` (sends `appState.osmCityTaskId`, falls back to the features on error) → `appState.cityRasterSourceCanvas` |
 
 ### `stacked-layers.js`
 
@@ -345,7 +366,8 @@ One line per function. `window.*` unless marked (private) or (export).
 | `window.getLayerSourceCanvases()` | The real source canvas of each active layer (what the projection preview snapshots) |
 | `setStackMode(mode)` | Toggle a layer; switching on fetches missing data via `LAYER_AUTOLOAD` ([why](../decisions/frontend.md#2026-08-28--layers-fetch-their-own-data-when-switched-on)) |
 | `moveLayer(mode, delta)` | Swap past the next active layer; fires `layer-stack-changed` |
-| `setLayerVisible(mode, on, opts)` | Show/hide a layer without touching the model flags (the rail's switches) |
+| `setLayerVisible(mode, on, opts)` | Show/hide a layer without touching the model flags (the rail's eyes); `opts.user` remembers a hide |
+| `getHiddenLayers()` | Copy of the layers hidden by the eye or saved hidden; the terrain's "show what prints" pass skips them |
 | `setLayerOrder(order)` | Replace the draw order (bottom first); fires `layer-stack-changed` |
 | `setLayerOpacity(mode, v)` / `getLayerOpacities()` | Per-layer alpha |
 | `getLayerStackState()` / `applyLayerStackState(saved)` | The saved `view.layers` (order, opacity, visibility) out / in; parse rules in `layer-stack-state.js::parseLayerState` |
@@ -353,7 +375,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `setSplitViewEnabled(on)` / `isSplitViewEnabled()` | Composite / Satellite side-by-side |
 | `applyStackedTransform()` | Shared CSS zoom/pan transform |
 | `enableStackedZoomPan()` | Wheel/drag + hover tooltip on `#layersStack` |
-| `drawLayerGrid()` | Edit map grids on `#layerGridCanvas`, mapped onto `appState.demLayout`: pixel (`#showPixelGrid`), straight (`#showGridlines`) and true (`#showRealGrid`, inner `drawTrueGrid`, via `graticule.js::graticuleLines`). All default on |
+| `drawLayerGrid()` | Edit map grids on `#layerGridCanvas`, mapped onto `appState.demLayout`: pixel (`#showPixelGrid`), straight (`#showGridlines`) and true (`#showRealGrid`, inner `drawTrueGrid`, via `graticule.js::graticuleLines`). All default on; colour, opacity and spacing (auto / km / degrees; pixel grid in DEM px, default 100) come from `grid-options.js::readGridSettings`, persisted by `presets.js` under `GRID_PRESET_FIELDS`. `window.syncGridSpacingRows` (event-listeners-map.js) shows the spacing inputs that apply |
 | `clearAllLayerBuffers()` | Free every buffer and reset zoom (region change) |
 
 ### `composite-dem.js`, `composite-spec.js`
@@ -425,11 +447,6 @@ One line per function. `window.*` unless marked (private) or (export).
 | `loadCoordinates()` | Fetch regions, draw boxes + list (`drawRegionBoxes`) |
 | `selectCoordinate(i)` | Select + fly to region |
 | `goToEdit(i)` | Open region in Edit |
-| `renderCoordinatesList()` | Sidebar list |
-| `groupRegionsByContinent(regions)` | Continent grouping |
-| `initRegionNotes()` | Notes from localStorage (edited in the region editor) |
-| `openRegionEditor(i)` | Select + open the sidebar region editor |
-| `refreshRegionViewSet()` / `getViewportRegionSet()` | Viewport set shared by map boxes and list |
 | `exportRegionsJson()` / `importRegionsJsonFile(file)` | Bulk JSON |
 
 ### `ui/`

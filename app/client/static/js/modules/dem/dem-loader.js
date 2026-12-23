@@ -62,6 +62,12 @@ function hslToRgb(h, s, l) {
  * @param {string} cmap - Colormap name
  * @returns {[number, number, number]} RGB values each in [0, 1]
  */
+const VIRIDIS = [
+    [0.267, 0.005, 0.329], [0.283, 0.141, 0.458], [0.254, 0.265, 0.530],
+    [0.207, 0.372, 0.553], [0.164, 0.471, 0.558], [0.128, 0.567, 0.551],
+    [0.135, 0.659, 0.518], [0.478, 0.821, 0.318], [0.993, 0.906, 0.144],
+];
+
 function mapElevationToColor(t, cmap) {
     t = Math.max(0, Math.min(1, t));
     // alias common misspelling
@@ -78,10 +84,11 @@ function mapElevationToColor(t, cmap) {
         return hslToRgb(h, 1, 0.5);
     }
     if (cmap === 'viridis') {
-        const h = 0.7 - 0.7 * t;
-        const s = 0.9;
-        const l = 0.5;
-        return hslToRgb(h, s, l);
+        // matplotlib viridis, 9 stops (was an HSL rainbow that only shared the name)
+        const f = t * (VIRIDIS.length - 1);
+        const i = Math.min(VIRIDIS.length - 2, Math.floor(f));
+        const u = f - i, a = VIRIDIS[i], c = VIRIDIS[i + 1];
+        return [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u, a[2] + (c[2] - a[2]) * u];
     } else if (cmap === 'hot') {
         const r = Math.min(1, 3 * t);
         const g = Math.min(1, Math.max(0, 3 * t - 1));

@@ -90,6 +90,24 @@ def test_depth_missing_then_ready_downsampled(env):
     assert np.isnan(a[0, 0]) and np.isfinite(a[0, 1])
 
 
+def test_depth_file_locked_mid_rename_reads_as_running(env, monkeypatch):
+    """Windows refuses the open while atomic_write renames the result into place: poll again, no 500."""
+    _, base, tmp, _, _ = env
+    np.save(tmp / "photos" / "p_depth.npy", np.ones((4, 4), "f4"))
+    real = np.load
+    calls = []
+
+    def locked_once(f, *a, **k):
+        calls.append(f)
+        if len(calls) == 1:
+            raise PermissionError(13, "Permission denied", str(f))
+        return real(f, *a, **k)
+
+    monkeypatch.setattr(np, "load", locked_once)
+    assert _jget(base, "/api/depth?photo=p.png") == {"ok": True, "state": "running"}
+    assert _jget(base, "/api/depth?photo=p.png")["state"] == "ready"
+
+
 def _wait_state(base, want_not="running"):
     for _ in range(200):
         r = _jget(base, "/api/depth?photo=p.png")

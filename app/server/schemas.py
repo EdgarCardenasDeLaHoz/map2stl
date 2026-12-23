@@ -80,6 +80,9 @@ class RegionCreate(BoundingBox):
     label: str | None = Field(
         None, max_length=64, description="Group/continent label for sidebar grouping")
     parameters: RegionParameters | None = None
+    tags: list[str] | None = Field(None, description="Region tags (lowercase); None = unchanged")
+    tags_auto: list[str] | None = Field(None, description="Tags added by detection (subset of tags)")
+    tags_removed: list[str] | None = Field(None, description="Tags the user removed; detection never re-adds")
 
 
 # ---------------------------------------------------------------------------
@@ -112,6 +115,15 @@ class CityRequest(BoundingBox):
                     "newest skyline report of each region covering the bbox plus the photo-solve "
                     "readings; 'off' (or false) none; a report name or list uses those. The "
                     "payload's 'panorama_heights' block counts buildings and lists the reports.")
+    mm_per_m: float | None = Field(
+        default=None, gt=0,
+        description="Model scale in print millimetres per ground metre. With detail='coarse' "
+                    "and coarse_buildings='print' the building floor is the footprint that "
+                    "prints 1 mm wide (city_data.coarse_min_area); omitted = 1200 m2.")
+    coarse_buildings: Literal["print", "large"] = Field(
+        default="print",
+        description="Coarse tier building floor: 'print' = by print size (needs mm_per_m), "
+                    "'large' = the fixed 1200 m2 floor.")
 
 
 class EnhanceHeightsRequest(BoundingBox):
@@ -164,6 +176,11 @@ class CityRasterRequest(BaseModel):
         0.0, description="Road surface height relative to 0 (negative = depressed)")
     water_depression_m: float = Field(-2.0,
                                       description="Waterway surface height relative to 0")
+    city_task_id: str | None = Field(
+        None,
+        description="Id of the city fetch task whose result holds the features "
+                    "(buildings/roads/waterways). Replaces the three collections above; "
+                    "409 when the task is unknown or expired.")
     projection: str = Field(
         "none", description="Map projection to apply after rasterisation ('none', 'cosine', 'mercator', etc.)")
     clip_valid_region: bool = Field(
@@ -178,8 +195,8 @@ class CityRasterRequest(BaseModel):
     panorama_heights: str | bool | list[str] = Field(
         default="auto",
         description="Street View heights for buildings read from the OSM cache (when the "
-                    "body has none): as CityRequest.panorama_heights. Part of the raster cache "
-                    "key when a report or photo reading covers the bbox.")
+                    "body has none): as CityRequest.panorama_heights. The heights it applies change the "
+                    "features' digest, which is part of the raster cache key.")
 
 
 # ---------------------------------------------------------------------------

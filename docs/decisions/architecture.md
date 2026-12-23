@@ -24,7 +24,11 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   for the same logic, and plain-name imports shared across test loads.
 - **Supersedes / superseded by:** supersedes the folder layout of the 2026-11-01 photo-label split
   below; its job-state-on-`Config` part still holds. Tests patch
-  `sys.modules["city2stl.photo_label.<mod>"]`.
+  `sys.modules["city2stl.photo_label.<mod>"]`. Also supersedes master's 2026-12-23 merge note
+  (tool kept its own module copies, folding them in left open): merging master 899c9a9 into this
+  line folded them in, porting master's later tool fixes (column-only poses are not saved as a
+  camera, strip labels stamped `pano_cylindrical`, non-object label files read as empty, strip
+  x residual wrapped at the seam) into `photos.py`, `solve.py` and `camera_solver.py`.
 - **Source:** merge of `origin/photopano-sattall` (e940f98) into master's F-UNIFY line.
 
 ### 2026-11-01 — Skyline cache paths resolve at call time, reports share one shell, big skyline files split behind façades

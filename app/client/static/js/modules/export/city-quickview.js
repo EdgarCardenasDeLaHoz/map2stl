@@ -175,6 +175,76 @@ function _inside(ring, x, y) {
     return c;
 }
 
+/** `historic` values of a fortress enclosure (city2stl/heights.py _ENCLOSURE_HISTORIC). */
+const ENCLOSURE_HISTORIC = new Set(['castle', 'fort', 'fortification', 'citywalls']);
+/** `castle_type` values of a roofed castle, which stays a building (heights._ROOFED_CASTLE_TYPES). */
+const ROOFED_CASTLE_TYPES = new Set(['palace', 'stately', 'manor', 'schloss', 'château', 'chateau']);
+/** city_model.OPEN_ENCLOSURE_MIN_INNER / OPEN_ENCLOSURE_MAX_INNER_SHARE / ENCLOSURE_TWIN_DIFF. */
+const OPEN_MIN_INNER = 2, OPEN_MAX_INNER_SHARE = 0.5, TWIN_DIFF = 0.05;
+
+const _tag = (p, k) => String(p?.[k] ?? '').trim().toLowerCase();
+
+/** A ruin or a fortress enclosure / courtyard outline (heights.is_low_default_footprint). */
+export function isLowDefaultFootprint(p) {
+    if ([_tag(p, 'building'), _tag(p, 'historic')].includes('ruins') || _tag(p, 'ruins') === 'yes'
+        || _tag(p, 'building') === 'courtyard') return true;
+    return ENCLOSURE_HISTORIC.has(_tag(p, 'historic')) && !ROOFED_CASTLE_TYPES.has(_tag(p, 'castle_type'));
+}
+
+function _ringArea(r) {
+    let a = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]);
+    return Math.abs(a) / 2;
+}
+
+/** Outer-ring area, vertex centroid and bounds of a feature, in lon/lat degrees (a ratio is all it is used for). */
+function _shape(f) {
+    let area = 0, sx = 0, sy = 0, n = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const outers = [];
+    for (const rings of _outerRings(f?.geometry)) {
+        const r = rings?.[0];
+        if (!r || r.length < 3) continue;
+        outers.push(r);
+        area += _ringArea(r);
+        for (const [x, y] of r) {
+            sx += x; sy += y; n++;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+    }
+    return n ? { area, cx: sx / n, cy: sy / n, x0, x1, y0, y1, outers } : null;
+}
+
+/**
+ * `features` without the open enclosures the finished model prints as a wall ring, not a slab
+ * (city_model.is_open_enclosure; user, 2026-10-14: "Outline ring only"). An enclosure is a
+ * low-default outline (`isLowDefaultFootprint`) with at least 2 other footprints inside it that
+ * cover under half of it; its twin (a copy of the outline) does not count. Approximation of the
+ * Python rule: a footprint counts as inside when its vertex centroid is, and its whole area counts.
+ * Filled, Granada's Alhambra precinct (10 ha) drew one slab over the palaces.
+ */
+export function withoutOpenEnclosures(features) {
+    const feats = features || [];
+    const cand = [];
+    feats.forEach((f, i) => { if (isLowDefaultFootprint(f?.properties)) cand.push(i); });
+    if (!cand.length) return feats;
+    const shapes = feats.map(_shape);
+    const drop = new Set();
+    for (const i of cand) {
+        const e = shapes[i];
+        if (!e || e.area <= 0) continue;
+        let count = 0, covered = 0;
+        for (let j = 0; j < feats.length; j++) {
+            const s = shapes[j];
+            if (j === i || !s || s.cx < e.x0 || s.cx > e.x1 || s.cy < e.y0 || s.cy > e.y1) continue;
+            if (Math.abs(s.area - e.area) < TWIN_DIFF * e.area) continue;   // its twin
+            if (!e.outers.some(r => _inside(r, s.cx, s.cy))) continue;
+            count++; covered += s.area;
+        }
+        if (count >= OPEN_MIN_INNER && covered < OPEN_MAX_INNER_SHARE * e.area) drop.add(i);
+    }
+    return drop.size ? feats.filter((_, i) => !drop.has(i)) : feats;
+}
+
 /**
  * Prism geometry for building footprints in model millimetres.
  *

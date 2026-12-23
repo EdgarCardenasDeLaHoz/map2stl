@@ -538,6 +538,20 @@ window.getLayerColormap = function getLayerColormap(layerKey) {
     return own;
 };
 
+/**
+ * Grid size a layer is fetched at: its own resolution control, but never below the
+ * terrain's Detail (#paramDim), so every layer is at least as resolved as the terrain
+ * (user 2026-12-12). Capped at the server's MAX_DIM (2000).
+ * @param {string} id  the layer's resolution input, e.g. 'satImgResolution'
+ * @param {number} [fallback=600] when neither control has a number
+ * @returns {number}
+ */
+window.layerResolution = function layerResolution(id, fallback = 600) {
+    const own = parseInt(document.getElementById(id)?.value, 10) || 0;
+    const dem = parseInt(document.getElementById('paramDim')?.value, 10) || 0;
+    return Math.min(2000, Math.max(own, dem) || fallback);
+};
+
 window.buildColorLUT = function buildColorLUT(colormap, size = 1024) {
     const lut = new Uint8Array(size * 3);
     const maxIdx = size - 1;

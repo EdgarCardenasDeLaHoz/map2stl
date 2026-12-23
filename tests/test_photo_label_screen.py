@@ -18,7 +18,7 @@ def mod(monkeypatch):
     spec = importlib.util.spec_from_file_location("photo_label_server_screen", SERVER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    import torch
+    torch = pytest.importorskip("torch")   # not in requirements.txt; CI runs without it
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)   # never touch a GPU in tests
     return m
 

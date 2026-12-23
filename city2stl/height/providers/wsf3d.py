@@ -123,7 +123,12 @@ def _download_tile(lon_west: int, lat_south: int) -> np.ndarray | None:
         # populated world 404s; the global mosaic is the answer for those. See _global_result().
         logger.debug("WSF3D tile not published: %s", tile_name(lon_west, lat_south))
         return None
-    r.raise_for_status()
+    if r.status_code != 200:
+        # 403 / 5xx: this tile is unavailable right now. Treated like a 404 so the caller can
+        # fall back to the global mosaic for it instead of aborting the whole request.
+        logger.warning("WSF3D tile %s unavailable: HTTP %s",
+                       tile_name(lon_west, lat_south), r.status_code)
+        return None
 
     raw = read_geotiff(r.content, zero_as_nodata=True)[0]  # Int16 counts
     arr = raw * _GAIN  # 0 or negative (and the file's no-data) → NaN, no building data
@@ -159,13 +164,21 @@ class WSF3DProvider:
         lat_max = max(t[1] for t in tiles) + 1
 
         tile_arrays: dict[tuple[int, int], np.ndarray] = {}
+        missing: set[tuple[int, int]] = set()
         for lon_w, lat_s in tiles:
-            arr = _download_tile(lon_w, lat_s)
+            try:
+                arr = _download_tile(lon_w, lat_s)
+            except Exception as exc:                               # noqa: BLE001
+                logger.warning("WSF3D tile %s failed: %s: %s",
+                               tile_name(lon_w, lat_s), type(exc).__name__, exc)
+                arr = None
             if arr is not None:
                 tile_arrays[(lon_w, lat_s)] = arr
+            else:
+                missing.add((lon_w, lat_s))
 
         if not tile_arrays:
-            # Every tile 404'd, which says nothing about settlement -- only 453 tiles exist.
+            # Every tile unavailable, which says nothing about settlement -- only 453 exist.
             return _global_result(bbox, dim)
 
         # Mosaic tiles into a single array covering the full tile extent
@@ -213,11 +226,29 @@ class WSF3DProvider:
         raster = _resample(cropped, dim)
         confidence = np.where(np.isnan(raster), 0.0, _CONFIDENCE).astype(np.float32)
 
+        res_m = _RESOLUTION_M
+        if missing:
+            # Per tile: cells inside an unpublished/unavailable tile come from the global mosaic.
+            glob = _global_result(bbox, dim)
+            graster = glob.raster
+            if np.isfinite(graster).any():
+                H, W = raster.shape
+                lats = north - (np.arange(H) + 0.5) / H * (north - south)
+                lons = west + (np.arange(W) + 0.5) / W * (east - west)
+                row_lat = np.floor(lats).astype(int)
+                col_lon = np.floor(lons).astype(int)
+                mask = np.zeros((H, W), dtype=bool)
+                for lon_w, lat_s in missing:
+                    mask |= (row_lat == lat_s)[:, None] & (col_lon == lon_w)[None, :]
+                raster = np.where(mask & np.isnan(raster), graster, raster).astype(np.float32)
+                confidence = np.where(np.isnan(raster), 0.0, _CONFIDENCE).astype(np.float32)
+                res_m = max(res_m, glob.resolution_m)
+
         return HeightResult(
             raster=raster,
             confidence=confidence,
             source_name=self.name,
-            resolution_m=_RESOLUTION_M,
+            resolution_m=res_m,
         )
 
 

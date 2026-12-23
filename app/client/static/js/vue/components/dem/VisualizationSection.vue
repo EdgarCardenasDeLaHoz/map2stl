@@ -17,11 +17,32 @@
               title="Switch the canvas to the compare panes view">⚖ Compare</button>
     </div>
 
+    <!-- One block per grid: a header row (switch, opacity, colour) and a spacing row under it.
+         Read together by modules/dem/grid-options.js readGridSettings; drawn by
+         stacked-layers.js drawLayerGrid (Edit map) and dem-gridlines.js (height-map overlay). -->
     <div style="margin-top:8px;padding-top:8px;border-top:1px solid #333;">
-      <div style="display:grid;grid-template-columns:auto 1fr 32px;gap:4px 6px;align-items:center;">
+      <div style="display:grid;grid-template-columns:auto 1fr auto 28px;gap:4px 6px;align-items:center;">
         <label class="check-label" style="white-space:nowrap;" title="Straight lat/lon lines with degree labels on the edges">
           <input type="checkbox" id="showGridlines" checked aria-label="Show DEM gridlines"> 📐 Straight grid
         </label>
+        <input type="range" id="gridLineOpacity" min="0" max="100" step="5" value="20" title="Straight grid opacity" aria-label="Straight grid opacity" style="width:100%;">
+        <button id="gridPixelModeBtn" title="Label the edges in pixel coordinates"
+                style="padding:2px 5px;font-size:11px;background:#404040;color:var(--text-muted);border:1px solid #555;border-radius:3px;cursor:pointer;white-space:nowrap;">px</button>
+        <input type="color" id="gridLineColor" value="#ffffff" title="Straight grid colour (default white)"
+               style="width:28px;height:22px;padding:0;border:1px solid #555;border-radius:3px;background:#404040;cursor:pointer;">
+      </div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin-top:4px;">
+        <label style="white-space:nowrap;font-size:11px;color:#ccc;" for="gridUnitMode" title="Auto picks a line count; Kilometres and Degrees set the distance between lines.">Spacing</label>
+        <select id="gridUnitMode" title="Auto = a line count. Kilometres = constant real distance. Degrees = fixed lat/lon step."
+                style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+          <option value="auto" selected>Auto (by line count)</option>
+          <option value="km">Kilometres</option>
+          <option value="degrees">Degrees</option>
+        </select>
+        <span></span>
+      </div>
+      <div id="gridCountRow" style="display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;margin-top:4px;">
+        <label style="white-space:nowrap;font-size:11px;color:#ccc;" for="gridlineCount">Lines</label>
         <select id="gridlineCount" title="Grid line density" aria-label="Grid line density"
                 style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
           <option value="3">Sparse (3)</option>
@@ -29,22 +50,11 @@
           <option value="10" selected>Dense (10)</option>
           <option value="20">Very Dense (20)</option>
         </select>
-        <button id="gridPixelModeBtn" title="Toggle pixel coordinates"
-                style="padding:2px 5px;font-size:11px;background:#404040;color:var(--text-muted);border:1px solid #555;border-radius:3px;cursor:pointer;white-space:nowrap;">px</button>
-      </div>
-      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin-top:6px;">
-        <label class="check-label" style="white-space:nowrap;" title="Grid spacing mode. 'Meters' draws a constant real-world-distance section grid so projection distortion of real space is visible.">Grid units</label>
-        <select id="gridUnitMode" title="Degrees = lat/lon graticule. Meters = constant real-distance section grid (shows real-space distortion)."
-                style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
-          <option value="degrees" selected>Degrees (lat/lon)</option>
-          <option value="meters">Meters (real-space section grid)</option>
-        </select>
-        <input type="color" id="gridLineColor" value="#000000" title="Grid line colour (default black)"
-               style="width:28px;height:22px;padding:0;border:1px solid #555;border-radius:3px;background:#404040;cursor:pointer;">
       </div>
       <div id="gridMetersSpacingRow" class="hidden" style="display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;margin-top:4px;">
-        <label style="white-space:nowrap;font-size:11px;color:#ccc;" title="Distance between section-grid lines, in kilometres.">Spacing (km)</label>
+        <label style="white-space:nowrap;font-size:11px;color:#ccc;" for="gridMetersSpacing" title="Distance between grid lines, in kilometres.">Every</label>
         <select id="gridMetersSpacing" style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+          <option value="0.5">0.5 km</option>
           <option value="1">1 km</option>
           <option value="2">2 km</option>
           <option value="5" selected>5 km</option>
@@ -52,33 +62,55 @@
           <option value="25">25 km</option>
           <option value="50">50 km</option>
           <option value="100">100 km</option>
+          <option value="custom">Custom...</option>
         </select>
       </div>
+      <div id="gridCustomRow" class="hidden" style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin-top:4px;">
+        <label style="white-space:nowrap;font-size:11px;color:#ccc;" for="gridSpacingValue">Custom</label>
+        <input type="number" id="gridSpacingValue" value="1" min="0.001" step="any" title="Distance between grid lines"
+               style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+        <span id="gridSpacingUnit" style="font-size:11px;color:#ccc;">km</span>
+      </div>
+
       <!-- True grid: real meridians and parallels drawn through the region's projection
            (stacked-layers.js drawLayerGrid, modules/dem/graticule.js). Where it parts from the
            straight grid is the projection's distortion. -->
-      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #333;">
+      <div style="display:grid;grid-template-columns:auto 1fr 28px;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #333;">
         <label class="check-label" style="white-space:nowrap;" title="Real latitude and longitude lines, drawn through the same projection as the height map. Where they part from the straight grid is the projection's distortion.">
           <input type="checkbox" id="showRealGrid" checked aria-label="Show the true latitude and longitude grid"> 🌐 True grid
         </label>
-        <span style="font-size:11px;color:#999;">real lat/lon, bent by the projection</span>
+        <input type="range" id="realGridOpacity" min="0" max="100" step="5" value="100" title="True grid opacity" aria-label="True grid opacity" style="width:100%;">
         <input type="color" id="realGridColor" value="#ffd60a" title="True grid colour (default amber)"
                style="width:28px;height:22px;padding:0;border:1px solid #555;border-radius:3px;background:#404040;cursor:pointer;">
       </div>
-      <!-- Pixel grid: independent red grid in DEM pixel space (shows raster dims) -->
-      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #333;">
+      <div style="display:grid;grid-template-columns:auto 1fr 1fr auto;gap:4px 6px;align-items:center;margin-top:4px;">
+        <label style="white-space:nowrap;font-size:11px;color:#ccc;" for="realGridMode" title="Auto = about eight lines across the view, finer as you zoom.">Spacing</label>
+        <select id="realGridMode" title="Auto, or a fixed step in kilometres or degrees"
+                style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+          <option value="auto" selected>Auto</option>
+          <option value="km">Kilometres</option>
+          <option value="degrees">Degrees</option>
+        </select>
+        <input type="number" id="realGridSpacing" value="1" min="0.001" step="any" class="hidden" title="Distance between true grid lines"
+               style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+        <span id="realGridUnit" class="hidden" style="font-size:11px;color:#ccc;">km</span>
+      </div>
+
+      <!-- Pixel grid: independent grid in DEM pixel space (shows raster dims) -->
+      <div style="display:grid;grid-template-columns:auto 1fr 28px;gap:4px 6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid #333;">
         <label class="check-label" style="white-space:nowrap;" title="Overlay a grid in DEM pixel space (independent of the geographic grid). Shows the raster's pixel dimensions.">
           <input type="checkbox" id="showPixelGrid" checked aria-label="Show pixel grid"> 🟥 Pixel grid
         </label>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <span style="font-size:11px;color:#ccc;white-space:nowrap;">every</span>
-          <input type="number" id="pixelGridSpacing" value="100" min="10" max="100000" step="10"
-                 title="Pixel grid spacing (DEM pixels between lines). Default 100."
-                 style="width:100%;min-width:52px;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
-          <span style="font-size:11px;color:#ccc;">px</span>
-        </div>
+        <input type="range" id="pixelGridOpacity" min="0" max="100" step="5" value="100" title="Pixel grid opacity" aria-label="Pixel grid opacity" style="width:100%;">
         <input type="color" id="pixelGridColor" value="#ff0000" title="Pixel grid colour (default red)"
                style="width:28px;height:22px;padding:0;border:1px solid #555;border-radius:3px;background:#404040;cursor:pointer;">
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
+        <label for="pixelGridSpacing" style="font-size:11px;color:#ccc;white-space:nowrap;">Every</label>
+        <input type="number" id="pixelGridSpacing" value="100" min="1" max="100000" step="10"
+               title="Pixel grid spacing (DEM pixels between lines). Default 100."
+               style="width:100%;background:#404040;color:#ccc;border:1px solid #555;padding:3px;border-radius:3px;font-size:11px;">
+        <span style="font-size:11px;color:#ccc;">px</span>
       </div>
       <div id="pixelGridDimsLabel" class="hidden" style="font-size:11px;color:#ff6b6b;margin-top:3px;text-align:right;font-weight:600;"></div>
 

@@ -20,7 +20,9 @@
 import {
     DEFAULT_LAYER_OPACITY, DEFAULT_LAYER_ORDER, groupOf, parseLayerState, serializeLayerState,
 } from './layer-stack-state.js';
+import { stackLayoutRect, stackPoint, applyViewRotation, restoreViewRotation } from './view-rotation.js';
 import { frameAspect, graticuleLines, niceDegreeStep, projectedFrac } from '../dem/graticule.js';
+import { readGridSettings, explicitStepDeg, capStep, withAlpha } from '../dem/grid-options.js';
 import {
     projectionPreviewFrame, projectionPreviewSource, settleProjectionPreview,
 } from '../dem/projection-preview.js';
@@ -62,6 +64,8 @@ window.setGridPixelMode = function setGridPixelMode(on) {
 // NOTE: Water and Hydrology are combined into WaterHydrology for unified rendering
 const _layerOrder = [...DEFAULT_LAYER_ORDER];
 const LAYER_STACK = _layerOrder;  // alias kept for backward compat
+// Layers that only exist to be looked at (F-FINALHEIGHT): raised to the top when shown.
+const RAISE_ON_SHOW = new Set(['FinalHeight']);
 
 /**
  * Maps each layer mode key to its DOM canvas element ID.
@@ -79,6 +83,7 @@ const LAYER_CANVAS_IDS = {
     MeshImport: 'layerMeshImportCanvas',
     CompositeDem: 'layerCompositeDemCanvas',
     Borders: 'layerBordersCanvas',
+    FinalHeight: 'layerFinalHeightCanvas',
 };
 
 /**
@@ -221,7 +226,9 @@ window.clearAllLayerBuffers = function clearAllLayerBuffers() {
 };
 
 // Multi-layer state: set of active layer keys + per-layer opacity (0–1)
-let _activeLayers = new Set(['Dem', 'CityOverlay']);
+let _activeLayers = new Set(['Dem', 'CityOverlay', 'FinalHeight']);
+/** Hidden by the rail's eye (or saved hidden): the "show what prints" pass skips these. */
+const _hiddenByChoice = new Set();
 let _layerOpacities = { ...DEFAULT_LAYER_OPACITY };
 
 // ─── Composite | Satellite split view ───────────────────────────────────────
@@ -334,14 +341,22 @@ function _afterVisibilityChange(mode, autoload) {
  * may hide the last layer: Terrain off leaves the map's background, never the print.
  * @param {string} mode  layer key
  * @param {boolean} on
- * @param {{autoload?: boolean}} [opts]  autoload false: do not fetch a layer that has no data
- *   (applying saved settings; _loadEmptyActiveLayers fetches it once the DEM arrives)
+ * @param {{autoload?: boolean, user?: boolean}} [opts]  autoload false: do not fetch a layer that
+ *   has no data (applying saved settings; _loadEmptyActiveLayers fetches it once the DEM arrives);
+ *   user true: the rail's eye, so hiding it is remembered (getHiddenLayers)
  */
 window.setLayerVisible = function setLayerVisible(mode, on, opts = {}) {
+    if (opts.user && LAYER_STACK.includes(mode)) { if (on) _hiddenByChoice.delete(mode); else _hiddenByChoice.add(mode); }
     if (!LAYER_STACK.includes(mode) || _activeLayers.has(mode) === !!on) return;
     let autoload = null;
     if (on) {
         _activeLayers.add(mode);
+        // A view-only layer switched on by hand goes to the top: below Land cover or
+        // Satellite it would be hidden and look broken. Saved settings keep their order.
+        if (RAISE_ON_SHOW.has(mode) && opts.autoload !== false) {
+            _layerOrder.splice(_layerOrder.indexOf(mode), 1);
+            _layerOrder.push(mode);
+        }
         const entry = LAYER_AUTOLOAD[mode];
         if (opts.autoload !== false && entry && !entry.ready()) autoload = entry.load;
     } else {
@@ -395,8 +410,14 @@ window.applyLayerStackState = function applyLayerStackState(saved) {
     _layerOrder.splice(0, _layerOrder.length, ...(st.order || DEFAULT_LAYER_ORDER));
     _layerOpacities = { ...DEFAULT_LAYER_OPACITY, ...st.opacity };
     const quiet = { autoload: false };
-    for (const [k, on] of Object.entries(st.visible)) window.setLayerVisible(k, on, quiet);
+    _hiddenByChoice.clear();
+    for (const [k, on] of Object.entries(st.visible)) {
+        window.setLayerVisible(k, on, quiet);
+        if (!on) _hiddenByChoice.add(k);
+    }
     if (!('Dem' in st.visible)) window.setLayerVisible('Dem', true, quiet);
+    // Final height is on by default: a region that never saved a choice gets it too.
+    if (!('FinalHeight' in st.visible)) window.setLayerVisible('FinalHeight', true, quiet);
     _notifyLayerStackChanged();
     _syncCityOverlayLayerState();
     window.updateStackedLayers?.();
@@ -405,6 +426,11 @@ window.applyLayerStackState = function applyLayerStackState(saved) {
 /** Return a copy of the current layer render order (bottom → top). */
 window.getLayerOrder = function getLayerOrder() {
     return [..._layerOrder];
+};
+
+/** Layers the user hid with the rail's eye, or that the region saved hidden (a copy). */
+window.getHiddenLayers = function getHiddenLayers() {
+    return new Set(_hiddenByChoice);
 };
 
 /** Return a copy of the set of layers currently switched on. */
@@ -542,6 +568,7 @@ const LAYER_SOURCES = {
     CityRaster: () => window.appState?.cityRasterSourceCanvas || null,
     Trails: () => window.appState?.trailsSourceCanvas || null,
     Borders: () => window.appState?.bordersSourceCanvas || null,
+    FinalHeight: () => window.appState?.finalHeightSourceCanvas || null,
     MeshImport: () => window.appState?.meshSourceCanvas || null,
     CompositeDem: () => window.appState?.compositeDemSourceCanvas || null,
 };
@@ -563,7 +590,8 @@ window.updateStackedLayers = function updateStackedLayers() {
     const stack = document.getElementById('layersStack');
     if (!stack) return;
 
-    const stackRect = stack.getBoundingClientRect();
+    applyViewRotation();   // a freshly built stack picks up the saved angle
+    const stackRect = stackLayoutRect(stack);
     const stackWidth = stackRect.width || 600;
     const stackHeight = stackRect.height || 400;
 
@@ -699,6 +727,10 @@ window.updateStackedLayers = function updateStackedLayers() {
 
     if (window.appState?.osmCityData && _activeLayers.has('CityOverlay')) {
         window.renderCityOverlay();
+    } else if (window.appState?.osmCityData) {
+        // Hidden by the eye: _syncCityOverlayLayerState has set display:none. Keep the
+        // canvas and the worker's last picture, so showing it again is a repaint, not a
+        // fresh draw of every building (Granada: 24 k footprints).
     } else {
         window._cancelCityRenders?.();
         document.querySelector('#layersStack .osm-overlay')?.remove();
@@ -723,7 +755,7 @@ window.drawLayerGrid = function drawLayerGrid() {
     const xAxis = document.getElementById('layersXAxis');
     if (!gridCanvas || !stack) return;
 
-    const rect = stack.getBoundingClientRect();
+    const rect = stackLayoutRect(stack);
     const gw = rect.width;
     const gh = rect.height;
     if (gw === 0 || gh === 0) return;
@@ -741,18 +773,19 @@ window.drawLayerGrid = function drawLayerGrid() {
     if (!bbox) return;
 
     const { scale, offsetX, offsetY } = stackZoom;
-    const densityCheck = Math.max(2, parseInt(document.getElementById('gridlineCount')?.value || '10', 10));
-    const showGrid = document.getElementById('showGridlines')?.checked ?? true;
+    const grid = readGridSettings(document);
+    const densityCheck = grid.straight.count;
+    const showGrid = grid.straight.on;
     const projection = document.getElementById('paramProjection')?.value || 'none';
-    // Independent red pixel grid (DEM pixel space, user-set spacing, default 1000).
-    const pixelGridOn = document.getElementById('showPixelGrid')?.checked ?? true;
-    const realGridOn = document.getElementById('showRealGrid')?.checked ?? true;
-    const realGridColor = document.getElementById('realGridColor')?.value || '#ffd60a';
+    // Independent pixel grid (DEM pixel space, user-set spacing, default 100).
+    const pixelGridOn = grid.pixel.on;
+    const realGridOn = grid.real.on;
+    const realGridColor = grid.real.color;
     const maintainDimensions = document.getElementById('paramMaintainDimensions')?.checked ?? false;
-    let pixelGridSpacing = parseInt(document.getElementById('pixelGridSpacing')?.value, 10);
-    if (!Number.isFinite(pixelGridSpacing) || pixelGridSpacing < 1) pixelGridSpacing = 1000;
-    const pixelGridColor = document.getElementById('pixelGridColor')?.value || '#ff0000';
-    const newKey = `${bbox.north}|${bbox.south}|${bbox.east}|${bbox.west}|${scale.toFixed(3)}|${Math.round(offsetX / 2)}|${Math.round(offsetY / 2)}|${densityCheck}|${gw}|${gh}|${_gridPixelMode}|${showGrid}|${projection}|${pixelGridOn}|${pixelGridSpacing}|${pixelGridColor}|${realGridOn}|${realGridColor}|${maintainDimensions}|${demLayoutRef ? `${demLayoutRef.x},${demLayoutRef.y},${demLayoutRef.w},${demLayoutRef.h}` : ''}`;
+    const pixelGridSpacing = grid.pixel.spacing;
+    const pixelGridColor = grid.pixel.color;
+    const gridSig = JSON.stringify(grid);
+    const newKey = `${bbox.north}|${bbox.south}|${bbox.east}|${bbox.west}|${scale.toFixed(3)}|${Math.round(offsetX / 2)}|${Math.round(offsetY / 2)}|${gw}|${gh}|${_gridPixelMode}|${projection}|${maintainDimensions}|${gridSig}|${demLayoutRef ? `${demLayoutRef.x},${demLayoutRef.y},${demLayoutRef.w},${demLayoutRef.h}` : ''}`;
     if (newKey === _gridCacheKey) return;
     _gridCacheKey = newKey;
 
@@ -788,7 +821,7 @@ window.drawLayerGrid = function drawLayerGrid() {
         const toScreenY = (pxRow) => (layout.y + pxRow / demH * layout.h) * scale + offsetY;
 
         ctx.save();
-        ctx.strokeStyle = pixelGridColor;
+        ctx.strokeStyle = withAlpha(pixelGridColor, grid.pixel.alpha);
         ctx.fillStyle = pixelGridColor;
         ctx.lineWidth = 1.25;
         ctx.font = 'bold 10px monospace';
@@ -834,7 +867,10 @@ window.drawLayerGrid = function drawLayerGrid() {
         const layout = demLayoutRef || { x: 0, y: 0, w: cw, h: ch };
         // About eight lines across what is on screen, so zooming in refines the step.
         const span = Math.max(bbox.north - bbox.south, bbox.east - bbox.west) / Math.max(1, scale);
-        const step = niceDegreeStep(span, 8);
+        // Auto: about eight lines across the view. Explicit km or degrees: that step (parallels
+        // are exact; meridians use the same degree step).
+        const fixed = explicitStepDeg(grid.real.mode, grid.real.value, (bbox.north + bbox.south) / 2);
+        const step = fixed ? capStep(fixed.lat, span, 250) : niceDegreeStep(span, 8);
         const { lines } = graticuleLines(bbox, projection, { maintainDimensions, step, segments: 64 });
         const sx = (p) => (layout.x + p.x * layout.w) * scale + offsetX;
         const sy = (p) => (layout.y + p.y * layout.h) * scale + offsetY;
@@ -848,7 +884,7 @@ window.drawLayerGrid = function drawLayerGrid() {
         ctx.beginPath();
         ctx.rect(left, top, right - left, bottom - top);
         ctx.clip();
-        ctx.strokeStyle = realGridColor;
+        ctx.strokeStyle = withAlpha(realGridColor, grid.real.alpha);
         ctx.lineWidth = 1.5;
         for (const l of lines) {
             ctx.beginPath();
@@ -883,8 +919,8 @@ window.drawLayerGrid = function drawLayerGrid() {
         drawTrueGrid();
         return;
     }
-    const gridColor = 'rgba(255, 255, 255, 0.2)';
-    const tickColor = 'rgba(255, 255, 255, 0.5)';
+    const gridColor = withAlpha(grid.straight.color, grid.straight.alpha);
+    const tickColor = withAlpha(grid.straight.color, Math.min(1, Math.max(0.5, grid.straight.alpha * 2.5)));
     ctx.lineWidth = 1;
     ctx.font = '9px monospace';
 
@@ -975,8 +1011,11 @@ window.drawLayerGrid = function drawLayerGrid() {
         const pxPerLat = (layout.h * scale) / latRange;
 
         const targetLines = Math.max(2, densityCheck);
-        const lonInterval = niceGeoInterval(gw, pxPerLon, targetLines);
-        const latInterval = niceGeoInterval(gh, pxPerLat, targetLines);
+        // Auto: a nice step for the requested line count. Km / degrees: the user's step, widened
+        // only if it would draw more than a few hundred lines.
+        const fixed = explicitStepDeg(grid.straight.mode, grid.straight.value, (bbox.north + bbox.south) / 2);
+        const lonInterval = fixed ? capStep(fixed.lon, gw / pxPerLon) : niceGeoInterval(gw, pxPerLon, targetLines);
+        const latInterval = fixed ? capStep(fixed.lat, gh / pxPerLat) : niceGeoInterval(gh, pxPerLat, targetLines);
 
         // Longitude (vertical) grid lines — batch label insertions via DocumentFragment
         const xFrag = xAxis ? document.createDocumentFragment() : null;
@@ -1026,42 +1065,18 @@ window.drawLayerGrid = function drawLayerGrid() {
 };
 
 // Track last zoom scale at which city overlay was re-rendered (for LOD threshold)
-let _cityOverlayLastScale = 1;
-let _cityOverlayDebounceTimer = null;
-
 /**
  * Apply the current stackZoom transform (translate + scale) as CSS to the
  * layer canvases, then redraw the grid at screen resolution.
  *
- * Performance: the city overlay canvas is also CSS-transformed for smooth visual
- * during continuous zoom/pan.  A full canvas re-render is only triggered when:
- *   - zoom scale changes by more than 15% (LOD road-width update), or
- *   - 300 ms after the last zoom/pan event settles.
- * This avoids re-rendering thousands of buildings on every wheel tick.
+ * The city overlay is drawn at the print's resolution, not the zoom's
+ * (city-render.js::overlayPrintScale), so zooming only moves it by CSS: no re-render.
  */
 window.applyStackedTransform = function applyStackedTransform() {
     const xfm = `translate(${stackZoom.offsetX}px, ${stackZoom.offsetY}px) scale(${stackZoom.scale})`;
     _applyTransformCSS(xfm);
     window.drawLayerGrid();
     window.drawRiverLines?.();       // screen-space like the grid: redrawn at the new zoom
-
-    // Schedule city re-render only when needed
-    if (window.appState?.osmCityData && _activeLayers.has('CityOverlay') && typeof window.renderCityOverlay === 'function') {
-        const scaleChange = Math.abs(stackZoom.scale - _cityOverlayLastScale) / _cityOverlayLastScale;
-        if (scaleChange > 0.15) {
-            // Significant zoom jump (LOD change) — render immediately
-            clearTimeout(_cityOverlayDebounceTimer);
-            _cityOverlayLastScale = stackZoom.scale;
-            window.renderCityOverlay();
-        } else {
-            // Small incremental scroll — debounce, render after zoom settles
-            clearTimeout(_cityOverlayDebounceTimer);
-            _cityOverlayDebounceTimer = setTimeout(() => {
-                _cityOverlayLastScale = stackZoom.scale;
-                window.renderCityOverlay();
-            }, 300);
-        }
-    }
 };
 
 /**
@@ -1077,6 +1092,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     let isPanning = false;
     let startX, startY;
+    restoreViewRotation();
 
     stack.classList.add('stack-cursor-grab', 'stack-overflow-hidden');
 
@@ -1097,20 +1113,19 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     stack.addEventListener('mousemove', (e) => {
         if (isPanning) {
-            stackZoom.offsetX = e.clientX - startX;
-            stackZoom.offsetY = e.clientY - startY;
+            const pt = stackPoint(e, stack);   // rotation undone: pan follows the pointer on screen
+            stackZoom.offsetX = pt.x - startX;
+            stackZoom.offsetY = pt.y - startY;
             _applyCSSTransformOnly();  // CSS only — grid redraws on mouseup
             stackTooltip.classList.add('hidden');
             return;
         }
 
-        const rect = stack.getBoundingClientRect();
         const demCanvas = _cachedDemCanvas;
         const { lastDemData, demLayout, currentDemBbox } = window.appState || {};
         if (!demCanvas || !lastDemData) { stackTooltip.classList.add('hidden'); return; }
 
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        const { x: mouseX, y: mouseY } = stackPoint(e, stack);
         // Undo zoom/pan to get position in unscaled container space
         const canvasX = (mouseX - stackZoom.offsetX) / stackZoom.scale;
         const canvasY = (mouseY - stackZoom.offsetY) / stackZoom.scale;
@@ -1167,8 +1182,9 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
     stack.addEventListener('mousedown', (e) => {
         if (e.button === 0) {
             isPanning = true;
-            startX = e.clientX - stackZoom.offsetX;
-            startY = e.clientY - stackZoom.offsetY;
+            const pt = stackPoint(e, stack);
+            startX = pt.x - stackZoom.offsetX;
+            startY = pt.y - stackZoom.offsetY;
             stack.classList.remove('stack-cursor-grab');
             stack.classList.add('stack-cursor-grabbing');
             stackTooltip.classList.add('hidden');
@@ -1186,9 +1202,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     stack.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const rect = stack.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        const { x: mouseX, y: mouseY } = stackPoint(e, stack);
         const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
         const newScale = Math.max(0.5, Math.min(5, stackZoom.scale * zoomFactor));
         const scaleChange = newScale / stackZoom.scale;

@@ -32,6 +32,8 @@ from app.server.routers.jobs import router as _jobs_router
 from app.server.routers.layers import router as _layers_router
 from app.server.routers.photo import router as _photo_router
 from app.server.routers.plate import router as _plate_router
+from app.server.routers.print import router as _print_router
+from app.server.routers.recipes import router as _recipes_router
 from app.server.routers.regions import router as _regions_router
 from app.server.routers.registration import router as _registration_router
 from app.server.routers.reports import router as _reports_router
@@ -73,6 +75,10 @@ async def _lifespan(app):
             logger.info("Startup cache maintenance skipped (MAP2STL_NO_CACHE_MAINTENANCE)")
             return
         try:
+            # Spilled DEM handles cannot outlive the process that made them. Here, not at
+            # import: a test run importing the module must not delete a live server's files.
+            from app.server.core.dem_store import purge_spill_dir
+            purge_spill_dir()
             counts = prune_all_caches()
             if any(v > 0 for v in counts.values()):
                 logger.info(f"Startup cache prune: {counts}")
@@ -356,6 +362,8 @@ app.include_router(_benchmark_router)
 app.include_router(_skyline_router)
 app.include_router(_photo_router)
 app.include_router(_plate_router)
+app.include_router(_print_router)
+app.include_router(_recipes_router)
 logger.info(
     "Routers loaded: regions, terrain, cities, export, cache, settings, composite, height, "
     "diagnostics, layers, reports, guides, registration")

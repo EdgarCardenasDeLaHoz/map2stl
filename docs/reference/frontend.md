@@ -42,7 +42,7 @@ file owns which pipeline control, and the conventions a change must respect.
 
 - Components that read the store directly (`useAppStore()`): `CityBuildingsPanel`,
   `CityFetchProgress`, `CityLandmarksSection`, `DemSamplingInfo`, `SidebarPanel`,
-  `SidebarEditView`, `SidebarListView`, `EdgeLandmarkWarnings`, `LandmarkSearch`,
+  `EdgeLandmarkWarnings`, `LandmarkSearch`,
   `ModelContainer`.
 - Everything else renders controls with hardcoded `id=` attributes that the ES modules find with
   `getElementById`. Those ids are the interface (see [Conventions](#conventions-a-change-must-respect)).
@@ -109,7 +109,7 @@ Consequences to know:
 | DEM depth/water scale, subtract water (`#paramDepthScale`, `#paramWaterScale`, `#paramSubtractWater`) | Composite → 🏔 Base DEM in `CompositeDemSection.vue` | `event-listeners-map.js` copies them into `appState.demParams`; used by the next `loadDEM` |
 | River source / min order / width (`#hydroSource`, `#hydroMinOrder`, `#hydroWidthFactor`) | Fetch → 🌊 Hydrology in `FetchLayersSection.vue` | one source of truth: `app/client/static/js/modules/layers/hydrology-print.js::readHydrologyRiverControls`, read by the hydrology preview and `composite-dem.js::_syncRiverParamsFromHydrology` |
 | Hydrology colour mode + order legend, city colormap, composite colormap | View → 🌊 Hydrology / 🏙 City / ★ Composite Display in `LayerDisplaySections.vue` | repaint only (`water-hydrology-combined.js::rerenderWaterHydrology`, `city-render.js`, `composite-dem.js`) |
-| City 3D heights (`#cityBuildingScale`, `#cityRoadDepression`, `#cityWaterOffset`), trails relief (`#trailsReliefM`) | Composite → 🏙 City / OSM and 🥾 Trails in `CompositeDemSection.vue` | read by id at the next Load Cities / Load Trails (`city-render.js`, `trails-overlay.js`) |
+| City 3D heights (`#cityRoadDepression`, `#cityWaterOffset`), trails relief (`#trailsReliefM`) | Composite → 🏙 City / OSM and 🥾 Trails in `CompositeDemSection.vue` | read by id at the next Load Cities / Load Trails (`city-render.js`, `trails-overlay.js`) |
 | City detail (F-DETAIL): `#cityRoofShapes` (select auto / off, default auto), `#cityTrees` (default on, effective only where survey lidar covers the box), `#cityAlhambra` (default off, row shown only over the Alhambra extent) | Edit panel › Buildings & roads › Composite (`settings/layerGroups.ts`); holders in `CompositeDemSection.vue` | export body `roof_shapes`, `layers.trees.enabled`, `reference_landmarks` (`export-handlers.js::_cityExtra`); preview fetch `roof_shapes` (`city-overlay.js`); presets `city` group |
 | Edit-tab map tile / terrain overlay mirrors (`#mapTileLayer`, `#showTerrainOverlay`, `#terrainOverlayOpacity`) | View → 🖼 Canvas in `VisualizationSection.vue` | synced with the Explore tab in `event-listeners-map.js` |
 | DEM source list | `#paramDemSource` in `FetchLayersSection.vue` | `window.populateDemSources` in `dem-main.js` fills it from `GET /api/terrain/sources`; unavailable sources are disabled, not hidden |
@@ -119,16 +119,16 @@ Consequences to know:
 | Edit map grids: straight, true (real lat/lon bent by the projection), pixel; all default on, a saved off stays off | Canvas > View rows (`layerGroups.ts`), sub-page Grid & map options in `VisualizationSection.vue` (`#showGridlines`, `#showRealGrid`, `#showPixelGrid`) | `app/client/static/js/modules/layers/stacked-layers.js::drawLayerGrid`; maths `app/client/static/js/modules/dem/graticule.js::graticuleLines`; saved as `view.real_grid_show`, `view.pixel_grid_show` |
 | Composite panel | `app/client/static/js/vue/components/dem/CompositeDemSection.vue` | `app/client/static/js/modules/layers/composite-dem.js::_computeCompositeDem`, `window.applyCompositeToDem` |
 | Extrude panel: Printed size, Model (printer, width → mm/px, height, base, split), Download, then one card per tool on | `app/client/static/js/vue/components/views/ModelContainer.vue` (Download clicks the hidden per-format button that matches: city zip ≤ 25 km, else 3MF / STL / OBJ or the puzzle) | `app/client/static/js/modules/export/export-handlers.js::_asyncExport`; bed fill `app/client/static/js/modules/export/print-scale.js::fillBedMmPerPx` |
-| "More settings" switches at the end of each page's right panel | `app/client/static/js/vue/components/shared/ToolSwitches.vue` | `app/client/static/js/vue/stores/uiMode.ts::useUiModeStore` (`shows(tool)`; localStorage `map2stl_uiMode`) |
+| Extrude's "More" rows (one section open at a time) | `app/client/static/js/vue/components/views/ModelContainer.vue` | `app/client/static/js/vue/stores/uiMode.ts::useUiModeStore` (`shows(tool)`; localStorage `map2stl_uiMode`) |
 | Picking a region and opening Extrude loads its DEM (region's own settings), fills the bed, builds | — | `app/client/static/js/modules/ui/view-management.js::_ensureDemForExtrude` |
 | Header: title, region pill `#regionContextPill` (→ Explore), tabs, ✨, "✓ Saved", "?" menu (keys, diagnostics, guides, results, docs) | `app/client/static/js/vue/components/layout/MainHeader.vue` | `app/client/static/js/modules/ui/view-management.js::switchView` |
 | Settings collect / apply / autosave | `MainHeader.vue` (`#saveSettingsStatus`) | `app/client/static/js/modules/ui/presets.js::collectAllSettings`, `applyAllSettings`, `setupAutoSave` |
-| Region boxes on the map (outlines, ≤ 20 in view + selected, hover ↔ list row) | — (Leaflet) | `app/client/static/js/modules/regions/region-boxes.js::refreshRegionViewSet`, rule `app/client/static/js/modules/regions/viewport-regions.js::selectViewportRegions` |
-| Region editor (rename, group, bounds + size, delete, notes) | `app/client/static/js/vue/components/sidebar/SidebarEditView.vue` (opened via `SidebarPanel.vue::setRegionEditorOpen`) | `app/client/static/js/modules/regions/region-editor.js::openRegionEditor` |
-| Selected-region card on the Explore map (size, position, ✎ Edit box, Load DEM ›) | `app/client/static/js/vue/components/views/MapContainer.vue` | `app/client/static/js/modules/ui/view-management.js::loadSelectedRegionDem`, `app/client/static/js/modules/regions/region-editor.js::openRegionEditor` |
+| Region boxes on the map (outlines, ≤ 20 in view + selected, hover ↔ list row) | — (Leaflet) | `app/client/static/js/vue/explore/regionBoxes.ts::startRegionBoxes`, rule `app/client/static/js/modules/regions/viewport-regions.js::selectViewportRegions` |
+| Region editor (rename, group, bounds + size, delete, notes) | `app/client/static/js/vue/explore/RegionEditor.vue` | `app/client/static/js/vue/stores/regions.ts` (editor target) |
+| Selected-region card on the Explore map (size, position, ✎ Edit box, Load DEM ›) | `app/client/static/js/vue/components/views/MapContainer.vue` | `app/client/static/js/modules/ui/view-management.js::loadSelectedRegionDem`, `app/client/static/js/vue/explore/RegionEditor.vue` |
 | Explore map corner: 🌍 Globe, Map ▾ (style, terrain relief, grid, labels) | `MapContainer.vue` (the old Terrain / Grid / Labels floating buttons stay hidden for their ids) | `app/client/static/js/modules/events/event-listeners-map.js` |
 | New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/modules/map/new-region.js` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
-| Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/components/sidebar/SidebarListView.vue` | `app/client/static/js/modules/regions/region-ui.js::_renderListScope`, sizes `app/client/static/js/modules/regions/region-geometry.js::formatBboxDims` |
+| Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/explore/RegionList.vue` | `app/client/static/js/vue/explore/regionList.ts::buildListModel`, sizes `app/client/static/js/modules/regions/region-geometry.js::formatBboxDims` |
 | Sidebar mode (width, hide) | `app/client/static/js/vue/components/sidebar/SidebarPanel.vue` | publishes `window.setSidebarMode`; nothing else writes its DOM — [why](../decisions/frontend.md#2026-08-30--vue-owns-the-sidebar-mode-and-nothing-else-touches-its-dom) |
 
 - **Design guidelines:** pages follow `Projects/design-guidelines.md` and the map2stl appendix
@@ -260,7 +260,7 @@ Consequences to know:
 
 Module-local (not on appState):
 
-- `app/client/static/js/modules/regions/region-ui.js`: `regionNotes` (persisted as `map2stl_regionNotes`).
+- `app/client/static/js/vue/explore/notesMigration.ts`: `regionNotes` (persisted as `map2stl_regionNotes`).
 - `app/client/static/js/modules/ui/presets.js`: `PRESET_VERSION` (1), `_presetSnapshot` (taken
   before loading a preset; cleared on revert).
 

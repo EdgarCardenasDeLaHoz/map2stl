@@ -51,7 +51,12 @@ def depth_info(cfg: Config, rel: str) -> dict:
     photo = require_photo(cfg, rel)
     f = depth_path(photo)
     if f.is_file():
-        d = np.load(f).astype(np.float32)
+        try:
+            d = np.load(f).astype(np.float32)
+        except PermissionError:
+            # Windows refuses the open while the background job's atomic_write renames the
+            # finished file into place; the page polls, so report it as still running.
+            return {"ok": True, "state": "running"}
         ph, pw = d.shape
         w = min(pw, DEPTH_MAX_W)
         h = max(1, round(ph * w / pw))

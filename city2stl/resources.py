@@ -210,7 +210,11 @@ def scratch_guard(gpu_gb: float | None = None, ram_gb: float = HEAVY_JOB_MIN_FRE
     Returns a safe pool size: ``min(max_workers, cpu_count - 4)``, at least 1.
 
     The thread variables only take effect when this runs before numpy / cv2 / torch are
-    imported (this module imports none of them)."""
+    imported (this module imports none of them).
+
+    ``MAP2STL_SKIP_RESOURCE_WAIT=1`` (set by tests/conftest.py) skips the RAM and GPU waits:
+    tests import scripts that call this at module level, and inside a 6-worker suite the
+    6 GB RAM wait held one such import for 810 s (2026-12-12)."""
     for k in _THREAD_ENV:
         os.environ[k] = "1"
     try:
@@ -218,7 +222,10 @@ def scratch_guard(gpu_gb: float | None = None, ram_gb: float = HEAVY_JOB_MIN_FRE
         cv2.setNumThreads(0)
     except ImportError:
         pass
-    wait_for_ram(ram_gb)
+    if os.environ.get("MAP2STL_SKIP_RESOURCE_WAIT") == "1":
+        gpu_gb = None
+    else:
+        wait_for_ram(ram_gb)
     if gpu_gb is not None:
         waited = 0.0
         while busy := {p: mb for p, mb in other_gpu_jobs_mb().items() if mb > OTHER_GPU_JOB_MB}:

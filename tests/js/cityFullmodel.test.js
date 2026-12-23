@@ -4,7 +4,7 @@
  * numpy2stl.io.write_parts_file (tests/test_model_parts.py).
  */
 import { describe, it, expect } from 'vitest';
-import { parseModelParts, partColor, staleParts, toViewerFrame } from '../../app/client/static/js/modules/export/city-fullmodel.js';
+import { parseModelParts, partColor, previewRequestBody, sameBuildKey, staleParts, toViewerFrame } from '../../app/client/static/js/modules/export/city-fullmodel.js';
 
 function partsFile(parts) {
     let header = new TextEncoder().encode(JSON.stringify({
@@ -108,5 +108,22 @@ describe('staleParts', () => {
     it('never hides the terrain or parts without a layer row', () => {
         expect(staleParts(built, {}).size).toBe(0);
         expect(staleParts(undefined, undefined).size).toBe(0);
+    });
+});
+
+describe('the viewer build request', () => {
+    it('sameBuildKey drops the puzzle and preview_only, keeps the rest in order', () => {
+        const base = { format: 'city', name: 'x', layers: { roads: { enabled: false } } };
+        const download = JSON.stringify({ ...base, puzzle: { cols: 2, rows: 2 } });
+        const viewer = JSON.stringify({ ...base, preview_only: true });
+        expect(sameBuildKey(download)).toBe(JSON.stringify(base));
+        expect(sameBuildKey(viewer)).toBe(JSON.stringify(base));
+        expect(sameBuildKey('not json')).toBe('not json');
+    });
+
+    it('previewRequestBody adds preview_only and keeps the build key fields', () => {
+        const key = JSON.stringify({ format: 'city', name: 'x' });
+        expect(JSON.parse(previewRequestBody(key))).toEqual({ format: 'city', name: 'x', preview_only: true });
+        expect(sameBuildKey(previewRequestBody(key))).toBe(key);
     });
 });

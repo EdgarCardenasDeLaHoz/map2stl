@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import math
+import threading
 from collections.abc import Callable
 
 import numpy as np
@@ -153,18 +154,38 @@ def cached_ndsm(namespace: str, bbox, resolution_m: float,
     register_ttl(namespace, ttl_days)
     n, s, e, w = as_nsew(bbox)
     key = make_cache_key(namespace, n, s, e, w, {"resolution_m": round(float(resolution_m), 3)})
-    hit = read_array_cache(namespace, key)
+    hit = _read_ndsm(namespace, key)
     if hit is not None:
-        arrays, meta = hit
-        t = meta.get("transform")
-        if t and "ndsm" in arrays:
-            return arrays["ndsm"].astype(np.float32), Affine(*t[:6])
-    got = fetch()
-    if got is None:
+        return hit
+    # One fetch per key: a second request for the same grid (the app's preview and
+    # zip exports start together) waits for the first and reads its cache entry.
+    with _fetch_locks_guard:
+        lock = _fetch_locks.setdefault(key, threading.Lock())
+    with lock:
+        hit = _read_ndsm(namespace, key)
+        if hit is not None:
+            return hit
+        got = fetch()
+        if got is None:
+            return None
+        arr, transform = got
+        if not np.isfinite(arr).any():
+            return None
+        write_array_cache(namespace, key, {"ndsm": arr},
+                          {"transform": list(transform)[:6], "resolution_m": resolution_m})
+        return arr, transform
+
+
+_fetch_locks: dict[str, threading.Lock] = {}
+_fetch_locks_guard = threading.Lock()
+
+
+def _read_ndsm(namespace: str, key: str) -> NdsmResult | None:
+    hit = read_array_cache(namespace, key)
+    if hit is None:
         return None
-    arr, transform = got
-    if not np.isfinite(arr).any():
-        return None
-    write_array_cache(namespace, key, {"ndsm": arr},
-                      {"transform": list(transform)[:6], "resolution_m": resolution_m})
-    return arr, transform
+    arrays, meta = hit
+    t = meta.get("transform")
+    if t and "ndsm" in arrays:
+        return arrays["ndsm"].astype(np.float32), Affine(*t[:6])
+    return None

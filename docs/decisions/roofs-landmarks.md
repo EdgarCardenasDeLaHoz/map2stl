@@ -7,6 +7,14 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 [../research/roof-shape-research.md](../research/roof-shape-research.md); classifier reference:
 [../reference/roof-shape-model.md](../reference/roof-shape-model.md).
 
+### 2026-12-23 — Non-convex roof pieces are buffered off the precision grid
+- **Decision:** `city2stl/roofs.py::building_solids` drops the `SNAP_MM` grid (`shapely.set_precision(x, 0)`) before the 1e-4 mitre buffer that makes neighbouring convex pieces overlap, and skips an empty piece explicitly. `MODEL_CACHE_VERSION` is 9. `_envelope_top` clips each convex piece with `roofs.py::_clip_halfplane` (numpy Sutherland-Hodgman) instead of shapely `_halfplane` intersections; `convex_pieces` remembers piece pairs that did not merge.
+- **Why:** on the grid the buffer came back empty (still a Polygon), `_planes` got nothing and every non-convex roofed building fell back to one flat prism. Granada Alhambra replay (3,437 roofed buildings): pitched 1,870 -> 3,405. Time 22.8 s (bug, mostly flat work) -> 37.9 s (fix only, real roofs) -> 25.5 s with the two speed-ups. Convex pieces identical on 3,437/3,437; region areas equal the piece area (old shapely path was off by up to 1.7 on 1,847 of 6,108 pieces, new on 1).
+- **Rejected:** a coarser buffer distance (changes the overlap hair); a shapely-only speed-up (71,798 calls dominate).
+- **Follow-up (same day):** the off-grid buffer broke the merged model's watertightness (Granada: 'Merged model is not watertight', 961,118 faces). Each roof solid and each building's union were closed; the fault was between buildings: the buffer moved outline vertices ~1e-4 mm along the shared walls, off the `SNAP_MM` grid and below float32 resolution, so three buildings meeting at one corner (530.03, 372.15) left a sliver that welded into non-manifold edges. Unbuffered pieces stay watertight but union as separate shells (768 buildings), so the overlap is kept another way.
+- **Fix:** `city2stl/roofs.py::_grow_across_cuts` replaces the buffer: each piece gets one interior point `CUT_OVERLAP_MM` (0.01) beyond the middle of every cut, kept only if the piece stays convex and inside the outline; outline vertices never move. `MODEL_CACHE_VERSION` 10. Replay: pitched 3,411 of 3,437, all-building union watertight; regression `tests/test_roof_solids_grid.py::test_granada_corner_merges_watertight`.
+- **Supersedes / superseded by:** —
+
 ### 2026-11-17 — Granada Cathedral upper parts are set from photo rays after a pose correction
 - **Decision:** in `data/landmarks/granada_cathedral_parts.json` the rotunda lantern (way/1525113070)
   tops at 54 m (was 45), the dome over the drum (way/438126633) at 47 m with a 6 m dome roof (was
@@ -388,3 +396,22 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   (+4.8 %) with no evidence of improvement.
 - **Verdict:** refused. The mesh sets the city's pitch angle by width-binned aggregation; the
   classifier keeps the per-building call.
+
+### 2026-12-06 — The reference model wins over a stored height-only override
+- **Choice (user: "Model wins"):** with `reference_landmarks` on, an Alhambra reference unit replaces a
+  height-only override for the same id (Palacio de Carlos V, relation/2640220, stored as a flat 17 m).
+  Any other kind (mesh, ndsm, parts, osm) still wins. A request's and a region's overrides reach the task
+  as one dict, so stored vs request cannot be told apart there: the rule is reference > height-only.
+- **Why:** the 17 m slab printed instead of the reference solid.
+- **Where:** `city2stl/landmarks.py::merge_reference_overrides`; `run_city_model` adds
+  note "replaced stored height override" to report.json `landmarks[<id>]`. `data.db` is untouched, so the
+  stored height still applies with the switch off.
+
+### 2026-12-06 — Known heights file for the Alhambra towers
+- **Choice (user: "Known heights file"):** `data/landmarks/alhambra_towers_parts.json` sets `height_m` on the
+  surviving building feature of Torre de Comares (45 m), Torre de la Vela (26.8 m) and Torre del Homenaje
+  (26 m), each with a source URL. Sources give a total height, not its datum: applied as height above the
+  ground at the base.
+- **Skipped:** every other tower (no citable height found; es.wikipedia was unreachable); Torre de los
+  Abencerrajes (way/196485671) is a reference-model unit, so the reference wins.
+- **Why:** 40 of 43 tower features are dropped by `drop_building_copies`, so the towers printed at OSM 10 m.

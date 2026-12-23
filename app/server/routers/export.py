@@ -26,11 +26,13 @@ from app.server.core.export import (  # noqa: E402
 from app.server.core.export_params import check_dem_grid  # noqa: E402
 from app.server.core.export_tasks import (  # noqa: E402
     get_task_file,
+    get_task_pieces_file,
     get_task_status,
     get_task_viewer_file,
     start_export_task,
 )
 from app.server.core.preflight import preflight  # noqa: E402
+from app.server.core.terrain_height import terrain_height  # noqa: E402
 
 
 async def _off_loop(fn, data):
@@ -84,6 +86,16 @@ async def export_preflight(request: Request):
     size vs bed, scale, pieces, per-layer counts, faces, filament, time, warnings."""
     result = await _off_loop(preflight, await request.json())
     if isinstance(result, JSONResponse):   # a ValueError, already a 400
+        return result
+    return JSONResponse(content=result)
+
+
+@router.post("/api/export/terrain-height")
+async def export_terrain_height(request: Request):
+    """The final terrain height grid (water, rivers, sea cap, optional canopy) as base64
+    float32 mm, for the Edit tab's "Final height" layer."""
+    result = await _off_loop(terrain_height, await request.json())
+    if isinstance(result, JSONResponse):
         return result
     return JSONResponse(content=result)
 
@@ -143,6 +155,18 @@ async def export_model_parts(task_id: str):
     response = get_task_viewer_file(task_id)
     if response is None:
         return JSONResponse(content={"error": "Task not found, not complete or not a city build"},
+                            status_code=404)
+    return response
+
+
+@router.get("/api/export/pieces/{task_id}")
+async def export_pieces(task_id: str):
+    """The finished puzzle's pieces as one parts file (binary, see
+    ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
+    model frame. Fetch before the download, which drops the task."""
+    response = get_task_pieces_file(task_id)
+    if response is None:
+        return JSONResponse(content={"error": "Task not found, not complete or has no pieces"},
                             status_code=404)
     return response
 

@@ -25,11 +25,15 @@
  * CityFetchProgress.vue; window.cancelCityFetch() stops it.
  */
 
-import { cityPanelOsmParams, runCityFetch, summarizeCityFetch } from './city-fetch.js';
+import {
+    cityPanelOsmParams, coarseBuildingsMode, coarseFetchFields, modelMmPerM, runCityFetch, summarizeCityFetch,
+} from './city-fetch.js';
 import { roofShapesValue } from './city-detail.js';
+import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
+const PATH_CHUNK = 32;      // footprints per canvas path: one huge path is slow to build (see _drawCityCanvas)
 
 // ---------------------------------------------------------------------------
 // PERF1 — shared output object for geoToPx so every call reuses one allocation
@@ -308,8 +312,19 @@ window.loadCityData = async function loadCityData() {
             + `(city data covers up to ${maxDiagCoarse} km).`, 'info');
         return;
     }
+    // Coarse tier: buildings at least 1 mm wide on the print (needs the model's scale), or
+    // the fixed large-only floor (Buildings drill-in: Small buildings).
+    const mmPerM = modelMmPerM({
+        bbox: window.appState?.currentDemBbox || selectedRegion,
+        dem: window.appState?.lastDemData,
+        mmPerPx: parseFloat(document.getElementById('mmPerPixel')?.value) || 1,
+    });
+    const coarseFields = coarseFetchFields(detail, mmPerM,
+        document.getElementById('cityCoarseBuildings')?.value);
     if (detail === 'coarse') {
-        window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, large buildings only)`, 'info');
+        const sized = coarseFields.coarse_buildings === 'print' && coarseFields.mm_per_m;
+        window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, `
+            + (sized ? 'buildings at least 1 mm wide on the print)' : 'large buildings only)'), 'info');
     }
 
     // Abort any in-flight city data request for the previous region (this also
@@ -366,6 +381,9 @@ window.loadCityData = async function loadCityData() {
             min_area: minArea,
             m_per_level: mPerLevel,
             detail,
+            ...coarseFields,
+            // The server skips roof classification when the model is too fine for roofs.
+            ...(Number.isFinite(mmPerM) && mmPerM > 0 ? { mm_per_m: mmPerM } : {}),
             roof_shapes: roofShapesValue(document.getElementById('cityRoofShapes')?.value),
         }, {
             signal,
@@ -423,9 +441,13 @@ window.loadCityData = async function loadCityData() {
             data.buildings.features.forEach((feat, idx) => { feat._cityIndex = idx; });
         }
         window.appState.set('osmCityData', data);
+        window.appState.osmCityTaskId = run.taskId ?? null;
         window.appState.osmCityDetail = detail;
         // The City Model build reads the OSM cache with these (export-handlers.js).
-        window.appState.osmCityParams = { simplify_tolerance: simplifyTol, min_area: minArea, detail };
+        window.appState.osmCityParams = {
+            simplify_tolerance: simplifyTol, min_area: minArea, detail,
+            ...(detail === 'coarse' ? { coarse_buildings: coarseBuildingsMode(coarseFields.coarse_buildings) } : {}),
+        };
         window.syncCityBuildingsTable?.();
         window.appState.selectedCityBuildingIndex = null;
         window._invalidateCityCache();   // new data → force full re-render
@@ -451,7 +473,11 @@ window.loadCityData = async function loadCityData() {
         }
 
         window.renderCityOverlay?.();
-        if (statusEl) statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km)`;
+        if (statusEl) {
+            const floor = data.coarse_min_area_m2;
+            statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km`
+                + (floor ? `, buildings from ${Math.round(floor).toLocaleString()} m²` : '') + ')';
+        }
         window.showToast?.('City data loaded', 'success');
         _updateEnhanceButton();
     } catch (e) {
@@ -667,7 +693,10 @@ const _updateCityLayerCount = window._updateCityLayerCount;
  * Clear osmCityData and remove the OSM overlay canvas from the stacked-layers view.
  */
 window.clearCityOverlay = function clearCityOverlay() {
-    if (window.appState) window.appState.set('osmCityData', null);
+    if (window.appState) {
+        window.appState.set('osmCityData', null);
+        window.appState.osmCityTaskId = null;
+    }
     window.syncCityBuildingsTable?.();
     if (window.appState) window.appState.selectedCityBuildingIndex = null;
     // Cancel pending renders (RAF IDs live in city-render.js)
@@ -708,7 +737,8 @@ window.clearCityOverlay = function clearCityOverlay() {
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Function} geoToPx    - fallback for unbaked features: geoToPx(lat, lon) → _pt
- * @param {number}   invZ       - CSS zoom compensation (1 / stackZoom.scale) for stroke widths
+ * @param {number}   invZ       - stroke-width compensation: 1 / (CSS zoom or hi-res ctx scale), so outlines stay 1 screen px
+ *   (the DEM overlay passes `1 / pxScale` with ctx pre-scaled by `pxScale`)
  * @param {Object}   osmCityData
  * @param {number}   W          - canvas pixel width (for road metre→pixel scaling)
  * @param {number}   [tW]       - letterboxed draw width; defaults to W
@@ -716,8 +746,19 @@ window.clearCityOverlay = function clearCityOverlay() {
  * @param {Object}   [clipRect] - visible rectangle {x0,y0,x1,y1} for viewport culling (PERF5)
  * @param {string|null} [onlyLayer] - PERF6: if set, draw only this layer unconditionally
  *   (toggle state ignored).  If null/undefined, check toggle state for all layers.
+ * @param {number}   [pxScale=1] - ctx scale applied by the caller (DEM overlay renders at display
+ *   resolution); only roads use it, to keep their metric width independent of invZ
  */
-function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer) {
+/**
+ * True for an OSM `building:part` feature (city2stl `is_part`: any value but no/none/nan).
+ * The 2D map draws parts after outlines so a tall outline never hides its own parts.
+ */
+export function isBuildingPart(props) {
+    const v = props?.['building:part'];
+    return Boolean(v) && !['no', 'none', 'nan'].includes(String(v).toLowerCase());
+}
+
+function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer, pxScale = 1) {
     const drawW      = tW != null ? tW : W;
     const metrePerPx = bboxLonM / drawW;
     const selectedIndex = window.appState?.selectedCityBuildingIndex;
@@ -833,11 +874,17 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     // ── Buildings — batched by opacity bucket ──────────────────────────────
     if (_shouldDraw('buildings') && osmCityData.buildings?.features?.length) {
         const baseC = document.getElementById('layerBuildingsColor')?.value || '#c8b89a';
-        ctx.strokeStyle = baseC;
-        ctx.lineWidth   = 0.5 * invZ;
+        const palette = _buildingPalette();
+        const [hLo, hHi] = _buildingHeightRange(osmCityData.buildings);
+        // Crisp outline: a thin black line, 1 screen px (user, 2026-12-12), drawn opaque
+        // after each bucket's translucent fill so every footprint reads on any terrain.
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth   = 1 * invZ;
         ctx.fillStyle   = baseC;
 
-        const buckets = Array.from({ length: ALPHA_BUCKETS }, () => []);
+        // Outlines first, then building:part features on top (low to high in each), as the
+        // 3D model does: a tall outline (Granada Cathedral, 45 m) hid its own lower parts.
+        const buckets = Array.from({ length: 2 * ALPHA_BUCKETS }, () => []);
         let selectedFeat = null;
         for (const feat of osmCityData.buildings.features) {
             if (feat._cityIndex === selectedIndex) {
@@ -857,20 +904,29 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
                 if (Math.abs(bx1 - bx0) < 0.5) continue;
             }
             const h  = feat.properties?.height_m || 10;
-            const t  = Math.min(1, Math.max(0, (h - 3) / 77));
+            const t  = Math.min(1, Math.max(0, (h - hLo) / (hHi - hLo)));
             const bi = Math.min(ALPHA_BUCKETS - 1, Math.floor(t * ALPHA_BUCKETS));
-            buckets[bi].push(feat);
+            buckets[bi + (isBuildingPart(feat.properties) ? ALPHA_BUCKETS : 0)].push(feat);
         }
 
-        for (let bi = 0; bi < ALPHA_BUCKETS; bi++) {
-            if (!buckets[bi].length) continue;
-            ctx.globalAlpha = 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
-            ctx.beginPath();
-            for (const feat of buckets[bi]) {
-                _drawFeatPath(feat, true);
+        for (let b = 0; b < 2 * ALPHA_BUCKETS; b++) {
+            if (!buckets[b].length) continue;
+            const bi = b % ALPHA_BUCKETS;
+            // Colour by height: one colormap colour per bucket. One colour: alpha by height.
+            const fillAlpha = palette ? 0.85 : 0.40 + (bi / (ALPHA_BUCKETS - 1)) * 0.45;
+            ctx.fillStyle = palette ? palette[bi] : baseC;
+            // Paths of PATH_CHUNK footprints: one path per bucket (thousands of subpaths)
+            // took Chrome ~2 s to build for Granada's 24 k buildings; chunks of 32 take ~30 ms.
+            const feats = buckets[b];
+            for (let s = 0; s < feats.length; s += PATH_CHUNK) {
+                ctx.beginPath();
+                const end = Math.min(feats.length, s + PATH_CHUNK);
+                for (let j = s; j < end; j++) _drawFeatPath(feats[j], true);
+                ctx.globalAlpha = fillAlpha;
+                ctx.fill();
+                ctx.globalAlpha = 0.9;
+                ctx.stroke();
             }
-            ctx.fill();
-            ctx.stroke();
         }
 
         if (selectedFeat) {
@@ -899,7 +955,8 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
         for (const feat of osmCityData.roads.features) {
             if (_culled(feat)) continue;  // PERF5: viewport cull
             const widthM  = feat.properties?.road_width_m || baseWidth;
-            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ);
+            // invZ makes strokes screen-constant; roads are metric, so undo it for the hi-res scale
+            const widthPx = Math.max(0.5, (widthM / metrePerPx) * invZ * pxScale);
             const key     = Math.round(widthPx * 2) / 2;
             if (!groups.has(key)) groups.set(key, []);
             groups.get(key).push(feat);
@@ -954,8 +1011,46 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
     }
 }
 
+/**
+ * Building fill colours for the Edit map, one per height bucket, from #cityColormap
+ * ("Colour buildings by"; 'inherit' = the DEM colormap). null when set to 'single'
+ * (one colour, #layerBuildingsColor, with opacity by height).
+ * @returns {string[]|null} ALPHA_BUCKETS css colours, low to high
+ */
+function _buildingPalette() {
+    if (document.getElementById('cityColormap')?.value === 'single') return null;
+    const cmap = window.getLayerColormap?.('city') || 'terrain';
+    const toColor = window.mapElevationToColor;
+    if (!toColor) return null;
+    return Array.from({ length: ALPHA_BUCKETS }, (_, i) => {
+        const [r, g, b] = toColor((i + 0.5) / ALPHA_BUCKETS, cmap);
+        return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
+    });
+}
+
+/**
+ * Height range the building colours span: the 2nd to 98th percentile of height_m, so one
+ * tower does not flatten every other building into the bottom colour. Cached on the
+ * FeatureCollection (new data = new object).
+ * @returns {[number, number]} [low, high] metres, high > low
+ */
+function _buildingHeightRange(fc) {
+    if (fc?._hRange) return fc._hRange;
+    const hs = (fc?.features || []).map(f => f.properties?.height_m || 10).sort((a, b) => a - b);
+    let lo = 3, hi = 80;
+    if (hs.length) {
+        lo = hs[Math.floor(0.02 * (hs.length - 1))];
+        hi = hs[Math.floor(0.98 * (hs.length - 1))];
+    }
+    if (!(hi > lo)) hi = lo + 1;
+    if (fc) fc._hRange = [lo, hi];
+    return [lo, hi];
+}
+
 // Expose for city-render.js
 window._drawCityCanvas = _drawCityCanvas;
+window._buildingPalette = _buildingPalette;
+window._buildingHeightRange = _buildingHeightRange;
 
 // ---------------------------------------------------------------------------
 // Google 3D height enhancement
@@ -1057,10 +1152,22 @@ function _initCityOverlaySubscriptions() {
         const city = window.appState?.osmCityData;
         if (!city?.buildings?.features?.length) return;
         _ensurePickBuffers(canvas);
-        const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const stack = document.getElementById('layersStack');
+        let x, y;
+        if (currentRotation() && stack?.contains(canvas)) {
+            // Rotated view: the canvas rect is the bounding box of the turned canvas, so go
+            // through stack pixels and undo the pan/zoom the canvas carries as CSS.
+            if (!canvas.offsetWidth || !canvas.offsetHeight) return;
+            const p = stackPoint(e, stack);
+            const z = window.appState?.stackZoom || { scale: 1, offsetX: 0, offsetY: 0 };
+            x = ((p.x - z.offsetX) / z.scale) * (canvas.width / canvas.offsetWidth);
+            y = ((p.y - z.offsetY) / z.scale) * (canvas.height / canvas.offsetHeight);
+        } else {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        }
         const picked = _pickCityBuildingAtPx(x, y);
         if (picked >= 0) window.selectCityBuilding(picked);
     });

@@ -317,6 +317,15 @@ def _osm_semantic_cache_path(N, S, E, W, resolution) -> Path:
     return _osm_cache_dir() / f"osm_{h}.npz"
 
 
+def _no_data_error():
+    """osmnx's "no data" exception class (``()`` when osmnx's layout changed)."""
+    try:
+        from osmnx._errors import InsufficientResponseError
+    except Exception:  # pragma: no cover
+        return ()
+    return InsufficientResponseError
+
+
 def _features_from_bbox(N, S, E, W, tags: dict, attempts: int = 5):
     """Fetch OSM features for a bbox, retrying transient Overpass failures.
 
@@ -327,12 +336,17 @@ def _features_from_bbox(N, S, E, W, tags: dict, attempts: int = 5):
     therefore starts at 15 s and doubles, which spans a typical slot wait
     rather than giving up inside it.  Each attempt is logged so a caller that
     ends up with an empty result can tell a genuine "no such feature here"
-    from a lost connection.
+    from a lost connection. "No data" (osmnx ``InsufficientResponseError``) returns
+    ``None`` at once, without retrying.
     """
     delay = 15.0
     for attempt in range(1, attempts + 1):
         try:
             return _ox().features_from_bbox(bbox=(W, S, E, N), tags=tags)
+        except _no_data_error():
+            # Overpass answered: nothing matches. An empty result, not a failure to retry
+            # (OverpassRemarkError, a mirror's timeout in disguise, is not this class).
+            return None
         except Exception as exc:
             if attempt == attempts:
                 raise

@@ -5,15 +5,20 @@ payload cached for three layers used to be served as-is to a request for nine an
 the extra layers silently never arrived. Here the missing layers are fetched and
 merged into the cached payload instead.
 
-When the exact entry is missing, a *finer* entry is reused before going to
-Overpass (:func:`lookup_city_layers`): one written with a simplification
-tolerance and min_area no larger than the requested ones, for the same bbox or
-one enclosing it. Its features are cut to the requested bbox (features that
-intersect it, as an Overpass bbox query returns them), buildings under the
-requested min_area are dropped, and buildings / waterways are re-simplified at the
-requested tolerance: a few seconds of vectorised shapely instead of minutes of
-Overpass. A city build used to refetch every layer (979 s for Granada) because
-the panel had loaded the region at other settings.
+Overpass is asked for the *raw* layers (:data:`RAW_TOLERANCE`, :data:`RAW_MIN_AREA`:
+unsimplified, no area filter), stored under the raw key (:func:`raw_cache_key`).
+The requested simplification tolerance and min_area are applied on read
+(:func:`derive_city_payload`) and the result is written under the request's own key,
+so changing either setting never refetches: a request is served from any cached entry
+for the same or an enclosing bbox whose tolerance and min_area are no larger than the
+requested ones (:func:`lookup_city_layers`; the raw entry always qualifies, and so
+do entries written before this scheme under their own settings). Features are cut to
+the requested bbox (those that intersect it, as an Overpass bbox query returns them),
+buildings under the requested min_area are dropped, and buildings / waterways are
+re-simplified at the requested tolerance: a few seconds of vectorised shapely instead
+of minutes of Overpass. An entry *coarser* than the request is never used. Layers come
+from several entries when one lacks some (a 3-layer entry plus the raw one); only
+layers no entry has are fetched.
 """
 
 from __future__ import annotations
@@ -22,11 +27,13 @@ import hashlib
 import json
 import logging
 import math
+import threading
 
 import numpy as np
 import shapely
 
 import geo2stl.cache as _gc
+from app.server.config import COARSE_MIN_BUILDING_AREA_M2
 from app.server.core.cache import osm_cache_key, read_osm_cache, write_osm_cache
 from city2stl.cache_policy import (
     CITY_PIPELINE_VERSION,
@@ -48,6 +55,17 @@ logger = logging.getLogger(__name__)
 #: (``allow_large``). Beyond it an OSM fetch takes minutes and most features print
 #: below nozzle width; large regions are terrain + rivers (F-REGION, Region preset).
 CITY_LAYERS_MAX_DIAGONAL_KM = 25.0
+
+
+#: Settings the Overpass fetch runs at: no simplification, no area filter. What is
+#: stored under :func:`raw_cache_key`; every request is derived from it on read.
+RAW_TOLERANCE = 0.0
+RAW_MIN_AREA = 0.0
+
+
+def raw_cache_key(north: float, south: float, east: float, west: float) -> str:
+    """Key of the raw (unsimplified, unfiltered) OSM entry for a bbox."""
+    return osm_cache_key(north, south, east, west, RAW_TOLERANCE, RAW_MIN_AREA)
 
 
 class CityAreaTooLarge(ValueError):
@@ -76,8 +94,9 @@ def get_city_layers(north: float, south: float, east: float, west: float,
                     panorama_heights="auto") -> dict:
     """Return {layer: FeatureCollection, ...} for ``layers`` (plus whatever else is cached).
 
-    Cached layers come from :func:`lookup_city_layers` (the exact entry, or one
-    derived from a finer / enclosing entry); only layers neither has are fetched.
+    Cached layers come from :func:`lookup_city_layers` (the exact entry, or ones
+    derived from finer / enclosing entries); only layers none has are fetched, at the
+    raw settings, stored under :func:`raw_cache_key`, and derived for this request.
 
     Optional hooks, for the background fetch (``core/city_fetch_tasks.py``):
     ``progress(layer, state)`` gets "cached" for layers served from disk, then
@@ -119,7 +138,7 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     hooks = {k: v for k, v in (("progress", progress), ("on_mirror", on_mirror),
                                ("should_cancel", should_cancel)) if v}
     try:
-        fetched = fetch_osm_data(north, south, east, west, missing, simplify_tolerance, min_area,
+        fetched = fetch_osm_data(north, south, east, west, missing, RAW_TOLERANCE, RAW_MIN_AREA,
                                  **hooks)
     except OverpassUpstreamError as exc:
         return _serve_stale_or_raise(exc, north, south, east, west, layers,
@@ -141,9 +160,14 @@ def get_city_layers(north: float, south: float, east: float, west: float,
         if progress:
             progress("heights", "done")
 
-    result = {**cached, **fetched, "cache_key": key}
+    ok = not any("error" in v for v in fetched.values() if isinstance(v, dict))
+    if ok:
+        _write_raw(fetched, north, south, east, west)
+    served = derive_city_payload(fetched, RAW_TOLERANCE, RAW_MIN_AREA, north, south, east, west,
+                                 float(simplify_tolerance), float(min_area))
+    result = {**cached, **served, "cache_key": key}
     result.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
-    if not any("error" in v for v in fetched.values() if isinstance(v, dict)):
+    if ok:
         write_osm_cache(key, result, _params(north, south, east, west,
                                              simplify_tolerance, min_area))
     return with_panorama_heights(with_roof_shapes(
@@ -187,6 +211,19 @@ def with_panorama_heights(payload: dict, north: float, south: float, east: float
     return {**payload, "buildings": fc, "panorama_heights": stats}
 
 
+def _write_raw(fetched: dict, north, south, east, west) -> None:
+    """Store freshly fetched raw layers under the raw key, merged into a current raw
+    entry's other layers (an outdated one is replaced)."""
+    raw_key = raw_cache_key(north, south, east, west)
+    base = read_osm_cache(raw_key) or {}
+    if not _usable(base) or _is_poisoned_empty(base, north, south, east, west):
+        base = {}
+    raw = {**base, **fetched, "cache_key": raw_key}
+    raw.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
+    write_osm_cache(raw_key, raw, _params(north, south, east, west,
+                                          RAW_TOLERANCE, RAW_MIN_AREA))
+
+
 def with_survey_heights(payload: dict, north: float, south: float, east: float,
                         west: float) -> dict:
     """``payload`` with its fallback-height features measured from validated survey
@@ -208,22 +245,99 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     the payload as it was. The payload passed in is not mutated."""
     if not isinstance(payload, dict):
         return payload
-    try:
-        layers, stats = fill_layer_heights(payload, (north, south, east, west))
-    except Exception as exc:
-        logger.warning("Survey height fill skipped: %s", exc)
+    from city2stl.height import survey_fill
+
+    bbox = (north, south, east, west)
+    feats = [f for name in survey_fill.FILL_LAYERS if _is_fc(payload.get(name))
+             for f in payload[name].get("features") or []]
+    base = _roof_key(bbox, feats) + tuple(n for n in survey_fill.FILL_LAYERS if n in payload)
+    # The raster source is part of the key, so a replaced fetcher (tests) is not served a
+    # stale fill: by identity in memory, by name on disk.
+    fetch = survey_fill._fetch_default
+    key = base + (id(fetch),)
+    disk = ("survey", getattr(fetch, "__module__", ""), getattr(fetch, "__qualname__", "")) + base
+
+    def compute():
+        try:
+            layers, stats = fill_layer_heights(payload, bbox)
+        except Exception as exc:
+            logger.warning("Survey height fill skipped: %s", exc)
+            return None
+        if not stats:
+            return None
+        return {n: layers[n] for n in survey_fill.FILL_LAYERS if n in layers}, stats
+
+    # A failed fill (no stats, or an ``error``) is not kept: the next read tries again.
+    hit = _memoised(_survey_memo, key, compute,
+                    keep=lambda v: v is not None and "error" not in v[1],
+                    disk=disk)
+    if hit is None:
         return payload
-    if not stats:
-        return payload
-    return {**layers, "survey_fill": stats}
+    changed, stats = hit
+    return {**payload, **changed, "survey_fill": stats}
+
+
+#: Last :func:`with_survey_heights` results, keyed like the roof memo: the fill measures
+#: every fallback footprint against the survey raster (Granada Alhambra cut: 27 s of a
+#: 56 s read, 2026-12-23), and every reader of the payload runs it.
+_survey_memo: dict = {}
+_MEMO_SIZE = 3
+_memo_locks: dict = {}
+_memo_guard = threading.Lock()
+
+
+def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True, disk: tuple | None = None,
+              disk_keep=None):
+    """``memo[key]``, computing it once with ``compute()`` when missing. Concurrent callers
+    with the same key wait for the first one's result instead of repeating it (two city
+    jobs for one cut each read the layers at the same moment). A result ``keep`` refuses is
+    returned but not stored. Keeps :data:`_MEMO_SIZE` entries, oldest dropped first.
+
+    With ``disk`` (a JSON-able key), a kept result is also written to the
+    :data:`ON_READ_NAMESPACE` disk cache and read back from it on a memory miss, so the
+    first read after a server restart does not redo the work; ``disk_keep`` (default
+    ``keep``) decides what goes to disk. The value must be JSON (tuples come back as lists)."""
+    hit = memo.get(key, _MISSING)
+    if hit is not _MISSING:
+        return hit
+    with _memo_guard:
+        lock = _memo_locks.setdefault((id(memo), key), threading.Lock())
+    with lock:
+        hit = memo.get(key, _MISSING)
+        if hit is _MISSING:
+            dkey = (_gc.json_cache_key(ON_READ_NAMESPACE, ON_READ_VERSION, *disk)
+                    if disk is not None else None)
+            stored = _gc.read_json_cache(ON_READ_NAMESPACE, dkey) if dkey else None
+            if stored is not None:
+                hit = tuple(stored)
+            else:
+                hit = compute()
+                if dkey and (disk_keep or keep)(hit):
+                    _gc.write_json_cache(ON_READ_NAMESPACE, dkey, hit)
+            if keep(hit):
+                memo[key] = hit
+                while len(memo) > _MEMO_SIZE:
+                    memo.pop(next(iter(memo)))
+    with _memo_guard:
+        _memo_locks.pop((id(memo), key), None)
+    return hit
+
+
+_MISSING = object()
+#: Disk namespace of the survey fill on read (roof shapes need none: ``city2stl.roof_cache``
+#: already keeps each footprint's answer); TTL in ``geo2stl.cache.NAMESPACE_TTL``. Bump
+#: :data:`ON_READ_VERSION` when the fill changes its output for the same footprints.
+ON_READ_NAMESPACE = "city_onread"
+ON_READ_VERSION = 1
 
 
 #: ``roof_source`` values written by ``city2stl.roof_classifier.classify_roof_shapes``.
 _CLASSIFIER_SOURCES = ("roof_model_gbm", "satellite_classify")
+#: ``roofs.source`` of a negative entry: the classifier had no answer for this footprint.
+_NEGATIVE_SOURCE = "skipped"
 _ROOF_FIELDS = ("roof:shape", "roof:height", "roof_source", "roof_confidence")
 _OFF_WORDS = {"off", "false", "0", "no", "none", "osm"}
 _roof_memo: dict = {}
-_ROOF_MEMO_SIZE = 3
 
 
 def roof_shapes_mode(value) -> str:
@@ -239,12 +353,82 @@ def roof_shapes_mode(value) -> str:
     return "off" if str(value).strip().lower() in _OFF_WORDS else "auto"
 
 
+# Below this horizontal scale a 10 m house prints under 2 mm (five 0.4 mm lines), too
+# small for a gable or hip to read, so "auto" roof shapes are skipped (1:5000).
+ROOF_MIN_MM_PER_M = 0.2
+
+
+def roof_shapes_for_scale(value, mm_per_m: float) -> tuple[str, str | None]:
+    """The roof-shape mode for a model at *mm_per_m*, and why it was turned off.
+
+    ``(mode, reason)``: an "auto" request on a model finer than ``ROOF_MIN_MM_PER_M``
+    becomes ``("off", reason)``; otherwise :func:`roof_shapes_mode` with no reason."""
+    mode = roof_shapes_mode(value)
+    if mode == "auto" and 0 < mm_per_m < ROOF_MIN_MM_PER_M:
+        house_mm = 10 * mm_per_m
+        return "off", (f"buildings too small for roof shapes at 1:{round(1000 / mm_per_m):,} "
+                       f"(a 10 m house is {house_mm:.1f} mm; needs {ROOF_MIN_MM_PER_M:g} mm/m)")
+    return mode, None
+
+
+#: Smallest building area the Cities panel's min_area accepts (its default, m^2).
+CITY_MIN_AREA_M2 = 5.0
+#: In the coarse tier a building prints at least this wide (mm): its footprint is kept
+#: when (this / mm_per_m)^2 m^2 or more.
+COARSE_PRINT_MIN_MM = 1.0
+#: ``coarse_min_area`` rounds down to a multiple of this (m^2), so dragging Max size
+#: does not write a cache entry per pixel of scale.
+COARSE_AREA_STEP_M2 = 10.0
+_COARSE_LARGE_WORDS = frozenset({"large", "off", "false", "0", "no"})
+
+
+def coarse_min_area(mm_per_m, coarse_buildings="print") -> float:
+    """The smallest building footprint (m^2) the coarse tier keeps.
+
+    ``"print"`` (default): buildings at least ``COARSE_PRINT_MIN_MM`` wide on the print,
+    ``(1 mm / mm_per_m)^2`` rounded down to ``COARSE_AREA_STEP_M2``, clamped to
+    ``CITY_MIN_AREA_M2`` .. ``COARSE_MIN_BUILDING_AREA_M2`` (Breckenridge at 1:14,865,
+    0.0673 mm/m: 220 m^2). ``"large"``, or no known scale: ``COARSE_MIN_BUILDING_AREA_M2``
+    (1200 m^2), the tier's fixed floor."""
+    large = COARSE_MIN_BUILDING_AREA_M2
+    if str(coarse_buildings or "print").strip().lower() in _COARSE_LARGE_WORDS:
+        return large
+    try:
+        scale = float(mm_per_m)
+    except (TypeError, ValueError):
+        return large
+    if not math.isfinite(scale) or scale <= 0:
+        return large
+    side_m = COARSE_PRINT_MIN_MM / scale
+    area = math.floor(side_m * side_m / COARSE_AREA_STEP_M2) * COARSE_AREA_STEP_M2
+    return float(min(large, max(CITY_MIN_AREA_M2, area)))
+
+
+#: The "Built-up" layer (OSM landuse area fill) turns on by itself on models finer than this
+#: (mm per ground metre, the roof-shape limit: 1:5000), where buildings are too small to
+#: carry the settlement alone.
+BUILTUP_AUTO_MM_PER_M = ROOF_MIN_MM_PER_M
+
+
+def builtup_for_scale(layers_req, mm_per_m: float) -> bool:
+    """Whether the Built-up layer is switched on for a model at *mm_per_m*: it is finer
+    than ``BUILTUP_AUTO_MM_PER_M`` and the request does not set ``layers.builtup.enabled``
+    either way (an explicit Off stays off)."""
+    b = (layers_req or {}).get("builtup")
+    if isinstance(b, dict) and "enabled" in b:
+        return False
+    return 0 < mm_per_m < BUILTUP_AUTO_MM_PER_M
+
+
 def _roof_key(bbox: tuple, features: list) -> tuple:
+    """Memo key for :func:`with_roof_shapes`: bbox, and every footprint's geometry and
+    properties. The memo returns the whole classified collection, so a key of geometry and
+    ``roof:shape`` alone handed back stale heights and tags when only those had changed."""
     h = hashlib.sha1()
     for f in features:
-        props = (f or {}).get("properties") or {}
-        h.update(json.dumps(((f or {}).get("geometry"), props.get("roof:shape")),
-                            separators=(",", ":")).encode())
+        f = f or {}
+        h.update(json.dumps((f.get("geometry"), f.get("properties") or {}),
+                            separators=(",", ":"), sort_keys=True, default=str).encode())
     return (tuple(round(v, 6) for v in bbox), len(features), h.hexdigest())
 
 
@@ -280,13 +464,8 @@ def with_roof_shapes(payload: dict, north: float, south: float, east: float,
         return payload
     bbox = (north, south, east, west)
     key = _roof_key(bbox, features) + (_imagery_id(),)
-    hit = _roof_memo.get(key)
-    if hit is None:
-        hit = _classify_buildings(fc, bbox, progress)
-        hit = _add_imagery(fc, hit, bbox)
-        _roof_memo[key] = hit
-        while len(_roof_memo) > _ROOF_MEMO_SIZE:
-            _roof_memo.pop(next(iter(_roof_memo)))
+    hit = _memoised(_roof_memo, key,
+                    lambda: _add_imagery(fc, _classify_buildings(fc, bbox, progress), bbox))
     new_fc, stats = hit
     out = {**payload, "roof_shapes": stats}
     if new_fc is not None:
@@ -325,11 +504,30 @@ def _roof_untagged(feat) -> bool:
     return str(shape or "").strip().lower() in ("", "unknown")
 
 
+def _tiles_settled(feat, roof_tiles) -> bool:
+    """True when every footprint ring of *feat* reads from cached tiles alone (see
+    ``city2stl.roof_tiles.ring_tiles_settled``); False for any geometry it cannot read."""
+    geom = (feat or {}).get("geometry") or {}
+    coords = geom.get("coordinates") or []
+    if geom.get("type") == "Polygon":
+        rings = [coords[0]] if coords else []
+    elif geom.get("type") == "MultiPolygon":
+        rings = [p[0] for p in coords if p]
+    else:
+        return True                     # the classifier skips non-polygons every time
+    try:
+        return all(roof_tiles.ring_tiles_settled(r) for r in rings)
+    except Exception:                   # noqa: BLE001 - unsure means "not final"
+        return False
+
+
 def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | None, dict]:
     """``(classified collection or None, stats)``; never raises.
 
     Answers already in the on-disk roof cache (``city2stl.roof_cache``) are applied
-    directly; only the rest go to the classifier, and its answers are stored.
+    directly, and so are negative entries (``_NEGATIVE_SOURCE``: skipped before); only the rest
+    go to the classifier, and its answers (and skips) are stored. The model checkpoint is
+    loaded only when some building is unanswered.
     ``progress(done, total)`` counts the buildings actually classified."""
     feats = fc.get("features") or []
     stats: dict = {"mode": "auto", "total": len(feats), "classified": 0, "cached": 0,
@@ -338,28 +536,46 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
         from city2stl import roof_cache, roof_model
         from city2stl.roof_classifier import classify_roof_shapes
 
-        if roof_model.load() is None:
+        try:
+            model = roof_cache.model_id()
+        except OSError:                     # no checkpoint file: load() says so (None)
+            model = None
+        if model is None and roof_model.load() is None:
             stats["reason"] = "no roof model checkpoint and no satellite image"
             return None, stats
-        model = roof_cache.model_id()
         todo = [i for i, f in enumerate(feats) if _roof_untagged(f)]
         keys = {i: roof_cache.feature_key(feats[i], model) for i in todo}
         hits = roof_cache.lookup(sorted(set(keys.values())))
         miss = [i for i in todo if keys[i] not in hits]
         out = list(feats)
         if miss:
+            # the checkpoint (4.6 s to read) is only needed when something is unanswered
+            if roof_model.load() is None:
+                stats["reason"] = "no roof model checkpoint and no satellite image"
+                return None, stats
             res = classify_roof_shapes({**fc, "features": [feats[i] for i in miss]}, None,
                                        bbox, use_model=True, progress=progress)
-            rows = []
+            rows, answered = [], set()
             for i, f in zip(miss, res.get("features") or [], strict=True):
                 out[i] = f
                 p = (f or {}).get("properties") or {}
                 if p.get("roof_source") in _CLASSIFIER_SOURCES:
                     rows.append((keys[i], p["roof:shape"], p.get("roof_confidence"),
                                  p["roof_source"]))
+                    answered.add(i)
+            # Negative entries: the buildings the classifier skipped, so the next build does
+            # not run it for them again. A skip is final when the classifier answered some
+            # building of the batch (tiles were reachable), or when the building's own tiles
+            # are all on disk (roof_tiles.ring_tiles_settled: the model read it and declined).
+            # Breckenridge's 7 untagged buildings were all declined with every tile cached,
+            # so the old "at least one answered" rule re-ran them on every build. An outage
+            # (tiles missing, nothing answered) still stores nothing.
+            from city2stl import roof_tiles
+            rows += [(keys[i], "", None, _NEGATIVE_SOURCE) for i in miss
+                     if i not in answered and (answered or _tiles_settled(feats[i], roof_tiles))]
             roof_cache.store(rows)
         for i in todo:
-            if keys[i] in hits:
+            if keys[i] in hits and hits[keys[i]][2] != _NEGATIVE_SOURCE:
                 shape, conf, source = hits[keys[i]]
                 f = feats[i]
                 out[i] = {**f, "properties": {**(f.get("properties") or {}), "roof:shape": shape,
@@ -514,6 +730,31 @@ def _params(north, south, east, west, tol, min_area, **extra) -> dict:
 _ANY_TOLERANCE_M = 1000.0
 
 
+#: A cached entry for a box larger than this (diagonal km) with no buildings, roads and
+#: waterways at all is treated as poisoned. An overloaded Overpass mirror answered such boxes
+#: with a "timed out" remark that older code cached as an empty result (Snowbird, 2026-12);
+#: no real 2 km+ area is empty of all three.
+SUSPECT_EMPTY_MIN_DIAGONAL_KM = 2.0
+
+
+def _is_poisoned_empty(payload: dict, north, south, east, west) -> bool:
+    """True for a cache entry with buildings, roads AND waterways all present and empty over
+    a box above ``SUSPECT_EMPTY_MIN_DIAGONAL_KM``. Callers treat it as a miss, so the layers
+    are refetched (and the entry rewritten) rather than served; logs a warning."""
+    if not payload or bbox_diagonal_km({"north": north, "south": south, "east": east,
+                                        "west": west}) <= SUSPECT_EMPTY_MIN_DIAGONAL_KM:
+        return False
+    for name in ("buildings", "roads", "waterways"):
+        fc = payload.get(name)
+        if not _is_fc(fc) or fc.get("features"):
+            return False
+    logger.warning("Ignoring cached OSM entry %s: buildings, roads and waterways are all empty "
+                   "over a %.1f km box (likely an Overpass timeout cached as 'nothing there'); "
+                   "refetching", str(payload.get("cache_key", ""))[:8],
+                   bbox_diagonal_km({"north": north, "south": south, "east": east, "west": west}))
+    return True
+
+
 def _usable(payload: dict) -> bool:
     """A payload get_city_layers would serve as it is (no layer outdated)."""
     return (bool(payload) and not city_cache_missing_height_source(payload)
@@ -645,19 +886,28 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
     if cached and not _usable(cached):
         logger.info("Ignoring stale OSM cache payload: %s", key)
         cached, status = {}, "stale"
-    if cached:
+    elif cached and _is_poisoned_empty(cached, north, south, east, west):
+        cached, status = {}, "stale"
+    if cached and all(n in cached for n in layers):
         return cached, status
+    base = dict(cached)
+    supplier = None   # key of the first candidate that added a layer
     for cand in _candidates(north, south, east, west, simplify_tolerance, min_area):
+        if base and all(n in base for n in layers):
+            break
         if cand["key"] == key:
             continue
         src = read_osm_cache(cand["key"]) or {}
         partial = (bool(src) and not city_cache_missing_height_source(src)
                    and city_cache_stale_buildings_only(src))
         if partial:   # its other layers are current: use them, refetch buildings
+            if base:
+                continue
             src = {k: v for k, v in src.items() if k not in ("buildings", "city_pipeline_version")}
-        elif not _usable(src):
+        elif not _usable(src) or _is_poisoned_empty(
+                src, cand["north"], cand["south"], cand["east"], cand["west"]):
             continue
-        if not any(_is_fc(src.get(n)) for n in layers):
+        if not any(_is_fc(src.get(n)) for n in layers if n not in base):
             continue
         if cand.pop("legacy", False):
             write_osm_cache_params(cand["key"], cand)   # found by probing: record it
@@ -672,11 +922,36 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
                     cand["min_area"], min_area, ", clipped" if clipped else "")
         if partial:
             return derived, "stale_buildings"   # the caller refetches buildings and writes
-        if write:
-            write_osm_cache(key, derived, _params(north, south, east, west, simplify_tolerance,
-                                                  min_area, derived_from=cand["key"]))
-        return derived, "derived"
-    return {}, status
+        if not base:
+            base, status = derived, "derived"
+        else:   # this candidate adds the layers the others lack
+            for n in layers:
+                if n not in base and _is_fc(derived.get(n)):
+                    base[n] = derived[n]
+        supplier = supplier or cand["key"]
+    if supplier is None:
+        return cached, status
+    if write:
+        write_osm_cache(key, base, _params(north, south, east, west, simplify_tolerance,
+                                           min_area, derived_from=supplier))
+    return base, status
+
+
+def city_cache_state(north: float, south: float, east: float, west: float,
+                     simplify_tolerance: float, min_area: float) -> tuple[str, bool, str | None]:
+    """``(cache_key, cached, source_key)`` for ``/api/cities/cached``: whether a request
+    at these settings is served without Overpass. ``cached`` is true when the
+    request's own entry exists, or when an entry that :func:`lookup_city_layers`
+    would derive it from does (finer or equal settings, same or enclosing bbox, the
+    raw entry included); ``source_key`` is the entry used (the request's own key when
+    exact). Reads no payload, so it does not check pipeline-version staleness."""
+    key = osm_cache_key(north, south, east, west, simplify_tolerance, min_area)
+    if (_gc.CACHE_ROOT / "osm" / f"{key}.json.gz").exists():
+        return key, True, key
+    cands = _candidates(north, south, east, west, simplify_tolerance, min_area)
+    if cands:
+        return key, True, cands[0]["key"]
+    return key, False, None
 
 
 def read_city_layers_any_tolerance(north: float, south: float, east: float, west: float,

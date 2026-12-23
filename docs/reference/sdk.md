@@ -132,7 +132,7 @@ Background: [pipeline audit 2026-08-26](../history/audits/pipeline-audit-2026-08
 - `projection` — all projected layers
 - `dem` — terrain fetch
 - `export` — terrain-stage settings sent with every mesh export
-- `split` — puzzle grid and knobs (`export_puzzle`)
+- `split` — puzzle grid and knobs (`export_puzzle`): `split_rows`, `split_cols`, `knob_width_mm`, `knob_depth_mm`, `clearance_mm`, `corner_radius_mm`, `knob_shape`, `chamfer_mm`
 - `water` — water mask / land cover
 - `satellite` — imagery resolution
 - `city` — OSM fetch (`simplify_tolerance`, `min_area` also pick the cache entry the city export reuses)

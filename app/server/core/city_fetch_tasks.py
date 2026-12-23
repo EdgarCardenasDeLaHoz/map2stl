@@ -67,7 +67,8 @@ def get_task(task_id: str) -> CityFetchTask | None:
 def start_city_fetch(north: float, south: float, east: float, west: float,
                      layers: list[str], simplify_tolerance: float, min_area: float,
                      diagonal_km: float | None = None, roof_shapes="auto",
-                     panorama_heights="auto") -> CityFetchTask:
+                     panorama_heights="auto",
+                     coarse_min_area: float | None = None) -> CityFetchTask:
     """Start (or join) a background fetch; returns its task.
 
     A request identical to one still running joins it instead of starting a
@@ -117,6 +118,8 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
         result = dict(result)
         if diagonal_km is not None:
             result["diagonal_km"] = round(diagonal_km, 2)
+        if coarse_min_area is not None:   # the coarse tier's building floor, for the client's status
+            result["coarse_min_area_m2"] = coarse_min_area
         for name in layers:
             fc = result.get(name)
             if task.layer_states.get(name) in ("pending", "fetching"):
