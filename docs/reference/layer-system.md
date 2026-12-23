@@ -161,7 +161,7 @@ sequenceDiagram
     participant BE as FastAPI
     participant HDB as HydroRIVERS (regional parquet)
     FE->>BE: GET /api/terrain/hydrology?source=hydrorivers
-    BE->>HDB: fetch_hydrorivers (download + simplify once per region)
+    BE->>HDB: fetch_hydrorivers (build the v2 parquets once per region)
     BE->>BE: rasterize_hydrorivers → depression grid
     BE-->>FE: {values, width, height}
     FE->>FE: hydrology grid
