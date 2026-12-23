@@ -209,6 +209,44 @@ def convex_pieces(poly: Polygon) -> list[Polygon]:
     return pieces
 
 
+CUT_OVERLAP_MM = 0.01   # how far a piece reaches into its neighbour (SNAP_MM)
+
+
+def _grow_across_cuts(piece: Polygon, outline: Polygon) -> Polygon:
+    """``piece`` with a low point-bump over each cut to a neighbouring piece.
+
+    Touching pieces union as separate shells (face to face), so each reaches
+    ``CUT_OVERLAP_MM`` into its neighbour at the middle of every cut. Only interior
+    points are added: the outline vertices stay where the footprint has them, on
+    the precision grid. A buffer moved them off the grid along the outline by
+    ~1e-4 mm, below what float32 (STL) resolves at city coordinates, and the merged
+    model with neighbouring buildings was no longer watertight.
+    """
+    ring = np.asarray(orient(piece, 1.0).exterior.coords)[:-1]
+    nxt = np.roll(ring, -1, axis=0)
+    mid = (ring + nxt) / 2
+    cut = shapely.distance(outline.boundary, shapely.points(mid)) > 1e-6
+    if not cut.any():
+        return piece
+    d = nxt - ring
+    length = np.maximum(np.linalg.norm(d, axis=1), 1e-12)
+    out_n = np.column_stack([d[:, 1], -d[:, 0]]) / length[:, None]   # outward for CCW
+    for h in (CUT_OVERLAP_MM, CUT_OVERLAP_MM / 10):
+        pts = []
+        for k in range(len(ring)):
+            pts.append(ring[k])
+            if cut[k]:
+                pts.append(mid[k] + out_n[k] * min(h, length[k] / 4))
+        pts = np.asarray(pts)
+        e = np.roll(pts, -1, axis=0) - pts
+        turn = e[:, 0] * np.roll(e, -1, axis=0)[:, 1] - e[:, 1] * np.roll(e, -1, axis=0)[:, 0]
+        grown = Polygon(pts)
+        # stays convex (``_envelope_top`` clips a convex ring) and inside the outline
+        if (turn > -1e-12).all() and grown.is_valid and outline.covers(grown):
+            return grown
+    return piece
+
+
 def _revolved(center: np.ndarray, radius: float, z0: float, rise: float, shape: str) -> Mesh:
     """Closed dome / onion / cone over a circle, base at z0."""
     n = REVOLVE_SEGMENTS
@@ -282,14 +320,7 @@ def building_solids(poly: Polygon, z_floor: float, z_eave: float, rise_mm: float
     pieces = convex_pieces(poly)
     for piece in pieces:
         if len(pieces) > 1:
-            # Neighbouring pieces overlap by a hair across their cuts (clipped to the
-            # outline), so their union fuses instead of touching face to face.
-            # The 0.01 mm precision grid (SNAP_MM) makes a mitre buffer of 1e-4 come back
-            # empty, so buffer off the grid; an empty piece is skipped, not roofed flat.
-            grown = shapely.set_precision(piece, 0).buffer(1e-4, join_style="mitre")
-            piece = orient(grown.intersection(shapely.set_precision(poly, 0)), 1.0)
-            if piece.is_empty or piece.geom_type != "Polygon":
-                continue
+            piece = _grow_across_cuts(piece, poly)
         if shape == "skillion":
             planes = _skillion_plane(piece, rise_mm, props.get("roof:direction"), axis)
             cap = rise_mm
