@@ -53,6 +53,26 @@ _CACHE_ENV = os.environ.get("MAP2STL_CACHE") or os.environ.get("STRM2STL_CACHE")
 CACHE_ROOT = Path(_CACHE_ENV).expanduser() if _CACHE_ENV else _MAP2STL_DIR / "cache"
 
 
+# Run outputs (photo folders, pipeline runs, built models, 3D-tile cache). Same idea as the cache:
+# MAP2STL_RUNS points them at an unsynced folder; unset, they stay in map2stl/runs.
+_RUNS_ENV = os.environ.get("MAP2STL_RUNS")
+RUNS_ROOT = Path(_RUNS_ENV).expanduser() if _RUNS_ENV else _MAP2STL_DIR / "runs"
+
+
+def project_path(p: str | os.PathLike) -> Path:
+    """A path from a config file: absolute as is; ``runs/...`` under ``RUNS_ROOT``, ``cache/...``
+    under ``CACHE_ROOT``, anything else relative to map2stl/. Read at call time (tests patch the roots)."""
+    p = Path(p)
+    if p.is_absolute():
+        return p
+    head, rest = (p.parts[0], Path(*p.parts[1:])) if p.parts else ("", Path())
+    if head == "runs":
+        return RUNS_ROOT / rest
+    if head == "cache":
+        return CACHE_ROOT / rest
+    return _MAP2STL_DIR / p
+
+
 def image_dir(default: str | os.PathLike, *kind: str) -> Path:
     """Folder for a bulk JPEG cache: ``$MAP2STL_IMAGES/<kind...>`` when set, else *default*.
 

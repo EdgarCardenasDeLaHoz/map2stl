@@ -44,6 +44,7 @@ from pathlib import Path
 import numpy as np
 
 from city2stl.skyline.photo_view import M_PER_DEG_LAT, PinholeCamera
+from geo2stl.cache import RUNS_ROOT
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -633,7 +634,7 @@ def _grid_search(scene, small0, pos0, dt0, lo, hi, say, h_range: float = 14.0, h
 
 # --------------------------------------------------------------------------- evaluation
 
-OUT_DIR = REPO_ROOT / "runs" / "photo_label_model_register"
+OUT_DIR = RUNS_ROOT / "photo_label_model_register"
 CASES = (("none", {}), ("h-10", {"dh": -10.0}), ("h-5", {"dh": -5.0}), ("h+5", {"dh": 5.0}),
          ("h+10", {"dh": 10.0}), ("f*1.2", {"f": 1.2}), ("pos15", {"pos": 15.0}))
 

@@ -24,7 +24,11 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT_DEFAULT = REPO / "runs" / "panoview" / "granada"
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+from geo2stl.cache import RUNS_ROOT  # noqa: E402   ($MAP2STL_RUNS)
+
+OUT_DEFAULT = RUNS_ROOT / "panoview" / "granada"
 MAX_IMAGES = 6
 SIZE, FOV, PITCH = 640, 90, 10
 META_URL = "https://maps.googleapis.com/maps/api/streetview/metadata"

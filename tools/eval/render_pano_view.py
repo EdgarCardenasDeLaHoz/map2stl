@@ -28,10 +28,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
-
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
+from geo2stl.cache import CACHE_ROOT, RUNS_ROOT  # noqa: E402   ($MAP2STL_CACHE / $MAP2STL_RUNS)
 from tools.eval.score_export_heights import (  # noqa: E402
     GRANADA_BBOX,
     Georef,
@@ -51,7 +51,7 @@ PART_COLORS = {   # BGR
     "walls": (150, 175, 205), "towers": (150, 175, 205), "roads": (95, 95, 100), "railways": (80, 80, 85),
     "green": (100, 150, 110), "trees": (70, 130, 70), "rivers": (170, 140, 90),
 }
-DEFAULT_NPZ = REPO / "cache" / "city_models" / "2ee6aaa3538a0aa6a183872e7739a6f56deb5f0c.npz"
+DEFAULT_NPZ = CACHE_ROOT / "city_models" / "2ee6aaa3538a0aa6a183872e7739a6f56deb5f0c.npz"
 DEFAULT_POLYGONS = "db1dfbff27f1"   # the buildings of that export
 
 
@@ -213,7 +213,7 @@ def main() -> None:
     ap.add_argument("--npz", type=Path, default=DEFAULT_NPZ)
     ap.add_argument("--polygons", default=DEFAULT_POLYGONS,
                     help="city_polygons file or key prefix of the export's buildings; '' = none")
-    ap.add_argument("--out", type=Path, default=REPO / "runs" / "panoview" / "granada")
+    ap.add_argument("--out", type=Path, default=RUNS_ROOT / "panoview" / "granada")
     ap.add_argument("--bbox", type=float, nargs=4, default=GRANADA_BBOX, metavar=("S", "W", "N", "E"))
     ap.add_argument("--trees", action="store_true", help="render the canopy solids too")
     ap.add_argument("--tag", default="", help="suffix for the output names, e.g. 'after'")

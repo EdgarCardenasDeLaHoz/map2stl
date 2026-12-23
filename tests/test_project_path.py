@@ -1,0 +1,26 @@
+"""``geo2stl.cache.project_path`` sends ``runs/...`` and ``cache/...`` to the configurable roots."""
+from pathlib import Path
+
+from geo2stl import cache
+
+
+def test_runs_and_cache_follow_their_roots(tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "RUNS_ROOT", tmp_path / "r")
+    monkeypatch.setattr(cache, "CACHE_ROOT", tmp_path / "c")
+    assert cache.project_path("runs/photo/x.png") == tmp_path / "r" / "photo" / "x.png"
+    assert cache.project_path("cache/opentopo/a.tif") == tmp_path / "c" / "opentopo" / "a.tif"
+    assert cache.project_path("runs") == tmp_path / "r"
+
+
+def test_other_paths_stay_relative_to_map2stl_and_absolute_ones_pass(tmp_path):
+    assert cache.project_path("city2stl/x.json") == cache._MAP2STL_DIR / "city2stl" / "x.json"
+    assert cache.project_path(tmp_path) == Path(tmp_path)
+
+
+def test_env_moves_the_runs_root(tmp_path):
+    import subprocess
+    import sys
+    out = subprocess.run([sys.executable, "-c", "from geo2stl.cache import RUNS_ROOT; print(RUNS_ROOT)"],
+                         env={**__import__("os").environ, "MAP2STL_RUNS": str(tmp_path)},
+                         cwd=cache._MAP2STL_DIR, capture_output=True, text=True, check=True)
+    assert Path(out.stdout.strip()) == tmp_path

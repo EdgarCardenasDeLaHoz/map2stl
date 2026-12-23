@@ -17,15 +17,16 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 TOOL_DIR = REPO_ROOT / "tools" / "photo_label"
 _CACHE_ROOT = Path(_geo_cache.CACHE_ROOT)   # MAP2STL_CACHE, else <repo>/cache
+_RUNS_ROOT = Path(_geo_cache.RUNS_ROOT)     # MAP2STL_RUNS, else <repo>/runs
 IMG_EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 DEFAULT_OSM = _CACHE_ROOT / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
 DEFAULT_DEM = _CACHE_ROOT / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
-DEFAULT_PHOTOS = REPO_ROOT / "runs" / "photo"
+DEFAULT_PHOTOS = _RUNS_ROOT / "photo"
 ANNOTATIONS = REPO_ROOT / "city2stl" / "skyline" / "sites" / "annotations"
 SKYLINE_REPORTS = REPO_ROOT / "city2stl" / "skyline" / "runs" / "region_reports"   # read-only: `seeds.skyline_pairs`
 REGIONS_FILE = TOOL_DIR / "regions.json"
-MODEL_DIR = REPO_ROOT / "runs" / "photo_label_model"
-TILES_CACHE_DIR = REPO_ROOT / "runs" / "photo_label_tiles"
+MODEL_DIR = _RUNS_ROOT / "photo_label_model"
+TILES_CACHE_DIR = _RUNS_ROOT / "photo_label_tiles"
 
 
 class BadRequest(ValueError):
@@ -174,4 +175,4 @@ def depth_path(photo: Path) -> Path:
 
 def _abs(p) -> Path:
     p = Path(p)
-    return p if p.is_absolute() else REPO_ROOT / p
+    return _geo_cache.project_path(p)
