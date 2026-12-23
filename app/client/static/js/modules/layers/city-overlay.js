@@ -29,6 +29,7 @@ import {
     cityPanelOsmParams, coarseBuildingsMode, coarseFetchFields, modelMmPerM, runCityFetch, summarizeCityFetch,
 } from './city-fetch.js';
 import { roofShapesValue } from './city-detail.js';
+import { panoramaHeightsParam, withoutSingles } from './pano-heights.js';
 import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
 
@@ -385,6 +386,7 @@ window.loadCityData = async function loadCityData() {
             // The server skips roof classification when the model is too fine for roofs.
             ...(Number.isFinite(mmPerM) && mmPerM > 0 ? { mm_per_m: mmPerM } : {}),
             roof_shapes: roofShapesValue(document.getElementById('cityRoofShapes')?.value),
+            panorama_heights: panoramaHeightsParam(window.appState?.panoHeights),
         }, {
             signal,
             onStatus: (st) => {
@@ -417,6 +419,10 @@ window.loadCityData = async function loadCityData() {
             return;
         }
         const data = run.data;
+        // Street View heights: the server has no tier filter, so single readings come off here.
+        if (data.buildings?.features) {
+            data.buildings.features = withoutSingles(data.buildings.features, window.appState?.panoHeights?.singles ?? true);
+        }
 
         // Merge towers, churches, fortifications polygon features into buildings
         for (const key of ['towers', 'churches', 'fortifications']) {

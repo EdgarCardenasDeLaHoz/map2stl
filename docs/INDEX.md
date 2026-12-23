@@ -1,6 +1,6 @@
 # Index — 3D Maps
 
-_Last updated: 2026-10-23_
+_Last updated: 2026-11-21_
 
 The one index for developers and agents. Three parts:
 1. [Doc map](#1-doc-map) — which document answers which kind of question.

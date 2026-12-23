@@ -103,6 +103,17 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Supersedes / superseded by:** —
 - **Source:** user request 2026-12-01.
 
+### 2026-11-21 — Edit and Extrude are Vue pages as mocked; 22 dead or hidden controls go; Street View heights get a card and a colour mode
+- **Decision:** the Edit and Extrude pages follow the approved mockups (`claude/mockups/2026-11-21-edit-extrude-vue`).
+  - Edit: the layer settings are iOS-style rows (`dem/LayerSettings.vue`), the Area strip is one collapsed line (`dem/DemContainer.vue`, `#demInfoHandle`, `#bboxEditor`), and the JSON editor lives in `? > Diagnostics > Settings as JSON`.
+  - Extrude: cards for Download, Building heights and the optional tools. While a model builds the Download button looks dimmed (`_setExportButtonsEnabled`).
+  - Removed (dead, hidden or duplicated): E117, E147, E148, E162, E164, E165, E179 (reworded), E213-E216, E224-E226, X005, X018, X028, X029, X215, X223, X224, X238. Kept on purpose: the JSON editor, and the city-fetch Cancel (now visible in the Fetch tab).
+- **Street View heights** (`city2stl/panorama_heights.py`) appear in two places: the Extrude "Building heights" card (`views/BuildingHeightsCard.vue`: use them, which report, include single readings) and the Tools page (`HeightsPage.vue`). The request carries `panorama_heights` ("auto", "off" or report names).
+  - The server has no tier filter, so "Include single readings: off" is client-side (`modules/layers/pano-heights.js::withoutSingles`). The preview restores the OSM height and sets `height_single_off`. The export pins those buildings as `user_override` so the server keeps the OSM value.
+  - The viewer colours buildings by height source (`model-viewer.js`, vertex colours from `city-quickview.js::buildingPrisms`), with a legend and a hover card (`views/ViewerHeights.vue`, `_hoverBuilding`), plus "Reset view" and "Colours" quick buttons.
+- **Why:** the mockups were approved with the removals listed in their inventory; a hidden control that nothing reads is a trap for the next session. Hidden legacy sections that still carried information (fetch progress, DEM sampling, warnings, hydrology legend) became visible pieces once their ids moved into the store. Street View heights otherwise reach the model with no way to see or switch them.
+- **Not done:** the hidden `#legacyControls` holder (hundreds of ids the modules read by `getElementById`) stays, so the bridge is not gone. Open: the trails legend (E221), composite histograms and stats (E222/E223), and the print-size proxy (`#printDimensions`).
+
 ### 2026-11-13 — The Explore page is Vue; the legacy JS keeps only the bridge Edit and Extrude read
 - **Decision:** the region list, wide table, region editor, Map menu, Globe and Leaflet map of the
   Explore page are Vue components (`app/client/static/js/vue/explore/`,

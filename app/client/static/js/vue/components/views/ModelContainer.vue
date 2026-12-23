@@ -10,6 +10,7 @@
           <span style="font-size:40px;">{{ emptyState.icon }}</span>
           <span>{{ emptyState.text }}</span>
         </div>
+        <ViewerHeights />
         <div class="model-overlay">
           <span id="modelStatus">No model generated</span>
           <span v-if="scaleText" id="modelScaleInfo" class="model-scale-info"
@@ -439,6 +440,7 @@
               </div>
             </section>
 
+            <BuildingHeightsCard v-if="isCity" />
             <!-- ═══ LAYERS (city regions) ═══ -->
             <!-- Every layer's real inputs stay rendered: export-handlers.js::_cityLayerSettings
                  queries [id^="cityLayer_"] and event-listeners-export.js listens by id. The segmented
@@ -722,6 +724,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import PreflightPanel from './PreflightPanel.vue';
+import BuildingHeightsCard from './BuildingHeightsCard.vue';
+import ViewerHeights from './ViewerHeights.vue';
 import CutCard from './CutCard.vue';
 import RecipeImport from './RecipeImport.vue';
 import { useAppStore } from '../../stores/app';

@@ -33,6 +33,11 @@
         </div>
         <template v-if="active.tab === 'fetch'">
           <div v-if="statusText" class="ls-status">{{ statusText }}</div>
+          <!-- Notices that were hidden in the old Fetch sections (F-UNIFY Phase 6): city fetch
+               progress with Cancel, the DEM sampling readout, and the warnings the modules
+               switch on by id (moved here by placeNotices). -->
+          <CityFetchProgress v-if="layer.id === 'city'" />
+          <DemSamplingInfo v-if="layer.id === 'terrain'" />
           <button v-if="def.reload" type="button" class="ls-btn" :class="{ pri: def.reload.primary }"
                   @click="click(def.reload.click)">{{ def.reload.label }}</button>
           <div v-if="def.links?.length" class="ls-links">
@@ -44,6 +49,7 @@
           {{ panel.advanced[active.key] ? 'Hide advanced' : 'Show advanced' }}
         </button>
       </template>
+      <div v-for="n in NOTICE_LAYERS" :key="n" v-show="layer.id === n" :ref="(e) => (noticeBox[n] = e as HTMLElement)" class="ls-notices"></div>
     </div>
   </section>
 </template>
@@ -56,6 +62,8 @@ import { setChecked, setField, val } from '../../dom-fields';
 import { resetActions, type Probe } from './settings/resetRows';
 import SetRow from './settings/SetRow.vue';
 import { GROUPS, RES_IDS, click, type Row } from './settings/layerGroups';
+import CityFetchProgress from './CityFetchProgress.vue';
+import DemSamplingInfo from './DemSamplingInfo.vue';
 
 const store = useEditLayersStore();
 const panel = useEditPanelStore();
@@ -160,7 +168,27 @@ function onChange(e: Event) {
 watch(() => panel.sub, () => nextTick(() => window.dispatchEvent(new Event('resize'))));
 watch(() => store.selected, () => panel.close());
 
+/** Elements the modules toggle by id (display / hidden), moved out of the hidden sections. */
+const NOTICES: Record<string, string[]> = {
+  terrain: ['demSourceApiKeyWarning', 'demResWarning'],
+  water: ['waterResWarning', 'hydroOrderLegend'],
+};
+const NOTICE_LAYERS = Object.keys(NOTICES);
+const noticeBox: Record<string, HTMLElement | null> = {};
+function placeNotices() {
+  for (const [layerId, ids] of Object.entries(NOTICES)) {
+    const box = noticeBox[layerId];
+    if (!box) continue;
+    for (const id of ids) {
+      const e = document.getElementById(id);
+      if (e && e.parentElement !== box) box.appendChild(e);
+    }
+  }
+}
+watch([tab, () => layer.value.id], () => nextTick(placeNotices), { flush: 'post' });
+
 onMounted(() => {
+  nextTick(placeNotices);
   lastDim = val('paramDim') || '';
   document.addEventListener('change', onChange, true);
 });
@@ -168,30 +196,32 @@ onBeforeUnmount(() => document.removeEventListener('change', onChange, true));
 </script>
 
 <style scoped>
-.ls { background: #1c1c1e; border-radius: 18px; padding: 16px 14px 14px; margin-bottom: 12px; color: #f5f5f7; }
+.ls { background: transparent; padding: 6px 2px 14px; margin-bottom: 12px; color: #f5f5f7; }
 .ls-title { margin: 0; font-size: 20px; font-weight: 700; }
 .ls-subt { color: #a1a1a6; font-size: 13px; margin: 2px 0 6px; }
 .ls-cap { display: flex; align-items: center; justify-content: space-between; margin: 16px 4px 6px;
   font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #a1a1a6; }
 .ls-grp { background: #2c2c2e; border-radius: 12px; overflow: hidden; }
-.ls-link { background: none; border: 0; padding: 0; color: #f5f5f7; text-decoration: underline; font-size: 12px; cursor: pointer;
+.ls-link { background: none; border: 0; padding: 0; color: #0a84ff; text-decoration: none; font-size: 12px; cursor: pointer;
   text-transform: none; letter-spacing: 0; font-weight: 400; }
-.ls-adv { display: block; margin: 8px 4px 0; color: #a1a1a6; }
+.ls-adv { display: block; margin: 12px 4px 0; font-size: 13px; }
 .ls-btn { display: block; width: 100%; margin-top: 8px; padding: 8px 0; border: 0; border-radius: 10px; cursor: pointer;
   background: #2c2c2e; color: #f5f5f7; font-size: 13px; font-weight: 600; }
 .ls-btn:hover { background: #3a3a3c; }
 .ls-btn.pri { background: #0a84ff; }
 .ls-btn.pri:hover { background: #2f95ff; }
 .ls-links { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 4px 0; }
-.ls-links .ls-link { color: #a1a1a6; }
+.ls-links .ls-link { color: #0a84ff; }
 .ls-status { color: #a1a1a6; font-size: 12px; margin: 8px 4px 0; }
+.ls-notices:empty { display: none; }
+.ls-notices { margin: 8px 4px 0; }
 .ls-note { color: #a1a1a6; font-size: 11.5px; margin: 6px 4px 0; }
-.ls-back { background: none; border: 0; color: #f5f5f7; text-decoration: underline; font-size: 13px; padding: 0; cursor: pointer; margin-bottom: 8px; }
+.ls-back { background: none; border: 0; color: #0a84ff; text-decoration: none; font-size: 13px; padding: 0; cursor: pointer; margin-bottom: 8px; }
 .ls-sub-body { margin-top: 10px; }
 .ls-tabs { display: flex; background: #2c2c2e; border-radius: 9px; padding: 2px; margin: 10px 0 0; }
 .ls-tab { flex: 1; border: 0; background: none; color: #f5f5f7; padding: 6px 4px; border-radius: 7px;
   font-size: 13px; cursor: pointer; }
-.ls-tab.on { background: #636366; font-weight: 600; }
+.ls-tab.on { background: #48484a; font-weight: 600; }
 .ls-tab:disabled { color: #636366; cursor: default; }
 .ls-tab:focus-visible { outline: 2px solid #0a84ff; outline-offset: 1px; }
 .ls-tabcap { margin-top: 8px; }

@@ -5,10 +5,8 @@
  *   Ctrl+1/2/3    — switch to the Explore / Edit / Extrude tabs
  *   Ctrl+S        — save region
  *   Ctrl+R        — reload layers
- *   Ctrl+Z/Y      — undo / redo curve
  *   Escape        — clear all bounding boxes
  *   (Arrow Up/Down are handled by the region list rows, not here)
- *   G             — toggle pixel/geo grid mode
  *
  * Exposes on window:
  *   window.setupKeyboardShortcuts()
@@ -47,14 +45,6 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
                     e.preventDefault();
                     if (window.appState.selectedRegion) window.loadAllLayers?.();
                     break;
-                case 'z': case 'Z':
-                    e.preventDefault();
-                    window.undoCurve?.();
-                    break;
-                case 'y': case 'Y':
-                    e.preventDefault();
-                    window.redoCurve?.();
-                    break;
             }
         }
 
@@ -62,10 +52,6 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
             // Cancels drawing or a new region. It used to clear every region box from the
             // map, even when pressed only to stop drawing (roadmap UI item 3, fixed 2026-10-02).
             if (window.newRegion && window.newRegion.phase !== 'idle') window.newRegion.cancel();
-        }
-
-        if (e.key === 'g' || e.key === 'G') {
-            document.getElementById('gridPixelModeBtn')?.click();
         }
 
         // No global ↑/↓: the region list rows move focus themselves (RegionList.vue). A

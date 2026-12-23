@@ -297,6 +297,8 @@ the header, as pages in the same app shell, with the same header, region pill an
   `region-ui.js`, `region-editor.js` and the old sidebar components are deleted. Notes moved to the
   server. 71 capabilities walked, see the inventory. Not done: the header stepper restyle, Edit and
   Extrude pages, removing the bridge. Decision: `docs/decisions/frontend.md`.
+- **Progress 2026-11-21, page 2 and 3 (Edit, Extrude) migrated** (branch `p6b-edit-extrude`, five stages, one commit each): layer settings rows, the Area strip, the Extrude cards (Download, Building heights, tools), the 3D viewer's height colours, legend and hover card, and the visible pieces that replace the hidden legacy sections (fetch progress and Cancel, DEM sampling, warnings, hydrology legend). 22 dead or hidden controls removed. Street View heights: Extrude card plus the Tools page. e2e tests fixed. Decision: `docs/decisions/frontend.md` (2026-11-21).
+  - Still open: the bridge itself. `#legacyControls` and the ids the modules read stay; the trails legend (E221), composite histograms (E222/E223) and `#printDimensions` are not yet visible Vue pieces.
 
 ## Order and gates
 
