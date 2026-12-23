@@ -44,5 +44,5 @@ Full map: [reference/frontend-modules.md](../reference/frontend-modules.md).
 
 ### Python SDK
 
-- `TerrainSession` (drives the server over HTTP): `map2stl/app/session/terrain_session.py::TerrainSession` — method ↔ route map in [reference/sdk.md](../reference/sdk.md)
+- `TerrainSession` (drives the server over HTTP): `map2stl/app/session/terrain_session.py::TerrainSession` (methods in the `map2stl/app/session/_terrain_session/` mixins: `_base`, `_lifecycle`, `_validation`, `_regions`, `_grid`, `_fetch`, `_export`, `_heights`, `_roof_ml`, `_stl`) — method ↔ route map in [reference/sdk.md](../reference/sdk.md)
   - City export with optional roof classification, local tag edits sent along: `TerrainSession.export_city_model`, `TerrainSession.classify_roof_shapes`, `TerrainSession.fetch_building_heights`

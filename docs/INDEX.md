@@ -64,7 +64,7 @@ Paths in this part are relative to `map2stl/`.
 | Route shape, request payloads, validation | [reference/api.md](reference/api.md), then `app/server/routers/<family>.py` |
 | Processing, caching, export generation, data fetching | `app/server/core/`, or the library below it (`geo2stl/`, `city2stl/`, numpy2stl) |
 | The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export.py::terrain_stage` → `city2stl/city_model.py::build_on_terrain` |
-| Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` |
+| Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` (facade), `app/session/_terrain_session/` (mixins) |
 | Browser UI | [design-guidelines.md](design-guidelines.md) (how pages look and behave; read first), [reference/frontend.md](reference/frontend.md), [reference/frontend-modules.md](reference/frontend-modules.md) |
 | Building heights | [reference/height-providers.md](reference/height-providers.md), `city2stl/height/` |
 | Roofs, building parts, landmarks | `city2stl/roofs.py`, `city2stl/landmarks.py`, `city2stl/city_model.py` (`drop_building_copies`: churches/towers/fortifications copies of buildings; keeps the copy of an `is_open_enclosure`) |
@@ -117,7 +117,7 @@ Paths in this part are relative to `map2stl/`.
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
 | Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
-| Add a notebook helper | `app/session/terrain_session.py` |
+| Add a notebook helper | `app/session/_terrain_session/` (pick the mixin by concern) |
 | Write or fix a user guide | `docs/guides/` (keep file names: they are the `/guides/<slug>` URLs) |
 
 ### Before editing

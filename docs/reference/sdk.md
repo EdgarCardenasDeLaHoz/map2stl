@@ -4,7 +4,7 @@ _Last updated: 2026-09-28_
 
 How the notebooks, the Python session client and the backend routes connect.
 
-- Client: `app/session/terrain_session.py::TerrainSession` (one class, ~3100 lines)
+- Client: `app/session/terrain_session.py::TerrainSession` (one class: `__init__` and the settings properties here, the methods in mixins under `app/session/_terrain_session/`: `_base`, `_lifecycle`, `_validation`, `_regions`, `_grid`, `_fetch`, `_export`, `_heights`, `_roof_ml`, `_stl`)
 - Routes it calls: [api.md](api.md)
 - Where the real work happens: [pipeline.md](pipeline.md), [overview.md](overview.md)
 
@@ -64,7 +64,7 @@ sequenceDiagram
 
 ## Method map
 
-Cite as `app/session/terrain_session.py::TerrainSession.<method>`.
+Cite as `app/session/terrain_session.py::TerrainSession.<method>` (the method itself is in the mixin module named above).
 
 **Lifecycle and configuration**
 - `__init__(port=9090)`, `start`, `restart`, `stop`, `__enter__` / `__exit__`
@@ -128,7 +128,7 @@ Background: [pipeline audit 2026-08-26](../history/audits/pipeline-audit-2026-08
 
 ## Settings ownership
 
-`s.settings[...]` groups (defaults in `app/session/terrain_session.py::_DEFAULT_SETTINGS`):
+`s.settings[...]` groups (defaults in `app/session/_terrain_session/_constants.py::_DEFAULT_SETTINGS`):
 - `projection` — all projected layers
 - `dem` — terrain fetch
 - `export` — terrain-stage settings sent with every mesh export
@@ -141,7 +141,7 @@ Background: [pipeline audit 2026-08-26](../history/audits/pipeline-audit-2026-08
 
 ## Tracing a notebook step
 
-1. Find the method or `s.settings[...]` key in `app/session/terrain_session.py`.
+1. Find the method or `s.settings[...]` key in `app/session/_terrain_session/` (`_constants.py` for settings).
 2. Find its route in [api.md](api.md).
 3. Open the router in `app/server/routers/`, then its logic in `app/server/core/`.
 4. For mesh output, continue at `app/server/core/export.py::terrain_stage` and `city2stl/city_model.py::build_on_terrain` ([pipeline.md](pipeline.md)).

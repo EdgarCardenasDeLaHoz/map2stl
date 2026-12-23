@@ -70,7 +70,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - `project_water_arrays` keeps the water mask at order 1 (F-SPEED #14 not done).
   - ESA land cover and the 0/1 water mask are sent as base64 uint8, with a
     `<name>_dtype: "uint8"` field (`app/server/core/validation.py::b64_encode_u8`; 255 = NaN).
-    Every decoder (`ui-helpers.js::_decodeGrid`, `app/session/terrain_session.py::_decode_b64_grid`)
+    Every decoder (`ui-helpers.js::_decodeGrid`, `app/session/_terrain_session/_grid.py::_GridMixin._decode_b64_grid`)
     reads the dtype field and defaults to float32. The satellite overlay goes out as float32
     base64 (`sat_values_b64`), since its values are continuous.
   - ESA and water are fetched once per box at the shared source size

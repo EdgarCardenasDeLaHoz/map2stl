@@ -126,6 +126,10 @@ and the registration tools feed building heights into the city model automatical
     - [x] `routers/terrain.py`: now a facade over `routers/_terrain/` (`_common`, `dem`, `layers`,
       `hydrology`, `vector`); one shared `router`, same 152 routes in the same order. Tests patch the
       `_terrain` module that holds the name (`TEST_MODE`, `read_array_cache`, `_fetch_dem`, ...).
+    - [x] `app/session/terrain_session.py`: now a facade (`__init__` + settings properties) over mixins in
+      `app/session/_terrain_session/` (`_constants`, `_base`, `_lifecycle`, `_validation`, `_regions`, `_grid`,
+      `_fetch`, `_export`, `_heights`, `_roof_ml`, `_stl`); all 80 methods AST-identical to before. Tests fake
+      `requests` in the three modules that use it (`_base`, `_lifecycle`, `_fetch`).
 - **Commons photo pipeline (part D done).**
   - Scripts 13–17 are thin CLI wrappers over `city2stl/skyline/commons_pipeline/` (`cache`,
     `profiles`, `groups`, `embed`, `placement`, `measure`, `readings`, `finish`, `pipeline`);
