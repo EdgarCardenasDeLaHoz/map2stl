@@ -27,6 +27,7 @@ import hashlib
 import json
 import logging
 import math
+import threading
 
 import numpy as np
 import shapely
@@ -201,14 +202,67 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     the payload as it was. The payload passed in is not mutated."""
     if not isinstance(payload, dict):
         return payload
-    try:
-        layers, stats = fill_layer_heights(payload, (north, south, east, west))
-    except Exception as exc:
-        logger.warning("Survey height fill skipped: %s", exc)
+    from city2stl.height import survey_fill
+
+    bbox = (north, south, east, west)
+    feats = [f for name in survey_fill.FILL_LAYERS if _is_fc(payload.get(name))
+             for f in payload[name].get("features") or []]
+    # The raster source is part of the key, so a replaced fetcher is not served a stale fill.
+    key = (_roof_key(bbox, feats) + tuple(n for n in survey_fill.FILL_LAYERS if n in payload)
+           + (id(survey_fill._fetch_default),))
+
+    def compute():
+        try:
+            layers, stats = fill_layer_heights(payload, bbox)
+        except Exception as exc:
+            logger.warning("Survey height fill skipped: %s", exc)
+            return None
+        if not stats:
+            return None
+        return {n: layers[n] for n in survey_fill.FILL_LAYERS if n in layers}, stats
+
+    # A failed fill (no stats, or an ``error``) is not kept: the next read tries again.
+    hit = _memoised(_survey_memo, key, compute,
+                    keep=lambda v: v is not None and "error" not in v[1])
+    if hit is None:
         return payload
-    if not stats:
-        return payload
-    return {**layers, "survey_fill": stats}
+    changed, stats = hit
+    return {**payload, **changed, "survey_fill": stats}
+
+
+#: Last :func:`with_survey_heights` results, keyed like the roof memo: the fill measures
+#: every fallback footprint against the survey raster (Granada Alhambra cut: 27 s of a
+#: 56 s read, 2026-12-23), and every reader of the payload runs it.
+_survey_memo: dict = {}
+_MEMO_SIZE = 3
+_memo_locks: dict = {}
+_memo_guard = threading.Lock()
+
+
+def _memoised(memo: dict, key: tuple, compute, keep=lambda v: True):
+    """``memo[key]``, computing it once with ``compute()`` when missing. Concurrent callers
+    with the same key wait for the first one's result instead of repeating it (two city
+    jobs for one cut each read the layers at the same moment). A result ``keep`` refuses is
+    returned but not stored. Keeps :data:`_MEMO_SIZE` entries, oldest dropped first."""
+    hit = memo.get(key, _MISSING)
+    if hit is not _MISSING:
+        return hit
+    with _memo_guard:
+        lock = _memo_locks.setdefault((id(memo), key), threading.Lock())
+    with lock:
+        hit = memo.get(key, _MISSING)
+        if hit is _MISSING:
+            hit = compute()
+            if keep(hit):
+                memo[key] = hit
+                while len(memo) > _MEMO_SIZE:
+                    memo.pop(next(iter(memo)))
+    with _memo_guard:
+        _memo_locks.pop((id(memo), key), None)
+    return hit
+
+
+_MISSING = object()
 
 
 #: ``roof_source`` values written by ``city2stl.roof_classifier.classify_roof_shapes``.
@@ -218,7 +272,6 @@ _NEGATIVE_SOURCE = "skipped"
 _ROOF_FIELDS = ("roof:shape", "roof:height", "roof_source", "roof_confidence")
 _OFF_WORDS = {"off", "false", "0", "no", "none", "osm"}
 _roof_memo: dict = {}
-_ROOF_MEMO_SIZE = 3
 
 
 def roof_shapes_mode(value) -> str:
@@ -345,13 +398,8 @@ def with_roof_shapes(payload: dict, north: float, south: float, east: float,
         return payload
     bbox = (north, south, east, west)
     key = _roof_key(bbox, features) + (_imagery_id(),)
-    hit = _roof_memo.get(key)
-    if hit is None:
-        hit = _classify_buildings(fc, bbox, progress)
-        hit = _add_imagery(fc, hit, bbox)
-        _roof_memo[key] = hit
-        while len(_roof_memo) > _ROOF_MEMO_SIZE:
-            _roof_memo.pop(next(iter(_roof_memo)))
+    hit = _memoised(_roof_memo, key,
+                    lambda: _add_imagery(fc, _classify_buildings(fc, bbox, progress), bbox))
     new_fc, stats = hit
     out = {**payload, "roof_shapes": stats}
     if new_fc is not None:

@@ -89,7 +89,7 @@
 
 import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
 import { defaultPieceMm, parseBedSize, piecesNeeded } from './print-scale.js';
-import { buildingPrisms, demGroundMm } from './city-quickview.js';
+import { buildingPrisms, demGroundMm, withoutOpenEnclosures } from './city-quickview.js';
 import {
     SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts,
     takesSatelliteImage, toViewerFrame,
@@ -1280,6 +1280,7 @@ function _updateCityQuickView(data) {
         if (crop !== dem) { dem = crop; box = crop.bbox; feats = featuresInBox(feats, box); }
     }
     if (hasOverrides(st.cityHeightOverrides)) feats = buildingsWithOverrides(feats, st.cityHeightOverrides);
+    feats = withoutOpenEnclosures(feats);   // the finished model prints these as a wall ring
     const geoToPx = window._buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
     const g = buildingPrisms(feats, {

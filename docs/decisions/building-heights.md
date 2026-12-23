@@ -7,6 +7,18 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
+- **Decision:** `app/server/core/city_data.py::with_survey_heights` keeps its last three results
+  in memory, keyed on the bbox and every fill-layer footprint (as the roof-shape memo), and both
+  memos go through `city_data.py::_memoised`, so two readers of the same city wait for one
+  computation. A failed fill is not kept.
+- **Why:** profiled on the Granada Alhambra cut: the fill was 27 s of a 56 s layer read and ran on
+  every read; the Extrude tab started two city jobs for one cut, which each paid the whole read.
+  After: first read 16 s, repeat 1.8 s, two parallel reads 17.9 s (one read).
+- **Rejected:** caching the fill on disk — it already re-runs cheaply once memoised, and a disk
+  entry would need its own invalidation when the survey sources change.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-06 — Building scale is a height multiplier that Extrude honours
 - **Decision:** one control, the Edit > Buildings & roads "Building height" slider (`#cityLayer_buildings_value`, x1 = true height, default 1). Extrude already sent it as the buildings layer `height_scale` (`export-handlers.js::_cityLayerSettings`); the raster path (`city-render.js::loadCityRaster`) now reads the same slider, and the presets save/restore it as `city.building_scale` (default 1.0). The hidden `#cityBuildingScale` field (0.5, "mm per metre") is removed. A saved region holding exactly 0.5 was the old default, not a choice, and loads as x1 (`presets.js::_legacyBuildingScale`); data.db is not rewritten, the value updates at the next autosave. Raster heights of such regions double against before.
 - **Why:** the Granada diagnosis found the old control fed only the raster path while Extrude ignored it; the user asked for it fixed.
