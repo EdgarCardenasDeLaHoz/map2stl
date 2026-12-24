@@ -68,12 +68,12 @@ class TestIsInUS:
         """Each project in the local USGS EPT boundary index meets a US box. The one
         exception is an index entry whose geometry sits at 0 N 85 E (``UT_Ogden-FEMA_2011``)."""
         import json
-        import os
         from pathlib import Path
 
         from shapely.geometry import shape
 
-        root = Path(os.environ.get("MAP2STL_CACHE") or Path(__file__).resolve().parents[2] / "cache")
+        from geo2stl.cache import CACHE_ROOT
+        root = Path(CACHE_ROOT)
         path = root / "usgs_ept" / "resources.geojson"
         if not path.exists():
             pytest.skip("USGS EPT boundary index not cached")

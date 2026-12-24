@@ -33,3 +33,16 @@ def test_warn_if_synced_flags_onedrive_paths(capsys):
     assert warn_if_synced(Path("C:/Users/x/OneDrive/Documents/map2stl/cache"), "cache", "MAP2STL_CACHE")
     assert "MAP2STL_CACHE" in capsys.readouterr().err
     assert not warn_if_synced(Path("C:/Users/x/data/map2stl/cache"), "cache", "MAP2STL_CACHE")
+
+
+def test_unset_stores_default_to_the_local_data_folder_not_the_project():
+    """With no MAP2STL_CACHE / MAP2STL_RUNS the roots are ~/data/map2stl/..., never in the checkout."""
+    import subprocess
+    import sys
+    env = {k: v for k, v in __import__("os").environ.items()
+           if k not in ("MAP2STL_CACHE", "STRM2STL_CACHE", "MAP2STL_RUNS")}
+    out = subprocess.run(
+        [sys.executable, "-c", "from geo2stl.cache import CACHE_ROOT, RUNS_ROOT, DATA_HOME;"
+         "print(CACHE_ROOT == DATA_HOME / 'map2stl' / 'cache', RUNS_ROOT == DATA_HOME / 'map2stl' / 'runs')"],
+        cwd=cache._MAP2STL_DIR, env=env, capture_output=True, text=True, check=True)
+    assert out.stdout.split() == ["True", "True"]

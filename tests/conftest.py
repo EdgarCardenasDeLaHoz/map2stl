@@ -278,7 +278,8 @@ def _have(resource: str) -> bool:
         return _RESOURCES[resource]
     ok = False
     if resource == "cache":
-        root = Path(os.environ.get("MAP2STL_CACHE") or Path(__file__).resolve().parents[1] / "cache")
+        from geo2stl.cache import CACHE_ROOT
+        root = Path(CACHE_ROOT)
         ok = root.is_dir() and any(root.iterdir())
     elif resource == "gpu":
         try:

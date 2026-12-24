@@ -5,7 +5,7 @@ The big pipeline intermediates (Street View, satellite and Commons images, dated
 runs) are not needed to generate a city STL, so they live in a local folder instead:
 
 - env ``SKYLINE_LOCAL_DIR`` set -> ``$SKYLINE_LOCAL_DIR/<name>``;
-- unset -> ``runs/<name>`` beside the code (the old place, so a fresh checkout still works).
+- unset -> ``~/data/skyline-local/<name>`` (never inside the synced project folder).
 
 Small things the renders read (survey truth, heights.json reports, ``osm_layers``, ``survey``)
 stay under ``runs/`` and are not routed through here. The stage cache has its own variable,
@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ENV = "SKYLINE_LOCAL_DIR"
-RUNS = Path(__file__).resolve().parent / "runs"
+RUNS = Path.home() / "data" / "skyline-local"
 
 
 def local_dir(name: str) -> Path:

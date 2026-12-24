@@ -10,7 +10,7 @@ Cache key scheme
   make_cache_key(namespace, bbox, extra_params) → 32-char hex string
   MD5(namespace + ":" + "N{n:.4f}_S{s:.4f}_E{e:.4f}_W{w:.4f}" + ":" + sorted_json(extra_params))
 
-Directory layout (under map2stl/cache/, or $MAP2STL_CACHE)
+Directory layout (under ~/data/map2stl/cache/, or $MAP2STL_CACHE)
 ------------------------------------------------------------
   cache/
   ├── dem/        {key}.npz  +  {key}.json
@@ -46,17 +46,18 @@ logger = logging.getLogger(__name__)
 # map2stl/ root  (geo2stl/cache.py → geo2stl → map2stl)
 _MAP2STL_DIR = Path(__file__).resolve().parents[1]
 
-# Cache location. Defaults to map2stl/cache, but can be redirected OUTSIDE the
-# project tree via MAP2STL_CACHE — recommended so the (large, regeneratable)
-# cache isn't synced by OneDrive. e.g. setx MAP2STL_CACHE "%LOCALAPPDATA%\map2stl\cache"
+# Cache location: $MAP2STL_CACHE, else ~/data/map2stl/cache. Keep it OUTSIDE the project tree so the
+# (large, regeneratable) cache isn't synced by OneDrive.
+# Unset, the stores live in ~/data/map2stl (never inside the project folder, which OneDrive syncs).
+DATA_HOME = Path.home() / "data"
 _CACHE_ENV = os.environ.get("MAP2STL_CACHE") or os.environ.get("STRM2STL_CACHE")
-CACHE_ROOT = Path(_CACHE_ENV).expanduser() if _CACHE_ENV else _MAP2STL_DIR / "cache"
+CACHE_ROOT = Path(_CACHE_ENV).expanduser() if _CACHE_ENV else DATA_HOME / "map2stl" / "cache"
 
 
 # Run outputs (photo folders, pipeline runs, built models, 3D-tile cache). Same idea as the cache:
-# MAP2STL_RUNS points them at an unsynced folder; unset, they stay in map2stl/runs.
+# MAP2STL_RUNS moves them; unset, they are in ~/data/map2stl/runs.
 _RUNS_ENV = os.environ.get("MAP2STL_RUNS")
-RUNS_ROOT = Path(_RUNS_ENV).expanduser() if _RUNS_ENV else _MAP2STL_DIR / "runs"
+RUNS_ROOT = Path(_RUNS_ENV).expanduser() if _RUNS_ENV else DATA_HOME / "map2stl" / "runs"
 
 
 def warn_if_synced(root: Path, name: str, env_var: str) -> bool:
