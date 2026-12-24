@@ -24,6 +24,9 @@ class _Terrain:
         z = np.zeros(len(polys))
         return z, z
 
+    def seats(self, polys, hi):   # no level pads: every building seats on its highest ground
+        return hi
+
 
 def _part(**props):
     return {"geometry": {"type": "Polygon", "coordinates": [[[0, 0], [20, 0], [20, 20],
