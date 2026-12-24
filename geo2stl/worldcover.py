@@ -12,6 +12,7 @@ from __future__ import annotations
 import functools
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -23,6 +24,7 @@ BASE_URL = ("https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/
             "ESA_WorldCover_10m_2021_v200_{name}_Map.tif")
 TILE_DEG = 3
 _TIMEOUT_S = 20
+MAX_WORKERS = 16     # concurrent tile reads; GDAL drops the GIL during network I/O
 
 
 def tile_name(lat0: int, lon0: int) -> str:
@@ -70,18 +72,32 @@ def _read_block(name, bounds, shape) -> np.ndarray:
     from rasterio.windows import from_bounds
 
     env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
-               GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2")
+               GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2",
+               GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
     with rasterio.Env(**env), rasterio.open("/vsicurl/" + BASE_URL.format(name=name)) as ds:
         win = from_bounds(*bounds, transform=ds.transform)
         return ds.read(1, window=win, out_shape=shape, resampling=Resampling.nearest,
                        boundless=True, fill_value=0).astype(np.uint8)
 
 
-def fetch_worldcover(N, S, E, W, scale) -> np.ndarray:
-    """WorldCover class grid for the bbox at ``scale`` m/px, uint8, north-up."""
+def _read_tile(name, bounds, shape):
+    """One tile's block, or None when the tile is not published (ocean)."""
+    if not _tile_exists(name):
+        return None
+    return _read_block(name, bounds, shape)
+
+
+def fetch_worldcover(N, S, E, W, scale, workers=MAX_WORKERS) -> np.ndarray:
+    """WorldCover class grid for the bbox at ``scale`` m/px, uint8, north-up.
+
+    Tiles are read ``workers`` at a time (1: one after another); each block goes to its
+    own slice of the output, so the result does not depend on completion order. A tile
+    that fails (not a 404) raises, so the caller can fall back rather than cache a hole.
+    """
     h, w = grid_shape(N, S, E, W, scale)
     out = np.zeros((h, w), dtype=np.uint8)
     dx, dy = (E - W) / w, (N - S) / h
+    jobs = []
     for lat0, lon0 in tiles_for_bbox(N, S, E, W):
         # output pixels whose centre lies in this tile
         c0 = max(0, math.ceil((lon0 - W) / dx - 0.5))
@@ -90,9 +106,24 @@ def fetch_worldcover(N, S, E, W, scale) -> np.ndarray:
         r1 = min(h, math.ceil((N - lat0) / dy - 0.5))
         if c1 <= c0 or r1 <= r0:
             continue
-        name = tile_name(lat0, lon0)
-        if not _tile_exists(name):
-            continue                      # ocean: stays 0
         bounds = (W + c0 * dx, N - r1 * dy, W + c1 * dx, N - r0 * dy)
-        out[r0:r1, c0:c1] = _read_block(name, bounds, (r1 - r0, c1 - c0))
+        jobs.append((r0, r1, c0, c1, tile_name(lat0, lon0), bounds))
+
+    def run(job):
+        r0, r1, c0, c1, name, bounds = job
+        return _read_tile(name, bounds, (r1 - r0, c1 - c0))
+
+    workers = max(1, min(workers, len(jobs)))
+    if workers == 1:
+        blocks = map(run, jobs)
+    else:
+        pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="worldcover")
+        blocks = pool.map(run, jobs)
+    try:
+        for (r0, r1, c0, c1, *_), block in zip(jobs, blocks, strict=True):
+            if block is not None:             # None: ocean, stays 0
+                out[r0:r1, c0:c1] = block
+    finally:
+        if workers > 1:
+            pool.shutdown(wait=True, cancel_futures=True)
     return out

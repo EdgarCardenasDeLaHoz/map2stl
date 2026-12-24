@@ -90,6 +90,7 @@
 import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
 import { defaultPieceMm, parseBedSize, piecesNeeded } from './print-scale.js';
 import { buildingPrisms, demGroundMm, withPartPatches, withoutCoveredOutlines, withoutOpenEnclosures } from './city-quickview.js';
+import { noBuildingsNotice } from './city-notice.js';
 import { HEIGHT_CLASS_COLOURS, heightClass, hexToRgb, hoverCard, streetViewCount } from '../layers/pano-heights.js';
 import {
     SOIL_COLOR, hexToRgb01, layerColor, layerLabel, layerLegend, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts,
@@ -844,7 +845,8 @@ async function previewModelIn3D() {
             + `${data.face_count.toLocaleString()} faces, `
             + `${(data.z_max ?? 0).toFixed(1)} mm tall`
             + (n ? `, ${n.toLocaleString()} buildings (quick view)`
-                + (_svCount() ? ` · ${_svCount().toLocaleString()} with Street View heights` : '') : '') + warn;
+                + (_svCount() ? ` · ${_svCount().toLocaleString()} with Street View heights` : '')
+                : _noBuildingsText()) + warn;
         // Only what the quick view and the City Model frame read: the vertices are large.
         _lastPreview = {
             data: { scale: data.scale, cols: data.cols, rows: data.rows, mm_per_pixel: data.mm_per_pixel },
@@ -1354,6 +1356,27 @@ function _partPatchesFor(region) {
     }
     return _partPatches.patches;
 }
+
+/** Status-line text saying why the preview has no buildings ('' when there is nothing to say). */
+function _noBuildingsText() {
+    const st = window.appState;
+    const b = st?.currentDemBbox || st?.selectedRegion;
+    const text = noBuildingsNotice({
+        layerOn: document.getElementById('cityLayer_buildings_enabled')?.checked ?? true,
+        diagKm: b ? haversineDiagKm(b.north, b.south, b.east, b.west) : null,
+        maxKm: window.CITY_COARSE_MAX_DIAG_KM ?? 25,
+        cityData: st?.osmCityData || null,
+        fetch: st?.cityFetch || null,
+    });
+    return text ? ` · ⚠ ${text}` : '';
+}
+
+/** The city fetch ended without data: say so on the status line (nothing else re-draws it). */
+window.refreshCityNotice = function refreshCityNotice() {
+    const last = _lastPreview;
+    if (!last || cityQuickMesh || cityFullGroup || _full.state === 'running') return;
+    _setStatusSuffix(last.statusFor(0), '');
+};
 
 /** Street View / photo heights on the buildings shown (status line). */
 function _svCount() {

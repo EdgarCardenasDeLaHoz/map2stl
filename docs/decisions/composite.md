@@ -5,6 +5,27 @@ rationale: [composite-dem-design.md](../reference/composite-dem-design.md). Rela
 [osm-water-hydrology.md](osm-water-hydrology.md) (rivers and lakes as composite sources),
 [frontend.md](frontend.md).
 
+### 2026-12-23 — The preview and export composites share one lakes build
+- **Decision:** the `lakes` provider memoises its grid per box, options and base DEM bytes, one
+  build per key at a time (`geo2stl/water_layers.py::make_lakes_source`, last
+  `LAKES_MEMO_MAX` = 4 in memory). An empty answer (no water mask, Overpass down) is not kept.
+  Both composites per settings change still run; their keys still differ. Outputs unchanged bit
+  for bit, so `COMPOSITE_CACHE_VERSION` stays 11.
+- **Why:** each settings change sends two composites at once over the same base: the 2D carve
+  preview (`composite-dem.js::_hydroBody`, dem-merge on a weight-0 base: SRTMGL1, hydrorivers,
+  lakes) and the final-height export (`final-height.js`, `buildCompositeLayerSpec`: the same plus
+  `water_esa`). The difference is intended: the preview wants only the carve, the export lowers
+  ESA water too. Base and river carve were already shared (memo and lock); the lakes were not.
+  Colombia at 1100 px (click-through audit, 2026-12-23): lakes 1.2 s each alone, 2.1 s each side
+  by side; the pair went from 2.9 s to 1.9 s wall (warm base and carve).
+- **Rejected:** sending the same sources from both callers (the preview would wait on the ESA
+  water layer and the export would lose it); serving the preview from the export's cached carve
+  (they agree where finite, but the export runs only with final height on, and the remaining
+  per-composite work is ~0.5 s); a disk cache for the lakes (a reopen already hits the composite
+  cache).
+- **Supersedes / superseded by:** —
+- **Source:** perf audit `claude/e2e/perf/20261223-203826-server.log`
+
 ### 2026-10-14 — The DEM route uses the shared grid, and its cap is a cell budget
 - **Decision:** `GET /api/terrain/dem` takes an OpenTopography grid from `shared_base_grid`
   (`geo2stl/dem.py::fetch_dem(shared_dim=dim)`) and reads ESA water at the shared grid's scale for

@@ -82,3 +82,59 @@ def test_fetch_bbox_image_uses_aws_and_falls_back(monkeypatch, tmp_path):
     monkeypatch.setattr(wc, "_tile_exists", boom)
     assert sat.fetch_bbox_image(*args, scale=10, dataset="esa", use_cache=False) == "EE"
     assert ee_calls == [1]
+
+
+# --- parallel reads ---------------------------------------------------------------
+
+def _slow_stub(monkeypatch, existing, delay=0.0, fail=()):
+    import time
+
+    def read(name, b, shape):
+        time.sleep(delay)
+        if name in fail:
+            raise OSError("boom")
+        return np.full(shape, 1 + int(name[1:3]) + int(name[4:7]), np.uint8)
+    monkeypatch.setattr(wc, "_tile_exists", lambda name: name in existing)
+    monkeypatch.setattr(wc, "_read_block", read)
+
+
+def _names(N, S, E, W):
+    return {wc.tile_name(a, o) for a, o in wc.tiles_for_bbox(N, S, E, W)}
+
+
+def test_tiles_read_concurrently(monkeypatch):
+    import time
+    N, S, E, W = 11.9, 0.1, 15.9, 0.1    # lat 0..9 (4 rows) x lon 0..15 (6 cols) -> 24 tiles
+    names = _names(N, S, E, W)
+    _slow_stub(monkeypatch, names, delay=0.2)
+    t = time.perf_counter()
+    out = wc.fetch_worldcover(N, S, E, W, 20000)
+    dt = time.perf_counter() - t
+    assert len(names) >= 12
+    assert dt < 0.2 * len(names) / 3, dt
+    assert out.all()
+
+
+def test_parallel_equals_sequential_and_ocean_zero(monkeypatch):
+    N, S, E, W = 8.0, 1.0, 8.0, 1.0
+    names = sorted(_names(N, S, E, W))
+    _slow_stub(monkeypatch, set(names[::2]))          # every other tile is ocean
+    seq = wc.fetch_worldcover(N, S, E, W, 10000, workers=1)
+    par = wc.fetch_worldcover(N, S, E, W, 10000, workers=8)
+    assert np.array_equal(seq, par)
+    assert (seq == 0).any() and seq.any()
+
+
+def test_failing_tile_raises_not_dropped(monkeypatch):
+    N, S, E, W = 8.0, 1.0, 8.0, 1.0
+    names = _names(N, S, E, W)
+    _slow_stub(monkeypatch, names, fail={sorted(names)[1]})
+    with pytest.raises(OSError):
+        wc.fetch_worldcover(N, S, E, W, 10000, workers=8)
+
+
+def test_bbox_key_canonical():
+    assert sat._bbox_key(14, -6, -64, -84) == sat._bbox_key(14.0, -6.0, -64.0, -84.0)
+    assert sat._bbox_key(14.0000001, -6, -64, -84.0000001) == sat._bbox_key(14, -6, -64, -84)
+    assert sat._bbox_key(0.0, -0.0, 1, 2) == sat._bbox_key(0, 0, 1, 2)
+    assert sat._bbox_key(14, -6, -64, -84) == "14.0_-6.0_-64.0_-84.0"

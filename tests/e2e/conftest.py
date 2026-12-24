@@ -149,6 +149,6 @@ def browser_type_launch_args(browser_type_launch_args: dict) -> dict:
 
 @pytest.fixture(autouse=True)
 def _no_keys_dialog(context) -> None:
-    """The app opens the API-keys dialog on launch when the server has no keys (MainHeader.vue);
-    its overlay would cover the tabs. Mark it as already shown for this browser session."""
-    context.add_init_script("try { sessionStorage.setItem('map2stl_keysPrompted', '1'); } catch (e) {}")
+    """MainHeader.vue shows a slim "not set up" banner under the header when a key is missing;
+    it would push the page down. Mark it as dismissed for this browser session."""
+    context.add_init_script("try { sessionStorage.setItem('map2stl_keysBannerDismissed', '1'); } catch (e) {}")

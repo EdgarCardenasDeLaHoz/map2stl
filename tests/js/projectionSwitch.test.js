@@ -2,7 +2,9 @@
 // inverse projection (graticule.js geoAtFrac, which the preview warp uses) checked against
 // pixels the server actually produced.
 import { describe, it, expect } from 'vitest';
-import { afterPaint, awaitNewestDemLoad } from '../../app/client/static/js/modules/dem/projection-switch.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterPaint, awaitNewestDemLoad, isDemResponseCurrent } from '../../app/client/static/js/modules/dem/projection-switch.js';
 import { geoAtFrac } from '../../app/client/static/js/modules/dem/graticule.js';
 
 const EUROPA = { north: 68.65655, south: 27.83908, east: 47.28516, west: -16.34766 };
@@ -150,5 +152,32 @@ describe('awaitNewestDemLoad (stale and superseded responses)', () => {
             loader, hasDem: () => false, isCurrent: () => true,
         });
         expect(await out).toBe('failed');
+    });
+});
+
+describe('isDemResponseCurrent (a DEM load that lands after a region switch)', () => {
+    // The 2026-12-23 perf audit: Mexico's DEM (158 s) landed after the switch back to Colombia
+    // and was applied, so the composite carved Mexico with Colombia's river width (4.5, not 1).
+    const MEXICO = { north: 34, south: 13, east: -84, west: -118.5 };
+    const COLOMBIA = { north: 14, south: -6, east: -64, west: -84 };
+
+    it('keeps a response for the box still shown', () => {
+        expect(isDemResponseCurrent(MEXICO, { ...MEXICO })).toBe(true);
+        expect(isDemResponseCurrent(MEXICO, { ...MEXICO, west: -118.5 + 1e-9 })).toBe(true);
+    });
+    it('drops a response once another region is selected', () => {
+        expect(isDemResponseCurrent(MEXICO, COLOMBIA)).toBe(false);
+        expect(isDemResponseCurrent(MEXICO, { ...MEXICO, north: 34.01 })).toBe(false);
+    });
+    it('drops a response when nothing is selected any more', () => {
+        expect(isDemResponseCurrent(MEXICO, null)).toBe(false);
+    });
+    it('loadDEM checks it before applying a response', () => {
+        const src = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js',
+            'modules', 'dem', 'dem-main.js'), 'utf8');
+        const body = src.slice(src.indexOf('window.loadDEM = async function loadDEM'));
+        const check = body.indexOf('isDemResponseCurrent(');
+        expect(check).toBeGreaterThan(0);
+        expect(check).toBeLessThan(body.indexOf('window.appState.lastDemRequest ='));
     });
 });

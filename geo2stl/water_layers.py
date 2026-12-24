@@ -1071,6 +1071,10 @@ def _bbox_area_km2(north: float, south: float, east: float, west: float) -> floa
     return abs(north - south) * (M_PER_DEG_LAT / 1000) * abs(east - west) * (M_PER_DEG_SPHERE / 1000) * float(np.cos(lat))
 
 
+#: Lake grids kept in memory per lakes provider (see :func:`make_lakes_source`).
+LAKES_MEMO_MAX = 4
+
+
 def make_lakes_source(fetch_features, water_mask=None):
     """A terrain-relative ``lakes`` provider over *fetch_features(n, s, e, w)*.
 
@@ -1083,7 +1087,18 @@ def make_lakes_source(fetch_features, water_mask=None):
     shape)* - an open-water mask on the base grid; default
     :func:`geo2stl.hydrology.water_surface_mask`, the ESA layer the composite already
     uses - through :func:`water_mask_lakes`.
+
+    The grid is memoised per box, options and base DEM bytes (the last
+    :data:`LAKES_MEMO_MAX`), one build per key at a time: every settings change builds
+    two composites at once - the 2D carve preview (dem-merge, base weight 0) and the
+    final-height export (with ``water_esa``) - over the same base, and each built the
+    lakes itself (Colombia at 1100 px: 1.2 s each alone, 2.1 s each side by side).
     """
+    import hashlib
+
+    memo: OrderedDict = OrderedDict()
+    guard = threading.Lock()
+    locks: dict[str, list] = {}         # key -> [lock, callers holding or waiting]
 
     def provider(north, south, east, west, dim, options, base=None):
         options = options or {}
@@ -1093,6 +1108,39 @@ def make_lakes_source(fetch_features, water_mask=None):
         kw = dict(depth_m=float(options.get("depth_m", 2.0)),
                   min_area_m2=float(options.get("min_area_m2", 10_000.0)),
                   smooth=int(options.get("smooth", 3)))
+        base_arr = np.ascontiguousarray(base, dtype=np.float64)
+        key = repr((float(north), float(south), float(east), float(west), base_arr.shape,
+                    sorted(kw.items()), hashlib.sha1(base_arr.tobytes()).hexdigest()))
+        with guard:
+            hit = memo.get(key)
+            if hit is None:
+                entry = locks.setdefault(key, [threading.Lock(), 0])
+                entry[1] += 1
+        if hit is not None:
+            return hit.copy()
+        try:
+            with entry[0]:
+                with guard:
+                    hit = memo.get(key)
+                if hit is None:
+                    grid, keep = _build(north, south, east, west, base, kw)
+                    hit = np.asarray(grid)
+                    if keep:
+                        with guard:
+                            memo[key] = hit
+                            memo.move_to_end(key)
+                            while len(memo) > LAKES_MEMO_MAX:
+                                memo.popitem(last=False)
+        finally:
+            with guard:
+                entry[1] -= 1
+                if entry[1] == 0:
+                    locks.pop(key, None)
+        return hit.copy()
+
+    def _build(north, south, east, west, base, kw):
+        """(grid, keep): *keep* False when the source answered nothing, so a passing
+        failure (no Earth Engine, Overpass down) is retried next time, not remembered."""
         area_km2 = _bbox_area_km2(north, south, east, west)
         if area_km2 > OSM_LAKES_MAX_AREA_KM2:
             # OSM outlines for a large box mean many slow Overpass sub-queries (the Amazon
@@ -1103,10 +1151,11 @@ def make_lakes_source(fetch_features, water_mask=None):
             water = mask_fn(north, south, east, west, base.shape)
             if water is None:
                 logger.info("lakes layer: no open-water mask for this box; left out")
-                return np.zeros(base.shape)
-            return water_mask_lakes(water, base, north, south, east, west, **kw)
+                return np.zeros(base.shape), False
+            return water_mask_lakes(water, base, north, south, east, west, **kw), True
         fc = fetch_features(north, south, east, west) or {}
-        return lake_depth_grid(fc.get("features") or [], north, south, east, west, base, **kw)
+        return (lake_depth_grid(fc.get("features") or [], north, south, east, west, base, **kw),
+                bool(fc))
 
     provider.__name__ = "lakes_layer_source"
     provider.terrain_relative = True
