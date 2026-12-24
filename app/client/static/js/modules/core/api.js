@@ -372,12 +372,16 @@ window.api = (() => {
     // Settings
     // -------------------------------------------------------------------------
     const settings = {
-        /** Defaults; with the region's box ({north, south, east, west}) the DEM source is
-         *  the best one covering it (a regional lidar ground model where there is one). */
-        default: (bbox) => {
-            const ok = bbox && ['north', 'south', 'east', 'west'].every((k) => Number.isFinite(Number(bbox[k])));
-            const q = ok ? `?${new URLSearchParams({ north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west })}` : '';
-            return _fetch(`/api/settings/default${q}`);
+        /** Defaults; with the region ({north, south, east, west, parameters: {dim}}) the DEM
+         *  source is the best one covering its box at its resolution (a regional lidar ground
+         *  model only where a pixel is finer than SRTM's 30 m). */
+        default: (region) => {
+            const ok = region && ['north', 'south', 'east', 'west'].every((k) => Number.isFinite(Number(region[k])));
+            if (!ok) return _fetch('/api/settings/default');
+            const p = { north: region.north, south: region.south, east: region.east, west: region.west };
+            const dim = Number(region.parameters?.dim);
+            if (Number.isFinite(dim) && dim > 0) p.dim = dim;
+            return _fetch(`/api/settings/default?${new URLSearchParams(p)}`);
         },
     };
 

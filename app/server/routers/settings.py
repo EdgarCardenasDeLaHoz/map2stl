@@ -18,16 +18,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["settings"])
 
 
-def _default_dem_source(bbox=None) -> str:
+def _default_dem_source(bbox=None, dim: int | None = None) -> str:
     """The best DEM source for *bbox*: a regional lidar ground model that covers it (Spain:
     IDEE MDT), else SRTMGL1 with an OpenTopography key, else the local source."""
     from geo2stl import opentopo
     from geo2stl.dem import default_dem_source
 
-    return default_dem_source(bool(opentopo.get_api_key()), bbox=bbox)
+    return default_dem_source(bool(opentopo.get_api_key()), bbox=bbox, dim=dim)
 
 
-def _default_region_settings(bbox=None) -> dict:
+def _default_region_settings(bbox=None, dim: int | None = None) -> dict:
     """Return the browser client default grouped settings payload (for the region box
     *bbox* ``(north, south, east, west)`` when given: its best DEM source)."""
     return {
@@ -40,7 +40,7 @@ def _default_region_settings(bbox=None) -> dict:
             "subtract_water": True,
             # The best source for the box: a regional lidar ground model, else SRTM 30 m
             # with an OpenTopography key, else the best local store.
-            "dem_source": _default_dem_source(bbox),
+            "dem_source": _default_dem_source(bbox, dim),
             "show_sat": False,
         },
         "projection": {
@@ -221,14 +221,17 @@ async def list_datasets():
 
 @router.get("/api/settings/default")
 async def get_default_settings(north: float | None = None, south: float | None = None,
-                               east: float | None = None, west: float | None = None):
+                               east: float | None = None, west: float | None = None,
+                               dim: int | None = None):
     """Return the canonical grouped browser-client settings defaults.
 
-    With the region's box, the DEM source is the best one for that box (user 2026-12-23:
-    "make the best model available the default for all regions").
+    With the region's box (and its grid's longer side *dim*, default 600), the DEM source is
+    the best one for that box at that resolution (user 2026-12-23: "make the best model
+    available the default for all regions", "only use the finer meshes if it adds value at
+    the resolution of the region").
     """
     bbox = None if None in (north, south, east, west) else (north, south, east, west)
-    return JSONResponse(content={"settings": _default_region_settings(bbox)})
+    return JSONResponse(content={"settings": _default_region_settings(bbox, dim)})
 
 
 @router.get("/api/settings")

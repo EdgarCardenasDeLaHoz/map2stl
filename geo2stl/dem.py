@@ -141,10 +141,28 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
 #: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
 #: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
 REGIONAL_SOURCES: tuple = (idee_mdt,)
+#: Native cell of the global default (SRTMGL1). A regional model is worth fetching only where
+#: a region's pixel is finer than this: on coarser pixels SRTM already has a sample per pixel
+#: and its metre-scale errors vanish in the relief (user 2026-12-23: "only use the finer
+#: meshes if it adds value at the resolution of the region").
+GLOBAL_RESOLUTION_M = 30.0
+#: The region grid's longer side when the caller does not say (the settings default).
+DEFAULT_DIM = 600
 
 
-def regional_dem_source(north: float, south: float, east: float, west: float) -> str | None:
-    """The finest regional ground model covering the box, or None."""
+def region_pixel_m(north: float, south: float, east: float, west: float,
+                   dim: int | None = None) -> float:
+    """Ground size of one pixel of the region's grid: its longer side over *dim*."""
+    w_m, h_m = bbox_size_m({"north": north, "south": south, "east": east, "west": west})
+    return max(w_m, h_m, 1.0) / max(int(dim or DEFAULT_DIM), 1)
+
+
+def regional_dem_source(north: float, south: float, east: float, west: float,
+                        dim: int | None = None) -> str | None:
+    """The finest regional ground model covering the whole box, when it adds detail at the
+    region's resolution (*dim* px on the longer side); else None."""
+    if region_pixel_m(north, south, east, west, dim) >= GLOBAL_RESOLUTION_M:
+        return None
     for mod in sorted(REGIONAL_SOURCES, key=lambda m: m.RESOLUTION_M):
         if mod.covers_whole_box(north, south, east, west):
             return mod.SOURCE_ID
@@ -153,18 +171,19 @@ def regional_dem_source(north: float, south: float, east: float, west: float) ->
 
 def default_dem_source(api_key_configured: bool,
                        h5_available: bool | None = None,
-                       bbox=None) -> str:
+                       bbox=None, dim: int | None = None) -> str:
     """The DEM source a new region starts with: the best one available for its box.
 
     A regional lidar ground model that covers *bbox* (``(north, south, east, west)`` or a
-    dict) comes first; then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
+    dict) comes first, when the region's pixel (longer side over *dim*, default 600) is finer
+    than SRTM's 30 m; then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
     configured; without one, the best local store: the ~90 m SRTM3 H5 file if present,
     else the tile store (``local``).
     """
     if bbox is not None:
         if isinstance(bbox, dict):
             bbox = (bbox["north"], bbox["south"], bbox["east"], bbox["west"])
-        regional = regional_dem_source(*bbox)
+        regional = regional_dem_source(*bbox, dim=dim)
         if regional:
             return regional
     if api_key_configured:

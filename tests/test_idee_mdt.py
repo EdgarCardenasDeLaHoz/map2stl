@@ -190,3 +190,25 @@ def test_settings_default_takes_the_region_box(client, borders, monkeypatch):
     q = "north=44.0&south=36.0&east=3.5&west=-9.6"
     assert client.get(f"/api/settings/default?{q}").json()["settings"]["dem"]["dem_source"] == "SRTMGL1"
     assert client.get("/api/settings/default").json()["settings"]["dem"]["dem_source"] == "SRTMGL1"
+
+
+SIERRA_NEVADA = (37.25, 36.9167, -2.75, -3.5833)     # 74 x 37 km
+
+
+def test_finer_ground_only_where_it_adds_detail(borders):
+    """Sierra Nevada at 600 px has 123 m pixels: SRTM's 30 m already fills them."""
+    assert dem.region_pixel_m(*SIERRA_NEVADA, dim=600) == pytest.approx(123, abs=2)
+    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA) == "SRTMGL1"
+    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, dim=600) == "SRTMGL1"
+    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, dim=4000) == "IDEE_MDT"   # 18 m
+    assert dem.default_dem_source(True, False, bbox=GRANADA, dim=1000) == "IDEE_MDT"         # 2.8 m
+    assert dem.default_dem_source(True, False, bbox=GRANADA, dim=50) == "SRTMGL1"            # 56 m
+
+
+def test_settings_default_takes_the_region_resolution(client, borders, monkeypatch):
+    from geo2stl import opentopo
+    monkeypatch.setattr(opentopo, "get_api_key", lambda: "k")
+    q = "north=37.25&south=36.9167&east=-2.75&west=-3.5833"
+    get = lambda extra="": client.get(f"/api/settings/default?{q}{extra}").json()["settings"]["dem"]["dem_source"]  # noqa: E731
+    assert get() == "SRTMGL1"
+    assert get("&dim=4000") == "IDEE_MDT"

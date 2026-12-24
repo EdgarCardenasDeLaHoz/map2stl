@@ -2,14 +2,14 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
-### 2026-12-23 — ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
+### 2026-12-23 â€” ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
 - **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
   v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,
   nearest resampling to the EE grid (`grid_shape`: scale m / `M_PER_DEG_LAT` to degrees), tiles stitched, a 404 tile = ocean = class 0.
   A network error falls back to the old EE path (`_ee_download`). Same disk cache, same shape and dtype.
 - **Why:** EE sign-in kept expiring and every region open wasted ~24 s on a failing EE call. Granada at scale 10: 199x346, classes 10-60, 4.3 s cold.
-- **Rejected:** removing EE — still the fallback; v100/2020 (EE's version) — v200/2021 is the current release, class codes are the same.
-- **Supersedes / superseded by:** —
+- **Rejected:** removing EE â€” still the fallback; v100/2020 (EE's version) â€” v200/2021 is the current release, class codes are the same.
+- **Supersedes / superseded by:** â€”
 
 ### 2026-12-12 â€” ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
 - **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
@@ -179,6 +179,11 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
     `presets.js::loadAndApplyRegionSettings`) is the finest regional ground model whose data
     covers the *whole* box (`REGIONAL_SOURCES`, `covers_whole_box`), else the old rule (SRTMGL1
     with an OpenTopography key, else the local stores).
+  - Only where it adds detail: the region's pixel (longer side / its grid `dim`, default 600)
+    must be finer than SRTM's 30 m (`GLOBAL_RESOLUTION_M`). Saved regions: Granada 2.8 m and
+    Barcelona Eixample 4.2 m qualify; Sierra Nevada 123 m, Spain 921 m, Iberia 2.3 km do not
+    (user 2026-12-23: "only use the finer meshes if it adds value at the resolution of the
+    region").
   - "Whole box" = no more than 0.2 % of it on another country's land (Natural Earth 10 m
     countries, `geo2stl/borders.py::land_share_by_country`); sea is fine. Without the borders
     file the default stays global.
