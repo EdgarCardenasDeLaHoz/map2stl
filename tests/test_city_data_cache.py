@@ -312,6 +312,44 @@ class TestRefresh:
         _, fetch = _get(0.5, 5.0)                          # and later requests get the new data
         assert fetch.call_count == 0
 
+    def test_refresh_updates_every_tolerance_of_the_area(self, tmp_data_dir):
+        # Cartagena 2026-12-24: a refresh at 0.5 m left the 3.0 m entry the app reads stale.
+        old = _payload([_building(100, 100, 20, 10)])
+        coarse = _seed(old, tol=3.0, min_area=5.0)
+        legacy = _seed(old, tol=1.0, min_area=5.0, params=False)
+        inner_bbox = dict(north=39.958, south=39.9505, east=-75.145, west=-75.169)
+        inner = _seed(old, tol=3.0, min_area=5.0, bbox=inner_bbox)
+        outer_bbox = dict(north=39.970, south=39.940, east=-75.130, west=-75.180)
+        outer = _seed(old, tol=3.0, min_area=5.0, bbox=outer_bbox)
+        tall = _building(300, 300, 20, 10)
+        tall["properties"]["height_m"] = 55.0
+        new = _payload([_building(100, 100, 20, 10), tall])
+        self._get_refresh({k: v for k, v in new.items() if k != "city_pipeline_version"})
+        for key in (coarse, legacy):
+            assert len(read_osm_cache(key)["buildings"]["features"]) == 2
+        assert len(read_osm_cache(inner)["buildings"]["features"]) == 2   # inside the refresh
+        assert len(read_osm_cache(outer)["buildings"]["features"]) == 1   # larger: left alone
+        payload, _ = city_data.read_city_layers_any_tolerance(
+            BBOX["north"], BBOX["south"], BBOX["east"], BBOX["west"], panorama_heights="off")
+        assert len(payload["buildings"]["features"]) == 2
+
+    def test_refresh_keeps_an_entry_s_other_layers(self, tmp_data_dir):
+        road = {"type": "Feature", "properties": {"highway": "residential"},
+                "geometry": {"type": "LineString",
+                             "coordinates": [[BBOX["west"], BBOX["south"]],
+                                             [BBOX["east"], BBOX["north"]]]}}
+        coarse = _seed(_payload([_building(100, 100, 20, 10)], roads=_fc(road)),
+                       tol=3.0, min_area=5.0)
+        new = _payload([_building(100, 100, 20, 10), _building(300, 300, 20, 10)])
+        with patch("app.server.core.city_data.fetch_osm_data",
+                   return_value={"buildings": new["buildings"]}), \
+                patch("app.server.core.city_data.enhance_city_data", side_effect=lambda d, *a: d):
+            city_data.get_city_layers(BBOX["north"], BBOX["south"], BBOX["east"], BBOX["west"],
+                                      ["buildings"], 0.5, 5.0, refresh=True)
+        entry = read_osm_cache(coarse)
+        assert len(entry["buildings"]["features"]) == 2
+        assert len(entry["roads"]["features"]) == 1
+
     def test_failed_refresh_keeps_the_cached_layer(self, tmp_data_dir):
         key = _seed(_payload([_building(100, 100, 20, 10)]), tol=0.5, min_area=5.0)
         new = _payload([_building(100, 100, 20, 10), _building(300, 300, 20, 10)])

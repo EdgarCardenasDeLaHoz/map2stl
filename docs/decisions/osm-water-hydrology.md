@@ -380,3 +380,12 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 - **Not done:** no `CITY_PIPELINE_VERSION` bump, which would refetch every cached city from Overpass.
   - Only areas whose OSM data carries such tags are affected.
   - A refresh (`refresh=true`) rebuilds them.
+
+## A refresh updates every saved tolerance of the area (2026-12-24)
+- **Found:** Cartagena had three entries for one bbox: 3.0 m (what the app and `read_city_layers_any_tolerance` read), 0.5 m and raw 0.0. A refresh at 0.5 m rewrote only the 0.5 m and raw entries, so the app kept showing the old buildings.
+- **Fix:** after a refresh, `_refresh_entries_within` rewrites the refreshed layers in every other entry for the same bbox or a bbox inside it.
+  - Each entry gets them derived at its own tolerance and min area.
+  - Its other layers are kept.
+  - Legacy entries without params are found by probing, as `_candidates` does.
+- **Entries for a larger bbox are left alone:** a smaller fetch can't rebuild them, and lookups prefer the exact bbox.
+- **Rejected:** deleting the sibling entries. Cache files are not deleted while the cache review is pending, and rewriting serves the new data without a refetch.

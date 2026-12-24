@@ -192,6 +192,9 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     if ok:
         write_osm_cache(key, result, _params(north, south, east, west,
                                              simplify_tolerance, min_area))
+    if refresh and fetched:
+        _refresh_entries_within(fetched, north, south, east, west,
+                                skip={key, raw_cache_key(north, south, east, west)})
     return with_panorama_heights(with_roof_shapes(
         with_survey_heights(with_low_default_heights(result), north, south, east, west),
         north, south, east, west, roof_shapes, roof_progress),
@@ -231,6 +234,69 @@ def with_panorama_heights(payload: dict, north: float, south: float, east: float
         logger.info("Panorama heights: %d buildings from %s", stats["buildings"],
                     [r["name"] for r in stats["reports"] if r["applied"]])
     return {**payload, "buildings": fc, "panorama_heights": stats}
+
+
+def _entries_within(north, south, east, west) -> list[dict]:
+    """Cached entries (params with ``key``) for this bbox or a bbox inside it, any settings.
+
+    Entries recorded with params, plus legacy entries found by probing this exact bbox at
+    the old fixed tolerances and areas (as :func:`_candidates` does)."""
+    n, s, e, w = _bbox4(north, south, east, west)
+    found: dict[str, dict] = {}
+    for m in list_osm_cache_params():
+        try:
+            mn, ms, me, mw = _bbox4(m["north"], m["south"], m["east"], m["west"])
+            inside = mn <= n and ms >= s and me <= e and mw >= w
+            float(m["tol"]), float(m["min_area"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if inside:
+            found[m["key"]] = m
+    osm_dir = _gc.CACHE_ROOT / "osm"
+    for t in _LEGACY_TOLS:
+        for a in _LEGACY_AREAS:
+            for tv in _variants(t):
+                for av in _variants(a):
+                    k = osm_cache_key(north, south, east, west, tv, av)
+                    if k not in found and (osm_dir / f"{k}.json.gz").exists():
+                        found[k] = {**_params(n, s, e, w, float(t), float(a)), "key": k}
+    return list(found.values())
+
+
+def _refresh_entries_within(fresh: dict, north, south, east, west, skip: set) -> int:
+    """After a refresh, rewrite ``fresh``'s layers (raw settings) in every other cached entry
+    for this bbox or one inside it, at that entry's own tolerance and min area; the entry's
+    other layers stay. Returns how many entries were rewritten.
+
+    A refresh used to update only the requested tolerance's entry and the raw one, so the
+    entry the app reads (3.0 m, :func:`read_city_layers_any_tolerance`) kept the old
+    buildings (Cartagena, 2026-12-24). Entries for a larger bbox are left: a smaller fetch
+    cannot rebuild them. Nothing is deleted.
+    """
+    layers = {k: v for k, v in fresh.items() if _is_fc(v) and "error" not in v}
+    if not layers:
+        return 0
+    n_done = 0
+    for m in _entries_within(north, south, east, west):
+        if m["key"] in skip:
+            continue
+        old = read_osm_cache(m["key"])
+        if not old:
+            continue
+        mine = {k: v for k, v in layers.items() if k in old}   # only layers it already had
+        if not mine:
+            continue
+        derived = derive_city_payload(mine, RAW_TOLERANCE, RAW_MIN_AREA,
+                                      m["north"], m["south"], m["east"], m["west"],
+                                      float(m["tol"]), float(m["min_area"]))
+        new = {**old, **{k: derived[k] for k in mine}, "cache_key": m["key"]}
+        new.setdefault("city_pipeline_version", CITY_PIPELINE_VERSION)
+        params = {k: v for k, v in m.items() if k != "key"}
+        write_osm_cache(m["key"], new, params)
+        n_done += 1
+        logger.info("OSM refresh also updated %s (tol %s, min_area %s): %s",
+                    m["key"][:8], m["tol"], m["min_area"], sorted(mine))
+    return n_done
 
 
 def _write_raw(fetched: dict, north, south, east, west) -> None:
