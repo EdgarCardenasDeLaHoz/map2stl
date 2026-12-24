@@ -303,16 +303,24 @@
       </div>
     </div>
   </div>
+  <div v-if="bannerOpen" class="keys-banner" role="status" id="keysBanner">
+    <span class="keys-banner-text">{{ bannerText(missing) }}</span>
+    <button type="button" class="keys-banner-btn" @click="bannerSetUp">Set up</button>
+    <button type="button" class="keys-banner-x" aria-label="Dismiss" title="Dismiss for this session" @click="dismissBanner">&times;</button>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
 import {
   printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,
 } from '../../../modules/regions/printed-models.js';
+import {
+  missingSources, bannerText, isDismissed, dismiss,
+} from '../../../modules/ui/keys-banner.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -447,18 +455,23 @@ function openKeys() {
   fetchTileStore();
 }
 
-// On opening the app, ask for the keys when the server has none (user 2026-12-12: "when I
-// open the app it should ask me to sign in if there are no keys"). Once per browser
-// session, so closing the dialog is not undone by every reload.
-const KEYS_PROMPTED = 'map2stl_keysPrompted';
+// Slim banner under the header when a source is not set up (replaces the modal that opened itself
+// ~5 s after load). Shown only after /api/auth/status resolves, once per session unless dismissed.
+const missing = ref<string[]>([]);
+const bannerOpen = computed(() => missing.value.length > 0 && !keysOpen.value);
+// The dialog re-checks the status as keys are saved: keep the banner in step with it.
+watch([eeStatus, otopoStatus], ([ee, ot]) => {
+  if (ee === null || ot === null || !missing.value.length) return;
+  missing.value = missingSources({ earth_engine: { authenticated: ee }, opentopo: { authenticated: ot } });
+});
+function dismissBanner() { dismiss(); missing.value = []; }
+function bannerSetUp() { openKeys(); }
 onMounted(async () => {
   try {
-    if (sessionStorage.getItem(KEYS_PROMPTED)) return;
+    if (isDismissed()) return;
     const res = await fetch('/api/auth/status');
     const data = await res.json();
-    if (data.earth_engine?.authenticated && data.opentopo?.authenticated) return;
-    sessionStorage.setItem(KEYS_PROMPTED, '1');
-    openKeys();
+    missing.value = missingSources(data);
   } catch { /* server unreachable: other banners report that */ }
 });
 
@@ -811,6 +824,16 @@ async function saveTilePath() {
 .help-text { display: flex; flex-direction: column; min-width: 0; }
 .help-n { font-weight: 600; font-size: 13px; }
 .help-d { color: var(--text-muted); font-size: 12px; }
+
+/* Slim non-blocking banner under the header (pushes content down, covers nothing) */
+.keys-banner {
+  display: flex; align-items: center; gap: 10px; padding: 6px 16px; flex-shrink: 0;
+  background: #1c1c1e; border-bottom: 1px solid #2c2c2e; font-size: 13px; color: var(--text-muted, #a1a1a6);
+}
+.keys-banner-text { flex: 1; min-width: 0; color: #f5f5f7; }
+.keys-banner-btn { padding: 3px 14px; border: 0; border-radius: 8px; background: #2a6fdb; color: #fff; font-weight: 600; cursor: pointer; }
+.keys-banner-x { background: transparent; border: 0; color: var(--text-muted, #a1a1a6); font-size: 18px; line-height: 1; cursor: pointer; }
+.keys-banner-x:hover { color: #fff; }
 
 /* Keys modal overlay */
 .keys-overlay {

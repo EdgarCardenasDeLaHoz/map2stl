@@ -169,3 +169,6 @@ folders stored per PC so the other PC's paths stop showing as broken.
   not keyed by `COMPUTERNAME` inside it (two PCs writing one OneDrive file make conflict copies).
 - Earth Engine sign-in uses our own loopback listener on top of `ee.oauth` helpers, not
   `ee.oauth.Flow("localhost")` (no `state`, no timeout, crashes on cancel).
+
+## Start-up prompt (2026-12-24)
+No modal at load. `MainHeader.vue` shows a slim banner under the header ("<Source> not set up", Set up opens this sheet, x hides it for the session via sessionStorage `map2stl_keysBannerDismissed`) once `/api/auth/status` resolves and only for sources it reports as not working. Logic: `app/client/static/js/modules/ui/keys-banner.js`.
