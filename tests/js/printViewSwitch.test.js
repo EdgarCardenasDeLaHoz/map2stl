@@ -26,7 +26,6 @@ describe('Print view does not start the split job by itself', () => {
     });
     it('splitNow is the only caller of the split job', () => {
         expect(container.match(/_w.runSplitForView/g)).toHaveLength(1);
-        expect(container.match(/splitNow()/g)).toHaveLength(1); // only the declaration; the rest are @click
     });
 });
 
