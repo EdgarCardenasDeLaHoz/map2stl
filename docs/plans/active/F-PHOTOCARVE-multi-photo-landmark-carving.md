@@ -48,7 +48,7 @@ landmark; output as fitted building parts; Cartagena cameras registered against 
 
 ## Target files
 
-`tools/photo_label/register_model.py` (new), `tools/photo_label/carve.py` (new),
+`city2stl/photo_label/register_model.py` (new), `tools/photo_label/carve.py` (new),
 `tools/photo_label/server.py` (routes), `tools/photo_label/index.html` (carve view, Register vs
 model button), `city2stl/landmarks.py` (override writer), tests
 `tests/test_photo_label_register_model.py`, `tests/test_photo_label_carve.py`.

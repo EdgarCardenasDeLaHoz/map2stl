@@ -1,66 +1,32 @@
-"""Photo-label photos, bad-photo flags and label files of a region (`regions.Config`).
-
-Moved from `tools/photo_label/server.py` (F-UNIFY Phase 3).
-"""
+"""Photo listing, bad-photo flags and label files: the data behind /api/photos, /api/photo/flag and /api/labels."""
 from __future__ import annotations
 
 import json
-import re
 import threading
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from geo2stl.cache import atomic_write_json
 
-from .regions import IMG_EXT, Config, name_at
+from .footprints import name_at
+from .paths import (
+    Conflict,
+    _is_seed_frame,
+    _is_seed_strip,
+    flags_path,
+    image_size,
+    label_path,
+    photo_files,
+    photo_rel,
+    require_photo,
+    safe_photo,
+    same_photo,
+)
 
-
-def image_size(path: Path) -> tuple[int, int]:
-    from PIL import Image
-    with Image.open(path) as im:
-        return im.size
-
-
-_EXT_RANK = {".png": 0, ".jpg": 1, ".jpeg": 1, ".webp": 2}
-
-
-_DERIVED = re.compile(r"^(overlay|landmarks_)|_depth|_labels|_baseline", re.I)
-
-
-_SEED_NONFRAME = re.compile(r"^pano(_|$)|_(mask|seg)$", re.I)   # strip / masks beside the frames of a seed folder
-
-
-def _is_seed_nonframe(p: Path) -> bool:
-    """True for the stitched strip, masks and segmentations inside `03_seeds/seed_*/` (not photos)."""
-    return p.parent.parent.name == "03_seeds" and bool(_SEED_NONFRAME.search(p.stem))
-
-
-def photo_files(cfg: Config) -> list[tuple[str, Path, Path]]:
-    """(root key, root folder, file) per folder+stem across the roots (png, else jpg, else webp)."""
-    best: dict[tuple, tuple[str, Path, Path]] = {}
-    for key, root in cfg.photo_roots.items():
-        if not root.is_dir():
-            continue
-        for p in sorted(root.rglob("*")):
-            ext = p.suffix.lower()
-            if ext not in IMG_EXT or _DERIVED.search(p.stem) or _is_seed_nonframe(p):
-                continue
-            k = (key, p.parent, p.stem)
-            if k not in best or _EXT_RANK[ext] < _EXT_RANK[best[k][2].suffix.lower()]:
-                best[k] = (key, root, p)
-    return sorted(best.values(), key=lambda t: (t[0], t[2]))
-
-
-def photo_rel(key: str, root: Path, p: Path) -> str:
-    rel = p.relative_to(root).as_posix()
-    return f"{key}/{rel}" if key else rel
-
+if TYPE_CHECKING:
+    from .regions import Config
 
 _FLAGS_LOCK = threading.Lock()
-
-
-def flags_path(cfg: Config) -> Path:
-    """Bad-photo flags of a region, beside its label files."""
-    return cfg.annotations_dir / f"{cfg.region}_photo_flags.json"
+_LABELS_LOCK = threading.Lock()
 
 
 def load_flags(cfg: Config) -> dict[str, dict]:
@@ -73,11 +39,16 @@ def load_flags(cfg: Config) -> dict[str, dict]:
 
 def list_photos(cfg: Config, include_bad: bool = False) -> list[dict]:
     """One entry per folder+stem (png, else jpg, else webp); derived outputs are hidden.
-    Photos flagged bad (api_photo_flag) are left out unless `include_bad`, which lists them
-    with `bad: true` (unflagged entries keep the {path, w, h} shape)."""
+    Photos flagged bad (photo_flag) are left out unless `include_bad`, which lists them
+    with `bad: true` (unflagged entries keep the {path, w, h} shape). A seed strip adds
+    `projection: "pano_cylindrical"`. The list follows `photo_files` order (seed roots first, strip first
+    in its folder) and leaves out the single frames of a seed folder that has a strip (`_is_seed_frame`):
+    they stay in `photo_files` and open by path."""
     flags = load_flags(cfg)
     out = []
     for key, root, p in photo_files(cfg):
+        if _is_seed_frame(p):
+            continue
         rel = photo_rel(key, root, p)
         bad = rel in flags
         if bad and not include_bad:
@@ -86,7 +57,8 @@ def list_photos(cfg: Config, include_bad: bool = False) -> list[dict]:
             w, h = image_size(p)
         except Exception:  # noqa: BLE001 - an unreadable image is just not listed
             continue
-        out.append({"path": rel, "w": w, "h": h, **({"bad": True} if bad else {})})
+        out.append({"path": rel, "w": w, "h": h, **({"bad": True} if bad else {}),
+                    **({"projection": "pano_cylindrical"} if _is_seed_strip(p) else {})})
     return out
 
 
@@ -117,45 +89,54 @@ def photo_flag(cfg: Config, body: dict) -> dict:
             "count_flagged": _set_flag(cfg, rel, bad, str(body.get("reason") or ""))}
 
 
-def safe_photo(cfg: Config, rel: str) -> Path | None:
-    """The image file `rel` names inside one of the photo roots, else None.
-
-    A keyed root owns the paths starting `<key>/`; the unkeyed root takes everything else.
-    """
-    cands = [(root, rel[len(key) + 1:]) for key, root in cfg.photo_roots.items()
-             if key and rel.startswith(key + "/")]
-    if "" in cfg.photo_roots:
-        cands.append((cfg.photo_roots[""], rel))
-    for root, sub in cands:
-        base = root.resolve()
-        p = (base / sub).resolve()
-        if base in p.parents and p.suffix.lower() in IMG_EXT and p.is_file():
-            return p
-    return None
-
-
-def label_path(cfg: Config, rel: str) -> Path:
-    stem = Path(rel).with_suffix("").as_posix()
-    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_") or "photo"
-    return cfg.annotations_dir / f"{cfg.region}_{safe}.json"
+def _owner_clash(p, rel: str) -> bool:
+    """True when the label file `p` exists and its `file` field names a different photo than `rel`
+    (two photos whose paths map to one file name). A file without `file` belongs to whoever asks."""
+    try:
+        owner = json.loads(p.read_text(encoding="utf-8")).get("file")
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(owner, str) and not same_photo(owner, rel)
 
 
 def get_labels(cfg: Config, rel: str) -> dict:
+    """Saved pairs of photo `rel` (BadRequest without one); none for a photo that has no file, or whose
+    label file belongs to another photo with the same file name. Unknown photos are not a 404 here:
+    the page asks for labels of whatever it lists, and a stale name simply has none."""
     p = label_path(cfg, rel)
-    if not p.is_file():
+    if not p.is_file() or _owner_clash(p, rel):
         return {"photo": rel, "labels": []}
-    return json.loads(p.read_text(encoding="utf-8"))
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        doc = None
+    if not isinstance(doc, dict):          # valid JSON that is not an object (or garbage): treat as empty
+        return {"photo": rel, "labels": []}
+    if isinstance(doc.get("labels"), list):      # a skyline row never belongs to a label file (see `save_labels`)
+        doc["labels"] = [r for r in doc["labels"] if not (isinstance(r, dict) and r.get("source") == "skyline")]
+    return doc
+
+
+def get_skyline(cfg: Config, rel: str) -> dict:
+    """Read-only skyline pairs of a seed strip (`seeds.skyline_pairs`), for the page's cyan auto dots. Never
+    saved (`save_labels` drops them). Unknown photo: NotFound; a photo with none (or no report): empty."""
+    from .seeds import skyline_pairs
+    photo = require_photo(cfg, rel)
+    try:
+        return {"photo": rel, "skyline": skyline_pairs(photo, cfg)}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"photo": rel, "skyline": []}
 
 
 def save_labels(cfg: Config, body: dict) -> dict:
-    rel = body["photo"]
-    photo = safe_photo(cfg, rel)
-    if photo is None:
-        raise ValueError(f"no such photo: {rel}")
+    rel = body.get("photo")
+    photo = require_photo(cfg, rel)
     w, h = body.get("image_px") or image_size(photo)
     fc = cfg.footprints()
     labels = []
     for lab in body.get("labels", []):
+        if lab.get("source") == "skyline":      # read-only reference points: never written to the label file
+            continue
         lat, lon = float(lab["lat"]), float(lab["lon"])
         nm = name_at(fc, lat, lon)
         row = {"label": str(lab.get("label") or nm or "P"), "osm_names": [nm] if nm else [],
@@ -165,23 +146,26 @@ def save_labels(cfg: Config, body: dict) -> dict:
         if lab.get("auto"):
             row["auto"] = True
         labels.append(row)
-    doc = {"region": cfg.region, "file": rel, "image_px": [int(w), int(h)],
-           "projection": "pinhole", "labels": labels}
     cam = body.get("camera")
+    if isinstance(cam, dict) and (cam.get("column_only") or cam.get("elev_m") is None):
+        body, cam = {k: v for k, v in body.items() if k != "camera"}, None   # a column-only pose is not a camera
+    is_pano = _is_seed_strip(photo) or (isinstance(cam, dict) and cam.get("projection") == "pano_cylindrical")
+    doc = {"region": cfg.region, "file": rel, "image_px": [int(w), int(h)],
+           "projection": "pano_cylindrical" if is_pano else "pinhole", "labels": labels}
+    p = label_path(cfg, rel)
     if isinstance(cam, dict) and cam:  # the solved camera, so the page can draw buildings without re-solving
         doc["camera"] = cam
         doc["camera_source"] = str(body.get("camera_source") or "solve")
-    p = label_path(cfg, rel)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
+    with _LABELS_LOCK:
+        if _owner_clash(p, rel):
+            raise Conflict(f"{p.name} already holds the labels of another photo; rename one of the two")
+        atomic_write_json(p, doc, indent=2, ensure_ascii=False)
     return {"ok": True, "saved": str(p), "n": len(labels)}
 
 
 def photo_rgb(cfg: Config, rel: str):
     import cv2
-    photo = safe_photo(cfg, rel)
-    if photo is None:
-        raise ValueError(f"no such photo: {rel}")
+    photo = require_photo(cfg, rel)
     img = cv2.imread(str(photo), cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError(f"cannot read photo: {rel}")

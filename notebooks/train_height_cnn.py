@@ -9,8 +9,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from app.paths import REPO_ROOT
-from tools.ml.eval import detect_arch  # noqa: E402
-from tools.ml.train.train import TrainConfig, train_v3  # noqa: E402
+from city2stl.resources import free_gpu_cache, wait_for_gpu
+from tools.ml.eval.eval import detect_arch
+from tools.ml.train.train import TrainConfig, train_v3
 
 TILE_DIR   = REPO_ROOT / "cache" / "height_tiles_osm"
 CHECKPOINT = REPO_ROOT / "models" / "roofnet_v3s.pt"
@@ -20,10 +21,14 @@ ARCH       = "v3s"
 EPOCHS     = 30
 BATCH_SIZE = 8
 LR         = 3e-4
-DEVICE     = "cpu"
+GPU_GB     = 2.5   # VRAM to wait for; fits the 4 GB GTX 1650 at BATCH_SIZE 8
+DEVICE     = "cpu"  # set in main(): "cuda" once the GPU governor grants it
 
 
 def main() -> None:
+    global DEVICE
+    # Wait for the shared GPU lock and free VRAM; CPU only when there is no CUDA.
+    DEVICE = "cuda" if wait_for_gpu(GPU_GB) else "cpu"
     print(f"Tile dir  : {TILE_DIR}")
     print(f"Checkpoint: {CHECKPOINT}")
     print(f"Arch      : {ARCH}  epochs={EPOCHS}  lr={LR}  device={DEVICE}")
@@ -162,4 +167,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        free_gpu_cache()

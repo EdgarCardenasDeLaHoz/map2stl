@@ -5,7 +5,6 @@ import json
 import math
 import os
 import socket
-import sys
 import threading
 import urllib.error
 import urllib.request
@@ -28,11 +27,9 @@ def _png(path, size=(40, 30)):
 
 
 def _tool(name):
-    """Import a tools/photo_label module by its bare name (the server does the same)."""
-    d = str(SERVER.parent)
-    if d not in sys.path:
-        sys.path.insert(0, d)
-    return importlib.import_module(name)
+    """A photo-label library module by its short name (city2stl.photo_label, pano_camera in city2stl.skyline)."""
+    pkg = "city2stl.skyline" if name == "pano_camera" else "city2stl.photo_label"
+    return importlib.import_module(f"{pkg}.{name}")
 
 
 @pytest.fixture(scope="module")

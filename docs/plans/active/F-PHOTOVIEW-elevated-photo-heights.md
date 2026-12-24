@@ -138,7 +138,7 @@ confirm", camera unknown, Commons bulk run yes, CPU for the three photos (this P
 are built and run once. The target is not met.
 
 - **Depth view in the photo-label tool** (2026-10-24). Tabs Photo depth / Google depth /
-  Difference (`tools/photo_label/static/depth-view.js::dvGoogle`, `depth.py::api_depth_fit`). On photo 1
+  Difference (`tools/photo_label/static/depth-view.js::dvGoogle`, `depth.py::depth_fit`). On photo 1
   Depth Anything fits Google's mesh depth with 4,710 pairs at 6 % median error. The Google
   render only settled once the tile proxy reused connections (`tiles.py::pooled_urlopen`,
   HTTP/1.1, `loopback_v6`): a cold view now settles in about 30 s instead of never. An
@@ -283,7 +283,7 @@ Footprint is flag-only. Mesh comes from lidar, not from the photo.
 
 ### G2 Roof
 
-- `tools/photo_label/orient.py::classify` / `building_summary` at the full depth grid (CPU allowed
+- `city2stl/photo_label/orient.py::classify` / `building_summary` at the full depth grid (CPU allowed
   for these few photos, per user).
 - Ridge from a bimodal split of the pitched cells' facings; second cue is Hough tile lines on the
   roof pixels reprojected to the roof plane.

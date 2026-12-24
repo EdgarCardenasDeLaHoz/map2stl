@@ -403,7 +403,7 @@ def test_tiles_injects_key_and_strips_client_key(tiles):
 
 
 def test_tiles_503_without_key(tiles):
-    from tools.photo_label.paths import DEFAULT_DEM
+    from city2stl.photo_label.paths import DEFAULT_DEM
     if not DEFAULT_DEM.is_file():
         pytest.skip("needs the Granada DEM in the local cache")
     start, calls, _, _ = tiles

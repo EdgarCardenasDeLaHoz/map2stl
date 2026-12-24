@@ -1,16 +1,13 @@
 """photo-label tool: `tools/photo_label/mask_heights.py` on a synthetic scene (flat DEM, one tower,
 a pinhole camera, a hand-drawn class mask)."""
 import math
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "photo_label"))
-import mask_heights as mh  # noqa: E402
-
+from city2stl.photo_label import mask_heights as mh  # noqa: E402
 from city2stl.skyline.photo_view import PinholeCamera  # noqa: E402
 
 LAT, LON = 10.40, -75.55

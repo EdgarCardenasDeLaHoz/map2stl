@@ -143,3 +143,12 @@ describe('F12 flush on region switch', () => {
         expect(order).toEqual([1, 2]);
     });
 });
+
+describe('best DEM source per region', () => {
+    it('asks for the defaults with the selected region box', async () => {
+        win.appState.selectedRegion = { name: 'A', north: 37.19, south: 37.17, east: -3.58, west: -3.61 };
+        api.regions.getSettings.mockResolvedValueOnce({ data: { settings: {} }, error: null });
+        await win.loadAndApplyRegionSettings('A');
+        expect(api.settings.default).toHaveBeenCalledWith(win.appState.selectedRegion);
+    });
+});

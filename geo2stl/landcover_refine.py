@@ -3,7 +3,7 @@
 ESA WorldCover is a 10 m class grid. On a terrain finer than that (Granada at
 1000 px is 2.8 m per pixel) the nearest-upsampled grid shows 10 m stair steps
 along every class boundary. Two refinements run on the class grid *after* it is
-projected to the request's grid (``app/server/routers/terrain.py::get_terrain_esa_land_cover``):
+projected to the request's grid (``app/server/routers/_terrain/layers.py::get_terrain_esa_land_cover``):
 
 1. :func:`refine_edges` — satellite-guided edges. Only pixels within about one
    ESA cell of a class boundary may change, and only to a class present in that

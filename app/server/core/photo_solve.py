@@ -5,8 +5,7 @@ both call the ``city2stl.photo_label`` package (regions, photos, camera solve, s
 per-region ``Config``; this module adds only what the page needs on top (a status per photo, an upload, the heights table, a footprint
 window for the map, the Commons search). No Google request is made from here: the tool's
 Google 3D proxy, its 3D map mode and the render-based ``api_register_step`` are not exposed, and
-the Config is built with no API key so none could be sent. Only the bad-photo screening still
-runs from the tool server (``tool()``), until ``screen.py`` moves into the package too.
+the Config is built with no API key so none could be sent.
 
 Environment overrides (scratch runs and tests):
 
@@ -17,30 +16,27 @@ Environment overrides (scratch runs and tests):
 from __future__ import annotations
 
 import datetime
-import importlib.util
 import json
 import math
 import os
 import re
-import sys
 import threading
 from pathlib import Path
 
-from app.paths import REPO_ROOT
-from city2stl.photo_label import candidates as _candidates
+from city2stl.photo_label import footprints as _footprints
+from city2stl.photo_label import paths as _paths
 from city2stl.photo_label import photos as _photos
 from city2stl.photo_label import regions as _regions_mod
+from city2stl.photo_label import screening as _screening
 from city2stl.photo_label import solve as _solve
 from city2stl.skyline.camera_solver import M_PER_DEG_LAT
 from city2stl.skyline.photo_view import building_height
 
-TOOL_DIR = REPO_ROOT / "tools" / "photo_label"
 MAX_UPLOAD = 40 * 1024 * 1024
 UPLOAD_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 SOURCE = "photo"           # height_source written by "Use these heights" (Phase 5 reads it)
 
 _lock = threading.Lock()
-_tool = None
 _regions = None
 
 
@@ -48,28 +44,12 @@ class UnknownRegion(LookupError):
     pass
 
 
-def tool():
-    """The photo_label server module, loaded once under the name ``photo_label_server`` (screening only)."""
-    global _tool
-    with _lock:
-        if _tool is None:
-            for p in (str(REPO_ROOT), str(TOOL_DIR)):
-                if p not in sys.path:
-                    sys.path.insert(0, p)
-            spec = importlib.util.spec_from_file_location("photo_label_server", TOOL_DIR / "server.py")
-            mod = importlib.util.module_from_spec(spec)
-            sys.modules["photo_label_server"] = mod
-            spec.loader.exec_module(mod)
-            _tool = mod
-        return _tool
-
-
 def annotations_dir() -> Path:
-    return Path(os.environ.get("MAP2STL_PHOTO_ANNOTATIONS_DIR") or _regions_mod.ANNOTATIONS)
+    return Path(os.environ.get("MAP2STL_PHOTO_ANNOTATIONS_DIR") or _paths.ANNOTATIONS)
 
 
 def regions_file() -> Path:
-    return Path(os.environ.get("MAP2STL_PHOTO_REGIONS_FILE") or _regions_mod.REGIONS_FILE)
+    return Path(os.environ.get("MAP2STL_PHOTO_REGIONS_FILE") or _paths.REGIONS_FILE)
 
 
 def regions():
@@ -103,15 +83,15 @@ def list_regions() -> list[dict]:
     for rid in reg.ids():
         c = reg.get(rid)
         out.append({"id": rid, "label": reg._specs[rid]["label"],
-                    "photos": len(_photos.photo_files(c)),
-                    "view": _regions_mod.start_view(c)})
+                    "photos": len(_paths.photo_files(c)),
+                    "view": _solve.start_view(c)})
     return out
 
 
 # ---------- photos -----------------------------------------------------------------------------
 
 def _label_doc(c, rel: str) -> dict | None:
-    p = _photos.label_path(c, rel)
+    p = _paths.label_path(c, rel)
     if not p.is_file():
         return None
     try:
@@ -135,12 +115,12 @@ def list_photos(region: str) -> list[dict]:
 
 
 def photo_file(region: str, rel: str) -> Path | None:
-    return _photos.safe_photo(cfg(region), rel)
+    return _paths.safe_photo(cfg(region), rel)
 
 
 def get_labels(region: str, rel: str) -> dict:
     c = cfg(region)
-    if _photos.safe_photo(c, rel) is None:
+    if _paths.safe_photo(c, rel) is None:
         raise FileNotFoundError(f"no such photo: {rel}")
     return _photos.get_labels(c, rel)
 
@@ -154,11 +134,11 @@ def flag(region: str, rel: str, bad: bool, reason: str = "") -> dict:
 
 
 def screen_start(region: str) -> dict:
-    return tool().api_photos_screen(cfg(region), {})
+    return _screening.photos_screen(cfg(region), {})
 
 
 def screen_state(region: str) -> dict:
-    return tool().api_photos_screen_state(cfg(region))
+    return _screening.photos_screen_state(cfg(region))
 
 
 def _upload_root(c) -> tuple[str, Path]:
@@ -197,8 +177,8 @@ def add_photo(region: str, filename: str, data: bytes) -> dict:
     folder.mkdir(parents=True)
     dest = folder / f"photo{'.jpg' if ext == '.jpeg' else ext}"
     dest.write_bytes(data)
-    rel = _photos.photo_rel(key, root, dest)
-    w, h = _photos.image_size(dest)
+    rel = _paths.photo_rel(key, root, dest)
+    w, h = _paths.image_size(dest)
     return {"path": rel, "w": w, "h": h, "pairs": 0, "solved": False}
 
 
@@ -228,7 +208,7 @@ def heights_table(c, labels: list[dict], res: dict) -> list[dict]:
         if h is None or not math.isfinite(float(h)):
             continue
         lat, lon = float(lb["lat"]), float(lb["lon"])
-        name = _regions_mod.name_at(fc, lat, lon)
+        name = _footprints.name_at(fc, lat, lon)
         rows.append({"index": i, "building": name or str(lb.get("label") or f"Building {i + 1}"),
                      "lat": lat, "lon": lon, "photo_m": round(float(h), 1),
                      "osm_m": round(float(h0[i]), 1) if i < len(h0) and h0[i] else None})
@@ -281,7 +261,7 @@ def candidates(region: str, rel: str, refresh: bool = False, progress=None) -> d
     """Start poses for a photo with no pairs: skyline vs the DEM horizon (no Google, no render)."""
     if progress:
         progress(10, "Matching the photo's skyline to the terrain")
-    return _candidates.register_candidates(cfg(region), {"photo": rel, "refresh": refresh})
+    return _solve.register_candidates(cfg(region), {"photo": rel, "refresh": refresh})
 
 
 # ---------- heights ---------------------------------------------------------------------------
@@ -301,7 +281,7 @@ def load_heights(region: str) -> dict:
 def save_heights(region: str, rel: str, rows: list[dict]) -> dict:
     """Keep the heights read from one photo, source ``photo``. Never touches OSM tags, survey or LiDAR."""
     c = cfg(region)
-    if _photos.safe_photo(c, rel) is None:
+    if _paths.safe_photo(c, rel) is None:
         raise FileNotFoundError(f"no such photo: {rel}")
     clean = [{"building": str(r.get("building") or ""), "lat": float(r["lat"]), "lon": float(r["lon"]),
               "height_m": float(r["photo_m"]),

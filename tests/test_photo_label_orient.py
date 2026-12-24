@@ -3,7 +3,6 @@ import base64
 import importlib.util
 import json
 import math
-import sys
 import threading
 import urllib.request
 from pathlib import Path
@@ -14,9 +13,7 @@ from PIL import Image
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
 SERVER = TOOLS / "server.py"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-import orient  # noqa: E402
+from city2stl.photo_label import orient  # noqa: E402
 
 CAM = {"lat": 37.0, "lon": -3.0, "elev_m": 100.0, "heading_deg": 0.0, "pitch_deg": 0.0,
        "roll_deg": 0.0, "f_px": 500.0, "width": 640, "height": 480}
@@ -241,7 +238,7 @@ def test_route_fits_photo_depth_to_building_distances(env):
 
 def test_full_res_refine_masks_sky_and_keeps_planes(tmp_path):
     """roofwall: wall + pitched roof planes at full res, sky label masked, palette PNG written."""
-    import roofwall
+    from city2stl.photo_label import roofwall
     gw, gh = 160, 120
     cam = dict(CAM, width=gw, height=gh, f_px=125.0)
     d, fwd = _rays(cam, gw, gh)
@@ -279,7 +276,7 @@ def _plane_z_cam(n, p0, d, fwd):
 
 
 def test_building_vote_roof_majority_keeps_walls():
-    import roofwall
+    from city2stl.photo_label import roofwall
     cls = np.full((20, 20), 3, np.uint8)
     cls[:16, :10] = 2                                    # flat outnumbers pitched roof px in building 0
     cls[:, 8:10] = 4                                     # wall strip stays per pixel

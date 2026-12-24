@@ -114,7 +114,7 @@ export const GROUPS: Record<string, LayerGroups> = {
       { kind: 'switch', label: 'Keep the grid size', icon: '⤢', color: '#636366', id: 'paramMaintainDimensions', adv: true,
         hint: 'Stretch back to the full size after projecting' },
     ],
-    links: [{ label: 'Clear cached downloads', click: 'clearRegionCacheBtn' }, { label: 'Settings as JSON', click: 'jsonViewToggleBtn' }],
+    links: [{ label: 'Clear cached downloads', click: 'clearRegionCacheBtn' }],
     view: [
       { kind: 'switch', label: 'Straight grid', icon: '#', color: '#636366', id: 'showGridlines', hint: 'Straight lines, degrees on the edges' },
       { kind: 'switch', label: 'True grid', icon: '🌐', color: '#ff9f0a', id: 'showRealGrid',

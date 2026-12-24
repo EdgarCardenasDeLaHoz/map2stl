@@ -2,6 +2,35 @@
 
 Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants live, and what is and is not the pipeline. Related: [mesh-pipeline.md](mesh-pipeline.md), [repo-tooling-docs.md](repo-tooling-docs.md).
 
+### 2026-11-21 — The photo-label modules live in `city2stl/photo_label/`; the tool keeps the HTTP layer
+- **Decision:** merging `photopano-sattall` (TM) into F-UNIFY moved TM's split server modules
+  (`paths`, `footprints`, `latlon`, `regions`, `photos`, `seeds`, `solve`, `screening`, `screen`,
+  `depth`, `orient`, `roofwall`, `mask_heights`, `modelapi`, `model_glb`, `register`,
+  `register_model`) into the package `city2stl/photo_label/`, imported relatively, with master's
+  public names (`solve`, `project`, `register_candidates`, `get_labels`, `photo_flag`,
+  `photos_screen`, `depth_info`, `model_info`, ...). `pano_camera.py` went to
+  `city2stl/skyline/pano_camera.py`. TM's terrain-solve and projection changes (strip camera,
+  off-DEM labels, measured heights, cylindrical faces) were ported into `camera_solver.py` /
+  `photo_view.py`. Master's `city2stl/photo_label/candidates.py` is gone: `seeds.py` and
+  `solve.py::register_candidates` replace it. `tools/photo_label/` keeps `server.py` (binds the
+  package functions as `api_*` routes under their old names), `tiles.py` (Google tile client and
+  cache), the `terrain_solve.py` / `auto_pose.py` shims, `regions.json` and the page.
+  `app/server/core/photo_solve.py` calls the package for screening too and no longer loads the
+  tool server (`tool()` removed).
+- **Why:** one tree with TM's features and master's architecture (library logic in the package,
+  tools hold only routes and UI). Taking TM's modules as the content and applying master's names
+  kept TM's fixes without splitting the server a second time.
+- **Rejected:** keeping TM's modules in `tools/photo_label/` imported through `sys.path`: two homes
+  for the same logic, and plain-name imports shared across test loads.
+- **Supersedes / superseded by:** supersedes the folder layout of the 2026-11-01 photo-label split
+  below; its job-state-on-`Config` part still holds. Tests patch
+  `sys.modules["city2stl.photo_label.<mod>"]`. Also supersedes master's 2026-12-23 merge note
+  (tool kept its own module copies, folding them in left open): merging master 899c9a9 into this
+  line folded them in, porting master's later tool fixes (column-only poses are not saved as a
+  camera, strip labels stamped `pano_cylindrical`, non-object label files read as empty, strip
+  x residual wrapped at the seam) into `photos.py`, `solve.py` and `camera_solver.py`.
+- **Source:** merge of `origin/photopano-sattall` (e940f98) into master's F-UNIFY line.
+
 ### 2026-11-01 — Skyline cache paths resolve at call time, reports share one shell, big skyline files split behind façades
 - **Decision:**
   - Cache paths from `local_dir()` are functions, not import-time constants: `streetview_io._sv_image_cache_dir()`, `satellite_image._cache_dir()`, `benchmark_geometry.benchmark_runs()`. A per-run `SkylineConfig.local_dir` (`config.use`) reaches them.
@@ -50,6 +79,25 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 - **Supersedes / superseded by:** supersedes the "app loads `tools/photo_label/server.py`" note in the Phase 4 part 3 entry of `docs/index/photo-label.md`.
 - **Source:** F-UNIFY Phase 3 (`docs/plans/active/F-UNIFY-one-app.md`). Tests: `tests/test_photo_label_*.py`, `tests/test_skyline_camera_solver.py`, `tests/test_registration_*.py`.
 
+### 2026-10-31 — A skyline run is one library call with one SkylineConfig and a JSON report sidecar
+- **Decision:**
+  - `city2stl/skyline/config.py::SkylineConfig` holds every run switch. It is built from site JSON, then env, then request overrides (`SkylineConfig.build`). An unknown override raises.
+  - The env vars still override. `config.py::ENV` maps each one to a field and a parser that keeps the old parse, and it is the inventory of the env reads.
+  - The active config is a ContextVar (`config.use`, `config.current`), so concurrent jobs do not share switches; `geo2stl/google_usage.py::bind` carries it into thread pools.
+  - `city2stl/skyline/service.py::run_region` -> `RegionResult` (summary, heights rows, report paths, cost = paid / cached counts from `google_usage.tally`, skipped paid fetches).
+    - `region_pdf.py::run_region_pdf_report`, `scripts/08_region_skyline_pdf.py` and `app/server/core/skyline_runs.py::run_region` are wrappers over it.
+  - Each report writes `report_summary.json` (`report_index.py::write_sidecar`, `SCHEMA` 1). `report_index.py::read_sidecar` is read by `app/server/routers/reports.py::_region_entry`, `skyline_runs.py::_header` and `scripts/build_landing_page.py`. A missing, invalid or stale sidecar falls back to the `index.html` parse.
+- **Why:**
+  - The env vars were read at import time in a dozen modules, so the app could not set them per request, and two jobs in one process would share them.
+  - The app needs the cost counters and the skipped paid fetches per job, not from the global usage file.
+  - Parsing the report HTML for the stats was fragile.
+- **Rejected:**
+  - Module-level env constants (the old `region_config._F_SKY*`): fixed at import.
+  - A mutable global setter (`ownership.set_site_flags`): it leaks between concurrent jobs.
+  - Keeping the stats only in the HTML: every reader has to re-parse it.
+- **Supersedes / superseded by:** supersedes `ownership.set_site_flags` and the `region_config` flag constants.
+- **Source:** F-UNIFY Phase 2 part A (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline_service.py`.
+
 ### 2026-11-01 — The photo-label server is split into modules; job state lives on Config
 - **Decision:** `tools/photo_label/server.py` keeps only the HTTP handler, `make_server` and `main`,
   plus explicit re-exports for its importers (`app/server/core/photo_solve.py`, `claude/scripts`,
@@ -70,31 +118,6 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 - **Supersedes / superseded by:** —
 - **Source:** photo-label audit 2026-11-01. Merge note: branch `tools-pages` adds
   `google_usage.record("tiles_root")` in `LabelHandler._proxy_tiles`; that call is now `tiles.urlopen`.
-- **Merge note (2026-12-23, photopano-sattall into master):** master's F-UNIFY Phase 3 (entry
-  above) moved the same server logic into `city2stl/photo_label/` at the same time. The merge keeps
-  this split for the tool (`tools/photo_label/server.py` imports its sibling modules, and
-  `terrain_solve.py` keeps its own copy with the panorama-strip, fixed-height and off-DEM changes),
-  while the app goes through `city2stl/photo_label/`. `tools/photo_label/auto_pose.py` stays master's
-  shim. Folding the tool modules into the package is open work.
-
-### 2026-10-31 — A skyline run is one library call with one SkylineConfig and a JSON report sidecar
-- **Decision:**
-  - `city2stl/skyline/config.py::SkylineConfig` holds every run switch. It is built from site JSON, then env, then request overrides (`SkylineConfig.build`). An unknown override raises.
-  - The env vars still override. `config.py::ENV` maps each one to a field and a parser that keeps the old parse, and it is the inventory of the env reads.
-  - The active config is a ContextVar (`config.use`, `config.current`), so concurrent jobs do not share switches; `geo2stl/google_usage.py::bind` carries it into thread pools.
-  - `city2stl/skyline/service.py::run_region` -> `RegionResult` (summary, heights rows, report paths, cost = paid / cached counts from `google_usage.tally`, skipped paid fetches).
-    - `region_pdf.py::run_region_pdf_report`, `scripts/08_region_skyline_pdf.py` and `app/server/core/skyline_runs.py::run_region` are wrappers over it.
-  - Each report writes `report_summary.json` (`report_index.py::write_sidecar`, `SCHEMA` 1). `report_index.py::read_sidecar` is read by `app/server/routers/reports.py::_region_entry`, `skyline_runs.py::_header` and `scripts/build_landing_page.py`. A missing, invalid or stale sidecar falls back to the `index.html` parse.
-- **Why:**
-  - The env vars were read at import time in a dozen modules, so the app could not set them per request, and two jobs in one process would share them.
-  - The app needs the cost counters and the skipped paid fetches per job, not from the global usage file.
-  - Parsing the report HTML for the stats was fragile.
-- **Rejected:**
-  - Module-level env constants (the old `region_config._F_SKY*`): fixed at import.
-  - A mutable global setter (`ownership.set_site_flags`): it leaks between concurrent jobs.
-  - Keeping the stats only in the HTML: every reader has to re-parse it.
-- **Supersedes / superseded by:** supersedes `ownership.set_site_flags` and the `region_config` flag constants.
-- **Source:** F-UNIFY Phase 2 part A (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline_service.py`.
 
 ### 2026-10-28 — Dead code removed in F-UNIFY step 7
 - **Decision:** removed, each off by default or with no user:

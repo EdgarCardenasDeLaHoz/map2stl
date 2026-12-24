@@ -5,7 +5,7 @@ column_top", "Page and scorer agree"). Proposal: [F-MASKFIT](../../proposals.md)
 
 ## Goal
 
-The mask-heights loop (`tools/photo_label/mask_heights.py`) reads a building's height from the
+The mask-heights loop (`city2stl/photo_label/mask_heights.py`) reads a building's height from the
 SegFormer mask column above its projected footprint. A review of Cartagena on 2026-11-17 (39 seed
 frames, 3 strips) found the photo masks agree with each other (the SegFormer and depth skylines are
 within 0.3 to 0.4 deg) but not with the model: depth-vs-model IoU is 0.31 to 0.67. About 40 percent of
@@ -38,7 +38,7 @@ from the scorer.
 
 ## Target files
 
-- `tools/photo_label/mask_heights.py` (`analyse_frame`, `column_top`, new `assign_blobs`,
+- `city2stl/photo_label/mask_heights.py` (`analyse_frame`, `column_top`, new `assign_blobs`,
   `unmatched_blobs`, `find_reassignments`)
 - `tools/photo_label/terrain_solve.py` (`project_buildings`, `measured_outline`)
 - `tools/photo_label/static/draw.js` (dashed outline drawing and its label)

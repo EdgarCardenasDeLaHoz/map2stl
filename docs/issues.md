@@ -9,11 +9,6 @@ _Last updated: 2026-11-21_
 - Section ids `0c` and `3` are cited from code (`city2stl/height/providers/google_3d.py`,
   `city2stl/height/providers/gba.py`): keep them.
 
-## e2e tests wait for removed Edit-strip buttons (found 2026-11-21, open)
-- **Symptom:** 6 tests in `tests/e2e/test_export_pipeline.py` (3) and `tests/e2e/test_mesh_import.py` (3) wait for `.dem-strip-btn` buttons labelled "Export", "Composite" or "View". The Edit strip now has only "Guide" and "Hide" (an earlier F-UNIFY change), so they time out. The e2e suite is outside the default pytest run, so nothing flagged it.
-- **Fix:** rewrite their navigation to reach Extrude and Composite the way the app does now, when the Edit and Extrude pages move to Vue (F-UNIFY Phase 6).
-- **Running e2e offline:** needs `pytest-playwright` (not in the venv), `NO_PROXY=127.0.0.1,localhost` when a dead proxy is set, `MAP2STL_DB_PATH` set to a scratch copy of `data.db`, and `MAP2STL_MICROPOLITAN_DIR` when running outside the OneDrive folder.
-
 ## Align tool plate heightmap fills with its own pixel rule, untested (found 2026-10-28, open)
 - **Symptom:** `tools/align_tool/plate_vectors.py::polygons_to_heightmap` burns footprints with `cv2.fillPoly` on rounded vertices. Everything else uses `numpy2stl.raster.burn_polygons` and its cell-centre rule, so plate footprint edges can sit up to a pixel off the app's.
 - **Fix:** add a golden-pixel test, switch to `burn_polygons` (`bounds=(W,S,E,N)`, then `flipud`, since the plate grid has row 0 = south), and re-check one plate registration score.
@@ -28,7 +23,7 @@ _Last updated: 2026-11-21_
 - **Also:** truth scoring counts nested `building:part`s as separate buildings. Dedupe them.
 - Diagnosis scratch from the session that found it: the session scratchpad `truthdiag/`.
 
-## SRTM terrain on the Alhambra hill is ±15 m off (found 2026-10-23, open)
+## SRTM terrain on the Alhambra hill is ±15 m off (found 2026-10-23, fix built 2026-12-23 on branch `spain-mdt-dem`)
 
 - **Symptom:** in F-PANOVIEW view 3 (Plaza de los Aljibes) the Alcazaba towers look half their
   height. The tower meshes are right; the camera stands about 15 m above their bases.
@@ -40,12 +35,17 @@ _Last updated: 2026-11-21_
   Torre del Homenaje 776 m, Torre de la Vela 767 m.
 - **Effect:** buildings on steep ground stand on the wrong base. Their heights above the terrain
   are right, so `score_export_heights.py` does not see it.
-- **Fix (not started):** a DEM source for Spain from the free IDEE MDT WCS (5 m; 2 m where
-  covered) beside SRTM, or a correction of SRTM toward it. No OpenTopography (COP30) calls.
+- **Fix (built 2026-12-23, branch `spain-mdt-dem`):** DEM source `IDEE_MDT`
+  (`geo2stl/idee_mdt.py`), the free IDEE WCS ground model at 5 m (25 m / 200 m on boxes over
+  ~20 km). Alhambra cut rebuilt on it: terrain vs lidar median |error| 3.2 m -> 0.5 m, p90
+  9.5 m -> 1.8 m; whole surface (all layers) vs a 1 m lidar surface median 5.5 m -> 2.3 m.
+  A global source over Spain now names it in the Fetch tab's sampling hint, and it is the
+  default for a region wholly in Spain ([decision](decisions/terrain-dem.md)). Still open: the
+  2 m product where flown (not in the WCS).
 ## Photo-label Orientation tab: photo and Google labels disagree (open, 2026-10-26)
 
 Tested on `granada_cathedral` (Granada region, saved camera). The chain runs end to end
-(`tools/photo_label/orient.py`, `depth.py::api_depth_orient`, `tools/photo_label/static/orient.js::dvOrient`), but:
+(`city2stl/photo_label/orient.py`, `depth.py::depth_orient`, `tools/photo_label/static/orient.js::dvOrient`), but:
 
 - Per-pixel agreement between the photo-depth and Google-depth labels is 38%; roof type agrees
   on 128 of 199 buildings (e.g. 124052626 is pitched from the photo, flat from Google).
@@ -219,11 +219,11 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
   `requirements.txt` pins `pyarrow[s3]>=14,<26`; a failed region raises
   `geo2stl/hydrology.py::HydroRiversUnavailable` (the composite skips and retries the layer);
   `water_layers.py::river_carve_layers` never caches an empty carve;
-  `app/server/routers/terrain.py::_print_payload_complete` keeps incomplete previews out of
+  `app/server/routers/_terrain/hydrology.py::_print_payload_complete` keeps incomplete previews out of
   the cache; `COMPOSITE_CACHE_VERSION` 8 drops composites cut without rivers.
 - **Still open:** the running server must be restarted to load the fix and the pyarrow 25 DLL
   (then delete `site-packages/~yarrow`, left by the in-use upgrade). The legacy
-  `terrain.py::_hydrorivers_layers` path (no `dem_source`) still caches `water=None` as zeros.
+  `_terrain/hydrology.py::_hydrorivers_layers` path (no `dem_source`) still caches `water=None` as zeros.
   This PC has no `ocean_root` store, so the DEM sea fallback never runs here.
 
 ## Projections: wings printed as a flat slab (open; crop is opt-in, 2026-10-17)

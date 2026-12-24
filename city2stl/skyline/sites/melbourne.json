@@ -1,0 +1,16 @@
+{
+  "name": "melbourne",
+  "north": -37.7722,
+  "south": -37.8678,
+  "east": 145.0205,
+  "west": 144.8995,
+  "max_plausible_height_m": 300,
+  "use_satellite_footprints": false,
+  "use_cross_view_scoring": true,
+  "use_pano_coastline_recovery": true,
+  "drive_pano_recovery_anchor": true,
+  "pano_only_pdf": true,
+  "seed_urls": [],
+  "anchor_offsets_deg": {},
+  "negative_seeds": []
+}

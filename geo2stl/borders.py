@@ -34,8 +34,8 @@ _LOCK = threading.Lock()
 
 
 def _cache_dir() -> Path:
-    from geo2stl.hydrology import _MAP2STL_ROOT
-    return Path(_MAP2STL_ROOT) / "cache" / "natural_earth"
+    from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
+    return Path(_gc.CACHE_ROOT) / "natural_earth"
 
 
 def border_lines(kind: str):
@@ -147,3 +147,50 @@ def _burn_lines(mappings: list, shape: tuple[int, int], bounds) -> np.ndarray:
     aff = Affine((east - west) / w, 0.0, west, 0.0, -(north - south) / h, north)
     return rasterize([(m, 1) for m in mappings], out_shape=(h, w), transform=aff,
                      fill=0, all_touched=False, dtype=np.uint8)
+
+
+#: Natural Earth 10 m country polygons (``ADM0_A3`` codes), for "which countries' land does
+#: a box hold" (the default DEM source: a national ground model only where it has data).
+NE_COUNTRIES = "ne_10m_admin_0_countries.zip"
+_COUNTRIES: dict = {}
+
+
+def country_polygons():
+    """Natural Earth 10 m countries as a GeoDataFrame with ``ADM0_A3`` and ``geometry``.
+
+    Downloaded once to ``cache/natural_earth/`` (like :func:`border_lines`), then held in memory.
+    """
+    import geopandas as gpd
+
+    with _LOCK:
+        gdf = _COUNTRIES.get("gdf")
+        if gdf is None:
+            path = _cache_dir() / NE_COUNTRIES
+            if not path.exists():
+                import requests
+                path.parent.mkdir(parents=True, exist_ok=True)
+                url = f"https://naciscdn.org/naturalearth/10m/cultural/{NE_COUNTRIES}"
+                logger.info("Downloading Natural Earth countries: %s", url)
+                resp = requests.get(url, timeout=120)
+                resp.raise_for_status()
+                tmp = path.with_suffix(".part")
+                tmp.write_bytes(resp.content)
+                tmp.replace(path)
+            gdf = gpd.read_file(f"zip://{path}")[["ADM0_A3", "geometry"]].reset_index(drop=True)
+            _COUNTRIES["gdf"] = gdf
+        return gdf
+
+
+def land_share_by_country(north: float, south: float, east: float, west: float) -> dict:
+    """``{ADM0_A3: share of the box's area that is that country's land}`` (sea not counted)."""
+    from shapely.geometry import box
+
+    gdf = country_polygons()
+    b = box(west, south, east, north)
+    if b.area <= 0:
+        return {}
+    hits = gdf[gdf.intersects(b)]
+    return {code: geom.intersection(b).area / b.area
+            for code, geom in zip(hits["ADM0_A3"], hits.geometry, strict=True)
+            if not geom.intersection(b).is_empty}
+

@@ -49,7 +49,7 @@ def test_projection_stamp_follows_camera(mod, cfg):
 
 
 def test_projection_stamp_of_seed_strip(mod, cfg, monkeypatch):
-    import photos
+    from city2stl.photo_label import photos
     monkeypatch.setattr(photos, "_is_seed_strip", lambda p: True)
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB})
     assert _saved(mod, cfg)["projection"] == "pano_cylindrical"
@@ -78,9 +78,9 @@ def test_non_object_label_file_reads_as_empty(mod, cfg):
 
 
 def test_label_items_skips_unparsable_camera(mod, cfg, tmp_path, monkeypatch, capsys):
-    import register_model as rm
-    import server
-    p = server.safe_photo(cfg, "granada_x/photo.png")
+    from city2stl.photo_label import register_model as rm
+    from city2stl.photo_label.paths import safe_photo
+    p = safe_photo(cfg, "granada_x/photo.png")
     assert p is not None
     ann = Path(cfg.annotations_dir)
     ann.mkdir(parents=True, exist_ok=True)
@@ -93,8 +93,8 @@ def test_label_items_skips_unparsable_camera(mod, cfg, tmp_path, monkeypatch, ca
 
 
 def test_pano_residual_wraps_over_the_seam():
-    import terrain_solve as ts
-    from pano_camera import PanoCamera
+    from city2stl.skyline.camera_solver import _solve_terrain_once
+    from city2stl.skyline.pano_camera import PanoCamera
     cam = PanoCamera.from_centre(37.0, -3.0, 10.0, 0.0, 0.0, 300.0, 720, 100)
     x, _ = cam.project_ll(37.0, -3.0 + 0.001, 10.0)          # east of the camera
     x = float(x)
@@ -103,8 +103,8 @@ def test_pano_residual_wraps_over_the_seam():
     dem = lambda la, lo: np.zeros(np.shape(la))  # noqa: E731
     labels = [{"x": seam_x, "y": 50.0, "lat": 37.0, "lon": -3.0 + 0.001 * k, "label": f"P{k}"} for k in range(1, 7)]
     # smoke: the solver runs on seam-straddling labels without blowing up on a 720 px residual
-    ts._solve(dem, labels, 720, 100, {"lat": 37.0, "lon": -3.0, "heading_deg": 0.0, "f_px": 300.0}, 1, False,
-              None, True)
+    _solve_terrain_once(dem, labels, 720, 100, {"lat": 37.0, "lon": -3.0, "heading_deg": 0.0, "f_px": 300.0}, 1, False,
+                        None, True)
     assert lat.size == lon.size
 
 
@@ -158,46 +158,25 @@ def test_opentopo_atomic_write_and_corrupt_cache_is_dropped(tmp_path, monkeypatc
     assert calls == [1, 1] and len(list(tmp_path.glob("*.tif"))) == 1
 
 
-def _write_shp(d, name="HydroRIVERS_v10_eu.shp", parts=(".shp", ".shx", ".dbf")):
-    d.mkdir(parents=True, exist_ok=True)
-    for e in parts:
-        (d / name).with_suffix(e).write_bytes(b"x")
-    return d / name
-
-
-def test_hydrology_partial_cache_is_not_trusted(tmp_path, monkeypatch):
-    from geo2stl import hydrology as hy
-    monkeypatch.setattr(hy, "_cache_dir", lambda: tmp_path)
-    assert hy._shp_complete(_write_shp(tmp_path / "a"))
-    assert not hy._shp_complete(_write_shp(tmp_path / "b", parts=(".shp",)))
-    # a partial original is ignored, so a download is attempted (no network: urls blocked here)
-    _write_shp(tmp_path / "HydroRIVERS_v10_eu", parts=(".shp",))
-    monkeypatch.setitem(hy._REGION_URLS, "eu", "")
-    assert hy._ensure_region_shapefile("eu") is None
-
-
-def test_hydrology_extract_is_published_only_when_complete(tmp_path, monkeypatch):
-    import io
-    import zipfile
-
+def test_hydrology_failed_download_builds_nothing_and_leaves_no_temp(tmp_path, monkeypatch):
+    """No old parquet and a failing download: None, and no shapefile folder or temp zip is left
+    (geo2stl/hydrology.py::_ensure_region_parquet; v2 keeps no shapefiles)."""
     import requests
 
     from geo2stl import hydrology as hy
     monkeypatch.setattr(hy, "_cache_dir", lambda: tmp_path)
     monkeypatch.setitem(hy._REGION_URLS, "eu", "http://invalid.test/x.zip")
-    monkeypatch.setattr(hy, "_simplify_and_cache_shapefile", lambda shp, region: None)
 
-    def zipped(names):
-        b = io.BytesIO()
-        with zipfile.ZipFile(b, "w") as z:
-            for n in names:
-                z.writestr(n, b"x")
-        return b.getvalue()
+    def boom(*a, **k):
+        raise requests.ConnectionError("blocked")
 
-    for names, ok in ((["r.shp"], False), (["r.shp", "r.shx", "r.dbf"], True)):
-        resp = SimpleNamespace(content=zipped(names), raise_for_status=lambda: None)
-        monkeypatch.setattr(requests, "get", lambda *a, _r=resp, **k: _r)
-        got = hy._ensure_region_shapefile("eu")
-        assert (got is not None) is ok
-        assert not list(tmp_path.glob("*.tmp*"))
-    assert got == tmp_path / "HydroRIVERS_v10_eu" / "r.shp"
+    monkeypatch.setattr(requests, "get", boom)
+    assert hy._ensure_region_parquet("eu") is None
+    assert list(tmp_path.iterdir()) == []
+
+    # A truncated / corrupt archive is also a clean failure.
+    resp = SimpleNamespace(iter_content=lambda chunk_size=0: [b"not a zip"],
+                           raise_for_status=lambda: None)
+    monkeypatch.setattr(requests, "get", lambda *a, **k: resp)
+    assert hy._ensure_region_parquet("eu") is None
+    assert list(tmp_path.iterdir()) == []

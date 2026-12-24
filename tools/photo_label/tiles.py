@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import threading
 import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import parse_qsl, urlencode, urlparse
 
-import paths  # noqa: F401  (puts the repo root on sys.path)
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-from geo2stl.cache import atomic_write
+from geo2stl.cache import atomic_write  # noqa: E402
 
 if TYPE_CHECKING:
-    from regions import Config
+    from city2stl.photo_label.regions import Config
 
 TILES_HOST = "https://tile.googleapis.com"
 TILES_PREFIX = "v1/3dtiles/"

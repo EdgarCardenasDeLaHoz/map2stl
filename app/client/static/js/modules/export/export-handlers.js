@@ -38,6 +38,7 @@
  */
 
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
+import { panoramaHeightsParam, withoutSingles } from '../layers/pano-heights.js';
 import { cityBuildOsmParams } from '../layers/city-fetch.js';
 import { ALHAMBRA_BBOX, bboxIntersects, cityDetailFields, fetchSurveySources, surveyCoverage, surveyCoverageReady } from '../layers/city-detail.js';
 import {
@@ -378,8 +379,14 @@ function _cityExtra() {
     // buildings so the server uses them in place of its cached OSM copy.
     const overrides = window.appState?.cityHeightOverrides;
     const buildings = window.appState?.osmCityData?.buildings?.features;
+    // Street View heights (Building heights card); single readings switched off stay pinned.
+    extra.panorama_heights = panoramaHeightsParam(window.appState?.panoHeights);
+    const pano = window.appState?.panoHeights;
+    if (extra.layers.buildings?.enabled && buildings?.length && pano?.singles === false && pano.mode !== 'off' && !hasOverrides(overrides)) {
+        extra.layer_data = { buildings: withoutSingles(buildings, false, { pin: true }) };
+    }
     if (extra.layers.buildings?.enabled && buildings?.length && hasOverrides(overrides)) {
-        extra.layer_data = { buildings: buildingsWithOverrides(buildings, overrides) };
+        extra.layer_data = { buildings: withoutSingles(buildingsWithOverrides(buildings, overrides), pano?.singles ?? true, { pin: true }) };
     }
     // Landmarks panel: buildings replaced by an uploaded mesh or a surveyed nDSM.
     const landmarks = overridesForBuild(window.appState?.cityLandmarkOverrides);

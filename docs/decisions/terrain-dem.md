@@ -2,14 +2,14 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
-### 2026-12-23 � ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
+### 2026-12-23 — ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
 - **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
   v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,
   nearest resampling to the EE grid (`grid_shape`: scale m / `M_PER_DEG_LAT` to degrees), tiles stitched, a 404 tile = ocean = class 0.
   A network error falls back to the old EE path (`_ee_download`). Same disk cache, same shape and dtype.
 - **Why:** EE sign-in kept expiring and every region open wasted ~24 s on a failing EE call. Granada at scale 10: 199x346, classes 10-60, 4.3 s cold.
-- **Rejected:** removing EE � still the fallback; v100/2020 (EE's version) � v200/2021 is the current release, class codes are the same.
-- **Supersedes / superseded by:** �
+- **Rejected:** removing EE — still the fallback; v100/2020 (EE's version) — v200/2021 is the current release, class codes are the same.
+- **Supersedes / superseded by:** —
 
 ### 2026-12-12 — ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
 - **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
@@ -160,7 +160,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 
 ### 2026-07-18 — An empty DEM is flagged, not silent, and the server can report its own state
 - **Decision:**
-  - A failed local fetch still returns a usable array but tags the response `dem_empty` + `dem_warning` (`map2stl/app/server/routers/terrain.py::_dem_empty_warning`); the client shows a toast linking to the Keys modal.
+  - A failed local fetch still returns a usable array but tags the response `dem_empty` + `dem_warning` (`map2stl/app/server/routers/_terrain/_common.py::_dem_empty_warning`); the client shows a toast linking to the Keys modal.
   - `map2stl/app/server/core/export.py::generate_mesh_preview` distinguishes "no DEM cached" from "DEM is flat / no elevation data".
   - `GET /api/diagnostics` (`map2stl/app/server/routers/diagnostics.py`) plus a header button shows keys, sources, cache size and a coverage probe.
   - Saving the OpenTopography key (`map2stl/app/server/routers/auth.py::save_opentopo_key`) applies without a restart; the cache dir honours `MAP2STL_CACHE`.
@@ -168,3 +168,44 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Why:** a region outside local coverage (Europa) loaded an all-zeros DEM and export failed with a generic 400.
 - **Supersedes / superseded by:** —
 - **Source:** [FIX-dem-coverage-diagnostics](../plans/done/FIX-dem-coverage-diagnostics.md).
+
+### 2026-12-23 — Spain's lidar ground model is a DEM source, and a region's default source is the best one covering its whole box
+- **Decision:**
+  - DEM source `IDEE_MDT` (`geo2stl/idee_mdt.py`): the free IDEE INSPIRE WCS ground model, 5 m
+    up to ~20 km boxes, then 25 m / 200 m (server cap 4096 px a side). Whole metres are smoothed
+    within ±0.5 m. A box outside Spain, or reading 0 m almost everywhere, is refused.
+  - The default for a region (`geo2stl/dem.py::default_dem_source` with the box,
+    `GET /api/settings/default?north&south&east&west`, asked by
+    `presets.js::loadAndApplyRegionSettings`) is the finest regional ground model whose data
+    covers the *whole* box (`REGIONAL_SOURCES`, `covers_whole_box`), else the old rule (SRTMGL1
+    with an OpenTopography key, else the local stores).
+  - Only where it shows in the print: the global models' typical error, 9 m (p90 against
+    lidar ground over 14 Spanish towns), at the region's vertical scale (model height, default
+    30 mm, over the box's relief from a ~100-cell request) must exceed one 0.2 mm layer
+    (`GLOBAL_ERROR_M`, `PRINT_LAYER_MM`). At 30 mm that is relief under 1350 m. Saved regions:
+    Granada and Barcelona Eixample qualify; Sierra Nevada (2221 m relief, 0.12 mm) does not.
+    If the relief cannot be read, the regional model is used.
+  - First version (same day, a622510) gated on pixel size (finer than SRTM's 30 m). Replaced:
+    the global error hardly falls with coarser pixels (Madrid p90 9.2 m at 5 m pixels, 7.8 m at
+    120 m) because it comes from building and tree tops, not resolution; a perfect 30 m grid
+    loses only 0.2-4 m (user 2026-12-23: "only use the finer meshes if it adds value at the
+    resolution of the region"; measurements in plans/README.md).
+  - "Whole box" = no more than 0.2 % of it on another country's land (Natural Earth 10 m
+    countries, `geo2stl/borders.py::land_share_by_country`); sea is fine. Without the borders
+    file the default stays global.
+  - A region's saved `dem_source` still wins; the Fetch tab's sampling hint names the finer
+    source when one covers the box (same rule).
+- **Why:** user 2026-12-23, "Make it the default for spanish regions, make the best model
+  available the default for all regions". On the Granada Alhambra cut, terrain vs lidar went
+  from a median 3.2 m (p90 9.5 m) on SRTM to 0.5 m (p90 1.8 m); SRTM filled the hill's ravines by
+  up to 20 m. The survey reads 0 m outside Spain, so a centre-only test would have printed
+  Portugal flat on the saved "Iberia" region and the Rock flat on "Gibraltar".
+- **Rejected:**
+  - Box-centre coverage test: Iberia, Spain and Gibraltar boxes would default to it.
+  - Rewriting saved regions' `dem_source` (Granada stores SRTMGL1): a saved value may be a
+    deliberate choice; the hint offers the switch instead.
+  - COP30 as the global default: unmeasured here (a DSM, buildings and canopy included); the
+    global choice stays SRTMGL1 until scored against lidar ground.
+- **Supersedes / superseded by:** the SRTMGL1-with-key default (still the fallback).
+- **Source:** issues.md "SRTM terrain on the Alhambra hill"; comparison renders in
+  `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.

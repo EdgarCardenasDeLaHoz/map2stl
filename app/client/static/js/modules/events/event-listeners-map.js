@@ -304,7 +304,6 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         if (minVal >= maxVal) { window.showToast?.('Min must be less than max', 'warning'); return; }
         window.rescaleDEM?.(minVal, maxVal);
     });
-    document.getElementById('resetRescaleBtn')?.addEventListener('click', () => window.resetRescale?.());
 
     document.getElementById('mapTileLayer')?.addEventListener('change', e => {
         window.setTileLayer?.(e.target.value);

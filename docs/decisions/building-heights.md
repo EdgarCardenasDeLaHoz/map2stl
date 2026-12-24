@@ -7,6 +7,87 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-23 — Photo heights add nothing to Granada; the source ranking is kept
+- **Decision:** no change to `city2stl/panorama_heights.py::apply_heights` or its `KEEP_SOURCES`
+  rule. Measured photo heights do not replace OSM levels or the lidar survey.
+- **Why:** the KO Granada render-quality pass (step 2) turned the Albaicín photo-label run
+  (`runs/photo/granada_albaicin/heights.json`, 676 footprints) into `granada_photo_heights.json`.
+  `photo_rows` read 652 of them, and all 652 came back `kept_measured`: 546 had OSM levels and 95
+  had the survey. On the 311 level-height buildings checked against CNIG, levels scored MAE
+  1.87 m (bias +0.55 m) and the photo solve 5.28 m (bias +0.35 m). Every building in the Granada
+  box already has levels or survey (osm_levels 16,244, survey 7,608, osm_tag 49, merged 5), so
+  the step-2 model equals the master baseline: 1,236,494 faces at d436e94, Alhambra cut.
+- **Rejected:** letting photo readings override levels in Granada (nearly 3x the error).
+- **Source:** KO session "Granada STL", notes in
+  `Code/claude/renders/2026-12-23-granada-baseline-d436e94/README.md`.
+- **Supersedes / superseded by:** —
+### 2026-12-23 — A tower's cadastre height publishes when an image reading agrees within 25 %
+- **Decision** (the user, 2026-12-23):
+  - A cadastre match over `TOWER_FLOORS` floors with a valid count (under `MAX_FLOORS`)
+    publishes its cadastre height when an image reading of the same footprint satisfies
+    |image − cadastre| / cadastre ≤ `co_catastro.TOWER_AGREE` (0.25).
+  - Rule: `city2stl/height/providers/co_catastro.py::confirming_reading` (`agrees`). Applied on
+    every city read by `city2stl/cadastre_towers.py::apply_cadastre_towers`, called from
+    `panorama_heights.apply_heights` after the report rows. The preview, the raster and the export
+    therefore all get it.
+  - Feature tags: `height_source` `cadastre`, `height_tier` `cadastre_confirmed`,
+    `height_confirmed_by` (the method), `height_confirm_m`, `height_conf`, `cadastre_floors`.
+    `strip_applied` undoes it.
+  - Readings: any skyline report row (any tier) at IoU ≥ 0.5, which gives drone/panorama median,
+    the satellite methods on the row and facade `floors` × storey. Also the stored readings files
+    `skyline/runs/satellite/<region>/readings.json` and `runs/<region>/03_seeds/photo_mask_readings.json`,
+    and photo-solve points. Excluded: shadows and other lower bounds, and stereo under
+    `tiers.SAT_MIN_M`. Of the agreeing readings, the one closest to the cadastre height is used.
+  - Disagreement or no reading: unchanged (the `publishable` / `defers` rule of 2026-10-08).
+    Heights in `KEEP_SOURCES`, and rows a panorama or photo row already set, are never replaced.
+  - A propiedad-horizontal count qualifies. A unit's count reads far too low to agree, so the
+    agreeing reading is what separates a building's count from a unit's. 54 of the 55 towers
+    published on Cartagena are PH (77 of 81 without the panorama step).
+  - The cadastre layer is read from the disk cache only (`fetch_layer(cached_only=True)`): a city
+    read never downloads it. Only footprints with a reading of at least 0.75 × the 11-floor
+    height, touching a cadastre tower polygon, are matched.
+- **Confidence** `CONF_TOWER_CONFIRMED` = 0.7: the noisy-OR of two independent sources,
+  1 − (1 − `CONF_TOWER` 0.4) × (1 − 0.5). Here 0.5 is the confidence of one agreed image reading:
+  `photo_mask` from two views, `geopose`, `SAT_DISPUTE_CONF`. It equals `CONF_LOW` (1–5-floor
+  counts, 88 % within 25 % of OSM tags) and stays below measured heights (tags, survey), which
+  this rule never replaces.
+- **Why:** 21 Bocagrande towers in TM's list (`runs/cartagena/03_seeds/recreate_cadastre_heights.csv`)
+  were built as 9 m default boxes. Two gaps:
+  - The cadastre reaches the city model nowhere: the skyline publishing hook (`cadastre_heights.prior_for`)
+    is unwired and `use_cadastre_heights` is off.
+  - The towers' image readings were never applied. `photo_mask_readings.json` (2026-10-31) is
+    newer than the last report (`Cartagena_v20_agree`, 2026-10-23) and was never merged into
+    `readings.json`. In that report the towers are `prior` rows.
+- **Measured** (offline, `runs/cartagena/01_osm/buildings.geojson` with 40,917 footprints, site
+  bbox, report `Cartagena_v20_agree`, cached layer):
+  - 55 towers now publish (11–35 floors, 48–148 m). Confirmed by lean 20, stereo 14, drone 12,
+    photo_mask 8, ls 1.
+  - 24 tower matches disagree and stay as they were. 85 features already take a panorama row.
+    Without the panorama step, 81 of 108 tower matches confirm, with a median |image − cadastre|
+    of 12 %. With satellite readings at conf ≥ 0.5 only, 67.
+  - Cost on that 40,917-footprint payload: 2–4 s per read once warm. The first read adds the
+    layer load and the readings parse; the vectorised `_from_arrays` brings the layer load from
+    26 s to 2 s.
+  - TM's 21: 5 publish (24018, 24242, 24428, 24021, 24294).
+  - 12 are not towers in the production match (`match_footprints`, largest-overlap polygon or
+    parts): 24550, 24585, 24572, 24189 and 24620 read 1 floor; 24481 and 24039 read 2; 24856
+    reads 4; 24261 reads 6; 24130 and 24498 read 10; 24529 has no match. TM's counts come from
+    another polygon, likely the misplaced footprints of F-FPSHIFT. TM's own CSV has only 16 of
+    the 21 over 10 floors.
+  - 2 disagree: 24685 has a drone reading of 70.8 m against 106.2 m; 24283 has a drone reading
+    of 98.9 m against 69.1 m.
+  - 2 have no stored reading of at least 36 m (24670, 24303). TM's `photo_h_m` comes from the
+    scratch photo re-render (`claude/scripts/recreate_photos.py`), not a stored reading.
+- **Rejected:**
+  - Patching TM's CSV values in: a scratch measurement, keyed by index.
+  - Excluding PH: 1 of the 55 would publish.
+  - A minimum reading confidence: the user's rule is "an image reading". The conf ≥ 0.5 count is
+    kept above for the user's call.
+  - Matching every footprint to the cadastre on read: about 5 s per 1,000 footprints.
+- **Supersedes / superseded by:** amends 2026-10-08 (cadastre): a tower can now publish, but only
+  when confirmed.
+- **Tests:** `tests/test_cadastre_towers.py`.
+
 ### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
 - **Decision:** `app/server/core/city_data.py::with_survey_heights` keeps its last three results
   in memory, keyed on the bbox and every fill-layer footprint (as the roof-shape memo), and both
@@ -30,7 +111,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
 
 ### 2026-11-17 — Photo mask heights match footprints to blobs; the depth stop is opt-in
-- **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` shifts each tower-class footprint
+- **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` (now `city2stl/photo_label/mask_heights.py`) shifts each tower-class footprint
   (visible box at least 40 px tall) by up to 6 deg onto one SegFormer building blob, solved with
   `linear_sum_assignment`; blobs are cut at depth jumps and at valleys of the top profile. An
   unclaimed tall blob is reported as `missing_tower`, never written as a reading. The depth stop in

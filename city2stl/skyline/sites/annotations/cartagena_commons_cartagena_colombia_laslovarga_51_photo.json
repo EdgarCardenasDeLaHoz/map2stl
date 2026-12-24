@@ -1,0 +1,32 @@
+{
+  "region": "cartagena",
+  "file": "commons/cartagena_colombia_laslovarga_51/photo.jpg",
+  "image_px": [
+    3840,
+    2560
+  ],
+  "projection": "pinhole",
+  "labels": [],
+  "camera": {
+    "lat": 10.40659005941109,
+    "lon": -75.54827747084501,
+    "elev_m": 0.9091130365880588,
+    "ground_m": 0,
+    "heading_deg": 200.61577651246657,
+    "pitch_deg": -0.6218665837583834,
+    "f_px": 2268.879897402171,
+    "hfov_deg": 80.4779715713656,
+    "rms_px": 1.0132272655012826,
+    "median_px": 0.7545376929211819,
+    "median_m": 0.4277435182472278,
+    "sigma_m": 33408.0765860966,
+    "roll_deg": 0,
+    "rejected": [],
+    "column_pose": {
+      "lat": 10.406543205726198,
+      "lon": -75.54840041204092,
+      "heading_deg": 200.30397625144508
+    }
+  },
+  "camera_source": "solve"
+}

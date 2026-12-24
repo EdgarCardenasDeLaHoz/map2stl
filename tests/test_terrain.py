@@ -108,7 +108,7 @@ def test_hydrology_cache_miss_returns_the_grid(monkeypatch):
     import numpy as np
     from fastapi.testclient import TestClient
 
-    import app.server.routers.terrain as terrain
+    import app.server.routers._terrain.hydrology as terrain
     from app.server.server import app
 
     monkeypatch.setattr(terrain, "TEST_MODE", False)
@@ -134,7 +134,7 @@ def test_hydrorivers_min_order_is_a_lookup_on_the_cached_order_grid(monkeypatch)
     import numpy as np
     from fastapi.testclient import TestClient
 
-    import app.server.routers.terrain as terrain
+    import app.server.routers._terrain.hydrology as terrain
     from app.server.server import app
 
     monkeypatch.setattr(terrain, "TEST_MODE", False)

@@ -90,13 +90,13 @@ def test_tag_candidates(mod):
 
 @pytest.fixture
 def world(mod, tmp_path, monkeypatch):
-    import auto_pose
+    from city2stl.photo_label import auto_pose
     photo = _photo(tmp_path, {"title": "Castillo San Felipe desde La Popa", "gps": ["10.41", "-75.52"]})
     cfg = mod.Config(tmp_path / "photos", tmp_path / "osm.json", tmp_path / "ann", "cart",
                      dem_path=None, api_key="", landmarks=LMS)
     cfg.dem = lambda: object()
     cfg.footprints = lambda: {}
-    monkeypatch.setattr(sys.modules["solve"], "_dem_centre", lambda dem: (10.42, -75.54))
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.solve"], "_dem_centre", lambda dem: (10.42, -75.54))
     monkeypatch.setattr(auto_pose, "viewpoints_from_fc", lambda fc: [(10.40, -75.50)])
     calls = []
 
@@ -176,8 +176,9 @@ def _pano_run(tmp_path, offsets=(2.0, 4.0, 9.0), other=100.0):
 
 
 def test_pano_seed(mod, tmp_path, monkeypatch):
-    import auto_pose
     import numpy as np
+
+    from city2stl.photo_label import auto_pose
     monkeypatch.setattr(auto_pose, "_dem_sampler", lambda dem: (lambda la, lo: np.full(np.shape(la), 30.0)))
     run, photo = _pano_run(tmp_path)
     cfg = SimpleNamespace(dem=lambda: object())
@@ -196,8 +197,9 @@ def test_pano_seed(mod, tmp_path, monkeypatch):
 
 
 def test_pano_short_circuits_search(mod, tmp_path, monkeypatch):
-    import auto_pose
     import numpy as np
+
+    from city2stl.photo_label import auto_pose
     monkeypatch.setattr(auto_pose, "_dem_sampler", lambda dem: (lambda la, lo: np.full(np.shape(la), 30.0)))
     run, photo = _pano_run(tmp_path)
     calls = []
@@ -213,7 +215,7 @@ def test_pano_short_circuits_search(mod, tmp_path, monkeypatch):
     assert r["hints"]["viewpoint"]["lat"] == pytest.approx(10.4245)
     # explicit viewpoints bypass the shortcut
     cfg.footprints = lambda: {}
-    monkeypatch.setattr(sys.modules["solve"], "_dem_centre", lambda d: (10.4, -75.5))
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.solve"], "_dem_centre", lambda d: (10.4, -75.5))
     mod.api_register_candidates(cfg, {"photo": "v1/v1_095.png", "viewpoints": [[10.4, -75.5]]})
     assert len(calls) == 1
 

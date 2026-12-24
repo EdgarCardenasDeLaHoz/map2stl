@@ -721,7 +721,7 @@ async function loadAndApplyRegionSettings(regionName) {
     const isStale = () => gen !== _loadGen || window.appState?.selectedRegion?.name !== regionName;
     try {
         const [{ data: defaultsData, error: defaultsError }, { data, error }] = await Promise.all([
-            window.api.settings.default(),
+            window.api.settings.default(window.appState?.selectedRegion),
             window.api.regions.getSettings(regionName),
         ]);
         if (isStale()) return null;

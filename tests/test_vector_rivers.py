@@ -81,7 +81,7 @@ class TestMinDepthFilter:
         from geo2stl import hydrology
         seen = {}
 
-        def fake(n, s, e, w, min_order=3, min_depth_m=0.0, depth_scale=1.0):
+        def fake(n, s, e, w, min_order=3, min_depth_m=0.0, depth_scale=1.0, px_m=None):
             seen.update(min_order=min_order, min_depth_m=min_depth_m, depth_scale=depth_scale)
 
         monkeypatch.setattr(hydrology, "fetch_hydrorivers", fake)

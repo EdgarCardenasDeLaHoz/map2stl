@@ -2,6 +2,21 @@
 
 Repo names and layout, venvs, test markers, agent scripts, where docs and plans live, and the align tool's pack lookup. Related: [architecture.md](architecture.md).
 
+### 2026-12-23 — Every on-disk cache follows MAP2STL_CACHE
+- **Decision:** cache folders are built from `geo2stl.cache.CACHE_ROOT`, read at call time:
+  HydroRIVERS (`geo2stl/hydrology.py::_cache_dir`), Natural Earth
+  (`geo2stl/borders.py::_cache_dir`, `geo2stl/water_layers.py`), roof tiles
+  (`city2stl/roof_tiles.py::CACHE`, still overridden by `MAP2STL_IMAGES`), height tiles
+  (`app/session/terrain_session.py`) and the photo-label default OSM/DEM
+  (`city2stl/photo_label/regions.py`, `tools/photo_label/paths.py`). Guarded by
+  `tests/test_cache_root_everywhere.py`.
+- **Why:** these paths were built from the module's own location. A worktree of master pointed
+  at the shared cache re-downloaded about 1.6 GB of HydroRIVERS into `<worktree>/cache` during a
+  composite profile (727 s), and the move of `cache/` out of OneDrive would have done the same on
+  every PC. The 2026-10-05 audit had already flagged the hydrology cache.
+- **Rejected:** a separate env var per cache (one root is easier to move).
+- **Supersedes / superseded by:** —
+
 ### 2026-11-01 — The pre-push hook tests a clean checkout of the pushed commit
 - **Decision:** `.githooks/pre-push` runs pytest, vitest and eslint in a temporary detached
   worktree of each pushed commit (`~/worktrees/prepush-<sha>/map2stl`, junctions to

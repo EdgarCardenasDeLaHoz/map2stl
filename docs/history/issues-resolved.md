@@ -10,6 +10,16 @@ because code cites them.
   `city2stl/skyline/height/` → `city2stl/height/`, `app/server/core/height/` →
   `city2stl/height/`).
 
+## Fixed 2026-11-21 (e2e)
+
+### e2e tests waited for removed Edit-strip buttons — fixed 2026-11-21
+- **Symptom:** 6 tests in `tests/e2e/test_export_pipeline.py` and `tests/e2e/test_mesh_import.py` waited for `.dem-strip-btn` buttons ("Export", "Composite", "View") that the Edit strip no longer has. The e2e suite is outside the default pytest run, so nothing flagged it.
+- **Fix (F-UNIFY Phase 6):** the tests reach the pages the way the app works now.
+  - Extrude: the real Download button (`#modelDownloadBtn` after picking the STL format), and the optional Engraving card turned on with its "More settings" switch.
+  - Mesh import: the Import layer row, its Fetch tab, then the "Import a mesh" sub-page. The layer-toggle test checks the Import layer row's switch.
+  - Three assumptions the old failure had hidden were also stale: a layer spec now exports as `composite_layers` (the test forces the inline `dem_values` case with an unsupported channel), a region may already have engrave or contours on (the test flips them), and a continent-sized first region is too big for the mesh heightmap (the test selects "Wiss", else the first).
+- **Running e2e offline:** needs `pytest-playwright` (not in the venv), `NO_PROXY=127.0.0.1,localhost` when a dead proxy is set, `MAP2STL_DB_PATH` set to a scratch copy of `data.db`, and `MAP2STL_MICROPOLITAN_DIR` (an existing folder, or the library route returns 404 and the console-error gate fails).
+
 ## Fixed 2026-10-05 (response formats)
 
 ### 0f. API response formats were inconsistent — fixed 2026-10-05

@@ -14,7 +14,7 @@ Serves the pairing page and a few JSON endpoints:
     GET  /api/labels      saved pairs for ?photo=<rel>
     GET  /api/skyline     read-only skyline pairs of a seed strip, ?photo=<rel> (never saved)
     POST /api/labels      save pairs to city2stl/skyline/sites/annotations/<region>_<photo>.json
-    POST /api/solve       camera fit on the pairs: terrain fit (terrain_solve.solve_terrain, DEM
+    POST /api/solve       camera fit on the pairs: terrain fit (camera_solver.solve_terrain, DEM
                           from --dem) seeded by camera_solver.solve_pose, which is the answer
                           when no DEM covers the labels; plus predicted columns of named
                           footprints in view (ticks) to check the solution against the photo
@@ -45,7 +45,7 @@ Serves the pairing page and a few JSON endpoints:
                           w, h (<= 400 wide, block mean ignoring NaN), photo_w, photo_h,
                           disp: base64 little-endian float32 row-major w*h, NaN allowed}
     POST /api/photos/screen {region}: start a background job (once per region at a time) that
-                          screens every photo lacking `<stem>_screen.json` with screen.py (aspect
+                          screens every photo lacking `<stem>_screen.json` with photo_label.screen (aspect
                           >= 3.5 = stitched panorama; SegFormer ground share >= 0.25 = street
                           level) and flags the failures with an "auto: ..." reason through the same
                           path as /api/photo/flag; a photo with a cache file is never re-flagged,
@@ -60,7 +60,7 @@ Serves the pairing page and a few JSON endpoints:
                           err_median_log} with metres = a / (disp - b), or {ok: false, reason}
     POST /api/depth/orient {photo, camera, a, b, depth?, depth_w, depth_h, grid_w?, buildings?}: surface
                           orientation (ground / flat roof / pitched roof / wall per grid cell, see
-                          orient.py) from the photo depth (needs a, b) and/or the Google depth grid;
+                          photo_label/orient.py) from the photo depth (needs a, b) and/or the Google depth grid;
                           -> {ok, photo, google, agree} with base64 uint8 cls and float32 pitch / az
                           grids and per-building summaries, or {ok: false, reason}. Also writes
                           `<stem>_orient.json` beside the photo for the heights pipeline
@@ -107,26 +107,47 @@ from urllib.parse import parse_qs, unquote, urlparse
 HERE = Path(__file__).resolve().parent
 STATIC_DIR = HERE / "static"  # the page's modules and stylesheet, served by LabelHandler._static
 STATIC_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+REPO_ROOT = HERE.parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+# The library lives in city2stl.photo_label (F-UNIFY Phase 3); this file is the HTTP layer and
+# binds those functions as its api_* routes under their old names.
 import terrain_solve as ts  # noqa: E402,F401  (tests reach it as server.ts)
 import tiles  # noqa: E402  (the handler calls tiles.urlopen, which tests replace)
-from depth import (  # noqa: E402
-    api_depth,
-    api_depth_compute,
-    api_depth_fit,
-    api_depth_orient,
+from tiles import (  # noqa: E402,F401
+    TILES_PREFIX,
+    _max_age,
+    rewrite_tile_uris,
+    tile_cache_get,
+    tile_cache_put,
+    tile_cache_trim,
+    tiles_upstream_url,
 )
-from footprints import (  # noqa: E402,F401
+
+from city2stl.photo_label.depth import (  # noqa: E402
+    depth_compute as api_depth_compute,
+)
+from city2stl.photo_label.depth import (  # noqa: E402
+    depth_fit as api_depth_fit,
+)
+from city2stl.photo_label.depth import (  # noqa: E402
+    depth_info as api_depth,
+)
+from city2stl.photo_label.depth import (  # noqa: E402
+    depth_orient as api_depth_orient,
+)
+from city2stl.photo_label.footprints import (  # noqa: E402,F401
     apply_heights,
     geojson_footprints,
     load_heights,
     name_at,
     overpass_to_geojson,
 )
-from modelapi import api_model_info  # noqa: E402
-from paths import (  # noqa: E402,F401
+from city2stl.photo_label.modelapi import model_info as api_model_info  # noqa: E402
+from city2stl.photo_label.paths import (  # noqa: E402,F401
     ANNOTATIONS,
     IMG_EXT,
     REGIONS_FILE,
@@ -135,21 +156,21 @@ from paths import (  # noqa: E402,F401
     NotFound,
     _guess_cache_path,
     _is_seed_strip,
-    _photo_files,
     depth_path,
     label_path,
     photo_rel,
     safe_photo,
 )
-from photos import (  # noqa: E402,F401
-    api_get_labels,
-    api_get_skyline,
-    api_photo_flag,
-    api_save_labels,
+from city2stl.photo_label.paths import photo_files as _photo_files  # noqa: E402,F401
+from city2stl.photo_label.photos import get_labels as api_get_labels  # noqa: E402
+from city2stl.photo_label.photos import get_skyline as api_get_skyline  # noqa: E402
+from city2stl.photo_label.photos import (  # noqa: E402,F401
     list_photos,
     load_flags,
 )
-from regions import (  # noqa: E402,F401
+from city2stl.photo_label.photos import photo_flag as api_photo_flag  # noqa: E402
+from city2stl.photo_label.photos import save_labels as api_save_labels  # noqa: E402
+from city2stl.photo_label.regions import (  # noqa: E402,F401
     KEY_VAR,
     Config,
     Regions,
@@ -157,34 +178,23 @@ from regions import (  # noqa: E402,F401
     build_regions,
     load_regions,
 )
-from screening import (  # noqa: E402,F401
-    _screen_region,
-    api_photos_screen,
-    api_photos_screen_state,
+from city2stl.photo_label.screening import _screen_region  # noqa: E402,F401
+from city2stl.photo_label.screening import photos_screen as api_photos_screen  # noqa: E402
+from city2stl.photo_label.screening import (  # noqa: E402
+    photos_screen_state as api_photos_screen_state,
 )
-from seeds import (  # noqa: E402,F401
+from city2stl.photo_label.seeds import (  # noqa: E402,F401
     PANO_CAM_HEIGHT_M,
     _tag_candidates,
     pano_seed,
     photo_focal_35mm,
     photo_hints,
 )
-from solve import (  # noqa: E402,F401
-    _camera,
-    api_project,
-    api_register_candidates,
-    api_register_step,
-    api_solve,
-    start_view,
-)
-from tiles import (  # noqa: E402,F401
-    _max_age,
-    rewrite_tile_uris,
-    tile_cache_get,
-    tile_cache_put,
-    tile_cache_trim,
-    tiles_upstream_url,
-)
+from city2stl.photo_label.solve import _camera, start_view  # noqa: E402,F401
+from city2stl.photo_label.solve import project as api_project  # noqa: E402
+from city2stl.photo_label.solve import register_candidates as api_register_candidates  # noqa: E402
+from city2stl.photo_label.solve import register_step as api_register_step  # noqa: E402
+from city2stl.photo_label.solve import solve as api_solve  # noqa: E402
 
 _CLIENT_GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
 MAX_BODY = 32 * 1024 * 1024   # /api/register/step carries a render and a depth grid (base64)
@@ -259,7 +269,7 @@ class LabelHandler(BaseHTTPRequestHandler):
             if hit is not None:
                 self._send(200, hit[0], hit[1])
                 return
-        if rel == tiles.TILES_PREFIX + "root.json":  # opens a billed session; tiles under it are not counted
+        if rel == TILES_PREFIX + "root.json":  # opens a billed session; tiles under it are not counted
             from geo2stl import google_usage
             google_usage.record("tiles_root")
         try:

@@ -1,46 +1,36 @@
-"""Photo-label regions: a `Config` per region (OSM footprints, DEM, photo roots, annotation
-folder) and the `Regions` registry read from `tools/photo_label/regions.json`.
-
-Moved from `tools/photo_label/server.py` (F-UNIFY Phase 3) so the app's photo routes
-(`app/server/core/photo_solve.py`) import the package instead of loading a tool server.
-"""
+"""The server's regions: `Config` (paths and cached state of one region), `Regions` (a Config per region of
+regions.json, built on first use), the Google key lookup and the region-table loader."""
 from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-TOOL_DIR = REPO_ROOT / "tools" / "photo_label"
-
-IMG_EXT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-
-
-DEFAULT_OSM = REPO_ROOT / "cache" / "5d947d851a9f2b205205e503611a5df310e7e87e.json"
-
-
-DEFAULT_DEM = REPO_ROOT / "cache" / "opentopo" / "d6eb6dd762c161a4afb3471521b53e14.tif"
-
-
-DEFAULT_PHOTOS = REPO_ROOT / "runs" / "photo"
-
-
-ANNOTATIONS = REPO_ROOT / "city2stl" / "skyline" / "sites" / "annotations"
-
-
-REGIONS_FILE = TOOL_DIR / "regions.json"
-
+from .footprints import (
+    _centroid,
+    _round_coords,
+    apply_heights,
+    geojson_footprints,
+    load_heights,
+    overpass_to_geojson,
+    tag_sources,
+)
+from .paths import (
+    ANNOTATIONS,
+    DEFAULT_DEM,
+    DEFAULT_OSM,
+    DEFAULT_PHOTOS,
+    MODEL_DIR,
+    REGIONS_FILE,
+    REPO_ROOT,
+    TILES_CACHE_DIR,
+    _abs,
+    photo_files,
+)
 
 KEY_VAR = "GOOGLE_MAPS_API_KEY"
-
-
-MODEL_DIR = REPO_ROOT / "runs" / "photo_label_model"
-
-
-TILES_CACHE_DIR = REPO_ROOT / "runs" / "photo_label_tiles"
-
-
 _AUTO = object()
 
 
@@ -59,25 +49,14 @@ def load_api_key(env_file: Path | None = None) -> str:
     return ""
 
 
-def _round_coords(fc: dict, nd: int = 6) -> dict:
-    """A copy of a GeoJSON FeatureCollection with every coordinate rounded to `nd` decimals."""
-    def rnd(c):
-        return [round(x, nd) for x in c] if c and isinstance(c[0], (int, float)) else [rnd(x) for x in c]
-    feats = []
-    for ft in fc.get("features", []):
-        g = ft.get("geometry")
-        if isinstance(g, dict) and "coordinates" in g:
-            g = {**g, "coordinates": rnd(g["coordinates"])}
-        feats.append({**ft, "geometry": g})
-    return {**fc, "features": feats}
-
-
 class Config:
     """Paths and cached state of one region; tests build their own."""
 
     def __init__(self, photo_dir: Path, osm_path: Path, annotations_dir: Path, region: str = "granada",
                  api_key=_AUTO, dem_path=DEFAULT_DEM, model_dir=MODEL_DIR, photo_roots=None, view=None,
-                 tiles_cache_dir=TILES_CACHE_DIR, landmarks=None, geoid_m=None):
+                 tiles_cache_dir=TILES_CACHE_DIR, landmarks=None, geoid_m=None, heights_path=None):
+        self.heights_path = Path(heights_path) if heights_path else None  # pipeline heights, see load_heights
+        self.heights_matched = 0
         self.tiles_cache_dir = Path(tiles_cache_dir)
         self.photo_dir = Path(photo_dir)
         # key -> folder; an empty key adds no prefix to photo paths (and so to label file names)
@@ -96,8 +75,13 @@ class Config:
         self._key = load_api_key() if api_key is _AUTO else (api_key or "")
         self.session = ""  # last Google tile session token seen in a tileset JSON
         self.model_dir = Path(model_dir)
-        self._model: dict = {"status": "idle"}   # see api_model_info
+        self._model: dict = {"status": "idle"}   # see model_info
         self._model_lock = threading.Lock()
+        # background-job state, one set per Config so regions (and tests) never share it
+        self.screen_state: dict[str, dict] = {}   # region -> {"state", "done", "total", "flagged", "message"}, see screening
+        self.screen_lock = threading.Lock()
+        self.depth_state: dict[tuple[str, str], dict] = {}   # (region, photo) -> {"state", "error"}, see depth
+        self.depth_lock = threading.Lock()
 
     def footprints_bytes(self) -> tuple[bytes, bytes]:
         """(raw JSON, gzip of it) of footprints(), coordinates rounded to 6 decimals; built once."""
@@ -110,6 +94,11 @@ class Config:
             with self._lock:
                 self._fc_bytes = cached
         return cached
+
+    def glb_path(self) -> str | None:
+        """Path of the built city model (`/api/model.glb`), None until `model_info` has built one."""
+        with self._model_lock:
+            return self._model.get("glb_path")
 
     @property
     def api_key(self) -> str:
@@ -127,8 +116,11 @@ class Config:
         with self._lock:
             if self._fc is None:
                 data = json.loads(self.osm_path.read_text(encoding="utf-8"))
-                self._fc = (geojson_footprints(data) if data.get("type") == "FeatureCollection"
-                            else overpass_to_geojson(data))
+                fc = (geojson_footprints(data) if data.get("type") == "FeatureCollection"
+                      else tag_sources(overpass_to_geojson(data)))
+                if self.heights_path and self.heights_path.exists():
+                    self.heights_matched = apply_heights(fc, load_heights(self.heights_path))
+                self._fc = fc
             return self._fc
 
     def centroids(self) -> list[tuple[float, float, str]]:
@@ -146,147 +138,8 @@ class Config:
             return self._pts
 
 
-def start_view(cfg: Config) -> dict | None:
-    """Start of the maps: the region's `view` from regions.json, else the DEM's centre and its
-    orthometric ground height, else None (the page then keeps wherever the map already is)."""
-    import numpy as np
-
-    dem = cfg.dem()
-    if cfg.view:
-        return dict(cfg.view)
-    if dem is None:
-        return None
-    h, w = dem.z.shape
-    lon, lat = dem.t * (w / 2, h / 2)
-    z = float(np.nanmedian(dem.z))
-    return {"lat": float(lat), "lon": float(lon), "ground_m": z if np.isfinite(z) else 0.0}
-
-
-def overpass_to_geojson(data: dict) -> dict:
-    nodes = {e["id"]: (e["lon"], e["lat"]) for e in data.get("elements", []) if e.get("type") == "node"}
-    feats = []
-    for e in data.get("elements", []):
-        tags = e.get("tags") or {}
-        if e.get("type") != "way" or "building" not in tags:
-            continue
-        ring = [nodes[n] for n in e.get("nodes", []) if n in nodes]
-        if len(ring) < 3:
-            continue
-        if ring[0] != ring[-1]:
-            ring.append(ring[0])
-        feats.append({"type": "Feature",
-                      "properties": {"id": e["id"], "name": tags.get("name"),
-                                     "building": tags["building"], "height": tags.get("height"),
-                                     "levels": tags.get("building:levels")},
-                      "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}})
-    # Building multipolygons (Palacio de Carlos V, many Albaicin blocks): one footprint per closed
-    # outer ring, stitched from the member ways. Inner rings (courtyards) are left out.
-    ways = {e["id"]: e.get("nodes", []) for e in data.get("elements", []) if e.get("type") == "way"}
-    for e in data.get("elements", []):
-        tags = e.get("tags") or {}
-        if e.get("type") != "relation" or "building" not in tags:
-            continue
-        parts = [list(ways[m["ref"]]) for m in e.get("members", [])
-                 if m.get("type") == "way" and m.get("role", "outer") in ("outer", "") and m.get("ref") in ways]
-        for k, ids in enumerate(_stitch_rings(parts)):
-            ring = [nodes[n] for n in ids if n in nodes]
-            if len(ring) < 4:
-                continue
-            feats.append({"type": "Feature",
-                          "properties": {"id": f"r{e['id']}" + (f"_{k}" if k else ""), "name": tags.get("name"),
-                                         "building": tags["building"], "height": tags.get("height"),
-                                         "levels": tags.get("building:levels")},
-                          "geometry": {"type": "Polygon", "coordinates": [[list(p) for p in ring]]}})
-    return {"type": "FeatureCollection", "features": feats}
-
-
-def _stitch_rings(parts: list[list[int]]) -> list[list[int]]:
-    """Join way node lists end to end into closed rings; an open chain left over is dropped."""
-    rings, parts = [], [p for p in parts if len(p) >= 2]
-    while parts:
-        cur = parts.pop(0)
-        while cur[0] != cur[-1]:
-            for i, p in enumerate(parts):
-                if p[0] == cur[-1]:
-                    cur += p[1:]
-                elif p[-1] == cur[-1]:
-                    cur += p[-2::-1]
-                elif p[-1] == cur[0]:
-                    cur = p[:-1] + cur
-                elif p[0] == cur[0]:
-                    cur = p[:0:-1] + cur
-                else:
-                    continue
-                parts.pop(i)
-                break
-            else:
-                break
-        if cur[0] == cur[-1] and len(cur) >= 4:
-            rings.append(cur)
-    return rings
-
-
-def geojson_footprints(data: dict) -> dict:
-    """Footprints from a pipeline `buildings.geojson` (runs/<city>/01_osm), in the Overpass shape.
-
-    Only measured heights carry over: a `height_source` of "default" is the pipeline's filler and
-    would hide the levels/default fallback in `terrain_solve.building_height`.
-    """
-    feats = []
-    for i, f in enumerate(data.get("features", [])):
-        g = f.get("geometry") or {}
-        rings = ([g["coordinates"][0]] if g.get("type") == "Polygon" else
-                 [p[0] for p in g["coordinates"]] if g.get("type") == "MultiPolygon" else [])
-        pr = f.get("properties") or {}
-        h = pr.get("height_m") if pr.get("height_source") not in (None, "default") else None
-        for ring in rings:
-            if len(ring) >= 4:
-                feats.append({"type": "Feature",
-                              "properties": {"id": pr.get("id", i), "name": pr.get("name"),
-                                             "building": pr.get("building", "yes"), "height": h,
-                                             "levels": pr.get("levels")},
-                              "geometry": {"type": "Polygon", "coordinates": [ring]}})
-    return {"type": "FeatureCollection", "features": feats}
-
-
-def _centroid(ring) -> tuple[float, float]:
-    """(lat, lon) mean of the ring's vertices (good enough for a label tick)."""
-    pts = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
-    return (sum(p[1] for p in pts) / len(pts), sum(p[0] for p in pts) / len(pts))
-
-
-def _inside(lon: float, lat: float, ring) -> bool:
-    c = False
-    j = len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i]
-        xj, yj = ring[j]
-        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
-            c = not c
-        j = i
-    return c
-
-
-def name_at(fc: dict, lat: float, lon: float) -> str | None:
-    for f in fc["features"]:
-        name = f["properties"].get("name")
-        if not name:
-            continue
-        ring = f["geometry"]["coordinates"][0]
-        xs = [p[0] for p in ring]
-        ys = [p[1] for p in ring]
-        if min(xs) <= lon <= max(xs) and min(ys) <= lat <= max(ys) and _inside(lon, lat, ring):
-            return name
-    return None
-
-
 class UnknownRegion(ValueError):
     """The request names a region the server does not have (answered with a 400)."""
-
-
-def _abs(p) -> Path:
-    p = Path(p)
-    return p if p.is_absolute() else REPO_ROOT / p
 
 
 def load_regions(path: Path = REGIONS_FILE) -> dict[str, dict]:
@@ -296,7 +149,7 @@ def load_regions(path: Path = REGIONS_FILE) -> dict[str, dict]:
         if isinstance(data, dict) and data:
             return data
     except (OSError, ValueError) as exc:
-        print(f"warning: cannot read {path} ({type(exc).__name__}); using the Granada defaults", flush=True)
+        print(f"warning: cannot read {path} ({type(exc).__name__}); using the Granada defaults", file=sys.stderr, flush=True)
     return {"granada": {"label": "Granada", "osm": str(DEFAULT_OSM), "dem": str(DEFAULT_DEM),
                         "photos": {"": str(DEFAULT_PHOTOS)}}}
 
@@ -325,7 +178,7 @@ class Regions:
             raise ValueError("no usable region (every region in regions.json has a missing path)")
         self.default = default if default in self._specs else next(iter(self._specs))
         if default != self.default:
-            print(f"warning: default region {default!r} is not available; using {self.default!r}", flush=True)
+            print(f"warning: default region {default!r} is not available; using {self.default!r}", file=sys.stderr, flush=True)
 
     @classmethod
     def single(cls, cfg: Config) -> Regions:
@@ -344,7 +197,7 @@ class Regions:
         """The spec with absolute paths, or None (warned) when its OSM or DEM file is missing.
         A missing photo folder is dropped from the region, not the region."""
         def warn(msg):
-            print(f"warning: region {rid!r}: {msg}", flush=True)
+            print(f"warning: region {rid!r}: {msg}", file=sys.stderr, flush=True)
         osm = _abs(spec["osm"]) if spec.get("osm") else None
         if osm is None or not osm.is_file():
             warn(f"skipped, OSM file missing ({spec.get('osm')})")
@@ -360,7 +213,8 @@ class Regions:
             else:
                 warn(f"photo folder {key!r} missing ({folder}), left out")
         return {"label": spec.get("label") or rid, "osm": osm, "dem": dem, "photos": roots, "view": spec.get("view"),
-                "landmarks": spec.get("landmarks") or [], "geoid_m": spec.get("geoid_m")}
+                "landmarks": spec.get("landmarks") or [], "geoid_m": spec.get("geoid_m"),
+                "heights": _abs(spec["heights"]) if spec.get("heights") else None}
 
     def ids(self) -> list[str]:
         return list(self._specs)
@@ -378,7 +232,8 @@ class Regions:
                 cfg = Config(next(iter(roots.values()), DEFAULT_PHOTOS), spec["osm"], self._annotations, rid,
                              api_key=self._key, dem_path=spec["dem"], model_dir=self._model_dir,
                              photo_roots=roots, view=spec["view"], landmarks=spec.get("landmarks"),
-                             geoid_m=spec.get("geoid_m"), tiles_cache_dir=self.tiles_cache_dir)
+                             geoid_m=spec.get("geoid_m"), tiles_cache_dir=self.tiles_cache_dir,
+                             heights_path=spec.get("heights"))
                 self._cfgs[rid] = cfg
             return cfg
 
@@ -387,7 +242,23 @@ class Regions:
         return self.get(self.default)
 
     def listing(self) -> dict:
-        from .photos import photo_files
         return {"default": self.default,
                 "regions": [{"id": rid, "label": spec["label"], "photos": len(photo_files(self.get(rid)))}
                             for rid, spec in self._specs.items()]}
+
+
+def build_regions(region: str, osm: str | None = None, dem: str | None = None,
+                  photos: str | None = None) -> Regions:
+    """The regions.json table; --osm/--dem/--photos replace those fields of the `region` entry."""
+    specs = load_regions()
+    if osm is not None or dem is not None or photos is not None:
+        spec = dict(specs.get(region) or {"label": region, "osm": str(DEFAULT_OSM), "dem": str(DEFAULT_DEM),
+                                          "photos": {"": str(DEFAULT_PHOTOS)}})
+        if osm is not None:
+            spec["osm"] = str(Path(osm).resolve())
+        if dem is not None:
+            spec["dem"] = str(Path(dem).resolve()) if dem else ""
+        if photos is not None:
+            spec["photos"] = {"": str(Path(photos).resolve())}
+        specs[region] = spec
+    return Regions(specs, region)

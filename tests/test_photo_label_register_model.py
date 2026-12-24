@@ -1,18 +1,14 @@
 """tools/photo_label/register_model.py: edge alignment of a photo against an untextured model."""
 
-import sys
 from dataclasses import replace
-from pathlib import Path
 
 import cv2
 import numpy as np
 import pytest
 import trimesh
 
+from city2stl.photo_label import register_model as rm  # noqa: E402
 from city2stl.skyline.photo_view import PinholeCamera
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "photo_label"))
-import register_model as rm  # noqa: E402
 
 LON0, LAT0 = -75.55, 10.42
 BOXES = [  # (cx, cy, sx, sy, height)

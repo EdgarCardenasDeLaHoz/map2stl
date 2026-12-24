@@ -1,0 +1,16 @@
+{
+  "name": "rio_de_janeiro",
+  "north": -22.8747,
+  "south": -22.9703,
+  "east": -43.1281,
+  "west": -43.2319,
+  "max_plausible_height_m": 160,
+  "use_satellite_footprints": false,
+  "use_cross_view_scoring": true,
+  "use_pano_coastline_recovery": true,
+  "drive_pano_recovery_anchor": true,
+  "pano_only_pdf": true,
+  "seed_urls": [],
+  "anchor_offsets_deg": {},
+  "negative_seeds": []
+}

@@ -18,7 +18,7 @@ def mod(monkeypatch):
     spec = importlib.util.spec_from_file_location("photo_label_server_seeds", SERVER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    import auto_pose
+    from city2stl.photo_label import auto_pose
     monkeypatch.setattr(auto_pose, "_dem_sampler", lambda dem: (lambda la, lo: np.full(np.shape(la), 30.0)))
     return m
 
@@ -96,11 +96,11 @@ def test_screen_known_pose_is_screened_without_aspect_rule(mod, tmp_path, monkey
                           screen_state={"r": {"state": "running", "done": 0, "total": 0, "flagged": [], "message": ""}},
                           screen_lock=threading.Lock())
     seen = []
-    monkeypatch.setattr(sys.modules["screen"], "screen_photo",
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.screen"], "screen_photo",
                         lambda p, labels=True, **kw: seen.append((p.name, kw["known_pose"])) or {"reason": "auto: x"})
     flagged = []
-    monkeypatch.setattr(sys.modules["screening"], "_set_flag", lambda cfg, rel, bad, reason="", keep=False: flagged.append(rel))
-    monkeypatch.setattr(sys.modules["screening"], "load_flags", lambda cfg: {})
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.screening"], "_set_flag", lambda cfg, rel, bad, reason="", keep=False: flagged.append(rel))
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.screening"], "load_flags", lambda cfg: {})
     mod._screen_region(cfg)
     names = dict(seen)
     assert names["7_090.png"] is False                                          # no pose entry: full screening

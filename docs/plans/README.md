@@ -125,6 +125,61 @@ _Last updated: 2026-10-28._ The one place for "what's next".
   +2.5 m (9,979 rows, MAE 3.25 m). Check the 3.2 m per floor and the ground datum before any
   per-city change. [F-PANOVIEW results](done/F-PANOVIEW-pano-vs-model-views.md)
 
+## Data sources to add (Spain first, from the Granada lidar comparison 2026-12-23)
+
+Comparison maps and numbers: `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.
+
+- **IDEE MDT ground model** (`servicios.idee.es/wcs-inspire/mdt`, free, no key): DEM source
+  `IDEE_MDT` built on branch `spain-mdt-dem` (5 m up to ~20 km boxes, then 25 m / 200 m; whole
+  metres smoothed within ±0.5 m). Against it SRTM 30 m is off a median 3.2 m on the Alhambra hill
+  and fills its ravines by up to 20 m ([issues](../issues.md) "SRTM terrain on the Alhambra hill").
+- **IDEE 2 m ground model, where flown**: the WCS offers 5 m and coarser only; find the 2 m
+  product (CNIG download centre) before relying on it.
+- **REDIAM 1 m MDS − MDT** (Andalucía): a 1 m nDSM *with* buildings, to validate heights and roof
+  shapes; MDHN removes the building class and CNIG MDSn is 2.5 m whole metres, so neither is a
+  1 m building check. Not probed: REDIAM folder listings answer 403.
+  [F-ROOFLIDAR step 1](active/F-ROOFLIDAR-roof-shape-from-survey.md)
+- **CNIG PNOA lidar point cloud 0.5 m** (`centrodedescargas.cnig.es`): fallback if REDIAM does not
+  publish MDS/MDT as COGs; needs the download form, ask the user before scripting it.
+- **REDIAM MDHN 1 m vegetation** (already read for heights): next use is crown heights and the
+  hedges / garden shrubs the model lacks (lidar has ~2x our > 2 m cover around the Alhambra; tree
+  heights already match, median 10.3 vs 9.8 m). With the tree simplification:
+  [F-CITYTREES](active/F-CITYTREES-trees-in-the-city-model.md)
+- **CNIG MDSn 2.5 m** (in use): keep as the second building check; it reads 0 on several Alhambra
+  palace structures (Partal, Homenaje, Daraxa) that the lidar did not class as buildings.
+- **OSM `tunnel` / `covered` / `layer` on waterways**: drop vaulted river stretches (the Darro
+  under Plaza Nueva – Reyes Católicos) from the open-water cut.
+  [F-BRIDGES](active/F-BRIDGES-bridges-and-tunnels.md) step 1
+
+## Finer ground models for saved regions outside Spain (researched 2026-12-23)
+
+23 of 125 saved regions have pixels finer than 30 m. Sources by coverage (bare earth, free, no key):
+
+| Region(s) | Source | Res. | Access |
+|---|---|---|---|
+| Miami, Philadelphia, Wiss, Killington (2), Okemo, Stratton, Breckenridge, Snowbird, Brighton, Park City, Slide Mountain, Mt Washington (13) | USGS 3DEP bare earth (best available per spot) | 1 m – 10 m | ImageServer `elevation.nationalmap.gov/.../3DEPElevation/ImageServer/exportImage`, 8000 px cap, NAVD88 |
+| Rotterdam_eval, Amsterdam_eval | AHN `dtm_05m` (PDOK) | 0.5 m | WCS 2.0.1 `service.pdok.nl/rws/ahn/wcs/v1_0`, CC0 |
+| Prague_eval | ČÚZK DMR 5G | 2 m | ImageServer `ags.cuzk.cz/arcgis2/rest/services/dmr5g/ImageServer`, EPSG:5514 |
+| Berlin_eval | LGB `bb_dgm` (Brandenburg with Berlin) | 1 m | WCS 2.0.1 `isk.geobasis-bb.de/ows/dgm_wcs`, dl-de/by-2-0 |
+| LakeLouise3, LakeLouise4 | NRCan HRDEM lidar `dtm` | 1–2 m | STAC `datacube.services.geo.ca/stac/api/search`, COGs; coverage of the whole area unverified |
+| Vienna_eval | City of Vienna DGM (CC BY 4.0) / BEV ALS | 1 m? | No query service found; downloads only (unverified) |
+| Cartagena | none open | — | FABDEM (30 m, buildings/trees removed, CC BY-NC-SA) or GLO-30 |
+
+Order: 3DEP first (13 regions), then AHN, ČÚZK, LGB, HRDEM. Each is a `REGIONAL_SOURCES`
+module like `geo2stl/idee_mdt.py`. Endpoints were read from the services' own pages by a
+research agent; request patterns marked unverified there need a live test first.
+
+Spanish cities (2026-12-23, `Code/claude/scripts/spain_cities_ground_vs_global.py`, renders in
+`Code/claude/renders/2026-12-23-spain-cities-ground/`): against the IDEE lidar ground, Copernicus
+30 m errs by p90 4.5–12 m in 14 old towns, SRTM the same (Granada 10.3 m, Barcelona 7.8 m), and
+the error barely falls with pixel size (Madrid 9.2 m at 5 m pixels, 7.8 m at 120 m). What a
+perfect 30 m grid would lose is only 0.2–4 m. So the gain is structure (building and tree tops
+in the global models), not resolution; the first rule (pixel finer than 30 m) keyed on the
+wrong thing. On Sierra Nevada (74 km, 2221 m relief) the same 9 m error is 0.17 mm of a 40 mm
+print, below a layer. Done: `regional_dem_source` now uses the regional ground where ~9 m of
+global error is over one print layer (0.2 mm) at the region's vertical scale
+([decision](../decisions/terrain-dem.md)).
+
 ## Terrain stage, composite and large regions
 
 - **Composite pass 2**: register `esa_landcover` as a server source and add the
@@ -181,7 +236,7 @@ _Last updated: 2026-10-28._ The one place for "what's next".
     opacity, dz nudge, re-measure geoid). The server builds the model with
     `city2stl/city_model.py::build_city_model` (true scale, no exaggeration, `cache=False`) from the
     app's cached OSM payload over the tool's DEM, inverts mm to lon/lat/orthometric height exactly
-    and serves a glb in east-north-up metres (`tools/photo_label/model_glb.py`, routes
+    and serves a glb in east-north-up metres (`city2stl/photo_label/model_glb.py`, routes
     `/api/model/info`, `/api/model.glb`, cache `runs/photo_label_model/`). The browser lifts it by
     a geoid offset measured live from the Google mesh (20th percentile of mesh minus DEM at 64
     ground points), never stored. Granada: 733k faces, 15.1 MB, 44 s first build.

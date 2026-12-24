@@ -90,7 +90,7 @@ User choices (2026-10-31 form):
   read-only strip of step 3).
 
 Approach:
-- **A. Cylindrical camera** `tools/photo_label/pano_camera.py`: column to heading
+- **A. Cylindrical camera** `city2stl/skyline/pano_camera.py`: column to heading
   (`deg_per_col`, a column-0 heading), row to elevation angle (`f_px`, pitch), with
   `project` / `backproject` matching `PinholeCamera`'s interface. `pano.json` notes the PNG is
   rolled (north mid-strip) and that `col0_heading_deg` refers to the un-rolled strip, so the
@@ -121,9 +121,9 @@ Approach:
   move the reading there. Agreed readings are written automatically as method `photo_mask` to
   the region's satellite readings file (they cannot publish over `city2stl/skyline` rules), and
   scored against the 7 published Bocagrande towers and the Google 3D mesh. New module
-  `tools/photo_label/mask_heights.py`; tool wiring waits for A+B.
+  `city2stl/photo_label/mask_heights.py`; tool wiring waits for A+B.
 
-Target files: `tools/photo_label/pano_camera.py` (new), `terrain_solve.py`, `server.py`
+Target files: `city2stl/skyline/pano_camera.py` (new), `terrain_solve.py`, `server.py`
 (`pano_seed`, listing, a `/api/seeds/compare` route), `index.html` (strip canvas, wide-photo
 layout), `register.py` callers only, tests `tests/test_photo_label_pano_camera.py`. No edits to
 `city2stl/skyline/`.
@@ -140,7 +140,7 @@ is relative and needs per-photo fitting against the Google render (`api_depth_fi
 
 `tools/photo_label/pano_import.py` (new), `tools/photo_label/regions.json`,
 `tools/photo_label/server.py` (`pano_seed`, `_photo_files`, routes for views/mask/heights),
-`tools/photo_label/screen.py`, `tools/photo_label/index.html`, tests
+`city2stl/photo_label/screen.py`, `tools/photo_label/index.html`, tests
 `tests/test_photo_label_pano_import.py` and additions to `tests/test_photo_label_server.py`,
 `docs/index/photo-label.md`.
 

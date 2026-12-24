@@ -70,11 +70,11 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - `project_water_arrays` keeps the water mask at order 1 (F-SPEED #14 not done).
   - ESA land cover and the 0/1 water mask are sent as base64 uint8, with a
     `<name>_dtype: "uint8"` field (`app/server/core/validation.py::b64_encode_u8`; 255 = NaN).
-    Every decoder (`ui-helpers.js::_decodeGrid`, `app/session/terrain_session.py::_decode_b64_grid`)
+    Every decoder (`ui-helpers.js::_decodeGrid`, `app/session/_terrain_session/_grid.py::_GridMixin._decode_b64_grid`)
     reads the dtype field and defaults to float32. The satellite overlay goes out as float32
     base64 (`sat_values_b64`), since its values are continuous.
   - ESA and water are fetched once per box at the shared source size
-    (`routers/terrain.py::_layer_source_dim`, `hydrology.py::water_surface_mask` `fetch_dim`), so a
+    (`routers/_terrain/_common.py::_layer_source_dim`, `hydrology.py::water_surface_mask` `fetch_dim`), so a
     projection switch reads the cached Earth Engine image. The client reuses a cached water-mask
     response's ESA grid for the land-cover layer (`core/cache.js::waterMaskCache.findEsa`).
 - **Why:** F-SPEED. `map_coordinates` in float64 cost 0.2–0.45 s per request, cache hits
@@ -95,7 +95,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   `source_dim` / `source_shape` the plate-carrée grid to sample so the projection only shrinks, and
   `project_coordinates(target_dim=dim)` (through `project_grid`, `project_water_arrays`,
   `project_rgb_image`) forces the output onto `projected_shape`. The DEM route
-  (`app/server/routers/terrain.py::get_terrain_dem`), every aligned layer route (water mask, ESA,
+  (`app/server/routers/_terrain/dem.py::get_terrain_dem`), every aligned layer route (water mask, ESA,
   satellite, hydrology, trails, borders), `app/server/routers/cities.py::get_city_raster`,
   `app/server/routers/composite.py::compute_composite_dem` and the export fallback
   `app/server/core/export_params.py::resolve_dem` sample at `source_dim` and project with

@@ -18,16 +18,18 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["settings"])
 
 
-def _default_dem_source() -> str:
-    """SRTMGL1 when an OpenTopography key is configured, else the local source."""
+def _default_dem_source(bbox=None, model_height: float | None = None) -> str:
+    """The best DEM source for *bbox*: a regional lidar ground model that covers it (Spain:
+    IDEE MDT), else SRTMGL1 with an OpenTopography key, else the local source."""
     from geo2stl import opentopo
     from geo2stl.dem import default_dem_source
 
-    return default_dem_source(bool(opentopo.get_api_key()))
+    return default_dem_source(bool(opentopo.get_api_key()), bbox=bbox, model_height_mm=model_height)
 
 
-def _default_region_settings() -> dict:
-    """Return the browser client default grouped settings payload."""
+def _default_region_settings(bbox=None, model_height: float | None = None) -> dict:
+    """Return the browser client default grouped settings payload (for the region box
+    *bbox* ``(north, south, east, west)`` when given: its best DEM source)."""
     return {
         # F-CUT: named rectangles inside the region; active null = the whole region.
         "cuts": {"active": None, "items": []},
@@ -36,8 +38,9 @@ def _default_region_settings() -> dict:
             "depth_scale": 0.5,
             "water_scale": 0.05,
             "subtract_water": True,
-            # SRTM 30 m with an OpenTopography key, else the best local store.
-            "dem_source": _default_dem_source(),
+            # The best source for the box: a regional lidar ground model, else SRTM 30 m
+            # with an OpenTopography key, else the best local store.
+            "dem_source": _default_dem_source(bbox, model_height),
             "show_sat": False,
         },
         "projection": {
@@ -217,9 +220,18 @@ async def list_datasets():
 
 
 @router.get("/api/settings/default")
-async def get_default_settings():
-    """Return the canonical grouped browser-client settings defaults."""
-    return JSONResponse(content={"settings": _default_region_settings()})
+async def get_default_settings(north: float | None = None, south: float | None = None,
+                               east: float | None = None, west: float | None = None,
+                               model_height: float | None = None):
+    """Return the canonical grouped browser-client settings defaults.
+
+    With the region's box (and its print height *model_height*, default 30 mm), the DEM source
+    is the best one for that box where it would show in the print (user 2026-12-23: "make the
+    best model available the default for all regions", "only use the finer meshes if it adds
+    value at the resolution of the region").
+    """
+    bbox = None if None in (north, south, east, west) else (north, south, east, west)
+    return JSONResponse(content={"settings": _default_region_settings(bbox, model_height)})
 
 
 @router.get("/api/settings")

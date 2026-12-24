@@ -20,7 +20,7 @@ def mod(monkeypatch):
     spec = importlib.util.spec_from_file_location("photo_label_server_skyline", SERVER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    import auto_pose
+    from city2stl.photo_label import auto_pose
     monkeypatch.setattr(auto_pose, "_dem_sampler", lambda dem: (lambda la, lo: np.full(np.shape(la), 30.0)))
     return m
 
@@ -70,7 +70,7 @@ def _report(tmp_path, monkeypatch, buildings):
     rep = tmp_path / "reports" / "Rep"
     rep.mkdir(parents=True)
     (rep / "heights.json").write_text(json.dumps({"schema_version": 3, "buildings": buildings}))
-    monkeypatch.setattr(sys.modules["seeds"], "SKYLINE_REPORTS", tmp_path / "reports")
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.seeds"], "SKYLINE_REPORTS", tmp_path / "reports")
 
 
 def _bld(fid, bearing_deg, dist_m, views, tier="single"):
@@ -87,7 +87,7 @@ def test_skyline_pairs_project_the_top(mod, tmp_path, monkeypatch):
                              {"view_name": "seed_8_090", "height_m": 20.0, "confidence": 0.4}], "corroborated"),
         _bld("b2", 270, 100, [{"view_name": "seed_7_270", "height_m": 3000.0, "confidence": 0.1}]),   # top off the strip
         _bld("b3", 0, 150, [{"view_name": "auto_000_900m_000", "height_m": 9.0, "confidence": 0.1}])])  # not a seed view
-    out = sys.modules["seeds"].skyline_pairs(d / "pano.png", _cfg(tmp_path, {"seeds": seeds}))
+    out = sys.modules["city2stl.photo_label.seeds"].skyline_pairs(d / "pano.png", _cfg(tmp_path, {"seeds": seeds}))
     assert [r["feature_id"] for r in out] == ["b1"]
     r = out[0]
     horizon = 27 + 40 * math.tan(math.radians(2.0))
@@ -96,16 +96,16 @@ def test_skyline_pairs_project_the_top(mod, tmp_path, monkeypatch):
     assert (r["source"], r["tier"], r["label"], r["auto"], r["confidence"]) == ("skyline", "corroborated", "b1", True, 0.4)
     assert r["h_ellipsoid_m"] == pytest.approx(50.0 - 6.0)
     assert set(r) >= {"label", "osm_names", "x", "y", "lat", "lon", "h_ellipsoid_m", "auto"}   # the label-file row shape
-    assert sys.modules["seeds"].skyline_pairs(d / "7_030.png", _cfg(tmp_path, {"seeds": seeds})) == []         # a frame, not the strip
+    assert sys.modules["city2stl.photo_label.seeds"].skyline_pairs(d / "7_030.png", _cfg(tmp_path, {"seeds": seeds})) == []         # a frame, not the strip
 
 
 def test_skyline_pairs_without_report(mod, tmp_path, monkeypatch):
     seeds = tmp_path / "03_seeds"
     d = _seed(seeds, 7, source="Missing/assets/pano")
-    monkeypatch.setattr(sys.modules["seeds"], "SKYLINE_REPORTS", tmp_path / "reports")
-    assert sys.modules["seeds"].skyline_pairs(d / "pano.png", _cfg(tmp_path, {"seeds": seeds})) == []
+    monkeypatch.setattr(sys.modules["city2stl.photo_label.seeds"], "SKYLINE_REPORTS", tmp_path / "reports")
+    assert sys.modules["city2stl.photo_label.seeds"].skyline_pairs(d / "pano.png", _cfg(tmp_path, {"seeds": seeds})) == []
     _seed(seeds, 8, source="../../etc/x")
-    assert sys.modules["seeds"].skyline_pairs(seeds / "seed_8" / "pano.png", _cfg(tmp_path, {"seeds": seeds})) == []
+    assert sys.modules["city2stl.photo_label.seeds"].skyline_pairs(seeds / "seed_8" / "pano.png", _cfg(tmp_path, {"seeds": seeds})) == []
 
 
 def test_save_drops_skyline_rows(mod, tmp_path):

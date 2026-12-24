@@ -155,7 +155,9 @@ function _applyDemResult(data, north, south, east, west) {
     // Populate bbox fine-tune inputs
     window.setBboxInputValues?.(north, south, east, west);
     const elevRange = document.getElementById('bboxElevRange');
-    if (elevRange) elevRange.textContent = `Elevation: ${vmin.toFixed(1)}m — ${vmax.toFixed(1)}m`;
+    if (elevRange) elevRange.textContent = `${Math.round(vmax)} m`;
+    const elevMin = document.getElementById('bboxElevMin');
+    if (elevMin) elevMin.textContent = `${Math.round(vmin)} m`;
 
     // Sync mini-map rectangle to new bbox
     window.syncBboxMiniMap?.();

@@ -1,6 +1,6 @@
 # Index — 3D Maps
 
-_Last updated: 2026-10-23_
+_Last updated: 2026-11-21_
 
 The one index for developers and agents. Three parts:
 1. [Doc map](#1-doc-map) — which document answers which kind of question.
@@ -64,7 +64,7 @@ Paths in this part are relative to `map2stl/`.
 | Route shape, request payloads, validation | [reference/api.md](reference/api.md), then `app/server/routers/<family>.py` |
 | Processing, caching, export generation, data fetching | `app/server/core/`, or the library below it (`geo2stl/`, `city2stl/`, numpy2stl) |
 | The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export.py::terrain_stage` → `city2stl/city_model.py::build_on_terrain` |
-| Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` |
+| Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` (facade), `app/session/_terrain_session/` (mixins) |
 | Browser UI | [design-guidelines.md](design-guidelines.md) (how pages look and behave; read first), [reference/frontend.md](reference/frontend.md), [reference/frontend-modules.md](reference/frontend-modules.md) |
 | Building heights | [reference/height-providers.md](reference/height-providers.md), `city2stl/height/` |
 | Roofs, building parts, landmarks | `city2stl/roofs.py`, `city2stl/landmarks.py`, `city2stl/city_model.py` (`drop_building_copies`: churches/towers/fortifications copies of buildings; keeps the copy of an `is_open_enclosure`) |
@@ -82,7 +82,7 @@ Paths in this part are relative to `map2stl/`.
 
 | Concern | Router |
 |---|---|
-| DEM (`dem_id`), water, land cover, satellite, hydrology, trails, sources | `terrain.py` |
+| DEM (`dem_id`), water, land cover, satellite, hydrology, trails, sources | `terrain.py` (facade), routes in `_terrain/` (`dem`, `layers`, `hydrology`, `vector`) |
 | STL/OBJ/3MF, preview, preflight, puzzle, async export tasks | `export.py` |
 | OSM city layers, fetch tasks, city raster, height enhancement, landmarks | `cities.py` |
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
@@ -110,14 +110,15 @@ Paths in this part are relative to `map2stl/`.
 
 | I want to... | Start here |
 |---|---|
-| Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/terrain.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
 | Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
-| Add a notebook helper | `app/session/terrain_session.py` |
+| Add a notebook helper | `app/session/_terrain_session/` (pick the mixin by concern) |
 | Write or fix a user guide | `docs/guides/` (keep file names: they are the `/guides/<slug>` URLs) |
 
 ### Before editing
@@ -138,7 +139,7 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 | Frontend, guides and reports pages, Python SDK (function index: [reference/frontend-modules.md](reference/frontend-modules.md)) | [index/frontend-sdk.md](index/frontend-sdk.md) |
 | numpy2stl meshes, registration, plates, align tool | [index/numpy2stl-registration.md](index/numpy2stl-registration.md) |
 | Skyline (street-view building heights) | [index/skyline.md](index/skyline.md) |
-| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D, pano strip camera (`tools/photo_label/pano_camera.py::PanoCamera`, `fit_col0_heading`, `seeds.py::_seed_strip_pose`, `_solve_pano`), per-building pipeline heights (`footprints.py::load_heights`, `apply_heights`, `terrain_solve.py::drawn_height`, `tools/photo_label/static/map2d.js::heightText`) | [index/photo-label.md](index/photo-label.md) |
+| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D, pano strip camera (`city2stl/skyline/pano_camera.py::PanoCamera`, `fit_col0_heading`, `seeds.py::_seed_strip_pose`, `_solve_pano`), per-building pipeline heights (`footprints.py::load_heights`, `apply_heights`, `photo_view.py::drawn_height`, `tools/photo_label/static/map2d.js::heightText`) | [index/photo-label.md](index/photo-label.md) |
 | Entry points, scripts, tests, tooling | [index/entry-points.md](index/entry-points.md) |
 
 Most-used direct pointers

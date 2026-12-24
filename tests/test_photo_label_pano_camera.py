@@ -2,15 +2,13 @@
 `terrain_solve.project_buildings`. Real-seed tests skip when `runs/cartagena/03_seeds` is absent."""
 import json
 import math
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "photo_label"))
-import pano_camera as pc  # noqa: E402
+from city2stl.skyline import pano_camera as pc  # noqa: E402
 
 SEEDS = ROOT / "runs" / "cartagena" / "03_seeds"
 SEED_DIRS = sorted(SEEDS.glob("seed_*")) if SEEDS.is_dir() else []
