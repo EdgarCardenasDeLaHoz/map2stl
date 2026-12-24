@@ -58,6 +58,7 @@ from shapely.geometry import Polygon, box
 
 from city2stl.heights import min_height_from_tags
 from city2stl.landmarks import LandmarkPlan
+from city2stl.roofed_cache import roofed_many
 from city2stl.roofs import building_solids
 from geo2stl.geo import GeoGrid, bbox_diagonal_km
 
@@ -1318,9 +1319,10 @@ def build_layer(name: str, features: list[dict], style: LayerStyle,
         built = list(prisms(np.asarray(polys, dtype=object)[fk], z_floor[fk], top[fk]))
         solids.extend(m for m in built if m is not None)
         dropped_parts = sum(m is None for m in built)
-        for k in (rest[~flat] if len(rest) else rest):
-            got = _roofed(polys[k], props[k], z_floor[k], hi[k], z_per_m, style,
-                          base[k] + cap[k], base[k])
+        pitched = rest[~flat] if len(rest) else rest
+        jobs = [(polys[k], props[k], float(z_floor[k]), float(hi[k]), float(base[k] + cap[k]),
+                 float(base[k])) for k in pitched]
+        for got in roofed_many(jobs, style, z_per_m):   # disk-cached, misses in worker processes
             solids.extend(got)
             dropped_parts += not got
         if dropped_parts:
