@@ -577,3 +577,104 @@ def test_parallel_carve_matches_one_pass(monkeypatch):
         pool.shutdown(wait=False, cancel_futures=True)
     assert np.array_equal(o1, o3) and np.array_equal(s1, s3)
     assert (s1 > 0).sum() > 100
+
+
+# ---------------------------------------------------------------------------
+# One lakes build per settings change (2026-12-23)
+# ---------------------------------------------------------------------------
+
+def _lakes_fixture(monkeypatch, fetch):
+    """Register a bowl base, a stand-in ESA water layer and a lakes source over *fetch*."""
+    import app.server.config as config_mod
+
+    monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
+    monkeypatch.setattr("app.server.core.cache.read_array_cache", lambda *a, **k: None)
+    monkeypatch.setattr("app.server.core.cache.write_array_cache", lambda *a, **k: None)
+    saved = {k: _LAYER_SOURCES.get(k) for k in ("unit_bowl", "unit_water", "lakes")}
+    register_layer_source("unit_bowl", lambda n, s, e, w, dim, o: _bowl((dim, dim)))
+    register_layer_source("unit_water", lambda n, s, e, w, dim, o: np.zeros((dim, dim)))
+    register_layer_source("lakes", wl.make_lakes_source(fetch))
+    return saved
+
+
+def _restore(saved):
+    for k, v in saved.items():
+        _LAYER_SOURCES.pop(k, None)
+        if v is not None:
+            _LAYER_SOURCES[k] = v
+
+
+_LAKE = {"source": "lakes", "dim": 64, "blend_mode": "add", "weight": 1.0,
+         "options": {"depth_m": 2.0, "min_area_m2": 0}}
+#: The 2D carve preview (dem-merge on a weight-0 base) and the final-height export
+#: (weighted base plus the ESA water layer) that one settings change sends together.
+_PREVIEW = [{"source": "unit_bowl", "dim": 64, "blend_mode": "base", "weight": 0.0}, _LAKE]
+_EXPORT = [{"source": "unit_bowl", "dim": 64, "blend_mode": "base", "weight": 1.0},
+           {"source": "unit_water", "dim": 64, "blend_mode": "rivers", "weight": 5.0}, _LAKE]
+
+
+def test_preview_and_export_composites_build_the_lakes_once(monkeypatch):
+    """Colombia at 1100 px: each settings change built the lakes twice, once per
+    composite, 1.2 s each (2.1 s each side by side). The two now share one build,
+    and both outputs are what a provider without the memo makes."""
+    import threading
+    import time
+
+    from app.server.routers.composite import compute_composite_dem
+
+    calls = []
+
+    def fetch(n, s, e, w):
+        calls.append(1)
+        time.sleep(0.2)                     # long enough for the two builds to overlap
+        return {"type": "FeatureCollection",
+                "features": [_poly(0.3, 0.3, 0.7, 0.7, natural="water")]}
+
+    saved = _lakes_fixture(monkeypatch, fetch)
+    try:
+        out = {}
+
+        def run(name, layers):
+            out[name] = compute_composite_dem(BBOX, 64, layers, split_carve=True)
+
+        threads = [threading.Thread(target=run, args=("preview", _PREVIEW)),
+                   threading.Thread(target=run, args=("export", _EXPORT))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert len(calls) == 1
+
+        # A fresh provider per call: no memo, the outputs from before the change.
+        ref = {}
+        for name, layers in (("preview", _PREVIEW), ("export", _EXPORT)):
+            register_layer_source("lakes", wl.make_lakes_source(fetch))
+            ref[name] = compute_composite_dem(BBOX, 64, layers, split_carve=True)
+    finally:
+        _restore(saved)
+    assert len(calls) == 3
+    for name in ("preview", "export"):
+        for got, want in zip(out[name], ref[name], strict=True):
+            assert np.array_equal(got, want, equal_nan=True)
+    assert out["export"][1].min() < 0          # the lake is carved
+
+
+def test_lakes_memo_returns_copies_and_retries_an_empty_fetch():
+    calls = []
+    answers = [None, {"type": "FeatureCollection",
+                      "features": [_poly(0.3, 0.3, 0.7, 0.7, natural="water")]}]
+
+    def fetch(n, s, e, w):
+        calls.append(1)
+        return answers[min(len(calls) - 1, 1)]
+
+    provider = wl.make_lakes_source(fetch)
+    opts = {"depth_m": 1.0, "min_area_m2": 0}
+    assert not provider(N, S, E, W, 64, opts, base=_bowl()).any()   # Overpass down
+    first = provider(N, S, E, W, 64, opts, base=_bowl())             # retried, not remembered
+    assert len(calls) == 2 and first.min() < 0
+    first[:] = 0                                                     # a caller's edit...
+    again = provider(N, S, E, W, 64, opts, base=_bowl())
+    assert len(calls) == 2 and again.min() < 0                       # ...does not reach the memo
+    provider(N, S, E, W, 64, opts, base=_bowl() + 1.0)               # another base: a new build
+    assert len(calls) == 3
