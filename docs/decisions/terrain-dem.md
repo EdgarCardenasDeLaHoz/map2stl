@@ -220,6 +220,12 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
     deliberate choice; the hint offers the switch instead.
   - COP30 as the global default: unmeasured here (a DSM, buildings and canopy included); the
     global choice stays SRTMGL1 until scored against lidar ground.
+- **Update 2026-12-23 (USGS 3DEP):** regional sources are now a registry
+  (`REGIONAL_SOURCES` / `REGIONAL_BY_ID`), one module per source with the same interface;
+  `USGS_3DEP` (ImageServer, no key, US land only, cell = half the region pixel, min 1 m) is the
+  second. The `/api/terrain/sources` endpoint and the client fallback option read the registry,
+  so a new source needs one module and one id. Measured on Philadelphia and Miami: 3DEP differs
+  from cached SRTM by p90 11-18 m, over the layer rule (plans/README.md).
 - **Supersedes / superseded by:** the SRTMGL1-with-key default (still the fallback).
 - **Source:** issues.md "SRTM terrain on the Alhambra hill"; comparison renders in
   `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.

@@ -37,7 +37,7 @@ import cv2 as _cv2
 import numpy as np
 from skimage import filters as _ski_filters
 
-from geo2stl import idee_mdt
+from geo2stl import idee_mdt, usgs_3dep
 from geo2stl.geo import bbox_size_m
 from geo2stl.opentopo import OPENTOPO_DATASETS, fetch_opentopo_dem  # noqa: F401 (re-export)
 from geo2stl.processing import apply_layer_processing, blend_layers, upsample_dem  # noqa: F401
@@ -90,8 +90,9 @@ DEM_SOURCE_INFO: dict[str, dict] = {
     **{demtype: {"label": info["label"], "arcsec": info["arcsec"],
                  "native_resolution_m": info["resolution_m"]}
        for demtype, info in OPENTOPO_DATASETS.items()},
-    idee_mdt.SOURCE_ID: {"label": idee_mdt.LABEL, "arcsec": idee_mdt.ARCSEC,
-                         "native_resolution_m": idee_mdt.RESOLUTION_M},
+    **{mod.SOURCE_ID: {"label": mod.LABEL, "arcsec": mod.ARCSEC,
+                       "native_resolution_m": mod.RESOLUTION_M}
+       for mod in (idee_mdt, usgs_3dep)},
 }
 
 
@@ -120,9 +121,10 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
         north, south, east, west = bbox["north"], bbox["south"], bbox["east"], bbox["west"]
     else:
         north, south, east, west = bbox
-    if source == idee_mdt.SOURCE_ID:
-        # A large box is served from a coarser coverage (server cap): count that one.
-        step = idee_mdt.coverage_for(north, south, east, west)[1]
+    regional = REGIONAL_BY_ID.get(source)
+    if regional is not None:
+        # Count the samples actually fetched (Spain: a large box gets a coarser coverage).
+        step = regional.sampling_step_deg(north, south, east, west)
         info = {"arcsec": step * 3600.0, "native_resolution_m": round(step * 111_320)}
     per_deg = 3600.0 / float(info["arcsec"])
     rows = max(1, int(round(abs(north - south) * per_deg)))
@@ -137,10 +139,12 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
     }
 
 
-#: Regional ground models: each a module with SOURCE_ID, RESOLUTION_M and
-#: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
+#: Regional ground models. Each module has SOURCE_ID, LABEL, PROVIDER, NOTE, RESOLUTION_M,
+#: ARCSEC, EXTENTS and covers_whole_box / relief_m / sampling_step_deg / fetch, all taking
+#: (north, south, east, west[, dim]). Where one covers a region it beats every global DEM
 #: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
-REGIONAL_SOURCES: tuple = (idee_mdt,)
+REGIONAL_SOURCES: tuple = (idee_mdt, usgs_3dep)
+REGIONAL_BY_ID: dict = {m.SOURCE_ID: m for m in REGIONAL_SOURCES}
 #: Typical error of the global models (SRTMGL1, Copernicus 30 m) against lidar ground: p90 over
 #: 14 Spanish towns, 4.5-12 m, median 8 m, and it hardly falls with coarser pixels (building and
 #: tree tops, not resolution; docs/plans/README.md, 2026-12-23).
@@ -273,6 +277,7 @@ def fetch_layer_data(
       "water_esa" - ESA WorldCover water mask (0/1 float)
       Any key in OPENTOPO_DATASETS - OpenTopography elevation (metres)
       "IDEE_MDT"  - Spain's lidar ground model, 5 m (geo2stl.idee_mdt; Spain only)
+      "USGS_3DEP" - the USA's ground model, 1-10 m (geo2stl.usgs_3dep; USA only)
 
     Anything registered through register_layer_source resolves first, so
     the server can supply layers this library cannot reach on its own -
@@ -304,8 +309,8 @@ def fetch_layer_data(
                                       demtype="SRTMGL3",
                                       api_key=api_key,
                                       dim=dim)
-    elif source == idee_mdt.SOURCE_ID:
-        return idee_mdt.fetch_idee_mdt(north, south, east, west, dim)
+    elif source in REGIONAL_BY_ID:
+        return REGIONAL_BY_ID[source].fetch(north, south, east, west, dim)
     elif source in OPENTOPO_DATASETS:
         return fetch_opentopo_dem(north, south, east, west,
                                   demtype=source,
@@ -683,7 +688,7 @@ def fetch_dem(
         if shared_covers(shared_shape, shape):
             base = shared_base_grid(source, north, south, east, west, int(shared_dim))
             return _finish(fit_grid(np.asarray(base, dtype=np.float32), shape))
-    if source in ("h5_local", idee_mdt.SOURCE_ID, *OPENTOPO_DATASETS):
+    if source in ("h5_local", *REGIONAL_BY_ID, *OPENTOPO_DATASETS):
         return _finish(fetch_layer_data(source, north, south, east, west, dim,
                                         api_key=api_key, notes=notes))
 

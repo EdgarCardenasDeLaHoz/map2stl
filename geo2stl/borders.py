@@ -194,3 +194,22 @@ def land_share_by_country(north: float, south: float, east: float, west: float) 
             for code, geom in zip(hits["ADM0_A3"], hits.geometry, strict=True)
             if not geom.intersection(b).is_empty}
 
+
+
+#: Other countries' land may fill at most this share of a box (slack for Natural Earth's border
+#: lines) for a national ground model to be the default there.
+FOREIGN_LAND_MAX = 0.002
+
+
+def box_within_countries(north: float, south: float, east: float, west: float,
+                         codes, source: str = "") -> bool:
+    """Whether the box's land is all in *codes* (ADM0_A3), give or take FOREIGN_LAND_MAX, and
+    holds some of it. Sea is fine. False when the country polygons cannot be read, so a
+    default never lands on a model that might print a neighbour flat or coarse."""
+    try:
+        shares = land_share_by_country(north, south, east, west)
+    except Exception as exc:  # noqa: BLE001 - no borders file: be conservative
+        logger.warning("%s coverage check skipped (%s); not the default here", source or "Country", exc)
+        return False
+    foreign = sum(v for k, v in shares.items() if k not in codes)
+    return foreign <= FOREIGN_LAND_MAX and any(k in codes for k in shares)

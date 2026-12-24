@@ -165,9 +165,18 @@ Comparison maps and numbers: `Code/claude/renders/2026-12-23-alhambra-lidar-vs-m
 | Vienna_eval | City of Vienna DGM (CC BY 4.0) / BEV ALS | 1 m? | No query service found; downloads only (unverified) |
 | Cartagena | none open | — | FABDEM (30 m, buildings/trees removed, CC BY-NC-SA) or GLO-30 |
 
-Order: 3DEP first (13 regions), then AHN, ČÚZK, LGB, HRDEM. Each is a `REGIONAL_SOURCES`
+Order: 3DEP first (13 regions; **done 2026-12-23**, `geo2stl/usgs_3dep.py`, branch `usgs-3dep`), then AHN, ČÚZK, LGB, HRDEM. Each is a `REGIONAL_SOURCES`
 module like `geo2stl/idee_mdt.py`. Endpoints were read from the services' own pages by a
 research agent; request patterns marked unverified there need a live test first.
+
+US regions (2026-12-23, `Code/claude/scripts/us_regions_3dep_vs_global.py`, csv in `Code/claude/e2e/3dep/`):
+cached SRTM vs 3DEP bare earth on the region grid, land cells only. Philadelphia (8.3 m pixel,
+29 m relief): p50 / p90 / max 3.4 / 10.9 / 110 m (2.0 / 8.1 / 107 m after removing the median
+offset). Miami FL (2) (5 m pixel, 4.7 m relief): 8.7 / 17.8 / 74 m (1.9 / 9.3 / 65 m).
+Both exceed the 0.2 mm layer rule at fit scale (9 m is 40-200 layers) and at true scale for a
+150 mm print (1.4-2.3 layers). Part of the gap is surface vs ground (roofs, trees); maxima not
+inspected. In the app, Philadelphia with no saved source opens on `USGS_3DEP` and loads;
+a Wasatch box with ~1500 m relief stays on SRTMGL1.
 
 Spanish cities (2026-12-23, `Code/claude/scripts/spain_cities_ground_vs_global.py`, renders in
 `Code/claude/renders/2026-12-23-spain-cities-ground/`): against the IDEE lidar ground, Copernicus

@@ -26,6 +26,7 @@
               <option value="COP90">Copernicus DSM 90m</option>
               <option value="SRTM15Plus">SRTM15+ (Bathymetry+Land)</option>
               <option value="IDEE_MDT">Spain lidar ground 5m (IDEE MDT)</option>
+              <option value="USGS_3DEP">USA lidar ground 1-10m (USGS 3DEP)</option>
             </optgroup>
           </select>
           <div id="demSourceApiKeyWarning" style="font-size:11px;color:#f90;display:none;">⚠️ OpenTopography API key not configured.</div>

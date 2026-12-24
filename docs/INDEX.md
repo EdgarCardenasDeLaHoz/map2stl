@@ -112,6 +112,7 @@ Paths in this part are relative to `map2stl/`.
 |---|---|
 | Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
+| USA lidar ground DEM (USGS 3DEP, `USGS_3DEP`) and the regional-source registry | `geo2stl/usgs_3dep.py::fetch_usgs_3dep` (ImageServer exportImage, box aspect warped onto the exact box, country check); registry `geo2stl/dem.py::REGIONAL_SOURCES` / `REGIONAL_BY_ID` (each module: `SOURCE_ID`, `covers_whole_box`, `relief_m`, `fetch`); `/api/terrain/sources` loops over it in `_terrain/layers.py` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |

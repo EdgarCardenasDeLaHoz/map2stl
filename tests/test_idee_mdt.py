@@ -4,7 +4,7 @@ import io
 import numpy as np
 import pytest
 
-from geo2stl import dem, idee_mdt
+from geo2stl import dem, idee_mdt, usgs_3dep
 
 GRANADA = (37.1873, 37.1693, -3.578, -3.6093)
 
@@ -41,6 +41,7 @@ def borders(monkeypatch):
     # Relief: Sierra Nevada's tall range, otherwise a 200 m town.
     monkeypatch.setattr(idee_mdt, "relief_m",
                         lambda n, s, e, w: 2221.0 if e - w > 0.5 else 200.0)
+    monkeypatch.setattr(usgs_3dep, "relief_m", lambda n, s, e, w: 40.0)
 
 
 @pytest.fixture
@@ -152,6 +153,9 @@ def test_dem_response_suggests_the_spain_source(client, fake_wcs, borders):
     res = client.get(f"/api/terrain/dem?{spain}&dem_source=SRTMGL1").json()["source_resolution"]
     assert res["finer_source"]["id"] == "IDEE_MDT"
     res = client.get(f"/api/terrain/dem?{usa}&dem_source=SRTMGL1").json()["source_resolution"]
+    assert res["finer_source"]["id"] == "USGS_3DEP"                      # its own model
+    paris = "north=48.9&south=48.8&east=2.4&west=2.3&dim=300"
+    res = client.get(f"/api/terrain/dem?{paris}&dem_source=SRTMGL1").json()["source_resolution"]
     assert "finer_source" not in res
     body = client.get(f"/api/terrain/dem?{spain}&dem_source=IDEE_MDT").json()
     assert body["source_resolution"]["native_resolution_m"] == 5
@@ -171,9 +175,9 @@ def test_default_is_the_best_source_covering_the_box(borders):
     # Portugal, the Rock or another country's land in the box: the model reads 0 m there.
     assert dem.default_dem_source(True, False, bbox=IBERIA) == "SRTMGL1"
     assert dem.default_dem_source(True, False, bbox=GIBRALTAR) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=PHILADELPHIA) == "SRTMGL1"
+    assert dem.default_dem_source(True, False, bbox=PHILADELPHIA) == "USGS_3DEP"   # its own model
     assert dem.default_dem_source(True, False) == "SRTMGL1"                     # no box
-    assert dem.default_dem_source(False, False, bbox=PHILADELPHIA) == "local"
+    assert dem.default_dem_source(False, False, bbox=(-30.0, -30.1, 150.1, 150.0)) == "local"
 
 
 def test_default_stays_global_without_borders(monkeypatch):

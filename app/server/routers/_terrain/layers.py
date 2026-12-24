@@ -497,14 +497,15 @@ async def get_terrain_sources():
             "native_resolution_m": DEM_SOURCE_INFO[demtype]["native_resolution_m"],
             "requires_api_key": True, "available": has_key,
         })
-    from geo2stl import idee_mdt
-    sources.append({
-        "id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL, "provider": "IDEE",
-        "resolution_m": idee_mdt.RESOLUTION_M,
-        "native_resolution_m": DEM_SOURCE_INFO[idee_mdt.SOURCE_ID]["native_resolution_m"],
-        "requires_api_key": False, "available": True, "note": idee_mdt.NOTE,
-        "coverage": [list(e) for e in idee_mdt.EXTENTS],
-    })
+    from geo2stl.dem import REGIONAL_SOURCES
+    for mod in REGIONAL_SOURCES:
+        sources.append({
+            "id": mod.SOURCE_ID, "label": mod.LABEL, "provider": mod.PROVIDER,
+            "resolution_m": mod.RESOLUTION_M,
+            "native_resolution_m": DEM_SOURCE_INFO[mod.SOURCE_ID]["native_resolution_m"],
+            "requires_api_key": False, "available": True, "note": mod.NOTE,
+            "coverage": [list(e) for e in mod.EXTENTS],
+        })
     return JSONResponse(content={
         "sources": sources,
         "default_source": default_dem_source(has_key, _H5_SRTM_AVAILABLE),
