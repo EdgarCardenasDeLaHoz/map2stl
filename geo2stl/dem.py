@@ -37,6 +37,7 @@ import cv2 as _cv2
 import numpy as np
 from skimage import filters as _ski_filters
 
+from geo2stl import idee_mdt
 from geo2stl.geo import bbox_size_m
 from geo2stl.opentopo import OPENTOPO_DATASETS, fetch_opentopo_dem  # noqa: F401 (re-export)
 from geo2stl.processing import apply_layer_processing, blend_layers, upsample_dem  # noqa: F401
@@ -89,6 +90,8 @@ DEM_SOURCE_INFO: dict[str, dict] = {
     **{demtype: {"label": info["label"], "arcsec": info["arcsec"],
                  "native_resolution_m": info["resolution_m"]}
        for demtype, info in OPENTOPO_DATASETS.items()},
+    idee_mdt.SOURCE_ID: {"label": idee_mdt.LABEL, "arcsec": idee_mdt.ARCSEC,
+                         "native_resolution_m": idee_mdt.RESOLUTION_M},
 }
 
 
@@ -220,6 +223,7 @@ def fetch_layer_data(
       "h5_local"  - the local HDF5 SRTM store, falling back to SRTMGL3
       "water_esa" - ESA WorldCover water mask (0/1 float)
       Any key in OPENTOPO_DATASETS - OpenTopography elevation (metres)
+      "IDEE_MDT"  - Spain's lidar ground model, 5 m (geo2stl.idee_mdt; Spain only)
 
     Anything registered through register_layer_source resolves first, so
     the server can supply layers this library cannot reach on its own -
@@ -251,6 +255,8 @@ def fetch_layer_data(
                                       demtype="SRTMGL3",
                                       api_key=api_key,
                                       dim=dim)
+    elif source == idee_mdt.SOURCE_ID:
+        return idee_mdt.fetch_idee_mdt(north, south, east, west, dim)
     elif source in OPENTOPO_DATASETS:
         return fetch_opentopo_dem(north, south, east, west,
                                   demtype=source,
@@ -628,7 +634,7 @@ def fetch_dem(
         if shared_covers(shared_shape, shape):
             base = shared_base_grid(source, north, south, east, west, int(shared_dim))
             return _finish(fit_grid(np.asarray(base, dtype=np.float32), shape))
-    if source in ("h5_local", *OPENTOPO_DATASETS):
+    if source in ("h5_local", idee_mdt.SOURCE_ID, *OPENTOPO_DATASETS):
         return _finish(fetch_layer_data(source, north, south, east, west, dim,
                                         api_key=api_key, notes=notes))
 

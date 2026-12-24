@@ -125,6 +125,32 @@ _Last updated: 2026-10-28._ The one place for "what's next".
   +2.5 m (9,979 rows, MAE 3.25 m). Check the 3.2 m per floor and the ground datum before any
   per-city change. [F-PANOVIEW results](done/F-PANOVIEW-pano-vs-model-views.md)
 
+## Data sources to add (Spain first, from the Granada lidar comparison 2026-12-23)
+
+Comparison maps and numbers: `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.
+
+- **IDEE MDT ground model** (`servicios.idee.es/wcs-inspire/mdt`, free, no key): DEM source
+  `IDEE_MDT` built on branch `spain-mdt-dem` (5 m up to ~20 km boxes, then 25 m / 200 m; whole
+  metres smoothed within ±0.5 m). Against it SRTM 30 m is off a median 3.2 m on the Alhambra hill
+  and fills its ravines by up to 20 m ([issues](../issues.md) "SRTM terrain on the Alhambra hill").
+- **IDEE 2 m ground model, where flown**: the WCS offers 5 m and coarser only; find the 2 m
+  product (CNIG download centre) before relying on it.
+- **REDIAM 1 m MDS − MDT** (Andalucía): a 1 m nDSM *with* buildings, to validate heights and roof
+  shapes; MDHN removes the building class and CNIG MDSn is 2.5 m whole metres, so neither is a
+  1 m building check. Not probed: REDIAM folder listings answer 403.
+  [F-ROOFLIDAR step 1](active/F-ROOFLIDAR-roof-shape-from-survey.md)
+- **CNIG PNOA lidar point cloud 0.5 m** (`centrodedescargas.cnig.es`): fallback if REDIAM does not
+  publish MDS/MDT as COGs; needs the download form, ask the user before scripting it.
+- **REDIAM MDHN 1 m vegetation** (already read for heights): next use is crown heights and the
+  hedges / garden shrubs the model lacks (lidar has ~2x our > 2 m cover around the Alhambra; tree
+  heights already match, median 10.3 vs 9.8 m). With the tree simplification:
+  [F-CITYTREES](active/F-CITYTREES-trees-in-the-city-model.md)
+- **CNIG MDSn 2.5 m** (in use): keep as the second building check; it reads 0 on several Alhambra
+  palace structures (Partal, Homenaje, Daraxa) that the lidar did not class as buildings.
+- **OSM `tunnel` / `covered` / `layer` on waterways**: drop vaulted river stretches (the Darro
+  under Plaza Nueva – Reyes Católicos) from the open-water cut.
+  [F-BRIDGES](active/F-BRIDGES-bridges-and-tunnels.md) step 1
+
 ## Terrain stage, composite and large regions
 
 - **Composite pass 2**: register `esa_landcover` as a server source and add the

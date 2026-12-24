@@ -25,6 +25,7 @@
               <option value="AW3D30">ALOS World 3D 30m</option>
               <option value="COP90">Copernicus DSM 90m</option>
               <option value="SRTM15Plus">SRTM15+ (Bathymetry+Land)</option>
+              <option value="IDEE_MDT">Spain lidar ground 5m (IDEE MDT)</option>
             </optgroup>
           </select>
           <div id="demSourceApiKeyWarning" style="font-size:11px;color:#f90;display:none;">⚠️ OpenTopography API key not configured.</div>

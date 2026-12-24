@@ -28,10 +28,13 @@ export function describeDemSampling(info) {
     else verb = 'returned as';
     const text = `~${res} m → ${nc}×${nr} real samples, ${verb} ${gc}×${gr}`;
     const warn = factor > UPSAMPLE_WARN;
-    // Only a coarser-than-30 m source has a finer one to switch to.
-    const advice = res > 30
-        ? 'A 30 m source (SRTM / Copernicus) adds real detail; a lower Resolution loses none.'
-        : 'This is the finest source; a lower Resolution loses no real detail.';
+    // A finer source the server found for this box (Spain: the 5 m lidar ground model)
+    // comes first; otherwise only a coarser-than-30 m source has a finer global one.
+    const finer = info.finer_source;
+    let advice;
+    if (finer?.label) advice = `${finer.label} covers this area and adds real detail; a lower Resolution loses none.`;
+    else if (res > 30) advice = 'A 30 m source (SRTM / Copernicus) adds real detail; a lower Resolution loses none.';
+    else advice = 'This is the finest source; a lower Resolution loses no real detail.';
     const warning = warn
         ? `${factor.toFixed(1)}× upsampled: most of the grid is interpolated. ${advice}`
         : '';

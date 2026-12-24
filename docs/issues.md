@@ -23,7 +23,7 @@ _Last updated: 2026-11-21_
 - **Also:** truth scoring counts nested `building:part`s as separate buildings. Dedupe them.
 - Diagnosis scratch from the session that found it: the session scratchpad `truthdiag/`.
 
-## SRTM terrain on the Alhambra hill is ±15 m off (found 2026-10-23, open)
+## SRTM terrain on the Alhambra hill is ±15 m off (found 2026-10-23, fix built 2026-12-23 on branch `spain-mdt-dem`)
 
 - **Symptom:** in F-PANOVIEW view 3 (Plaza de los Aljibes) the Alcazaba towers look half their
   height. The tower meshes are right; the camera stands about 15 m above their bases.
@@ -35,8 +35,12 @@ _Last updated: 2026-11-21_
   Torre del Homenaje 776 m, Torre de la Vela 767 m.
 - **Effect:** buildings on steep ground stand on the wrong base. Their heights above the terrain
   are right, so `score_export_heights.py` does not see it.
-- **Fix (not started):** a DEM source for Spain from the free IDEE MDT WCS (5 m; 2 m where
-  covered) beside SRTM, or a correction of SRTM toward it. No OpenTopography (COP30) calls.
+- **Fix (built 2026-12-23, branch `spain-mdt-dem`):** DEM source `IDEE_MDT`
+  (`geo2stl/idee_mdt.py`), the free IDEE WCS ground model at 5 m (25 m / 200 m on boxes over
+  ~20 km). Alhambra cut rebuilt on it: terrain vs lidar median |error| 3.2 m -> 0.5 m, p90
+  9.5 m -> 1.8 m; whole surface (all layers) vs a 1 m lidar surface median 5.5 m -> 2.3 m.
+  A global source over Spain now names it in the Fetch tab's sampling hint. Still open: the
+  2 m product where flown (not in the WCS), and making it the default for Spanish regions.
 ## Photo-label Orientation tab: photo and Google labels disagree (open, 2026-10-26)
 
 Tested on `granada_cathedral` (Granada region, saved camera). The chain runs end to end

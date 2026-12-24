@@ -111,6 +111,7 @@ Paths in this part are relative to `map2stl/`.
 | I want to... | Start here |
 |---|---|
 | Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/terrain.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); hint in `terrain.py::_source_resolution` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |

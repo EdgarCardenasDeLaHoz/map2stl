@@ -45,4 +45,12 @@ describe('describeDemSampling advice', () => {
         expect(describeDemSampling({ ...base, native_resolution_m: 90 }).warning).toMatch(/30 m source/);
         expect(describeDemSampling({ ...base, native_resolution_m: 30 }).warning).toMatch(/finest source/);
     });
+
+    it('names the finer source the server found for the box', () => {
+        const finer = { id: 'IDEE_MDT', label: 'Spain lidar ground 5m (IDEE MDT)', native_resolution_m: 5 };
+        const w = describeDemSampling({ native_samples: [40, 40], grid: [600, 600], upsample: 15,
+            native_resolution_m: 30, finer_source: finer }).warning;
+        expect(w).toMatch(/Spain lidar ground 5m/);
+        expect(w).not.toMatch(/finest source/);
+    });
 });

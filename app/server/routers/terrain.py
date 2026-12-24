@@ -292,7 +292,7 @@ async def get_terrain_dem(
         payload["sat_available"] = False
         payload["dem_id"] = await run_sync(
             dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
-        payload["source_resolution"] = dem_sampling(
+        payload["source_resolution"] = _source_resolution(
             dem_source, (north or 0.0, south or 0.0, east or 0.0, west or 0.0),
             payload["dimensions"])
         return JSONResponse(content=payload)
@@ -340,7 +340,7 @@ async def get_terrain_dem(
         # Native resolution of the source and how many real samples span the box,
         # against the grid returned: a 2 km box on SRTM 30 m is ~65 samples across,
         # so a 600 px grid is mostly interpolation (F-UX batch 2).
-        response_content["source_resolution"] = dem_sampling(
+        response_content["source_resolution"] = _source_resolution(
             dem_source, (north, south, east, west), response_content["dimensions"])
 
         # Flag DEMs that came back with no real relief (source had no coverage
@@ -826,6 +826,18 @@ async def get_terrain_satellite(
         return error_response(str(e))
 
 
+
+def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:
+    """:func:`geo2stl.dem.dem_sampling`, plus ``finer_source`` when a finer source covers the
+    box than the one chosen (in Spain, the 5 m lidar ground model beats every global DEM)."""
+    from geo2stl import idee_mdt
+
+    res = dem_sampling(dem_source, bbox, dims)
+    if res and dem_source != idee_mdt.SOURCE_ID and idee_mdt.covers(*bbox):
+        res["finer_source"] = {"id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL,
+                               "native_resolution_m": idee_mdt.RESOLUTION_M}
+    return res
+
 @router.get("/api/terrain/sources", tags=["terrain"])
 async def get_terrain_sources():
     """List available DEM data sources with availability status."""
@@ -856,6 +868,14 @@ async def get_terrain_sources():
             "native_resolution_m": DEM_SOURCE_INFO[demtype]["native_resolution_m"],
             "requires_api_key": True, "available": has_key,
         })
+    from geo2stl import idee_mdt
+    sources.append({
+        "id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL, "provider": "IDEE",
+        "resolution_m": idee_mdt.RESOLUTION_M,
+        "native_resolution_m": DEM_SOURCE_INFO[idee_mdt.SOURCE_ID]["native_resolution_m"],
+        "requires_api_key": False, "available": True, "note": idee_mdt.NOTE,
+        "coverage": [list(e) for e in idee_mdt.EXTENTS],
+    })
     return JSONResponse(content={
         "sources": sources,
         "default_source": default_dem_source(has_key, _H5_SRTM_AVAILABLE),
