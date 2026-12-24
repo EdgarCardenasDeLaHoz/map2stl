@@ -353,3 +353,17 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 - **Self-heal:** a cache entry (exact, raw or candidate) with buildings, roads AND waterways all empty over a box above 2 km diagonal is treated as a miss and refetched, with a warning (`city_data._is_poisoned_empty`).
   - Rejected: a TTL or version bump (drops good entries too); an error flag in old entries (none was ever written).
 - Errored layers were already never cached (`get_city_layers` writes only when no layer has `error`); `tests/test_overpass_remark.py` pins it.
+
+## OSM refresh, lagging mirrors and partial answers (2026-12-24)
+
+- **Fault:** the Albaicín model missed 71 building blobs (~12,000 m², ~5 % of the lidar's buildings) that OSM has: all recent edits (way ids above 1,549,338,116). Three causes:
+  - The city OSM cache never expires and nothing could refetch it.
+  - kumi.systems and private.coffee serve OSM as of 31 May 2026 (`osm3s.timestamp_osm_base`); a first refresh fell through to one and replaced the cache with 4,496 fewer buildings and parts.
+  - osmnx's own response cache (`ox.settings.use_cache`, on disk, no expiry, keyed by the query) replayed a months-old answer for the identical query without a request.
+- **Choice:**
+  - `refresh: true` on `POST /api/cities` and `/api/cities/start` → `city_data.get_city_layers(refresh=True)`: skips the cache lookup, refetches, replaces the key and raw entries. A layer no current mirror serves keeps its cached copy (nothing is written).
+  - `geo2stl/osm.py` learns each mirror's data date from every answer (`note_data_base`); `fetch_osm_data` tries known-lagging mirrors last (`current_data_last`); inside `require_current_data()` (used by a refresh) an answer older than `MAX_DATA_LAG_S` (2 days) is a failure and osmnx's cache is off.
+  - `check_overpass_remark` now also fails a `runtime error` remark beside elements: a query that times out mid-output returns a partial layer. Supersedes "a remark beside real elements stays a warning" above for runtime errors only.
+- **Result:** Granada buildings 23,906 → 26,796; the missed houses are in.
+- **Rejected:** a TTL on the city cache (refetches unchanged areas through overloaded mirrors and drops good entries when Overpass is down); turning osmnx's cache off globally (other readers rely on it; the city cache already covers the city fetch); footprints from Catastro or traced from lidar (the user asked to get them from OSM; the data was there).
+- **Open:** the app has no Refresh control yet (API only); a UI needs a mockup first.

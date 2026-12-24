@@ -35,7 +35,10 @@ class _Resp:
 def test_check_remark_rules():
     with pytest.raises(OverpassRemarkError):
         check_overpass_remark(REMARK)
-    check_overpass_remark({"elements": [{"id": 1}], "remark": "runtime error: partial"})
+    # A runtime error beside elements is a partial answer (2026-12-24): a failure too.
+    with pytest.raises(OverpassRemarkError):
+        check_overpass_remark({"elements": [{"id": 1}], "remark": "runtime error: partial"})
+    check_overpass_remark({"elements": [{"id": 1}], "remark": "runtime remark: Timeout is 180"})
     check_overpass_remark({"elements": []})
     check_overpass_remark({"elements": [], "remark": "something harmless"})
 

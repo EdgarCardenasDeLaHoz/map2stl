@@ -91,7 +91,7 @@ def get_city_layers(north: float, south: float, east: float, west: float,
                     min_area: float = 5.0, *, progress=None, on_mirror=None,
                     should_cancel=None, allow_large: bool = False,
                     roof_shapes="auto", roof_progress=None,
-                    panorama_heights="auto") -> dict:
+                    panorama_heights="auto", refresh: bool = False) -> dict:
     """Return {layer: FeatureCollection, ...} for ``layers`` (plus whatever else is cached).
 
     Cached layers come from :func:`lookup_city_layers` (the exact entry, or ones
@@ -115,13 +115,22 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     setting, applied last (:func:`with_panorama_heights`); stats in
     ``payload["panorama_heights"]``.
 
+    ``refresh``: ignore every cached entry and fetch ``layers`` again from Overpass; the
+    new data replaces this key's entry and the raw entry (a cache entry never expires on
+    its own, and OSM keeps changing: the Albaicín gained 1,415 buildings and parts in a
+    few weeks of 2026). Layers not asked for are dropped from the entry.
+
     Raises :class:`CityAreaTooLarge` when layers are asked for on a bbox over
     ``CITY_LAYERS_MAX_DIAGONAL_KM`` diagonal, unless ``allow_large``.
     """
     check_city_area(north, south, east, west, layers, allow_large)
     key = osm_cache_key(north, south, east, west, simplify_tolerance, min_area)
-    cached, _ = lookup_city_layers(north, south, east, west, layers,
-                                   simplify_tolerance, min_area)
+    if refresh:
+        cached = {}
+        logger.info("Refreshing OSM layers %s for %s", layers, key[:8])
+    else:
+        cached, _ = lookup_city_layers(north, south, east, west, layers,
+                                       simplify_tolerance, min_area)
 
     missing = [name for name in layers if name not in cached]
     if progress:
@@ -137,9 +146,14 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     logger.info("OSM layers %s not cached for %s; fetching", missing, key[:8])
     hooks = {k: v for k, v in (("progress", progress), ("on_mirror", on_mirror),
                                ("should_cancel", should_cancel)) if v}
+    from contextlib import nullcontext
+
+    from geo2stl.osm import require_current_data
     try:
-        fetched = fetch_osm_data(north, south, east, west, missing, RAW_TOLERANCE, RAW_MIN_AREA,
-                                 **hooks)
+        # A refresh takes only current data: a lagging mirror's answer fails over.
+        with require_current_data() if refresh else nullcontext():
+            fetched = fetch_osm_data(north, south, east, west, missing, RAW_TOLERANCE,
+                                     RAW_MIN_AREA, **hooks)
     except OverpassUpstreamError as exc:
         return _serve_stale_or_raise(exc, north, south, east, west, layers,
                                      simplify_tolerance, min_area, key)
@@ -161,6 +175,14 @@ def get_city_layers(north: float, south: float, east: float, west: float,
             progress("heights", "done")
 
     ok = not any("error" in v for v in fetched.values() if isinstance(v, dict))
+    if refresh and not ok:
+        # A layer no current mirror could serve keeps its cached copy (nothing is written).
+        old, _ = lookup_city_layers(north, south, east, west, layers, simplify_tolerance,
+                                    min_area, write=False)
+        failed = [n for n, v in fetched.items() if isinstance(v, dict) and "error" in v]
+        logger.warning("OSM refresh failed for %s; serving the cached copy", failed)
+        cached = {k: v for k, v in old.items() if k in failed}
+        fetched = {k: v for k, v in fetched.items() if k not in failed}
     if ok:
         _write_raw(fetched, north, south, east, west)
     served = derive_city_payload(fetched, RAW_TOLERANCE, RAW_MIN_AREA, north, south, east, west,

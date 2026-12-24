@@ -45,6 +45,7 @@ from geo2stl.landcover_refine import OSM_LANDCOVER_TAGS  # noqa: E402
 from geo2stl.osm import OVERPASS_ENDPOINTS as _OVERPASS_ENDPOINTS  # noqa: E402
 from geo2stl.osm import (  # noqa: E402
     OverpassRemarkError,
+    current_data_last,  # noqa: E402
     guard_osmnx_responses,
     mark_overpass_failure,
     use_overpass_endpoint,
@@ -428,6 +429,8 @@ def fetch_osm_data(
     # after the ones that passed. ParkCity, 2026-12-06: private.coffee was the only mirror to
     # pass, failed in 3 s, and the fetch gave up without trying mail.ru.
     healthy = healthy + [e for e in _unconfirmed() if e not in healthy]
+    # A mirror known to serve old data goes last (geo2stl.osm.MAX_DATA_LAG_S).
+    healthy = current_data_last(healthy)
     if not healthy:
         raise RuntimeError(
             "No Overpass endpoint answered its /status probe: "

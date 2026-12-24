@@ -115,6 +115,10 @@ class CityRequest(BoundingBox):
                     "newest skyline report of each region covering the bbox plus the photo-solve "
                     "readings; 'off' (or false) none; a report name or list uses those. The "
                     "payload's 'panorama_heights' block counts buildings and lists the reports.")
+    refresh: bool = Field(
+        default=False,
+        description="Fetch the layers again from Overpass, ignoring the cache, and replace the "
+                    "cached entry (city_data.get_city_layers). Cached OSM never expires on its own.")
     mm_per_m: float | None = Field(
         default=None, gt=0,
         description="Model scale in print millimetres per ground metre. With detail='coarse' "

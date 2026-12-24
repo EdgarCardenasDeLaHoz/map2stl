@@ -350,13 +350,102 @@ _REMARK_FAILURE_WORDS = ("error", "timed out", "timeout", "out of memory", "too 
 
 def check_overpass_remark(body) -> None:
     """Raise :class:`OverpassRemarkError` for an Overpass JSON body that is a failure in
-    disguise: a ``remark`` naming an error / timeout / memory limit and no ``elements``.
-    A remark beside real elements is only a warning and passes."""
-    if not isinstance(body, dict) or body.get("elements"):
+    disguise: a ``remark`` naming an error / timeout / memory limit and no ``elements``,
+    or a ``runtime error`` beside elements (a query that timed out or ran out of memory
+    mid-output returns what it had so far: a partial layer). Any other remark beside
+    real elements is only a warning and passes."""
+    if not isinstance(body, dict):
         return
     remark = str(body.get("remark") or "")
+    if body.get("elements"):
+        if "runtime error" in remark.lower():
+            raise OverpassRemarkError(f"Overpass answered a partial result: {remark}"[:300])
+        return
     if remark and any(w in remark.lower() for w in _REMARK_FAILURE_WORDS):
         raise OverpassRemarkError(f"Overpass remarked with no data: {remark}")
+
+
+#: A mirror whose data (``osm3s.timestamp_osm_base``) is older than this is lagging. Seen
+#: 2026-12-24: kumi.systems and private.coffee served OSM as of 31 May 2026, and a Granada
+#: refresh fell through to one and replaced the cache with 4,496 fewer buildings and parts.
+MAX_DATA_LAG_S = 2 * 86400.0
+#: Endpoint -> epoch seconds of its data, learned from every answer osmnx parses.
+_DATA_BASE: dict[str, float] = {}
+_REQUIRE_CURRENT = 0
+_REQUIRE_LOCK = threading.Lock()
+
+
+def _endpoint_of(url: str) -> str | None:
+    for e in OVERPASS_ENDPOINTS:
+        if url and url.startswith(e):
+            return e
+    return None
+
+
+def note_data_base(endpoint: str | None, body) -> float | None:
+    """Record ``endpoint``'s data date from an Overpass JSON ``body``; returns its age in
+    seconds (None when the body has no date)."""
+    try:
+        stamp = body["osm3s"]["timestamp_osm_base"]
+    except (KeyError, TypeError):
+        return None
+    from datetime import datetime
+    base = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+    if endpoint:
+        _DATA_BASE[endpoint] = base
+    return time.time() - base
+
+
+def lagging_overpass_endpoints() -> set[str]:
+    """Mirrors whose last answer carried data older than :data:`MAX_DATA_LAG_S`."""
+    cutoff = time.time() - MAX_DATA_LAG_S
+    return {e for e, base in _DATA_BASE.items() if base < cutoff}
+
+
+def current_data_last(endpoints: list[str]) -> list[str]:
+    """``endpoints`` with the known-lagging mirrors moved to the end (order kept otherwise)."""
+    lag = lagging_overpass_endpoints()
+    return [e for e in endpoints if e not in lag] + [e for e in endpoints if e in lag]
+
+
+class require_current_data:
+    """While active, an answer from a lagging mirror is a failure (the next mirror is tried),
+    and osmnx's own response cache is off: a refresh must not replace cached data with an
+    older copy of OSM. osmnx caches every Overpass answer on disk with no expiry, keyed by
+    the query, so a refresh repeating a months-old query got the months-old answer back
+    without a request (Granada, 2026-12-24: no way newer than id 1,549,338,116)."""
+
+    _saved_use_cache: bool | None = None
+
+    def __enter__(self):
+        global _REQUIRE_CURRENT
+        with _REQUIRE_LOCK:
+            if _REQUIRE_CURRENT == 0:
+                ox = _osmnx()
+                if ox is not None:
+                    require_current_data._saved_use_cache = ox.settings.use_cache
+                    ox.settings.use_cache = False
+            _REQUIRE_CURRENT += 1
+        return self
+
+    def __exit__(self, *exc):
+        global _REQUIRE_CURRENT
+        with _REQUIRE_LOCK:
+            _REQUIRE_CURRENT -= 1
+            if _REQUIRE_CURRENT == 0 and require_current_data._saved_use_cache is not None:
+                ox = _osmnx()
+                if ox is not None:
+                    ox.settings.use_cache = require_current_data._saved_use_cache
+                require_current_data._saved_use_cache = None
+        return False
+
+
+def _osmnx():
+    try:
+        import osmnx as ox
+    except ImportError:  # pragma: no cover - osmnx is a hard dependency of the callers
+        return None
+    return ox
 
 
 def overpass_query(
@@ -425,6 +514,10 @@ def guard_osmnx_responses(ox) -> None:
             # a mirror's "at capacity" HTML page, not an area with nothing mapped.
             raise OverpassRemarkError(f"Overpass answered a non-JSON page: {exc}"[:300]) from exc
         check_overpass_remark(body)
+        age = note_data_base(_endpoint_of(getattr(response, "url", "") or ""), body)
+        if _REQUIRE_CURRENT and age is not None and age > MAX_DATA_LAG_S:
+            raise OverpassRemarkError(
+                f"Overpass mirror data is {age / 86400:.0f} days old ({response.url})"[:300])
         return body
 
     parse._remark_checked = True

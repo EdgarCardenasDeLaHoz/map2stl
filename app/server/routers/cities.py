@@ -107,7 +107,8 @@ async def get_city_data(city_req: CityRequest):
         result = await run_sync(get_city_layers, north, south, east, west, layers,
                                 city_req.simplify_tolerance, min_area,
                                 roof_shapes=_roof_mode(city_req),
-                                panorama_heights=city_req.panorama_heights)
+                                panorama_heights=city_req.panorama_heights,
+                                refresh=city_req.refresh)
     except Exception as e:
         logger.error(f"OSM fetch error: {e}")
         return error_response(f"OSM fetch failed: {str(e)}")
@@ -173,7 +174,8 @@ async def start_city_fetch(city_req: CityRequest):
         city_req.north, city_req.south, city_req.east, city_req.west,
         layers, city_req.simplify_tolerance, min_area, diagonal_km=diag_km,
         roof_shapes=_roof_mode(city_req), panorama_heights=city_req.panorama_heights,
-        coarse_min_area=min_area if city_req.detail == "coarse" else None)
+        coarse_min_area=min_area if city_req.detail == "coarse" else None,
+        refresh=city_req.refresh)
     return JSONResponse(content=task.snapshot())
 
 

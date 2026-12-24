@@ -286,3 +286,39 @@ class TestStaleFallbackWhenOverpassIsDown:
         with self._down(RuntimeError("osmnx is not installed")), pytest.raises(RuntimeError):
             self._call()
 
+
+
+class TestRefresh:
+    """``refresh=True`` re-fetches from Overpass even with an exact cache entry."""
+
+    def _get_refresh(self, fetched):
+        with patch("app.server.core.city_data.fetch_osm_data", return_value=fetched) as fetch, \
+                patch("app.server.core.city_data.enhance_city_data", side_effect=lambda d, *a: d):
+            out = city_data.get_city_layers(BBOX["north"], BBOX["south"], BBOX["east"],
+                                            BBOX["west"], ["buildings", "roads", "waterways"],
+                                            0.5, 5.0, refresh=True)
+        return out, fetch
+
+    def test_refresh_fetches_and_replaces_the_cached_entry(self, tmp_data_dir):
+        key = _seed(_payload([_building(100, 100, 20, 10)]), tol=0.5, min_area=5.0)
+        _, fetch = _get(0.5, 5.0)
+        assert fetch.call_count == 0                       # the cache serves a plain request
+        new = _payload([_building(100, 100, 20, 10), _building(300, 300, 20, 10)])
+        out, fetch = self._get_refresh({k: v for k, v in new.items() if k != "city_pipeline_version"})
+        assert fetch.call_count == 1
+        assert sorted(fetch.call_args.args[4]) == ["buildings", "roads", "waterways"]
+        assert len(out["buildings"]["features"]) == 2
+        assert len(read_osm_cache(key)["buildings"]["features"]) == 2
+        _, fetch = _get(0.5, 5.0)                          # and later requests get the new data
+        assert fetch.call_count == 0
+
+    def test_failed_refresh_keeps_the_cached_layer(self, tmp_data_dir):
+        key = _seed(_payload([_building(100, 100, 20, 10)]), tol=0.5, min_area=5.0)
+        new = _payload([_building(100, 100, 20, 10), _building(300, 300, 20, 10)])
+        fetched = {"buildings": {"type": "FeatureCollection", "features": [], "error": "timeout"},
+                   "roads": new["roads"], "waterways": new["waterways"]}
+        out, fetch = self._get_refresh(fetched)
+        assert fetch.call_count == 1
+        assert len(out["buildings"]["features"]) == 1          # the cached copy, not the error
+        assert "error" not in out["buildings"]
+        assert len(read_osm_cache(key)["buildings"]["features"]) == 1
