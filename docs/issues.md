@@ -219,11 +219,11 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
   `requirements.txt` pins `pyarrow[s3]>=14,<26`; a failed region raises
   `geo2stl/hydrology.py::HydroRiversUnavailable` (the composite skips and retries the layer);
   `water_layers.py::river_carve_layers` never caches an empty carve;
-  `app/server/routers/terrain.py::_print_payload_complete` keeps incomplete previews out of
+  `app/server/routers/_terrain/hydrology.py::_print_payload_complete` keeps incomplete previews out of
   the cache; `COMPOSITE_CACHE_VERSION` 8 drops composites cut without rivers.
 - **Still open:** the running server must be restarted to load the fix and the pyarrow 25 DLL
   (then delete `site-packages/~yarrow`, left by the in-use upgrade). The legacy
-  `terrain.py::_hydrorivers_layers` path (no `dem_source`) still caches `water=None` as zeros.
+  `_terrain/hydrology.py::_hydrorivers_layers` path (no `dem_source`) still caches `water=None` as zeros.
   This PC has no `ocean_root` store, so the DEM sea fallback never runs here.
 
 ## Projections: wings printed as a flat slab (open; crop is opt-in, 2026-10-17)

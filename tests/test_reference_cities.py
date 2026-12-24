@@ -84,11 +84,15 @@ def test_reference_city(name, client, monkeypatch):
     # conftest sets test mode, under which /api/terrain/dem returns a synthetic gradient
     # and Earth Engine returns zeros: this set needs the real terrain.
     import app.server.config as config
-    import app.server.routers.terrain as terrain_router
+    import app.server.routers._terrain.dem as terrain_dem
+    import app.server.routers._terrain.hydrology as terrain_hydrology
+    import app.server.routers._terrain.layers as terrain_layers
+    import app.server.routers._terrain.vector as terrain_vector
 
     monkeypatch.setenv("MAP2STL_TEST_MODE", "0")
     monkeypatch.setattr(config, "TEST_MODE", False)
-    monkeypatch.setattr(terrain_router, "TEST_MODE", False)
+    for mod in (terrain_dem, terrain_layers, terrain_hydrology, terrain_vector):
+        monkeypatch.setattr(mod, "TEST_MODE", False)
     report, mesh, seconds = _build(client, name)
     vol = report["puzzle"]["volume"]
     run = {"city": name, "when": datetime.now(UTC).isoformat(timespec="seconds"),

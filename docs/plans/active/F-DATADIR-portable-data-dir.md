@@ -38,7 +38,7 @@ a separate break. Writers and their sizes here:
 | `output/` | three independent `/ "output"` joins; there is no `OUTPUT_DIR` constant | **1.9 GB** |
 | `output/usage/<date>.jsonl` | `app/server/routers/usage.py::usage_dir` — already env-overridable | small |
 | `output/height_reports/` | `app/server/routers/reports.py::_ROOTS` | small |
-| `output/<name>_puzzle.zip` | `app/session/terrain_session.py::TerrainSession.export_puzzle` | per build |
+| `output/<name>_puzzle.zip` | `app/session/_terrain_session/_export.py::_ExportMixin.export_puzzle` (`TerrainSession.export_puzzle`) | per build |
 | `data.db` | `app/server/core/db.py::DB_PATH` — already honours `MAP2STL_DB_PATH` | 86 KB |
 | `server.log` | `app/server/server.py`, module scope | small |
 | `coordinates.json`, `region_settings.json` | `app/server/config.py::COORDINATES_PATH`, `::REGION_SETTINGS_PATH` | small |

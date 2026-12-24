@@ -571,7 +571,7 @@ def fetch_osm_landcover(north: float, south: float, east: float, west: float,
     """OSM land-use / natural / leisure polygons (``geo2stl.landcover_refine.OSM_LANDCOVER_TAGS``)
     for a bbox, disk-cached under namespace ``osm_landcover``; same sharing and time limit
     (``LANDCOVER_WAIT_S``) as :func:`fetch_osm_lakes`. Drawn over ESA land cover by
-    ``app/server/routers/terrain.py::get_terrain_esa_land_cover``."""
+    ``app/server/routers/_terrain/layers.py::get_terrain_esa_land_cover``."""
     return _cached_layer("osm_landcover", "landcover", north, south, east, west,
                          LANDCOVER_WAIT_S if wait_s is None else wait_s)
 

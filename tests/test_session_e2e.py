@@ -4,7 +4,7 @@ End-to-end tests for the TerrainSession SDK against the FastAPI app.
 Strategy
 --------
 ``TerrainSession`` makes all HTTP calls through the ``requests`` module.
-We monkeypatch ``requests`` in the ``terrain_session`` module to a thin shim
+We monkeypatch ``requests`` in the ``_terrain_session`` modules that use it to a thin shim
 that routes every call through FastAPI's ``TestClient`` (in-process, no live
 server needed).  This covers *all* HTTP paths including the methods that call
 ``requests.get / post / delete`` directly instead of going through
@@ -25,6 +25,9 @@ import pytest
 os.environ.setdefault("MAP2STL_TEST_MODE", "1")
 
 
+import app.session._terrain_session._base as _ts_base  # noqa: E402
+import app.session._terrain_session._fetch as _ts_fetch  # noqa: E402
+import app.session._terrain_session._lifecycle as _ts_lifecycle  # noqa: E402
 import app.session.terrain_session as _ts_module  # noqa: E402
 from app.session.terrain_session import TerrainSession  # noqa: E402
 
@@ -111,7 +114,10 @@ class _FakeRequests:
 @pytest.fixture()
 def session(client, monkeypatch):
     """TerrainSession wired to the in-process TestClient via requests monkeypatch."""
-    monkeypatch.setattr(_ts_module, "requests", _FakeRequests(client))
+    # ``requests`` is imported by the _terrain_session modules that call it: patch each one.
+    fake = _FakeRequests(client)
+    for mod in (_ts_base, _ts_lifecycle, _ts_fetch):
+        monkeypatch.setattr(mod, "requests", fake)
     return TerrainSession(port=0)
 
 

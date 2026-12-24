@@ -986,7 +986,7 @@ def water_surface_mask(north, south, east, west, shape,
     union with the river lines (row 0 north). None when no source is available.
 
     ``fetch_dim`` is the longest side to sample ESA at. Callers pass the water
-    layer's shared source size (``routers/terrain.py::_layer_source_dim``) so
+    layer's shared source size (``routers/_terrain/_common.py::_layer_source_dim``) so
     every projection, and the water-mask route, read one Earth Engine image
     instead of one per projection shape. Without it the scale follows ``shape``.
 

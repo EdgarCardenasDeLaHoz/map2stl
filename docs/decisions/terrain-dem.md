@@ -160,7 +160,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 
 ### 2026-07-18 — An empty DEM is flagged, not silent, and the server can report its own state
 - **Decision:**
-  - A failed local fetch still returns a usable array but tags the response `dem_empty` + `dem_warning` (`map2stl/app/server/routers/terrain.py::_dem_empty_warning`); the client shows a toast linking to the Keys modal.
+  - A failed local fetch still returns a usable array but tags the response `dem_empty` + `dem_warning` (`map2stl/app/server/routers/_terrain/_common.py::_dem_empty_warning`); the client shows a toast linking to the Keys modal.
   - `map2stl/app/server/core/export.py::generate_mesh_preview` distinguishes "no DEM cached" from "DEM is flat / no elevation data".
   - `GET /api/diagnostics` (`map2stl/app/server/routers/diagnostics.py`) plus a header button shows keys, sources, cache size and a coverage probe.
   - Saving the OpenTopography key (`map2stl/app/server/routers/auth.py::save_opentopo_key`) applies without a restart; the cache dir honours `MAP2STL_CACHE`.
