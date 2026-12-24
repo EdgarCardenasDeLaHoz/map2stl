@@ -14,6 +14,10 @@
     <div v-show="!panel.sub">
       <h2 class="ls-title">{{ layer.name }}</h2>
       <div class="ls-subt">{{ subtitle }}</div>
+      <!-- Not applicable to this region (area over the city-data limit): the stored settings stay,
+           but the controls are inert and say why. -->
+      <div v-if="notApplicable" class="ls-na-note" role="status">{{ notApplicable }}</div>
+      <div :class="{ 'ls-na': !!notApplicable }" :inert="notApplicable ? '' : undefined">
 
       <!-- One tab with anything in it needs no tab bar (Final height: Colours only). -->
       <div v-if="groups.filter(hasContent).length > 1" class="ls-tabs" role="tablist" :aria-label="`${layer.name} settings`">
@@ -50,6 +54,7 @@
         </button>
       </template>
       <div v-for="n in NOTICE_LAYERS" :key="n" v-show="layer.id === n" :ref="(e) => (noticeBox[n] = e as HTMLElement)" class="ls-notices"></div>
+      </div>
     </div>
   </section>
 </template>
@@ -64,6 +69,8 @@ import SetRow from './settings/SetRow.vue';
 import { GROUPS, RES_IDS, click, type Row } from './settings/layerGroups';
 import CityFetchProgress from './CityFetchProgress.vue';
 import DemSamplingInfo from './DemSamplingInfo.vue';
+import { notApplicableReason } from './layerApplicability';
+import { useAppStore } from '../../stores/app';
 
 const store = useEditLayersStore();
 const panel = useEditPanelStore();
@@ -83,6 +90,13 @@ const SUBTITLES: Record<string, string> = {
   borders: 'Country and state lines on the map; not printed',
 };
 const subtitle = computed(() => SUBTITLES[layer.value.id] || '');
+
+const appStore = useAppStore();
+/** Why this layer's settings do not apply to the open region ('' when they do). */
+const notApplicable = computed(() => {
+  void store.tick;
+  return notApplicableReason(layer.value.id, appStore.selectedRegion as any, (window as any).CITY_COARSE_MAX_DIAG_KM);
+});
 
 /** The layer's own status line from its loader (the old Fetch section's status element). */
 const STATUS: Record<string, string> = {
@@ -213,6 +227,8 @@ onBeforeUnmount(() => document.removeEventListener('change', onChange, true));
 .ls-links { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 4px 0; }
 .ls-links .ls-link { color: #0a84ff; }
 .ls-status { color: #a1a1a6; font-size: 12px; margin: 8px 4px 0; }
+.ls-na-note { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #2c2c2e; color: #ff9f0a; font-size: 12px; }
+.ls-na { opacity: 0.45; }
 .ls-notices:empty { display: none; }
 .ls-notices { margin: 8px 4px 0; }
 .ls-note { color: #a1a1a6; font-size: 11.5px; margin: 6px 4px 0; }

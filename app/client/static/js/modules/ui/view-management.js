@@ -28,6 +28,9 @@ const VIEW_CONTAINERS = {
     plate: 'plateContainer',           // Tools menu page (PlateAlignPage.vue), no tab
 };
 
+// Pages opened from the Tools menu: no header tab is current on them.
+const TOOL_VIEW_NAMES = ['benchmark', 'heights', 'photo', 'plate'];
+
 /**
  * Re-measure the Leaflet map after its container changed size or visibility.
  */
@@ -77,6 +80,7 @@ window.switchView = function switchView(view) {
     document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector(`[data-view="${view}"]`)?.classList.add('active');
     document.body.classList.toggle('dem-edit-mode', view === 'dem');
+    document.body.classList.toggle('tool-view', TOOL_VIEW_NAMES.includes(view));
     // Which page is open, for readers such as EdgeLandmarkWarnings.vue.
     window.appState.activeView = view;
 

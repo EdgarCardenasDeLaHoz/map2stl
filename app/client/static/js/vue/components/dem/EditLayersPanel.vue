@@ -40,7 +40,7 @@
         <span v-if="compact" class="el-cdot" :class="counts(l) ? 'on' : 'off'" aria-hidden="true"></span>
         <div v-if="!compact" class="el-grow">
           <div class="el-name">{{ l.name }}</div>
-          <div class="el-meta" :title="status(l)"><span class="el-dot" :class="dotClass(l)"></span>{{ status(l) }}</div>
+          <div class="el-meta" :class="{ 'el-meta-na': blocked(l) }" :title="status(l)"><span class="el-dot" :class="dotClass(l)"></span>{{ status(l) }}</div>
         </div>
         <button v-if="l.stack && !compact" type="button" class="el-eye" :class="{ 'el-eye-off': !shown(l) }"
                 :aria-pressed="shown(l)" :aria-label="`${l.name} on the map`"
@@ -56,7 +56,7 @@
         <span v-if="!compact" class="el-slot">
           <input v-if="hasSwitch(l)" type="checkbox" role="switch" class="el-switch"
                  :aria-label="`${l.name} in the model`" :title="switchTitle(l)"
-                 :checked="l.inModel()" :disabled="blocked(l)" @click.stop @change="toggleModel(l, $event)">
+                 :checked="switchShownOn(l.inModel(), reason(l))" :disabled="blocked(l)" @click.stop @change="toggleModel(l, $event)">
         </span>
       </div>
       <div v-if="store.selected === l.id && l.stack && !compact" class="el-op" @click.stop @pointerdown.stop>
@@ -86,7 +86,7 @@ import { moveRow, stackToRailOrder } from '../../../modules/layers/layer-stack-s
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
 import { val } from '../../dom-fields';
-import { bboxDiagonalKm } from '../../../modules/export/print-scale.js';
+import { notApplicableReason, switchShownOn } from './layerApplicability';
 import { riverLoadingMessage } from '../../../modules/layers/hydrology-print.js';
 
 const store = useEditLayersStore();
@@ -123,18 +123,19 @@ function hasSwitch(l: EditLayer): boolean {
 /** In the print: the model switch for switchable layers; for view-only rows, the eye itself. */
 function counts(l: EditLayer): boolean {
   void store.tick;
+  if (blocked(l)) return false;
   return hasSwitch(l) ? l.inModel() : shown(l);
 }
 
-const cityTooLarge = computed(() => {
-  const b = app.selectedRegion as { north: number; south: number; east: number; west: number } | null;
-  return !!b && bboxDiagonalKm(b) > (w().CITY_COARSE_MAX_DIAG_KM ?? 25);
-});
+/** Why the layer does not apply to this region ('' when it does); the stored setting is left alone. */
+function reason(l: EditLayer): string {
+  return notApplicableReason(l.id, app.selectedRegion as any, w().CITY_COARSE_MAX_DIAG_KM);
+}
 function blocked(l: EditLayer): boolean {
-  return (l.id === 'city' || l.id === 'trails') && cityTooLarge.value;
+  return !!reason(l);
 }
 function switchTitle(l: EditLayer): string {
-  if (blocked(l)) return 'City data covers areas up to 25 km across';
+  if (blocked(l)) return reason(l);
   return `Put ${l.name.toLowerCase()} in the model (the eye shows or hides it on the map)`;
 }
 
@@ -180,7 +181,8 @@ function mixed(l: EditLayer): string {
 
 function status(l: EditLayer): string {
   void store.tick;
-  if (!blocked(l)) { const m = mixed(l); if (m) return m; }
+  if (blocked(l)) return reason(l);
+  { const m = mixed(l); if (m) return m; }
   const dem = app.lastDemData as { vmin?: number; vmax?: number } | null;
   switch (l.id) {
     case 'canvas':
@@ -199,7 +201,6 @@ function status(l: EditLayer): string {
       return `${src} · carved in`;
     }
     case 'city': {
-      if (cityTooLarge.value) return 'Area too large for city data';
       if (!l.inModel()) return 'Not in the model';
       const n = w().appState?.osmCityData?.buildings?.features?.length;
       return Number.isFinite(n) ? `${n.toLocaleString()} buildings · 3D in print` : 'OpenStreetMap · 3D in print';
@@ -207,7 +208,6 @@ function status(l: EditLayer): string {
     case 'satellite':
       return l.inModel() ? 'Colours the 3D model' : 'Off';
     case 'trails':
-      if (blocked(l)) return 'Area too large for trail data';
       if (!l.inModel()) return 'Not in the model';
       // The Extrude panel's hidden mode select says raised or cut in ("engraved").
       return (document.getElementById('cityLayer_trails_mode') as HTMLSelectElement | null)?.value === 'engraved'
@@ -553,6 +553,8 @@ onBeforeUnmount(() => {
   font-size: 11px; line-height: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.el-meta-na { white-space: normal; overflow: visible; align-items: flex-start; }
+.el-meta-na .el-dot { margin-top: 3px; }
 .el-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: #3a3a3c; }
 .el-dot.ok { background: #30d158; }
 .el-dot.busy { background: #ff9f0a; }

@@ -102,7 +102,9 @@ Paths in this part are relative to `map2stl/`.
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
   - Region tags / ski filter: list filter `vue/explore/regionList.ts::regionMatchesCategory` (+ `continentPool`; category state `vue/stores/regions.ts::setCategory`, menu `vue/explore/RegionList.vue` `#coordCategoryFilter`), editor chips `vue/explore/RegionEditor.vue` (tags / tags_auto / tags_removed); Printed chip and "differs" test `modules/regions/printed-models.js::printedDiff` (list row in `vue/explore/RegionList.vue`, header chip `vue/components/layout/MainHeader.vue::printedChip`), Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
+  - Layer not applicable to the region (city/trails over the area limit): `vue/components/dem/layerApplicability.ts::notApplicableReason`, used by `EditLayersPanel.vue` and `LayerSettings.vue`; saved view angle `modules/layers/view-rotation.js::storedRotation` (`view.rotation` in region settings, applied in `modules/ui/presets.js`).
   - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
+- Dialogs, menus, Tools pages: Escape stack `modules/ui/escape-stack.js` (vue wrapper `vue/useEscapeClose.ts`; menus close when a dialog opens), Tools pages open on the header region via `modules/ui/tool-region.js::pickForRegion`, place search states `modules/map/landmarks.js::searchStatus`.
 - Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.
 - Shared state: `window.appState` (bridged into the Pinia store `app/client/static/js/vue/stores/app.ts`) — [reference/frontend.md](reference/frontend.md).
 

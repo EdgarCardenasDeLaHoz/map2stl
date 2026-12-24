@@ -79,7 +79,8 @@ onBeforeUnmount(() => document.removeEventListener('click', close));
 .vh-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #f5f5f7;
   padding: 7px 10px; font-size: 12px; border-radius: 7px; cursor: pointer; }
 .vh-menu button:hover { background: #3a3a3c; }
-.vh-legend { position: absolute; left: 10px; bottom: 58px; z-index: 5; background: rgba(28, 28, 30, .92);
+/* Above the Ramp chip (.vm-info, bottom 72 px) and the caption, not on them. */
+.vh-legend { position: absolute; left: 10px; bottom: 118px; z-index: 5; background: rgba(28, 28, 30, .92);
   border-radius: 12px; padding: 10px 12px; font-size: 12px; color: #f5f5f7; min-width: 250px; }
 .vh-lh { display: flex; align-items: center; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
 .vh-seg { display: flex; background: #3a3a3c; border-radius: 7px; padding: 2px; }

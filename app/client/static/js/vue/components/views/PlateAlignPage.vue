@@ -6,6 +6,7 @@
   <div id="plateContainer" class="plate-page hidden">
     <aside class="pl-left" aria-label="Plate and overlay">
       <h2 class="pl-h2">Plate</h2>
+      <p v-if="regionNote" class="pl-note" role="status">{{ regionNote }}</p>
       <div class="pl-card">
         <label class="pl-row" for="plPlate">
           <span>Plate</span>
@@ -130,6 +131,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { pickForRegion } from '../../../modules/ui/tool-region.js';
 import {
   apply, decompose, plateCorners, plateCentre, translate, rotatePlate, scaleAbout, flipPlate,
   cornerScale, rotateDelta, rotateHandle, offsetText, fmtIou, iouTone, fmtGap, parseCenter,
@@ -144,6 +146,7 @@ const store = useAppStore();
 const plates = ref<any[]>([]);
 const platesNote = ref('No plates are exported yet.');
 const slug = ref('');
+const regionNote = ref('');
 const detail = ref<any>(null);
 const loadError = ref('');
 const M = ref<number[][] | null>(null);            // STL px -> OSM px
@@ -200,13 +203,21 @@ async function loadPlates() {
     const j = await getJson('/api/plate/plates');
     plates.value = j.plates;
     if (!j.plates.length) { platesNote.value = 'No plates are exported yet.'; return; }
-    if (!slug.value || !j.plates.some((p: any) => p.slug === slug.value)) {
-      const name = (store.selectedRegion?.name || '').toLowerCase();
-      const hit = j.plates.find((p: any) => name && p.city && name.includes(String(p.city).toLowerCase()));
-      await selectPlate((hit ?? j.plates[0]).slug);
-    }
+    await followRegion();
   } catch (e) {
     platesNote.value = `Could not load plates: ${(e as Error).message}`;
+  }
+}
+
+/** Open on the selected region's plate; with none, say so and keep the picker (first plate on first open). */
+async function followRegion() {
+  const { item, note } = pickForRegion(store.selectedRegion?.name || '', plates.value, {
+    label: (p: any) => p.city, noun: 'plate',
+  });
+  regionNote.value = note;
+  if (item && item.slug !== slug.value) await selectPlate(item.slug);
+  else if (!item && (!slug.value || !plates.value.some((p: any) => p.slug === slug.value)) && plates.value.length) {
+    await selectPlate(plates.value[0].slug);
   }
 }
 
@@ -721,6 +732,7 @@ onMounted(() => {
 watch(() => store.activeView, (v) => {
   if (v === 'plate') { openPage(); nextTick(fit); } else { stopPoll(); }
 }, { immediate: true });
+watch(() => store.selectedRegion?.name, () => { if (store.activeView === 'plate' && plates.value.length) followRegion(); });
 watch([M, layer, opacity, detail], schedule);
 onBeforeUnmount(() => {
   stopPoll();
@@ -736,8 +748,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Page tokens: dark by default (the app is dark); the light set follows the system setting,
-   and :root[data-theme] forces either. */
+/* Page tokens: dark by default (the app is dark); the light set is only used when :root[data-theme='light'] forces it. */
 .plate-page {
   --b-bg: #0e0e10; --b-panel: #1c1c1e; --b-card: #2c2c2e; --b-line: #3a3a3c;
   --b-text: #f2f2f7; --b-dim: #a1a1a8; --b-accent: #0a84ff; --b-sel: rgba(10, 132, 255, 0.18);
@@ -745,14 +756,6 @@ onBeforeUnmount(() => {
   --h-map: #0a0a0b;
   display: flex; height: 100%; min-height: 0; background: var(--b-bg); color: var(--b-text);
   font: 13px/1.4 -apple-system, 'Segoe UI', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .plate-page {
-    --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;
-    --b-text: #1c1c1e; --b-dim: #5f5f68; --b-accent: #0a6fe0; --b-sel: rgba(10, 111, 224, 0.12);
-    --b-good: #1a7f37; --b-bad: #c62828; --b-warn: #a15c00; --b-off: #c7c7cc;
-    --h-map: #f7f7fa;
-  }
 }
 :root[data-theme='light'] .plate-page {
   --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;

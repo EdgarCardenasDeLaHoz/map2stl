@@ -87,3 +87,30 @@ export function bboxContains(bbox, lat, lon) {
 export function placeCaption(place) {
     return [place?.class, place?.type].filter(v => v && v !== 'yes').join(' · ');
 }
+
+/** How long the place search waits before it reports a failure. */
+export const SEARCH_TIMEOUT_MS = 15000;
+
+/**
+ * What the place search shows under its box, as {kind, text}: kind is 'busy' while a request runs,
+ * 'error' (text says why, the panel offers Retry), 'empty' for a search with no matches, or ''
+ * when there is nothing to say (idle, or the results list itself is showing).
+ */
+export function searchStatus({ loading = false, error = '', searched = false, count = 0, query = '' } = {}) {
+    const q = String(query).trim();
+    if (loading) return { kind: 'busy', text: q ? `Searching for \u201c${q}\u201d\u2026` : 'Searching\u2026' };
+    if (error) return { kind: 'error', text: `Search failed: ${error}` };
+    if (searched && !count) {
+        return { kind: 'empty', text: `No places match \u201c${q}\u201d. Try a shorter name, or add the country.` };
+    }
+    return { kind: '', text: '' };
+}
+
+/** Reject after `ms` so a hung request ends as an error instead of waiting forever. */
+export function withTimeout(promise, ms = SEARCH_TIMEOUT_MS) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('the search took too long')), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
