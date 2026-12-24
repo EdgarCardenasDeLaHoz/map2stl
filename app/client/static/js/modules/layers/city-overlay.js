@@ -413,6 +413,7 @@ window.loadCityData = async function loadCityData() {
         if (run.status !== 'done') {
             const cityErr = run.error || run.status;
             window.showToast?.('OSM error: ' + cityErr, 'error');
+            window.refreshCityNotice?.();
             if (statusEl) statusEl.textContent = 'Failed.';
             const cd = document.getElementById('stripDotCities');
             if (cd) { cd.classList.remove('loading', 'loaded'); cd.classList.add('error'); }

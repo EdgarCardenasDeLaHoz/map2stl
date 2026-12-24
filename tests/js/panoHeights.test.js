@@ -66,3 +66,23 @@ describe('viewer helpers', () => {
     expect(hexToRgb('#ff0000')).toEqual([1, 0, 0]);
   });
 });
+
+import { statTotal, panoAppliedCount, panoKeptCount } from '../../app/client/static/js/modules/layers/pano-heights.js';
+
+describe('Street View heights card counts', () => {
+    it('sums a tier map instead of rendering [object Object]', () => {
+        expect(statTotal({ corroborated: 4, single: 21 })).toBe(25);
+        expect(statTotal(7)).toBe(7);
+        expect(statTotal(undefined)).toBe(0);
+    });
+    it('applied prefers the changed count, then the tier sum', () => {
+        expect(panoAppliedCount({ buildings: 25, applied: { single: 21, corroborated: 4 } })).toBe(25);
+        expect(panoAppliedCount({ applied: { single: 2, corroborated: 1 } })).toBe(3);
+        expect(panoAppliedCount(null)).toBe(0);
+    });
+    it('kept counts only kept_measured skips', () => {
+        expect(panoKeptCount({ skipped: { kept_measured: 5, no_match: 90 } })).toBe(5);
+        expect(panoKeptCount({ skipped: {} })).toBe(0);
+        expect(panoKeptCount({})).toBe(0);
+    });
+});

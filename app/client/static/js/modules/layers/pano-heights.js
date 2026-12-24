@@ -112,3 +112,23 @@ export function hoverCard(props) {
         cls, label, prev, colour: HEIGHT_CLASS_COLOURS[cls],
     };
 }
+
+/** A server stat that is a number, or a {tier: count} / {reason: count} map, as one number. */
+export function statTotal(v) {
+    if (Number.isFinite(v)) return v;
+    if (v && typeof v === 'object') {
+        return Object.values(v).reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0);
+    }
+    return 0;
+}
+
+/** Buildings that got a Street View height: `buildings` (changed), else the applied tiers summed. */
+export function panoAppliedCount(stats) {
+    return Number.isFinite(stats?.buildings) ? stats.buildings : statTotal(stats?.applied);
+}
+
+/** Buildings that kept a tag / survey / lidar height: `skipped.kept_measured` (0 when absent). */
+export function panoKeptCount(stats) {
+    const k = stats?.skipped;
+    return Number.isFinite(k) ? k : statTotal(k?.kept_measured);
+}
