@@ -41,7 +41,8 @@ from geo2stl.cache import read_array_cache, read_json_cache, write_array_cache, 
 logger = logging.getLogger(__name__)
 
 #: Part of every key. Bump when geometry code changes (see the module docstring).
-MODEL_CACHE_VERSION = 10  # 10: roof pieces overlap by an interior bump, not a buffer, 2026-12-23
+MODEL_CACHE_VERSION = 11  # 11: one level pad per building, top from its own lowest ground, 2026-12-23
+# 10: roof pieces overlap by an interior bump, not a buffer, 2026-12-23
 # 9: non-convex roof pieces buffered off the precision grid, 2026-12-23
 # 7: open enclosures leave no slab, slivers under 0.4 mm dropped, 2026-10-20
 # 5: buildings as drawn (no widening, no gap closing), 2026-10-02

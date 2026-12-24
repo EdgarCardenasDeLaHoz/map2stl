@@ -68,7 +68,8 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
                      layers: list[str], simplify_tolerance: float, min_area: float,
                      diagonal_km: float | None = None, roof_shapes="auto",
                      panorama_heights="auto",
-                     coarse_min_area: float | None = None) -> CityFetchTask:
+                     coarse_min_area: float | None = None,
+                     refresh: bool = False) -> CityFetchTask:
     """Start (or join) a background fetch; returns its task.
 
     A request identical to one still running joins it instead of starting a
@@ -81,7 +82,7 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
               "layers": list(layers), "simplify_tolerance": simplify_tolerance,
               "min_area": min_area, "diagonal_km": diagonal_km,
               "roof_shapes": city_data.roof_shapes_mode(roof_shapes),
-              "panorama_heights": panorama_mode(panorama_heights)}
+              "panorama_heights": panorama_mode(panorama_heights), "refresh": bool(refresh)}
 
     def run(task: CityFetchTask) -> None:
         def progress(layer: str, state: str) -> None:
@@ -100,7 +101,8 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
                 north, south, east, west, layers, simplify_tolerance, min_area,
                 progress=progress, on_mirror=on_mirror,
                 should_cancel=task.cancel_event.is_set, roof_shapes=roof_shapes,
-                roof_progress=roof_progress, panorama_heights=panorama_heights)
+                roof_progress=roof_progress, panorama_heights=panorama_heights,
+                refresh=refresh)
         except FetchCancelled:
             task.finish("cancelled", "Cancelled")
             return

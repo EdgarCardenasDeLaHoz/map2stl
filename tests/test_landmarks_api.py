@@ -150,3 +150,21 @@ class TestCityTask:
     def test_bad_mesh_fails_the_task(self, client, monkeypatch):
         st, _ = self._run(client, monkeypatch, {"way/1": {"kind": "mesh", "upload_id": "missing"}})
         assert st["status"] == "error" and "way/1" in st.get("error", st.get("message", ""))
+
+
+class TestLandmarkParts:
+    """GET /api/regions/{name}/landmark-parts: the part patches the Extrude quick view draws."""
+
+    def test_file_patches_flattened_by_part(self, client):
+        r = client.get("/api/regions/TestRegion/landmark-parts")
+        assert r.status_code == 200, r.text
+        patches = r.json()["patches"]
+        # data/landmarks/granada_cathedral_parts.json: the rotunda lantern sits on the drum.
+        assert patches["way/1525113070"]["min_height"] == 44.0
+        assert patches["way/438126631"]["height_m"] == 57.0
+
+    def test_stored_spec_wins_its_outline(self, client):
+        client.put("/api/regions/TestRegion/landmarks/way/124069145", json={"kind": "height", "height_m": 40})
+        patches = client.get("/api/regions/TestRegion/landmark-parts").json()["patches"]
+        assert "way/1525113070" not in patches          # the cathedral's file patch is replaced
+        assert "way/438126631" in patches               # the tower's own entry stays

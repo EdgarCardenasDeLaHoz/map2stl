@@ -447,6 +447,26 @@ async def get_region_landmarks(name: str):
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
+@router.get("/api/regions/{name}/landmark-parts")
+async def get_region_landmark_parts(name: str):
+    """``{"name", "patches": {part osm_id: props patch}}``: the per-part tag patches the finished
+    model applies (``data/landmarks/*_parts.json`` under the region's stored overrides, a stored
+    spec winning its outline as in ``city2stl.landmarks.parts_file_overrides``), so the Extrude
+    quick view can draw the same part heights."""
+    from app.server.core.landmarks import load_region_overrides
+    from city2stl.landmarks import LandmarkError, load_parts_files
+    try:
+        specs = {**load_parts_files(), **load_region_overrides(name)}
+    except (LandmarkError, sqlite3.Error) as e:
+        logger.error(f"Error reading landmark part patches: {e}")
+        return JSONResponse(content={"error": str(e)}, status_code=500)
+    patches: dict[str, dict] = {}
+    for spec in specs.values():
+        if isinstance(spec, dict) and spec.get("kind") == "parts":
+            patches.update(spec.get("parts") or {})
+    return JSONResponse(content={"name": name, "patches": patches})
+
+
 @router.put("/api/regions/{name}/landmarks/{osm_id:path}")
 async def save_region_landmark(name: str, osm_id: str, request: Request):
     """Store one override: body ``{"kind": "osm"|"mesh"|"ndsm"|"height", ...}`` (city2stl.landmarks)."""

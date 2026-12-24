@@ -89,7 +89,7 @@
 
 import { cropDemToCut, featuresInBox, getActiveCut, withCut } from './cut-state.js';
 import { defaultPieceMm, parseBedSize, piecesNeeded } from './print-scale.js';
-import { buildingPrisms, demGroundMm, withoutOpenEnclosures } from './city-quickview.js';
+import { buildingPrisms, demGroundMm, withPartPatches, withoutCoveredOutlines, withoutOpenEnclosures } from './city-quickview.js';
 import { noBuildingsNotice } from './city-notice.js';
 import { HEIGHT_CLASS_COLOURS, heightClass, hexToRgb, hoverCard, streetViewCount } from '../layers/pano-heights.js';
 import {
@@ -1289,7 +1289,9 @@ function _updateCityQuickView(data) {
         if (crop !== dem) { dem = crop; box = crop.bbox; feats = featuresInBox(feats, box); }
     }
     if (hasOverrides(st.cityHeightOverrides)) feats = buildingsWithOverrides(feats, st.cityHeightOverrides);
+    feats = withPartPatches(feats, _partPatchesFor(st?.selectedRegion?.name));
     feats = withoutOpenEnclosures(feats);   // the finished model prints these as a wall ring
+    feats = withoutCoveredOutlines(feats);  // where parts exist they are the building
     const geoToPx = window._buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
     const bySource = st.heightColours !== 'plain' && streetViewCount(feats) > 0;
@@ -1331,6 +1333,28 @@ function _updateCityQuickView(data) {
     _emitColorsChanged();
     console.info(`[preview] ${g.count} buildings (quick view) in ${Math.round(performance.now() - t0)} ms`);
     return g.count;
+}
+
+/**
+ * Landmark part patches for a region (GET /api/regions/{name}/landmark-parts), fetched once per
+ * region. Until they arrive this returns {} and the quick view is redrawn when they do.
+ */
+const _partPatches = { region: null, patches: {} };
+function _partPatchesFor(region) {
+    if (!region) return {};
+    if (_partPatches.region !== region) {
+        _partPatches.region = region;
+        _partPatches.patches = {};
+        fetch(`/api/regions/${encodeURIComponent(region)}/landmark-parts`)
+            .then(r => (r.ok ? r.json() : null))
+            .then((j) => {
+                if (_partPatches.region !== region || !j?.patches || !Object.keys(j.patches).length) return;
+                _partPatches.patches = j.patches;
+                if (cityQuickMesh && _lastPreview) _full.status = _lastPreview.statusFor(_updateCityQuickView(_lastPreview.data));
+            })
+            .catch(() => { /* the quick view stays with OSM part heights */ });
+    }
+    return _partPatches.patches;
 }
 
 /** Status-line text saying why the preview has no buildings ('' when there is nothing to say). */
