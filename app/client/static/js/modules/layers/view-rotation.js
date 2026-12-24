@@ -16,6 +16,7 @@
 
 export const ROTATE_SNAP_DEG = 15;
 const STORAGE_KEY = 'map2stl.viewRotation';
+let _restored = false;
 
 /** Fold any angle into (-180, 180]. */
 export function normalizeAngle(deg) {
@@ -24,6 +25,19 @@ export function normalizeAngle(deg) {
     if (a > 180) a -= 360;
     else if (a <= -180) a += 360;
     return a === 0 ? 0 : a;   // never -0
+}
+
+/**
+ * The view angle a region's saved settings ask for: `view.rotation` (written by Save), or a bare
+ * top-level `rotation` (a settings blob made by hand or by another tool). null when none is
+ * stored, so the viewer's own angle is left alone.
+ */
+export function storedRotation(settings) {
+    if (!settings || typeof settings !== 'object') return null;
+    const raw = settings.view && settings.view.rotation != null ? settings.view.rotation : settings.rotation;
+    if (raw == null || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? normalizeAngle(n) : null;
 }
 
 /** Snap to the nearest multiple of `step`, or to a whole degree when `free` (Shift held). */
@@ -135,6 +149,7 @@ export function applyViewRotation() {
 
 /** Set the angle (degrees, any value; normalised), persist it and rotate the view. */
 export function setViewRotation(deg) {
+    _restored = true;   // an angle set on purpose (a region's saved one) beats the per-viewer restore
     const a = normalizeAngle(deg);
     if (globalThis.window?.appState) globalThis.window.appState.viewRotation = a;
     _store(a);
@@ -143,7 +158,6 @@ export function setViewRotation(deg) {
 
 export function resetViewRotation() { setViewRotation(0); }
 
-let _restored = false;
 /** Read the saved angle once per page load (needs the appState bridge to exist). */
 export function restoreViewRotation() {
     if (_restored || !globalThis.window?.appState) return;

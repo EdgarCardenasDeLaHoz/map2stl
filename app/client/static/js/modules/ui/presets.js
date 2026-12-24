@@ -27,6 +27,7 @@
 
 import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
 import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
+import { storedRotation } from '../layers/view-rotation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -296,6 +297,8 @@ function collectAllSettings() {
             elevation_curve_vmax: window.appState.curveDataVmax ?? null,
             // The Layers rail's order, opacity and map-only visibility (stacked-layers.js).
             layers: window.getLayerStackState?.() ?? null,
+            // The Edit map's view angle (display only; the model stays north-up).
+            rotation: Number(window.appState.viewRotation) || 0,
         },
         water: {
             dim: _int('waterResolution', 600),
@@ -539,6 +542,9 @@ function applyAllSettings(s) {
     window.drawRiverLines?.();
     // null (a region saved before the rail owned it) puts the default order back.
     if (s.view && 'layers' in view) window.applyLayerStackState?.(view.layers);
+    // The region's saved view angle: turns the map and the compass (display only).
+    const savedRotation = storedRotation(s);
+    if (savedRotation != null) window.setViewRotation?.(savedRotation);
     if (view.elevation_curve_points && Array.isArray(view.elevation_curve_points) && view.elevation_curve_points.length >= 2) {
         const points = view.elevation_curve_points.map(pt => ({ x: pt[0], y: pt[1] }));
         // If the saved curve was created with a different elevation range,

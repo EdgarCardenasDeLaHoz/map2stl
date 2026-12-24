@@ -12,13 +12,12 @@
         </div>
         <ViewerHeights />
         <div class="model-overlay">
+          <!-- F-CUT: which cut the model shows (the Cut card picks it). Part of the caption, above its text, so it never covers it. -->
+          <span v-if="activeCutItem && hasMesh" id="cutChip" class="cut-chip">✂ Cut: {{ activeCutItem.name }}</span>
           <span id="modelStatus">No model generated</span>
           <span v-if="scaleText" id="modelScaleInfo" class="model-scale-info"
                 title="Horizontal scale from the DEM bbox and Resolution (mm/px); vertical relative to that scale (1× = true scale)">{{ scaleText }}</span>
         </div>
-
-        <!-- F-CUT: which cut the model shows (the Cut card picks it). -->
-        <div v-if="activeCutItem && hasMesh" id="cutChip" class="cut-chip">✂ Cut: {{ activeCutItem.name }}</div>
 
         <!-- Model | Pieces | Print views (F-VIEWMODES). Wrappers let drags through to the orbit
              controls; only the controls take pointer events. Hidden while there is no mesh. -->
@@ -1728,7 +1727,7 @@ function cancelExport() {
 .mgroup .grow .mhint { text-align: right; }
 .vm-print-btns .vm-btn { flex: 1; text-align: center; text-decoration: none; }
 .vm-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 18px 26px; font-size: 14px; pointer-events: none; }
-/* F-CUT: bottom-centre chip naming the cut on show. */
-.cut-chip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; pointer-events: none;
-  background: rgba(31, 111, 214, 0.95); color: #fff; font-weight: 600; font-size: 12px; padding: 7px 12px; border-radius: 12px; }
+/* F-CUT: chip naming the cut on show, the first line of the bottom-left caption (.model-overlay). */
+.cut-chip { display: block; width: max-content; margin-bottom: 5px; pointer-events: none;
+  background: rgba(31, 111, 214, 0.95); color: #fff; font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 10px; }
 </style>

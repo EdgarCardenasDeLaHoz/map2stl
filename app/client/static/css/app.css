@@ -1427,12 +1427,13 @@
 
         /* Toast Notifications */
         /* Bottom-centre stack over the main view: clear of the right-hand settings
-           panels and the Leaflet attribution, and above the Explore map's bottom
+           panels and the Leaflet attribution, above the status line, clear of the Extrude
+           viewer's bottom-left chips (Ramp, caption: left of centre), and above the Explore map's bottom
            buttons (+ New Region / Load DEM ›). showToast keeps at most 3 on screen;
            errors stay until closed. */
         .toast-container {
             position: fixed;
-            bottom: 76px;
+            bottom: 64px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 10000;
