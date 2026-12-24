@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -20,21 +21,35 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["diagnostics"])
 
 
-def _dir_size_mb(path: Path) -> float:
-    """Total size of a directory tree in MB (0.0 if missing)."""
+# The cache can hold hundreds of thousands of files (and sit in a synced folder), so walking it
+# all took long enough that the panel stayed on "Loading...". Measure for a bounded time and report
+# a lower bound when the walk is cut short.
+SIZE_BUDGET_S = 2.0
+
+
+def _dir_size(path: Path, budget_s: float = SIZE_BUDGET_S) -> tuple[float, bool]:
+    """Size of a directory tree in MB and whether the walk finished within `budget_s`."""
     if not path or not path.exists():
-        return 0.0
+        return 0.0, True
+    deadline = time.monotonic() + budget_s
     total = 0
     try:
         for p in path.rglob("*"):
-            if p.is_file():
-                try:
+            if time.monotonic() > deadline:
+                return round(total / (1024 * 1024), 1), False
+            try:
+                if p.is_file():
                     total += p.stat().st_size
-                except OSError:
-                    pass
+            except OSError:
+                pass
     except OSError:
         pass
-    return round(total / (1024 * 1024), 1)
+    return round(total / (1024 * 1024), 1), True
+
+
+def _dir_size_mb(path: Path) -> float:
+    """Total size of a directory tree in MB (0.0 if missing); a lower bound for a huge tree."""
+    return _dir_size(path)[0]
 
 
 def _auth_summary() -> dict:
@@ -100,13 +115,15 @@ async def diagnostics(request: Request):
     from app.server.core.cache import CACHE_ROOT
     cache_path = Path(CACHE_ROOT)
 
+    size_mb, size_complete = await asyncio.to_thread(_dir_size, cache_path)
     payload = {
         "ok": True,
         "auth": _auth_summary(),
         "dem_sources": _dem_sources(),
         "cache": {
             "path": str(cache_path),
-            "size_mb": await asyncio.to_thread(_dir_size_mb, cache_path),
+            "size_mb": size_mb,
+            "size_complete": size_complete,
         },
     }
     probe = _coverage_probe(request)

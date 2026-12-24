@@ -71,3 +71,24 @@ describe('bboxContains / placeCaption', () => {
         expect(placeCaption({ class: 'building', type: 'yes' })).toBe('building');
     });
 });
+
+describe('place search states (UI audit 2026-12-24)', async () => {
+    const { searchStatus, withTimeout } = await import('../../app/client/static/js/modules/map/landmarks.js');
+    it('busy while a request runs, naming the query', () => {
+        expect(searchStatus({ loading: true, query: ' Granada ' })).toEqual({ kind: 'busy', text: 'Searching for \u201cGranada\u201d\u2026' });
+    });
+    it('error wins over empty and carries the reason', () => {
+        const s = searchStatus({ error: 'timeout', searched: true, count: 0, query: 'x' });
+        expect(s.kind).toBe('error');
+        expect(s.text).toContain('timeout');
+    });
+    it('empty after a search with no matches; nothing when results exist or before a search', () => {
+        expect(searchStatus({ searched: true, count: 0, query: 'zzz' }).kind).toBe('empty');
+        expect(searchStatus({ searched: true, count: 3, query: 'a' }).kind).toBe('');
+        expect(searchStatus({}).kind).toBe('');
+    });
+    it('withTimeout rejects a request that never answers', async () => {
+        await expect(withTimeout(new Promise(() => {}), 10)).rejects.toThrow(/too long/);
+        await expect(withTimeout(Promise.resolve(5), 10)).resolves.toBe(5);
+    });
+});

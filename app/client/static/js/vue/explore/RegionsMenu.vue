@@ -28,6 +28,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { useEscapeClose } from '../useEscapeClose';
 import { useRegionsStore } from '../stores/regions';
 
 const emit = defineEmits<{ (e: 'wide'): void; (e: 'hide'): void }>();
@@ -37,6 +38,7 @@ const root = ref<HTMLElement | null>(null);
 const file = ref<HTMLInputElement | null>(null);
 
 function close() { open.value = false; }
+useEscapeClose(open, close, { menu: true });
 function doExport() { close(); void (window as any).exportRegionsJson?.(); }
 function pick() { close(); file.value?.click(); }
 async function onFile(e: Event) {

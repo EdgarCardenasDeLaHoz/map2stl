@@ -469,8 +469,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Page tokens: dark by default (the app is dark); the light set follows the system setting,
-   and :root[data-theme] forces either. The shared header stays dark in both. */
+/* Page tokens: dark by default (the app is dark); the light set is only used when :root[data-theme='light'] forces it. The shared header stays dark in both. */
 .heights-page {
   --b-bg: #0e0e10; --b-panel: #1c1c1e; --b-card: #2c2c2e; --b-line: #3a3a3c;
   --b-text: #f2f2f7; --b-dim: #a1a1a8; --b-accent: #0a84ff; --b-sel: rgba(10, 132, 255, 0.18);
@@ -478,14 +477,6 @@ onBeforeUnmount(() => {
   --h-map: #0a0a0b; --h-hi: #ffffff;
   display: flex; height: 100%; min-height: 0; background: var(--b-bg); color: var(--b-text);
   font: 13px/1.4 -apple-system, 'Segoe UI', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .heights-page {
-    --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;
-    --b-text: #1c1c1e; --b-dim: #5f5f68; --b-accent: #0a6fe0; --b-sel: rgba(10, 111, 224, 0.12);
-    --b-good: #1a7f37; --b-bad: #c62828; --b-warn: #a15c00; --b-off: #c7c7cc;
-    --h-map: #f7f7fa; --h-hi: #1c1c1e;
-  }
 }
 :root[data-theme='light'] .heights-page {
   --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;

@@ -7,6 +7,7 @@
   <div id="photoContainer" class="ph-page hidden">
     <aside class="ph-left" aria-label="Photos">
       <h2 class="ph-h2">Photos</h2>
+      <p v-if="regionNote" class="ph-note" role="status">{{ regionNote }}</p>
       <label v-if="regions.length > 1" class="ph-card ph-row" for="phArea">
         <span>Area</span>
         <select id="phArea" class="ph-select" :value="region" @change="onRegion">
@@ -150,6 +151,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { pickForRegion } from '../../../modules/ui/tool-region.js';
 import {
   stepHint, rmsTone, fmtRms, cameraRows, photoStatus, photoName, labelsPayload, fitRect, photoToScreen,
   screenToPhoto, insidePhoto, llToScreen, screenToLl, fitMapView, zoomMap, panMap, mapRadius,
@@ -161,6 +163,7 @@ const store = useAppStore();
 
 const regions = ref<any[]>([]);
 const region = ref('');
+const regionNote = ref('');
 const photos = ref<any[]>([]);
 const listNote = ref('Loading photos…');
 const sel = ref('');
@@ -242,13 +245,24 @@ async function loadRegions() {
     const j = await getJson('/api/photo/regions');
     regions.value = j.regions;
     if (!j.regions.length) { listNote.value = 'No photo areas are set up.'; return; }
-    if (!region.value || !j.regions.some((r: any) => r.id === region.value)) {
-      const name = (store.selectedRegion?.name || '').toLowerCase();
-      const hit = j.regions.find((r: any) => name && name.includes(String(r.label).toLowerCase()));
-      await setRegion((hit ?? j.regions[0]).id);
-    }
+    await followRegion();
   } catch (e) {
     listNote.value = `Could not load photos: ${(e as Error).message}`;
+  }
+}
+
+/**
+ * Open on the selected region's photo area. With none for it, say so and keep the picker as it is
+ * (the first area on the very first open, so the page is not empty).
+ */
+async function followRegion() {
+  const { item, note } = pickForRegion(store.selectedRegion?.name || '', regions.value, {
+    label: (r: any) => r.label, hasData: (r: any) => r.photos > 0, noun: 'photos',
+  });
+  regionNote.value = note;
+  if (item && item.id !== region.value) await setRegion(item.id);
+  else if (!item && (!region.value || !regions.value.some((r: any) => r.id === region.value)) && regions.value.length) {
+    await setRegion(regions.value[0].id);
   }
 }
 
@@ -848,12 +862,13 @@ onMounted(() => {
 
 watch(() => store.activeView, (v) => {
   if (v === 'photo') {
-    if (!regions.value.length) loadRegions();
+    if (!regions.value.length) loadRegions(); else followRegion();
     nextTick(() => { fitPhoto(); fitMap(); });
   } else {
     pending.value = null;
   }
 }, { immediate: true });
+watch(() => store.selectedRegion?.name, () => { if (store.activeView === 'photo' && regions.value.length) followRegion(); });
 watch([pairs, pending, pose, buildings, candidates, candIdx, showBuildings, stale], schedule, { deep: true });
 
 onBeforeUnmount(() => {
@@ -870,8 +885,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Page tokens: dark by default (the app is dark); the light set follows the system setting,
-   and :root[data-theme] forces either. */
+/* Page tokens: dark by default (the app is dark); the light set is only used when :root[data-theme='light'] forces it. */
 .ph-page {
   --b-bg: #0e0e10; --b-panel: #1c1c1e; --b-card: #2c2c2e; --b-line: #3a3a3c;
   --b-text: #f2f2f7; --b-dim: #a1a1a8; --b-accent: #0a84ff; --b-sel: rgba(10, 132, 255, 0.18);
@@ -879,14 +893,6 @@ onBeforeUnmount(() => {
   --h-map: #0a0a0b; --h-fill: rgba(150, 120, 255, 0.38); --h-edge: rgba(190, 170, 255, 0.75);
   display: flex; height: 100%; min-height: 0; background: var(--b-bg); color: var(--b-text);
   font: 13px/1.4 -apple-system, 'Segoe UI', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .ph-page {
-    --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;
-    --b-text: #1c1c1e; --b-dim: #5f5f68; --b-accent: #0a6fe0; --b-sel: rgba(10, 111, 224, 0.12);
-    --b-good: #1a7f37; --b-bad: #c62828; --b-warn: #a15c00; --b-off: #c7c7cc;
-    --h-map: #f7f7fa; --h-fill: rgba(110, 80, 220, 0.3); --h-edge: rgba(90, 60, 200, 0.7);
-  }
 }
 :root[data-theme='light'] .ph-page {
   --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;
