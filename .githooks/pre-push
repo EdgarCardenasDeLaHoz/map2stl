@@ -7,10 +7,15 @@
 # folder: several agent sessions share this folder, and one session's uncommitted work
 # used to fail another session's push (2026-11-01, an untracked skyline test). The
 # checkout is a temporary detached worktree under ~/worktrees/prepush-<sha>/map2stl, with
-# junctions to the large untracked folders (node_modules, cache, runs,
-# city2stl/skyline/runs) and a sibling junction to ../numpy2stl, whose tests run from its
-# working folder as before. Junctions are removed with rmdir (which never follows them)
-# before the worktree is removed.
+# junctions to the large untracked folders (node_modules, runs, city2stl/skyline/runs)
+# and a sibling junction to ../numpy2stl, whose tests run from its working folder as
+# before. Junctions are removed with rmdir (which never follows them) before the worktree
+# is removed.
+#
+# The cache is not linked: tests write to it, so each run gets its own empty
+# MAP2STL_CACHE under the checkout, deleted with it (2026-12-24). Linking the real cache,
+# or inheriting the user's MAP2STL_CACHE, let tests read and write live data, and a cache
+# folder created by the tests looked like a junction that would not go away.
 #
 # The JS checks (~20 s) used to run after pytest; overlapping them saves that time.
 # More pytest workers does not help on a 12-core PC: 10 workers measured slower than 6
@@ -25,7 +30,7 @@ if [ ! -f "$PYTHON" ]; then
     exit 1
 fi
 
-JUNCTIONS="node_modules cache runs city2stl/skyline/runs"
+JUNCTIONS="node_modules runs city2stl/skyline/runs"
 ZERO=0000000000000000000000000000000000000000
 
 # Commits being pushed, from stdin (<local ref> <local sha> <remote ref> <remote sha>);
@@ -54,7 +59,8 @@ cleanup() {
     unjunction "$BASE/numpy2stl"
     # Never delete through a junction that is still there: it would empty the real folder.
     for j in $JUNCTIONS; do
-        if [ -e "$BASE/map2stl/$j" ] || [ -e "$BASE/numpy2stl" ]; then
+        # -L: only a link still in place is a problem; a real folder the tests made is not.
+        if [ -L "$BASE/map2stl/$j" ] || [ -L "$BASE/numpy2stl" ]; then
             echo "pre-push: a junction under $BASE could not be removed; leaving the checkout" >&2
             BASE=""
             return 0
@@ -89,6 +95,9 @@ run_suites() {  # run_suites <sha>
         # Import this checkout's packages, not the editable install in the working folder.
         PYTHONPATH="$(cygpath -w "$WT");$(cygpath -w "$REPO/../numpy2stl/src")"
         export PYTHONPATH
+        mkdir -p "$BASE/test-cache"
+        MAP2STL_CACHE="$(cygpath -w "$BASE/test-cache")"
+        export MAP2STL_CACHE
 
         echo "Running JS tests and eslint in the background..."
         # eslint also catches JS syntax errors (it replaced tests/js/syntaxCheck.test.js).
