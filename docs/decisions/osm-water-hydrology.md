@@ -367,3 +367,16 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 - **Result:** Granada buildings 23,906 → 26,796; the missed houses are in.
 - **Rejected:** a TTL on the city cache (refetches unchanged areas through overloaded mirrors and drops good entries when Overpass is down); turning osmnx's cache off globally (other readers rely on it; the city cache already covers the city fetch); footprints from Catastro or traced from lidar (the user asked to get them from OSM; the data was there).
 - **Open:** the app has no Refresh control yet (API only); a UI needs a mockup first.
+
+## A tag named `id` no longer replaces the OSM id (2026-12-24)
+- **Found:** two Bocagrande towers (way/1583827244 Las Gaviotas 35 m, way/1581571430 55 m) seemed missing after a refresh, though the mirror's answer held them.
+- **Cause:** osmnx merges every tag into the element (`way.update(way.pop("tags"))`).
+  - Cartagena's building import tags each building `id=<number>`, so the tower came back as `way/440`.
+  - Its `osm_id` was wrong, so landmark overrides and id lookups missed it.
+  - Buildings sharing a tag id collapsed in the building / building:part dedup (`drop_duplicates(["element", "id"])`).
+- **Fix:** `geo2stl.osm.keep_element_fields` moves the tags `id`, `element` and `members` to `tag:<key>` before osmnx builds features.
+  - Installed by `guard_osmnx_responses`, so city and trail fetches both get it.
+  - It wraps `osmnx.features._process_features`, not the network answer, so answers replayed from osmnx's disk cache are fixed too.
+- **Not done:** no `CITY_PIPELINE_VERSION` bump, which would refetch every cached city from Overpass.
+  - Only areas whose OSM data carries such tags are affected.
+  - A refresh (`refresh=true`) rebuilds them.

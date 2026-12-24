@@ -488,6 +488,46 @@ def overpass_query(
     raise last
 
 
+# Tags that osmnx would let overwrite an element's own fields: it merges every tag into the
+# element (``way.update(way.pop("tags"))``), so a tag ``id=440`` (Cartagena's building import
+# carries one) replaced the OSM id, the building came back as ``way/440``, and buildings sharing a
+# tag id collapsed into one in the building/part dedup. ``element`` and a relation's ``members``
+# would break the same way.
+_CLASHING_TAGS = ("id", "element", "members")
+
+
+def keep_element_fields(elements: list) -> list:
+    """Move tags that clash with osmnx's element fields to ``tag:<key>`` (in place; returns it)."""
+    for el in elements:
+        tags = el.get("tags")
+        if tags:
+            for key in _CLASHING_TAGS:
+                if key in tags:
+                    tags[f"tag:{key}"] = tags.pop(key)
+    return elements
+
+
+def _protect_element_fields() -> None:
+    """Wrap osmnx's feature builder with :func:`keep_element_fields`, once per process.
+
+    It wraps the step that reads the elements rather than the network answer, so answers osmnx
+    replays from its own disk cache are fixed too.
+    """
+    try:
+        from osmnx import features
+    except ImportError:  # a stand-in osmnx (tests) has nothing to wrap
+        return
+    orig = getattr(features, "_process_features", None)
+    if orig is None or getattr(orig, "_fields_kept", False):
+        return
+
+    def process(elements, query_tag_keys):
+        return orig(keep_element_fields(elements), query_tag_keys)
+
+    process._fields_kept = True
+    features._process_features = process
+
+
 def guard_osmnx_responses(ox) -> None:
     """Make osmnx fail on an Overpass "remark, no elements" or non-JSON answer, once per process.
 
@@ -496,6 +536,7 @@ def guard_osmnx_responses(ox) -> None:
     and an empty layer was cached as truth (Snowbird, 2026-12). The wrapper raises instead, which
     the city and trails fetchers report as a failure and the mirror loop retries elsewhere.
     """
+    _protect_element_fields()
     try:
         from osmnx import _http
     except ImportError:  # a stand-in osmnx (tests) has nothing to wrap
