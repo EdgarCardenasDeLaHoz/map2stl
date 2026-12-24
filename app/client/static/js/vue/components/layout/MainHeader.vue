@@ -280,11 +280,14 @@
             <!-- Cache -->
             <div class="keys-service">
               <div class="keys-service-header"><span class="keys-service-name">💾 Cache</span></div>
-              <p class="diag-line">{{ diag.cache.size_mb }} MB</p>
+              <p class="diag-line">{{ diag.cache.size_mb }} MB{{ diag.cache.size_complete === false ? ' or more (still counting)' : '' }}</p>
               <p class="keys-hint keys-code">{{ diag.cache.path }}</p>
             </div>
           </template>
-          <p v-else class="keys-msg-err">Failed to load diagnostics.</p>
+          <p v-else class="keys-msg-err" role="alert">
+            Could not load diagnostics{{ diagError ? ': ' + diagError : '.' }}
+            <button type="button" class="keys-copy-btn" @click="loadDiag">Retry</button>
+          </p>
           <!-- Settings as JSON: the whole Edit panel's settings, for copying or pasting back
                (was the hidden "{ } JSON" strip button, F-UNIFY phase 6b). -->
           <hr class="keys-divider" />
@@ -314,6 +317,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
+import { useEscapeClose } from '../../useEscapeClose';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
 import {
   printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,
@@ -329,6 +333,8 @@ const ui = useUiModeStore();
 (window as any).setUiTools = (on: boolean, page?: 'edit' | 'extrude') => ui.setAll(on, page);
 const toolsOpen = ref(false);
 function closeHelp() { helpOpen.value = false; toolsOpen.value = false; }
+// Escape closes an open dropdown; a dialog opening closes it too (escape-stack menu entries).
+useEscapeClose(computed(() => helpOpen.value || toolsOpen.value), closeHelp, { menu: true });
 onMounted(() => document.addEventListener('click', closeHelp));
 onBeforeUnmount(() => document.removeEventListener('click', closeHelp));
 // Tools menu (F-UNIFY Phase 4). `view` is the page it opens; no view = not built yet.
@@ -393,6 +399,7 @@ function goExplore() {
 
 // Keys modal state
 const keysOpen = ref(false);
+useEscapeClose(keysOpen, () => { keysOpen.value = false; });
 const eeStatus = ref<boolean | null>(null);
 const otopoStatus = ref<boolean | null>(null);
 const otopoKey = ref('');
@@ -533,6 +540,7 @@ async function completeEeAuth() {
 // Region tags modal state
 interface SkiStatus { status: string; checked: number; total: number; found: number; skipped: number; message?: string; error?: string }
 const tagsOpen = ref(false);
+useEscapeClose(tagsOpen, () => { tagsOpen.value = false; });
 const skiRunning = ref(false);
 const skiProgress = ref<SkiStatus | null>(null);
 const skiCount = ref(0);
@@ -610,6 +618,8 @@ onBeforeUnmount(() => window.clearTimeout(skiTimer));
 // Diagnostics modal state
 const diagOpen = ref(false);
 const diag = ref<any>(null);
+const diagError = ref('');
+useEscapeClose(diagOpen, () => { diagOpen.value = false; });
 
 const jsonText = ref('');
 const jsonError = ref('');
@@ -628,10 +638,17 @@ function jsonApply() {
   }
 }
 
-async function openDiag() {
+const DIAG_TIMEOUT_MS = 20000;
+function openDiag() {
   diagOpen.value = true;
-  diag.value = null;
   jsonLoad();
+  return loadDiag();
+}
+
+/** Fetch the snapshot; a slow or failing server ends in an error with Retry, never "Loading…" forever. */
+async function loadDiag() {
+  diag.value = null;
+  diagError.value = '';
   // Include the selected region's bbox so the server can add a coverage probe.
   let qs = '';
   try {
@@ -640,11 +657,17 @@ async function openDiag() {
       qs = `?north=${r.north}&south=${r.south}&east=${r.east}&west=${r.west}`;
     }
   } catch { /* no selection */ }
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), DIAG_TIMEOUT_MS);
   try {
-    const res = await fetch('/api/diagnostics' + qs);
-    diag.value = res.ok ? await res.json() : false;
-  } catch {
+    const res = await fetch('/api/diagnostics' + qs, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`the server answered ${res.status}`);
+    diag.value = await res.json();
+  } catch (e: any) {
+    diagError.value = e?.name === 'AbortError' ? 'The server took too long to answer.' : (e?.message || 'Could not reach the server.');
     diag.value = false;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

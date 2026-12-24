@@ -5,6 +5,7 @@
   <div id="benchmarkContainer" class="benchmark-page hidden">
     <aside class="bm-left" aria-label="Benchmark regions">
       <h2 class="bm-h2">Benchmark regions</h2>
+      <p v-if="regionNote" class="bm-note" role="status">{{ regionNote }}</p>
       <div class="bm-card" role="listbox" aria-label="Regions">
         <button v-for="r in regions" :key="r.id" type="button" role="option" class="bm-row bm-region"
                 :class="{ sel: r.id === selected }" :aria-selected="r.id === selected"
@@ -133,6 +134,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { pickForRegion } from '../../../modules/ui/tool-region.js';
 import {
   fmtMeters, fmtSignedMeters, fmtShare, fmtCount, fmtStamp, deltaInfo, withinLabel,
   usageFraction, usageText, gapHint,
@@ -148,6 +150,7 @@ const paid = ref(false);
 const gap = ref<any>(null);
 const usage = ref<{ value: number | null; limit: number }>({ value: null, limit: 1000 });
 const job = ref<any>(null);
+const regionNote = ref('');
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 
 const cur = computed(() => detail.value?.current ?? null);
@@ -174,11 +177,21 @@ async function loadRegions() {
   try {
     regions.value = (await getJson('/api/benchmark/regions')).regions;
     loadError.value = '';
-    if (!selected.value && regions.value.length) {
-      await select((regions.value.find((r) => r.mae_m != null) ?? regions.value[0]).id);
-    }
+    await followRegion();
   } catch (e) {
     loadError.value = `Could not load the benchmark: ${(e as Error).message}`;
+  }
+}
+
+/** Open on the selected region's score; with none, say so and keep the list (best scored on first open). */
+async function followRegion() {
+  const { item, note } = pickForRegion(store.selectedRegion?.name || '', regions.value, {
+    label: (r: any) => r.name, noun: 'benchmark',
+  });
+  regionNote.value = note;
+  if (item && item.id !== selected.value) await select(item.id);
+  else if (!item && !selected.value && regions.value.length) {
+    await select((regions.value.find((r) => r.mae_m != null) ?? regions.value[0]).id);
   }
 }
 
@@ -251,25 +264,18 @@ async function cancel() {
 watch(() => store.activeView, (v) => {
   if (v === 'benchmark') { loadRegions(); loadUsage(); } else { stopPoll(); }
 }, { immediate: true });
+watch(() => store.selectedRegion?.name, () => { if (store.activeView === 'benchmark' && regions.value.length) followRegion(); });
 onBeforeUnmount(stopPoll);
 </script>
 
 <style scoped>
-/* Page tokens: dark by default (the app is dark); the light set follows the system setting,
-   and :root[data-theme] forces either. The shared header stays dark in both. */
+/* Page tokens: dark by default (the app is dark); the light set is only used when :root[data-theme='light'] forces it. The shared header stays dark in both. */
 .benchmark-page {
   --b-bg: #0e0e10; --b-panel: #1c1c1e; --b-card: #2c2c2e; --b-line: #3a3a3c;
   --b-text: #f2f2f7; --b-dim: #a1a1a8; --b-accent: #0a84ff; --b-sel: rgba(10, 132, 255, 0.18);
   --b-good: #30d158; --b-bad: #ff6b60; --b-warn: #ff9f0a; --b-off: #48484a;
   display: flex; height: 100%; min-height: 0; background: var(--b-bg); color: var(--b-text);
   font: 13px/1.4 -apple-system, 'Segoe UI', system-ui, sans-serif;
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) .benchmark-page {
-    --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;
-    --b-text: #1c1c1e; --b-dim: #5f5f68; --b-accent: #0a6fe0; --b-sel: rgba(10, 111, 224, 0.12);
-    --b-good: #1a7f37; --b-bad: #c62828; --b-warn: #a15c00; --b-off: #c7c7cc;
-  }
 }
 :root[data-theme='light'] .benchmark-page {
   --b-bg: #f2f2f7; --b-panel: #e9e9ef; --b-card: #ffffff; --b-line: #d8d8de;

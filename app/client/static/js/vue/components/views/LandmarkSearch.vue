@@ -11,8 +11,11 @@
         {{ loading ? '…' : '🔍' }}
       </button>
     </form>
-    <div v-if="error" class="landmark-search-msg error">{{ error }}</div>
-    <div v-else-if="searched && !results.length && !loading" class="landmark-search-msg">No matches.</div>
+    <div v-if="status.kind" class="landmark-search-msg" :class="status.kind" :role="status.kind === 'error' ? 'alert' : 'status'">
+      <span v-if="status.kind === 'busy'" class="landmark-spinner" aria-hidden="true"></span>
+      {{ status.text }}
+      <button v-if="status.kind === 'error'" type="button" class="landmark-retry" @click="search">Retry</button>
+    </div>
     <ul v-if="results.length" class="landmark-results" role="listbox">
       <li v-for="(r, i) in results" :key="i" role="option" :aria-selected="picked === r"
           :class="{ picked: picked === r }" :title="r.display_name" @click="goTo(r)">
@@ -36,7 +39,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppStore } from '../../stores/app';
 import {
-  bboxContains, extendBboxToInclude, placeCaption, toBbox,
+  bboxContains, extendBboxToInclude, placeCaption, toBbox, searchStatus, withTimeout,
 } from '../../../modules/map/landmarks.js';
 
 type Place = {
@@ -83,6 +86,11 @@ onMounted(() => {
   else document.addEventListener('DOMContentLoaded', subscribe, { once: true });
 });
 
+const status = computed(() => searchStatus({
+  loading: loading.value, error: error.value, searched: searched.value,
+  count: results.value.length, query: query.value,
+}));
+
 function caption(r: Place) { return placeCaption(r); }
 
 async function search() {
@@ -90,7 +98,12 @@ async function search() {
   if (!q || loading.value) return;
   loading.value = true;
   error.value = '';
-  const { data, error: err } = await w.api.geocode.search(q, 6);
+  let data: any; let err: unknown;
+  try {
+    ({ data, error: err } = await withTimeout(w.api.geocode.search(q, 6)));
+  } catch (e) {
+    err = (e as Error).message;
+  }
   loading.value = false;
   searched.value = true;
   if (err) { error.value = String(err); results.value = []; return; }
@@ -183,6 +196,17 @@ onBeforeUnmount(() => { if (marker) marker.remove(); unsubscribe?.(); });
   background: rgba(30, 30, 30, 0.92); color: #bbb;
 }
 .landmark-search-msg.error { color: #e74c3c; }
+.landmark-search-msg.busy { color: #eee; }
+.landmark-spinner {
+  display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px;
+  border: 2px solid #666; border-top-color: #eee; border-radius: 50%; animation: landmark-spin 0.8s linear infinite;
+}
+@keyframes landmark-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .landmark-spinner { animation-duration: 3s; } }
+.landmark-retry {
+  margin-left: 6px; border: 1px solid #555; border-radius: 4px; background: rgba(40, 40, 40, 0.92);
+  color: #eee; cursor: pointer; padding: 1px 8px;
+}
 .landmark-results {
   list-style: none; margin: 3px 0 0; padding: 0;
   max-height: 260px; overflow-y: auto;
