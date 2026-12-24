@@ -835,7 +835,7 @@ def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:
 
     res = dem_sampling(dem_source, bbox, dims)
     if res:
-        best = regional_dem_source(*bbox, dim=max(dims) if dims else None)
+        best = regional_dem_source(*bbox)
         if best and best != dem_source:
             info = DEM_SOURCE_INFO[best]
             res["finer_source"] = {"id": best, "label": info["label"],

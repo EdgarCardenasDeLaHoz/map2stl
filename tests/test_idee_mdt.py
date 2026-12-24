@@ -38,6 +38,9 @@ def borders(monkeypatch):
         return {"ESP": 1.0}
 
     monkeypatch.setattr(b, "land_share_by_country", shares)
+    # Relief: Sierra Nevada's tall range, otherwise a 200 m town.
+    monkeypatch.setattr(idee_mdt, "relief_m",
+                        lambda n, s, e, w: 2221.0 if e - w > 0.5 else 200.0)
 
 
 @pytest.fixture
@@ -195,20 +198,32 @@ def test_settings_default_takes_the_region_box(client, borders, monkeypatch):
 SIERRA_NEVADA = (37.25, 36.9167, -2.75, -3.5833)     # 74 x 37 km
 
 
-def test_finer_ground_only_where_it_adds_detail(borders):
-    """Sierra Nevada at 600 px has 123 m pixels: SRTM's 30 m already fills them."""
-    assert dem.region_pixel_m(*SIERRA_NEVADA, dim=600) == pytest.approx(123, abs=2)
+def test_finer_ground_only_where_it_shows_in_the_print(borders):
+    """9 m of global error is 0.12 mm on a 30 mm print of Sierra Nevada's 2221 m: under a layer."""
     assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, dim=600) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, dim=4000) == "IDEE_MDT"   # 18 m
-    assert dem.default_dem_source(True, False, bbox=GRANADA, dim=1000) == "IDEE_MDT"         # 2.8 m
-    assert dem.default_dem_source(True, False, bbox=GRANADA, dim=50) == "SRTMGL1"            # 56 m
+    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, model_height_mm=80) == "IDEE_MDT"
+    assert dem.default_dem_source(True, False, bbox=GRANADA) == "IDEE_MDT"      # 1.35 mm
+    assert dem.default_dem_source(True, False, bbox=GRANADA, model_height_mm=3) == "SRTMGL1"
 
 
-def test_settings_default_takes_the_region_resolution(client, borders, monkeypatch):
+def test_unknown_relief_keeps_the_regional_model(borders, monkeypatch):
+    def offline(*a):
+        raise RuntimeError("offline")
+    monkeypatch.setattr(idee_mdt, "relief_m", offline)
+    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA) == "IDEE_MDT"
+
+
+def test_relief_from_a_coarse_coverage(fake_wcs):
+    """A 3 km box needs ~100 cells: the 25 m coverage, not the 5 m one."""
+    r = idee_mdt.relief_m(*GRANADA)
+    assert r > 0
+    assert fake_wcs[-1] == "Elevacion4258_25"
+
+
+def test_settings_default_takes_the_print_height(client, borders, monkeypatch):
     from geo2stl import opentopo
     monkeypatch.setattr(opentopo, "get_api_key", lambda: "k")
     q = "north=37.25&south=36.9167&east=-2.75&west=-3.5833"
     get = lambda extra="": client.get(f"/api/settings/default?{q}{extra}").json()["settings"]["dem"]["dem_source"]  # noqa: E731
     assert get() == "SRTMGL1"
-    assert get("&dim=4000") == "IDEE_MDT"
+    assert get("&model_height=80") == "IDEE_MDT"

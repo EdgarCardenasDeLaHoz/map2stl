@@ -138,25 +138,14 @@ def _request(cov: str, north: float, south: float, east: float, west: float) -> 
     return resp.content
 
 
-def native_grid(north: float, south: float, east: float, west: float) -> np.ndarray:
-    """The smoothed ground model over the box at its coverage's own step (float32, metres).
+def _key(cov: str, north: float, south: float, east: float, west: float) -> str:
+    return hashlib.md5(f"{cov}_{north:.5f}_{south:.5f}_{east:.5f}_{west:.5f}".encode()).hexdigest()
 
-    Cached on disk per (coverage, box): the GeoTIFF as downloaded, and the smoothed grid.
-    """
-    if not covers(north, south, east, west):
-        raise OutsideCoverage(
-            "The Spain lidar ground model (IDEE MDT) covers Spain only; choose another "
-            "DEM source for this region.")
-    cov, _step = coverage_for(north, south, east, west)
-    key = hashlib.md5(f"{cov}_{north:.5f}_{south:.5f}_{east:.5f}_{west:.5f}".encode()).hexdigest()
+
+def _raw(cov: str, north: float, south: float, east: float, west: float) -> np.ndarray:
+    """The coverage's whole-metre grid over the box, downloaded once (cached GeoTIFF)."""
     CACHE_PATH.mkdir(parents=True, exist_ok=True)
-    tif = CACHE_PATH / f"{key}.tif"
-    npy = CACHE_PATH / f"{key}.v{DEQUANT_VERSION}.npy"
-    if npy.exists():
-        try:
-            return np.load(npy)
-        except (OSError, ValueError):
-            npy.unlink(missing_ok=True)
+    tif = CACHE_PATH / f"{_key(cov, north, south, east, west)}.tif"
     if not tif.exists():
         from geo2stl.perf import perf_step
         logger.info("Fetching IDEE MDT %s bbox=(%s,%s,%s,%s)", cov, north, south, east, west)
@@ -171,6 +160,44 @@ def native_grid(north: float, south: float, east: float, west: float) -> np.ndar
         raise RuntimeError(f"Cannot read the IDEE MDT GeoTIFF: {exc}") from exc
     if q.size == 0:
         raise RuntimeError("IDEE MDT returned an empty raster for this box.")
+    return q
+
+
+#: Cells on the longer side for the relief estimate: enough to find hills, small to fetch.
+RELIEF_PX = 100
+
+
+def relief_m(north: float, south: float, east: float, west: float) -> float:
+    """Land relief of the box (2nd to 98th percentile, metres) from the coarsest coverage that
+    still has RELIEF_PX cells on the longer side; one small cached request."""
+    span = max(abs(north - south), abs(east - west))
+    usable = [(c, s) for c, s in COVERAGES if RELIEF_PX <= span / s <= MAX_PX - 2]
+    cov = usable[-1][0] if usable else coverage_for(north, south, east, west)[0]
+    q = _raw(cov, north, south, east, west)
+    land = q[np.isfinite(q) & (q > 0.5)]
+    if land.size < 4:
+        raise OutsideCoverage("IDEE MDT has no ground in this box.")
+    return float(np.percentile(land, 98) - np.percentile(land, 2))
+
+
+def native_grid(north: float, south: float, east: float, west: float) -> np.ndarray:
+    """The smoothed ground model over the box at its coverage's own step (float32, metres).
+
+    Cached on disk per (coverage, box): the GeoTIFF as downloaded, and the smoothed grid.
+    """
+    if not covers(north, south, east, west):
+        raise OutsideCoverage(
+            "The Spain lidar ground model (IDEE MDT) covers Spain only; choose another "
+            "DEM source for this region.")
+    cov, _step = coverage_for(north, south, east, west)
+    key = _key(cov, north, south, east, west)
+    npy = CACHE_PATH / f"{key}.v{DEQUANT_VERSION}.npy"
+    if npy.exists():
+        try:
+            return np.load(npy)
+        except (OSError, ValueError):
+            npy.unlink(missing_ok=True)
+    q = _raw(cov, north, south, east, west)
     if np.mean(np.nan_to_num(q, nan=0.0) == 0) > ALL_ZERO_SHARE:
         # Portugal lies inside the rough extent; the survey reads 0 there, as on the sea.
         raise OutsideCoverage(

@@ -141,49 +141,53 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
 #: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
 #: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
 REGIONAL_SOURCES: tuple = (idee_mdt,)
-#: Native cell of the global default (SRTMGL1). A regional model is worth fetching only where
-#: a region's pixel is finer than this: on coarser pixels SRTM already has a sample per pixel
-#: and its metre-scale errors vanish in the relief (user 2026-12-23: "only use the finer
-#: meshes if it adds value at the resolution of the region").
-GLOBAL_RESOLUTION_M = 30.0
-#: The region grid's longer side when the caller does not say (the settings default).
-DEFAULT_DIM = 600
-
-
-def region_pixel_m(north: float, south: float, east: float, west: float,
-                   dim: int | None = None) -> float:
-    """Ground size of one pixel of the region's grid: its longer side over *dim*."""
-    w_m, h_m = bbox_size_m({"north": north, "south": south, "east": east, "west": west})
-    return max(w_m, h_m, 1.0) / max(int(dim or DEFAULT_DIM), 1)
+#: Typical error of the global models (SRTMGL1, Copernicus 30 m) against lidar ground: p90 over
+#: 14 Spanish towns, 4.5-12 m, median 8 m, and it hardly falls with coarser pixels (building and
+#: tree tops, not resolution; docs/plans/README.md, 2026-12-23).
+GLOBAL_ERROR_M = 9.0
+#: One print layer. A regional ground model is worth it only where the global error would show:
+#: GLOBAL_ERROR_M at the region's vertical scale (model height over relief) is over a layer
+#: (user 2026-12-23: "only use the finer meshes if it adds value at the resolution of the region").
+PRINT_LAYER_MM = 0.2
+#: Model height when the caller does not say (export.model_height default).
+DEFAULT_MODEL_HEIGHT_MM = 30.0
 
 
 def regional_dem_source(north: float, south: float, east: float, west: float,
-                        dim: int | None = None) -> str | None:
-    """The finest regional ground model covering the whole box, when it adds detail at the
-    region's resolution (*dim* px on the longer side); else None."""
-    if region_pixel_m(north, south, east, west, dim) >= GLOBAL_RESOLUTION_M:
-        return None
+                        model_height_mm: float | None = None) -> str | None:
+    """The finest regional ground model covering the whole box, when the global models' error
+    would show in a *model_height_mm* print of the box's relief; else None. When the relief
+    cannot be read, the regional model is used (never worse, only a download)."""
+    height = float(model_height_mm or DEFAULT_MODEL_HEIGHT_MM)
     for mod in sorted(REGIONAL_SOURCES, key=lambda m: m.RESOLUTION_M):
-        if mod.covers_whole_box(north, south, east, west):
+        if not mod.covers_whole_box(north, south, east, west):
+            continue
+        try:
+            relief = mod.relief_m(north, south, east, west)
+        except Exception as exc:  # noqa: BLE001 - offline or refused: keep the better model
+            logger.warning("Relief of %s unknown (%s); using it anyway", mod.SOURCE_ID, exc)
             return mod.SOURCE_ID
+        if relief > 0 and GLOBAL_ERROR_M * height / relief < PRINT_LAYER_MM:
+            return None
+        return mod.SOURCE_ID
     return None
 
 
 def default_dem_source(api_key_configured: bool,
                        h5_available: bool | None = None,
-                       bbox=None, dim: int | None = None) -> str:
+                       bbox=None, model_height_mm: float | None = None) -> str:
     """The DEM source a new region starts with: the best one available for its box.
 
     A regional lidar ground model that covers *bbox* (``(north, south, east, west)`` or a
-    dict) comes first, when the region's pixel (longer side over *dim*, default 600) is finer
-    than SRTM's 30 m; then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
+    dict) comes first, where the global models' error would show in a *model_height_mm*
+    print (:func:`regional_dem_source`); then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
     configured; without one, the best local store: the ~90 m SRTM3 H5 file if present,
     else the tile store (``local``).
     """
     if bbox is not None:
         if isinstance(bbox, dict):
             bbox = (bbox["north"], bbox["south"], bbox["east"], bbox["west"])
-        regional = regional_dem_source(*bbox, dim=dim)
+        regional = regional_dem_source(*bbox, model_height_mm=model_height_mm)
         if regional:
             return regional
     if api_key_configured:

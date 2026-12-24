@@ -179,11 +179,17 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
     `presets.js::loadAndApplyRegionSettings`) is the finest regional ground model whose data
     covers the *whole* box (`REGIONAL_SOURCES`, `covers_whole_box`), else the old rule (SRTMGL1
     with an OpenTopography key, else the local stores).
-  - Only where it adds detail: the region's pixel (longer side / its grid `dim`, default 600)
-    must be finer than SRTM's 30 m (`GLOBAL_RESOLUTION_M`). Saved regions: Granada 2.8 m and
-    Barcelona Eixample 4.2 m qualify; Sierra Nevada 123 m, Spain 921 m, Iberia 2.3 km do not
-    (user 2026-12-23: "only use the finer meshes if it adds value at the resolution of the
-    region").
+  - Only where it shows in the print: the global models' typical error, 9 m (p90 against
+    lidar ground over 14 Spanish towns), at the region's vertical scale (model height, default
+    30 mm, over the box's relief from a ~100-cell request) must exceed one 0.2 mm layer
+    (`GLOBAL_ERROR_M`, `PRINT_LAYER_MM`). At 30 mm that is relief under 1350 m. Saved regions:
+    Granada and Barcelona Eixample qualify; Sierra Nevada (2221 m relief, 0.12 mm) does not.
+    If the relief cannot be read, the regional model is used.
+  - First version (same day, a622510) gated on pixel size (finer than SRTM's 30 m). Replaced:
+    the global error hardly falls with coarser pixels (Madrid p90 9.2 m at 5 m pixels, 7.8 m at
+    120 m) because it comes from building and tree tops, not resolution; a perfect 30 m grid
+    loses only 0.2-4 m (user 2026-12-23: "only use the finer meshes if it adds value at the
+    resolution of the region"; measurements in plans/README.md).
   - "Whole box" = no more than 0.2 % of it on another country's land (Natural Earth 10 m
     countries, `geo2stl/borders.py::land_share_by_country`); sea is fine. Without the borders
     file the default stays global.

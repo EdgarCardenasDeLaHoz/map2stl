@@ -151,6 +151,35 @@ Comparison maps and numbers: `Code/claude/renders/2026-12-23-alhambra-lidar-vs-m
   under Plaza Nueva – Reyes Católicos) from the open-water cut.
   [F-BRIDGES](active/F-BRIDGES-bridges-and-tunnels.md) step 1
 
+## Finer ground models for saved regions outside Spain (researched 2026-12-23)
+
+23 of 125 saved regions have pixels finer than 30 m. Sources by coverage (bare earth, free, no key):
+
+| Region(s) | Source | Res. | Access |
+|---|---|---|---|
+| Miami, Philadelphia, Wiss, Killington (2), Okemo, Stratton, Breckenridge, Snowbird, Brighton, Park City, Slide Mountain, Mt Washington (13) | USGS 3DEP bare earth (best available per spot) | 1 m – 10 m | ImageServer `elevation.nationalmap.gov/.../3DEPElevation/ImageServer/exportImage`, 8000 px cap, NAVD88 |
+| Rotterdam_eval, Amsterdam_eval | AHN `dtm_05m` (PDOK) | 0.5 m | WCS 2.0.1 `service.pdok.nl/rws/ahn/wcs/v1_0`, CC0 |
+| Prague_eval | ČÚZK DMR 5G | 2 m | ImageServer `ags.cuzk.cz/arcgis2/rest/services/dmr5g/ImageServer`, EPSG:5514 |
+| Berlin_eval | LGB `bb_dgm` (Brandenburg with Berlin) | 1 m | WCS 2.0.1 `isk.geobasis-bb.de/ows/dgm_wcs`, dl-de/by-2-0 |
+| LakeLouise3, LakeLouise4 | NRCan HRDEM lidar `dtm` | 1–2 m | STAC `datacube.services.geo.ca/stac/api/search`, COGs; coverage of the whole area unverified |
+| Vienna_eval | City of Vienna DGM (CC BY 4.0) / BEV ALS | 1 m? | No query service found; downloads only (unverified) |
+| Cartagena | none open | — | FABDEM (30 m, buildings/trees removed, CC BY-NC-SA) or GLO-30 |
+
+Order: 3DEP first (13 regions), then AHN, ČÚZK, LGB, HRDEM. Each is a `REGIONAL_SOURCES`
+module like `geo2stl/idee_mdt.py`. Endpoints were read from the services' own pages by a
+research agent; request patterns marked unverified there need a live test first.
+
+Spanish cities (2026-12-23, `Code/claude/scripts/spain_cities_ground_vs_global.py`, renders in
+`Code/claude/renders/2026-12-23-spain-cities-ground/`): against the IDEE lidar ground, Copernicus
+30 m errs by p90 4.5–12 m in 14 old towns, SRTM the same (Granada 10.3 m, Barcelona 7.8 m), and
+the error barely falls with pixel size (Madrid 9.2 m at 5 m pixels, 7.8 m at 120 m). What a
+perfect 30 m grid would lose is only 0.2–4 m. So the gain is structure (building and tree tops
+in the global models), not resolution; the first rule (pixel finer than 30 m) keyed on the
+wrong thing. On Sierra Nevada (74 km, 2221 m relief) the same 9 m error is 0.17 mm of a 40 mm
+print, below a layer. Done: `regional_dem_source` now uses the regional ground where ~9 m of
+global error is over one print layer (0.2 mm) at the region's vertical scale
+([decision](../decisions/terrain-dem.md)).
+
 ## Terrain stage, composite and large regions
 
 - **Composite pass 2**: register `esa_landcover` as a server source and add the

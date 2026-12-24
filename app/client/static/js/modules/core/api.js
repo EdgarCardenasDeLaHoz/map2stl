@@ -372,15 +372,13 @@ window.api = (() => {
     // Settings
     // -------------------------------------------------------------------------
     const settings = {
-        /** Defaults; with the region ({north, south, east, west, parameters: {dim}}) the DEM
-         *  source is the best one covering its box at its resolution (a regional lidar ground
-         *  model only where a pixel is finer than SRTM's 30 m). */
+        /** Defaults; with the region's box ({north, south, east, west}) the DEM source is the
+         *  best one covering it where that shows in the print (a regional lidar ground model
+         *  unless the relief is so tall that the global models' error is under a layer). */
         default: (region) => {
             const ok = region && ['north', 'south', 'east', 'west'].every((k) => Number.isFinite(Number(region[k])));
             if (!ok) return _fetch('/api/settings/default');
             const p = { north: region.north, south: region.south, east: region.east, west: region.west };
-            const dim = Number(region.parameters?.dim);
-            if (Number.isFinite(dim) && dim > 0) p.dim = dim;
             return _fetch(`/api/settings/default?${new URLSearchParams(p)}`);
         },
     };
