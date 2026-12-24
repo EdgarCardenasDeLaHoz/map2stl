@@ -302,6 +302,10 @@ class Terrain:
     scale: ModelScale
     rect: Polygon = field(init=False)
     tin_xy: np.ndarray | None = None   # adaptive terrain vertices (mm), set by terrain_solid
+    # Level pads (F-PLINTH): the heightfield before :func:`level_pads`, and its one-layer
+    # minimum drop. Set, :meth:`seats` puts a padded building on its own lowest ground.
+    unpadded: np.ndarray | None = None
+    pad_min_mm: float = 0.0
 
     def __post_init__(self) -> None:
         h, w = self.z.shape
@@ -340,6 +344,19 @@ class Terrain:
         s = self.scale.mm_per_px
         return map_coordinates(self.z, [(h - 1) - np.asarray(y_mm) / s, np.asarray(x_mm) / s],
                                order=1, mode="nearest")
+
+    def seats(self, polys: Sequence[Polygon], hi: np.ndarray) -> np.ndarray:
+        """The ground each footprint's top is measured from: ``hi`` (the highest ground
+        under it), except for a building :func:`level_pads` gave a pad, which stands on
+        the lowest ground under it on the unpadded terrain. The pad keeps the terrain at
+        or below that level under the whole footprint, so the wall shows its full height
+        on the downhill side and the top is that level + height."""
+        if self.unpadded is None or not len(polys):
+            return hi
+        lo0, hi0 = Terrain(self.unpadded, self.bbox, self.scale).ranges_under(polys)
+        drop = hi0 - lo0
+        padded = np.isfinite(drop) & (drop >= self.pad_min_mm) & (drop <= PAD_MAX_DROP_MM)
+        return np.where(padded, np.maximum(lo0, hi), hi)
 
     def ranges_under(self, polys: Sequence[Polygon]) -> tuple[np.ndarray, np.ndarray]:
         """Per footprint (min, max) terrain height: its vertices plus the DEM cells inside."""
@@ -1209,6 +1226,8 @@ def layer_preflight(name: str, features: list[dict], style: LayerStyle, terrain:
             arr = np.asarray(polys, dtype=object)
             base, cap, height = base[owner], cap[owner], height[owner]
         lo, hi = terrain.ranges_under(polys)
+        if name in PAD_LAYERS:
+            hi = np.where(base > 0, hi, terrain.seats(polys, hi))
         # As in _roofed: never above base + cap, never thinner than min_height_mm.
         total = np.maximum(np.minimum(height, base + cap), style.min_height_mm)
         out["tallest_mm"] = round(float((hi - lo + total).max()), 2)
@@ -1277,6 +1296,10 @@ def build_layer(name: str, features: list[dict], style: LayerStyle,
             props, base, cap = [props[k] for k in owner], base[owner], cap[owner]
             stats["pieces"] = len(polys)
         lo, hi = terrain.ranges_under(polys)
+        if name in PAD_LAYERS:
+            # A padded building: top from its own lowest ground. A part on a tower keeps
+            # the ground under it, which the tower's pad levelled.
+            hi = np.where(base > 0, hi, terrain.seats(polys, hi))
         merged_solids, merged, mstats = merge_flat_roofs(
             polys, props, lo, hi, base, cap, z_per_m, style, terrain.rect)
         stats.update(mstats)
@@ -1798,11 +1821,12 @@ def drop_building_copies(feats: list[dict], cover: shapely.STRtree | None) -> tu
 
 
 # Level ground under buildings (F-PLINTH). Each building on a slope gets a level pad at
-# the lowest ground under its footprint: the terrain heightfield is flattened there
-# before anything is built on it, so build_layer / _roofed / merge_flat_roofs (which seat
-# a building from the ground under it) see lo == hi == the pad level and need no change:
-# the top is pad + height, the wall is the true height on every side, and every draped
-# layer (roads, green) samples the same terrace.
+# the lowest ground under its footprint: the terrain heightfield is cut down there before
+# anything is built on it, and build_layer seats the building on that level
+# (Terrain.seats), so the top is pad + height and the wall is the true height on every
+# side. Draped layers (roads, green) sample the same terrace. Pads are per building: in a
+# hill town's touching rows a shared pad at the block's lowest level sank most houses
+# past the cap, and they fell back to the highest-ground seating (Albaicín, 2026-12-23).
 PAD_LAYERS = ("buildings", "churches", "towers")   # extruded, not RING_LAYERS
 PAD_MAX_DROP_MM = 3.0     # a building on a bigger drop keeps the buried skirt (no pit)
 
@@ -1829,8 +1853,8 @@ def _patch_corner_cells(terrain: Terrain, polys: Sequence[Polygon]
     total = int(cnt.sum())
     if not total:
         return np.zeros(0, np.int64), np.zeros(0, np.int64)
-    k = np.repeat(np.arange(len(arr)), cnt)
-    r = np.arange(total) - np.repeat(np.cumsum(cnt) - cnt, cnt)
+    k = np.repeat(np.arange(len(arr), dtype=np.int64), cnt)   # int64: k * (h * w) overflows int32
+    r = np.arange(total, dtype=np.int64) - np.repeat(np.cumsum(cnt) - cnt, cnt)
     pi = i0[k] + r // nj[k]
     pj = j0[k] + r % nj[k]
     patch = shapely.box(pj * s, (h - 2 - pi) * s, (pj + 1) * s, (h - 1 - pi) * s)
@@ -1849,62 +1873,30 @@ def level_pads(terrain: Terrain, polys: Sequence[Polygon], min_drop_mm: float,
 
     A building needs a pad when the ground under its footprint drops by at least
     ``min_drop_mm`` (one print layer) and at most ``max_drop_mm``; the pad level is the
-    lowest ground under it. Pads that share DEM cells are one cluster and take the
-    cluster's lowest level (the stepped terraces of a hill town, and deterministic);
-    a building the cluster level would sink deeper than ``max_drop_mm`` is released
-    to the old buried-skirt seating and the clusters are formed again. Returns
-    (new z, counts).
+    lowest ground under it. A DEM cell under two pads takes the lower level, so no pad
+    rises above its building's level anywhere under the footprint; the building's top
+    comes from that level (:meth:`Terrain.seats`), not from the terrain after padding,
+    which a lower neighbour may have cut into. Returns (new z, counts).
     """
     n = len(polys)
     z = terrain.z.copy()
-    stats = {"candidates": 0, "pads": 0, "clusters": 0, "capped": 0,
-             "mean_drop_mm": 0.0, "max_drop_mm": 0.0}
+    stats = {"candidates": 0, "pads": 0, "capped": 0, "mean_drop_mm": 0.0, "max_drop_mm": 0.0}
     if not n:
         return z, stats
     lo, hi = terrain.ranges_under(polys)
     drop = hi - lo
     cand = np.isfinite(drop) & (drop >= min_drop_mm)
-    stats["candidates"] = int(cand.sum())
     sel = cand & (drop <= max_drop_mm)
+    stats.update(candidates=int(cand.sum()), capped=int(cand.sum() - sel.sum()))
     if not sel.any():
-        stats["capped"] = stats["candidates"]
         return z, stats
-    arr = np.asarray(polys, dtype=object)
-    idx0 = np.flatnonzero(sel)
-    k0, cell0 = _patch_corner_cells(terrain, arr[idx0])
-    k0 = idx0[k0]
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
-
-    level = lo.copy()
-    comp = np.arange(n)
-    for _ in range(8):
-        keep = sel[k0]
-        k, cell = k0[keep], cell0[keep]
-        order = np.argsort(cell, kind="stable")
-        k, cell = k[order], cell[order]
-        same = cell[1:] == cell[:-1]
-        a, b = k[:-1][same], k[1:][same]
-        _, comp = connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)),
-                                       directed=False)
-        floor = np.full(comp.max() + 1, np.inf)
-        np.minimum.at(floor, comp[sel], lo[sel])
-        level = np.where(sel, floor[comp], lo)
-        bad = sel & (hi - level > max_drop_mm)
-        if not bad.any():
-            break
-        sel = sel & ~bad
-    else:
-        sel = sel & (hi - level <= max_drop_mm)
-    if not sel.any():
-        stats["capped"] = stats["candidates"]
-        return z, stats
-    keep = sel[k0]
-    z.ravel()[cell0[keep]] = level[k0[keep]]
-    stats.update(pads=int(sel.sum()), clusters=int(len(np.unique(comp[sel]))),
-                 capped=int(cand.sum() - sel.sum()),
-                 mean_drop_mm=round(float((hi - level)[sel].mean()), 3),
-                 max_drop_mm=round(float((hi - level)[sel].max()), 3))
+    idx = np.flatnonzero(sel)
+    k, cell = _patch_corner_cells(terrain, np.asarray(polys, dtype=object)[idx])
+    level = np.full(z.size, np.inf)
+    np.minimum.at(level, cell, lo[idx[k]])
+    z.ravel()[cell] = level[cell]
+    stats.update(pads=int(sel.sum()), mean_drop_mm=round(float(drop[sel].mean()), 3),
+                 max_drop_mm=round(float(drop[sel].max()), 3))
     return z, stats
 
 
@@ -1998,8 +1990,9 @@ def build_on_terrain(
                                   {str(k) for k in (landmark_overrides or {})}, cache)
         layer_h = max((styles[n].layer_height_mm for n in PAD_LAYERS if n in styles), default=0.1)
         z_pad, pad_stats = level_pads(terrain, pad_polys, layer_h)
+        logger.info("level_ground: %d footprints, %s", len(pad_polys), pad_stats)
         if pad_stats["pads"]:
-            terrain = Terrain(z_pad, terrain.bbox, scale)
+            terrain = Terrain(z_pad, terrain.bbox, scale, unpadded=terrain.z, pad_min_mm=layer_h)
     ground = terrain_solid(terrain, terrain_max_error_mm, cache=cache)
     timings = {"terrain": round(time.perf_counter() - t0, 2)}
     ground_m = _manifold(ground)

@@ -132,6 +132,29 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 - **Supersedes / superseded by:** extends the OSM-derivation bullet of [2026-09-27](#2026-09-27--city-builds-are-fast-through-print-layer-merging-content-keyed-caches-and-no-triangle-in-draped-slabs); superseded by —.
 - **Source:** `tests/test_city_data_cache.py::TestRawFetch`.
 
+### 2026-12-23 — One level pad per building; the top comes from its own lowest ground
+- **Decision:** `level_pads` no longer groups touching pads into one cluster level. Each building
+  in range (one print layer to 3 mm of drop) gets its own pad at its own lowest ground; a DEM cell
+  under two pads takes the lower level. Because a lower neighbour may cut into a building's pad,
+  the top is no longer read back from the padded terrain: `build_on_terrain` keeps the unpadded
+  heightfield on the `Terrain` (`unpadded`, `pad_min_mm`) and `build_layer` seats each padded
+  building with `Terrain.seats` (its lowest ground on the unpadded terrain). Parts on a tower keep
+  the ground under them. `_patch_corner_cells` builds its pair key in int64. `report.json`
+  `level_ground` drops `clusters`. `MODEL_CACHE_VERSION` 11.
+- **Why:** in the Albaicín almost every house touches its neighbours and a block climbs more than
+  3 mm (8.3 m at 1:2766), so the cluster level sank the upper houses past the cap and all but the
+  lowest were released to the old highest-ground seating: 1 % of sloped Albaicín buildings had a
+  pad, and building error grew with the slope (+1.3 m on flat ground to +7 m on 6 m of drop,
+  measured against 1 m lidar). Whole Granada went from 6,697 pads (5,894 released) to 12,505 (86).
+  Separately, `np.arange` is int32 on Windows with numpy 1.x, so `k * (h * w)` overflowed past
+  ~3,700 footprints and put pads under the wrong buildings (cells moved by up to 280 mm).
+- **Rejected:** per-building pads still read back from the padded terrain (min rule alone): a
+  quarter of Granada's padded buildings came out short, by up to the step to their neighbour,
+  because at 2.8 m cells a narrow house's cells are all shared with lower neighbours.
+- **Supersedes / superseded by:** refines 2026-10-23 below (its clusters and cluster release).
+- **Source:** `claude/scripts/albaicin_error_breakdown.py`, `pads_repro.py`; renders in
+  `claude/renders/2026-12-23-albaicin-surface/`.
+
 ### 2026-10-23 — Buildings on slopes stand on level pads cut into the terrain heightfield, option `level_ground` (default on)
 - **Decision:** before the terrain TIN is built, `city2stl/city_model.py::level_pads` flattens the
   heightfield under every extruded footprint (buildings, churches, towers; not parts on a tower,

@@ -90,26 +90,42 @@ class TestLevelPads:
         assert stats["pads"] == 0 and stats["capped"] == 1
         assert np.array_equal(z, t.z)
 
-    def test_overlapping_pads_share_the_lowest_level(self):
+    def test_touching_buildings_each_get_their_own_level(self):
         t = _terrain()
         a, b = box(40, 40, 46, 50), box(46.5, 40, 52, 50)   # share DEM cells at the seam
         z, stats = level_pads(t, [a, b], 0.1)
-        assert stats["pads"] == 2 and stats["clusters"] == 1
+        assert stats["pads"] == 2
         t2 = Terrain(z, BBOX, SCALE)
-        lo, hi = t2.ranges_under([a, b])
-        low = 5.0 + SLOPE * 40
-        assert np.allclose(lo, low) and np.allclose(hi, low)
+        _, hi = t2.ranges_under([a, b])
+        # no ground under either building rises above its own lowest ground
+        assert hi[0] <= 5.0 + SLOPE * 40 + 1e-9 and hi[1] <= 5.0 + SLOPE * 46.5 + 1e-9
         # order of the input does not matter
         z2, _ = level_pads(t, [b, a], 0.1)
         assert np.array_equal(z, z2)
 
-    def test_cluster_that_would_sink_a_building_too_deep_is_released(self):
+    def test_a_row_of_houses_up_a_long_slope_is_all_padded(self):
+        # A hill-town row: touching houses climbing 9 mm in all. One shared level for
+        # the row would sink the top houses past the 3 mm cap (Albaicín, 2026-12-23).
         t = _terrain()
-        # touching buildings 12 mm apart in x: the cluster level would drop the upper one 4.4 mm
-        a, b = box(40, 40, 46, 46), box(46.5, 40, 62, 46)
-        z, stats = level_pads(t, [a, b], 0.1)
-        assert stats["pads"] <= 1
+        row = [box(20 + 9 * i, 40, 28.8 + 9 * i, 48) for i in range(5)]
+        z, stats = level_pads(t, row, 0.1)
+        assert stats["pads"] == 5 and stats["capped"] == 0
         assert stats["max_drop_mm"] <= 3.0
+
+
+    def test_many_pads_on_a_big_grid_land_under_their_own_buildings(self):
+        # Over ~3,700 footprints on a 578 x 1004 grid, k * (h * w) overflowed int32 on
+        # Windows (numpy 1.x arange) and pads were cut under the wrong buildings.
+        h, w = 578, 1004
+        t = Terrain(5.0 + 0.05 * np.tile(np.arange(w, dtype=float), (h, 1)), BBOX, SCALE)
+        boxes = [box(x, y, x + 5, y + 5) for y in range(10, 560, 9) for x in range(10, 990, 9)]
+        assert len(boxes) > 4000
+        z, stats = level_pads(t, boxes, 0.1)
+        assert stats["pads"] == len(boxes)
+        lo, _ = t.ranges_under(boxes)
+        _, hi = Terrain(z, BBOX, SCALE).ranges_under(boxes)
+        assert np.allclose(hi, lo, atol=1e-9)
+        assert (t.z - z).max() <= 0.5 + 1e-9   # cut no deeper than one cell of slope
 
 
 class TestBuild:
@@ -137,6 +153,15 @@ class TestBuild:
         on, off = _build([RECT], True), _build([RECT], False)
         assert on.merged.volume != pytest.approx(off.merged.volume, rel=1e-4)
         assert _top_z(on.parts["terrain"], 5, 5) == pytest.approx(_top_z(off.parts["terrain"], 5, 5))
+
+    def test_touching_houses_up_a_slope_each_stand_on_their_own_lowest_ground(self):
+        row = [(20.0 + 9 * i, 40.0, 28.8 + 9 * i, 48.0) for i in range(5)]
+        m = _build(row, level=True)
+        assert m.report["level_ground"]["pads"] == 5
+        for x0, _, x1, _ in row:
+            top = _top_z(m.parts["buildings"], (x0 + x1) / 2, 44)
+            assert top == pytest.approx(5.0 + SLOPE * x0 + TOP_MM, abs=0.02)
+        assert m.report["merged"]["watertight"]
 
     def test_two_buildings_stay_watertight(self):
         m = _build([RECT, (60.0, 60.0, 70.0, 70.0)], level=True)
