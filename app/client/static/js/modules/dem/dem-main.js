@@ -12,6 +12,7 @@
 
 import { finiteRange } from './dem-stats.js';
 import { settleProjectionPreview } from './projection-preview.js';
+import { isDemResponseCurrent } from './projection-switch.js';
 import { parseBedSize } from '../export/print-scale.js';
 
 // Colormap LUT cache — keyed by colormap name; rebuilt only on first use per colormap.
@@ -307,6 +308,14 @@ window.loadDEM = async function loadDEM(highRes = false) {
     try {
         const { data, error: loadErr } = await window.api.dem.load(params, signal);
         if (signal.aborted) return;  // intentional cancellation — not an error
+        // Another region (or box) was picked while this request ran: its response must not
+        // become the loaded DEM, or every layer that reacts to lastDemData runs for the old
+        // box with the new region's settings (isDemResponseCurrent).
+        if (!isDemResponseCurrent({ north, south, east, west },
+            _getBboxCoords(window.getBoundingBox?.(), window.appState.selectedRegion))) {
+            if (window.loadDEM._controller?.signal === signal) window.setLayerStatus('dem', 'empty');
+            return;
+        }
         if (loadErr) {
             console.error('Failed to load /api/terrain/dem:', loadErr);
             _showErr('demImage', loadErr);

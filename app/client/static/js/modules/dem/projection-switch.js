@@ -64,3 +64,24 @@ export async function awaitNewestDemLoad(first, controller, { loader, hasDem, is
         run = loader._promise;
     }
 }
+
+/**
+ * Is a DEM response still for the box the map shows now?
+ *
+ * `loadDEM` captures its bbox when it starts. A region switch only aborts that request if
+ * another `loadDEM` follows, so a slow load could land after the user picked another region
+ * and be applied anyway: Mexico's DEM (158 s, 2026-12-23 perf audit) arrived after the switch
+ * back to Colombia, and its composite carved Mexico's rivers with Colombia's river width and
+ * projection from the form. That wasted carve sat in the cache under a key nobody asks for
+ * again, so Mexico's real carve was built from scratch on the next visit.
+ *
+ * @param {{north:number, south:number, east:number, west:number}} requested - the load's bbox.
+ * @param {{north:number, south:number, east:number, west:number}|null} current - the bbox now
+ *   (window.getBboxCoords of the drawn box or the selected region).
+ * @returns {boolean} true when both boxes agree to ~1e-6 deg.
+ */
+export function isDemResponseCurrent(requested, current) {
+    if (!requested || !current) return false;
+    return ['north', 'south', 'east', 'west'].every(
+        (k) => Math.abs(Number(requested[k]) - Number(current[k])) < 1e-6);
+}
