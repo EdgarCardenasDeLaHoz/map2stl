@@ -2,6 +2,20 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
+### 2026-12-23 — WorldCover tiles are read 16 at a time; one box is one key
+- **Decision:** `geo2stl/worldcover.py::fetch_worldcover` reads its tiles on a `ThreadPoolExecutor` (`MAX_WORKERS` 16, `workers=1` keeps the old
+  sequential path), each worker doing `_read_tile` (`_tile_exists` HEAD, then `_read_block`); blocks go to fixed slices, so the grid does not
+  depend on finish order. A tile that fails (not 404) still raises, so the caller falls back to EE instead of caching a hole. GDAL gets
+  `GDAL_HTTP_MULTIPLEX`, `GDAL_HTTP_VERSION=2`, `VSI_CACHE`. `geo2stl/sat2stl.py::_bbox_key` rounds N/S/E/W to 1e-6 and is used by the
+  `perf_step` key and the cache hash (format unchanged, `14.0_-6.0_...`, so existing cache files stay valid).
+- **Why:** click-through audit: Colombia 124 s, Mexico 157 s in `worldcover_aws` (45 and 70 tiles, one after another). Colombia box
+  N14 S-6 E-64 W-84 at scale 2221, cold, same machine: 75.8 s sequential, 10.3 s with 16 workers, identical output (996x996, same checksum).
+  The second perf entry (`14_-6_-64_-84_2220`, 1.9 s) is a different caller, not a formatting bug: `dem.py`/`hydrology.py` derive the scale with
+  `ceil(max_m / dim)` while the water-mask route clamps with `ceil(sqrt(w*h / px_limit))`, so they land 1 m apart; the int-vs-float box was
+  only the perf-key text (the cache hash already used floats). The scales stay as each caller computes them; a finer cached image serves a coarser request (`_from_finer_cache`).
+- **Rejected:** forcing all callers to one scale (they size grids for different consumers); dropping failed tiles as ocean (would cache holes).
+- **Supersedes / superseded by:** extends the entry above.
+
 ### 2026-12-23 â€” ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
 - **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
   v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,

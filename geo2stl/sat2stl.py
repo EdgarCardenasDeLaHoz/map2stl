@@ -440,6 +440,12 @@ def calculate_scale_for_dimensions(N, S, E, W, target_dim=500):
     return int(scale)
 
 
+def _bbox_key(N, S, E, W) -> str:
+    """Canonical text of a box: 14 and 14.0 (JSON vs query string) and float noise below
+    1e-6 degree (0.1 m) give one key (still "14.0", so existing cache files keep their hash), so one box is one cache entry and one perf key."""
+    return "_".join(str(round(float(v), 6) + 0.0) for v in (N, S, E, W))
+
+
 def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=True, target_dim=None):
     """Fetch Earth Engine raster for bbox and dataset."""
     if scale is None:
@@ -472,7 +478,7 @@ def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=Tru
 
     # floats, so 14 and 14.0 (JSON body vs query string) share one cache entry:
     # they were two keys and the same ESA image was fetched from Earth Engine twice.
-    bbox_str = f"{float(N)}_{float(S)}_{float(E)}_{float(W)}_{scale}_{dataset}"
+    bbox_str = f"{_bbox_key(N, S, E, W)}_{scale}_{dataset}"
     cache_hash = hashlib.md5(bbox_str.encode()).hexdigest()
     cache_path = CACHE_DIR / f"{cache_hash}.jbl"
     meta_path = CACHE_DIR / f"{cache_hash}.meta"
@@ -526,7 +532,7 @@ def _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path):
     from geo2stl.perf import perf_step
     from geo2stl.worldcover import fetch_worldcover
     try:
-        with perf_step("worldcover_aws", key=f"{N}_{S}_{E}_{W}_{scale}"):
+        with perf_step("worldcover_aws", key=f"{_bbox_key(N, S, E, W)}_{scale}"):
             arr = fetch_worldcover(N, S, E, W, scale)
     except Exception as e:
         logger.warning("WorldCover AWS read failed, falling back to Earth Engine: %s", e)
