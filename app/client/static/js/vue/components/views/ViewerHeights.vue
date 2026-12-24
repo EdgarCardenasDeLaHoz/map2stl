@@ -67,7 +67,8 @@ onBeforeUnmount(() => document.removeEventListener('click', close));
 </script>
 
 <style scoped>
-.vh-quick { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 5; }
+/* Left of the Model / Pieces / Print switch (ModelContainer .vm-switch, ~200 px), not under it. */
+.vh-quick { position: absolute; top: 10px; right: 222px; display: flex; gap: 6px; z-index: 5; }
 .vh-wrap { position: relative; }
 .vh-btn { background: rgba(28, 28, 30, .85); color: #f5f5f7; border: 1px solid #3a3a3c; border-radius: 10px;
   padding: 6px 10px; font-size: 12px; cursor: pointer; backdrop-filter: blur(6px); }

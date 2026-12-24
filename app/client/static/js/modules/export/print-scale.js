@@ -117,6 +117,27 @@ export function formatGroundLength(m) {
 /** Default printer bed (#bedSizeSelect value): Ender 220 x 220 (user, 2026-10-01). */
 export const DEFAULT_BED = '220x220';
 
+/**
+ * The printer presets: the one source for the Size card's Printer select and for the printer
+ * named in the Print view. `value` is the #bedSizeSelect value.
+ */
+export const BED_PRESETS = [
+    { value: '220x220', label: 'Ender 220\u00d7220' },
+    { value: '235x235', label: 'Ender3 235\u00d7235' },
+    { value: '250x210', label: 'Prusa 250\u00d7210' },
+    { value: '256x256', label: 'Bambu 256\u00d7256' },
+    { value: '300x300', label: 'Bambu 300\u00d7300' },
+    { value: '350x350', label: 'Bambu 350\u00d7350' },
+];
+
+/** The preset the Print view slices for (the Cura profile is the Ender 220\u00d7220's). */
+export const PRINT_BED = '220x220';
+
+/** Preset label for a #bedSizeSelect value; "Custom\u2026" for anything else. */
+export function bedLabel(value) {
+    return BED_PRESETS.find(p => p.value === value)?.label ?? 'Custom\u2026';
+}
+
 export function parseBedSize(value, customW, customH) {
     if (value === 'custom') {
         const w = parseFloat(customW);

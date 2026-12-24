@@ -39,6 +39,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { panoAppliedCount, panoKeptCount } from '../../../modules/layers/pano-heights.js';
 
 const store = useAppStore() as any;
 const what = ref(false);
@@ -47,8 +48,8 @@ const pano = computed(() => store.panoHeights);
 const on = computed(() => pano.value.mode !== 'off');
 const stats = computed<any>(() => (store.osmCityData as any)?.panorama_heights || null);
 const count = computed(() => (store.osmCityData as any)?.buildings?.features?.length ?? 0);
-const applied = computed(() => stats.value?.applied ?? 0);
-const kept = computed(() => stats.value?.skipped ?? 0);
+const applied = computed(() => panoAppliedCount(stats.value));
+const kept = computed(() => panoKeptCount(stats.value));
 const reports = computed(() => reportsRaw.value.filter((r) => r.rows_in_bbox > 0 || !r.superseded_by));
 const used = computed(() => (stats.value?.reports || []).filter((r: any) => r.applied > 0).length);
 const unused = computed(() => Math.max(0, reportsRaw.value.length - Math.max(1, used.value)));

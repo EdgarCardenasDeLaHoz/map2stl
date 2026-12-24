@@ -204,9 +204,16 @@
               </div>
               <div v-if="profileNote" class="mhint vm-pnote">{{ profileNote }}</div>
               <template v-if="!splitTask">
-                <div v-if="splitRunning" class="mhint vm-pnote">Preparing the pieces… {{ splitPct }}% · {{ splitMsg }}</div>
-                <div v-else-if="splitError" class="mhint warn vm-pnote">{{ splitError }}
-                  <button type="button" class="mcap-link" @click="splitNow">Try again</button></div>
+                <template v-if="splitRunning">
+                  <div class="vm-prog vm-prog-full"><div :style="{ width: splitPct + '%' }"></div></div>
+                  <div class="mhint vm-pnote">Preparing the pieces… {{ splitPct }}% · {{ splitMsg }}
+                    <button type="button" class="mcap-link" @click="cancelSplit">Cancel</button></div>
+                </template>
+                <template v-else>
+                  <div v-if="splitError" class="mhint warn vm-pnote">{{ splitError }}</div>
+                  <div class="mhint vm-pnote">Slicing needs the model cut into pieces first. This can take a minute.</div>
+                  <button type="button" class="btn btn-secondary mdownload vm-pbtn" @click="splitNow">Prepare print pieces</button>
+                </template>
               </template>
               <div v-if="sliceStale" class="mhint warn vm-pnote">The split changed — slice again</div>
               <button type="button" class="btn btn-primary mdownload vm-pbtn" :disabled="!splitTask || !printPiece || sliceRunning"
@@ -265,12 +272,7 @@
               <div class="mrow">
                 <label for="bedSizeSelect" class="mname">Printer</label>
                 <select id="bedSizeSelect" class="mselect" @change="onBedChange">
-                  <option value="220x220" selected>Ender 220×220</option>
-                  <option value="235x235">Ender3 235×235</option>
-                  <option value="250x210">Prusa 250×210</option>
-                  <option value="256x256">Bambu 256×256</option>
-                  <option value="300x300">Bambu 300×300</option>
-                  <option value="350x350">Bambu 350×350</option>
+                  <option v-for="b in BED_PRESETS" :key="b.value" :value="b.value">{{ b.label }}</option>
                   <option value="custom">Custom…</option>
                 </select>
               </div>
@@ -739,7 +741,7 @@ import { colorbarTicks, rampToCss } from '../../../modules/export/colorbar-utils
 import { COLOR_MODES, formatFilament, formatPrintTime, layerText, parseGcode } from '../../../modules/export/gcode-view.js';
 import { gridOf, piecesStale as piecesStaleCheck, sizeText as pieceSizeText } from '../../../modules/export/pieces-utils.js';
 import {
-  DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
+  BED_PRESETS, DEFAULT_BED, PRINT_BED, bboxDiagonalKm, bedLabel, defaultPieceMm, fillBedMmPerPx, formatGroundLength, modelScale,
   parseBedSize, piecesNeeded,
 } from '../../../modules/export/print-scale.js';
 
@@ -1107,12 +1109,9 @@ function splitNow() {
   _w.runSplitForView?.();
 }
 function cancelSplit() { _w.cancelSplitForView?.(); }
-// Print needs the split job's files: opening Print (or a new mesh arriving while in Print)
-// starts the split itself instead of sending the user back to Pieces.
-watch([viewMode, hasMesh], ([m, ready]) => {
-  refreshSplitTask();
-  if (m === 'print' && ready && !splitTask.value && !splitRunning.value) splitNow();
-});
+// Print needs the split job's files. Opening Print only looks for an existing result; the job
+// (about a minute when cold) starts from the "Prepare print pieces" button in the Print card.
+watch([viewMode, hasMesh], () => { refreshSplitTask(); });
 function onSplitProgress(e: Event) {
   const d = (e as CustomEvent).detail;
   splitPct.value = Math.round(d.pct ?? 0);
@@ -1189,7 +1188,7 @@ onBeforeUnmount(() => {
 // Slice runs POST /api/print/slice on the split task from the Pieces view, polls the job, then
 // parses the gcode (gcode-view.js) and hands it to the viewer (window.showGcode). A result belongs
 // to the task it was sliced from: when the split changes the drawn layers are dropped.
-const PRINTER_NAME = 'Ender-3 V3 SE';
+const PRINTER_NAME = bedLabel(PRINT_BED);
 const splitTask = ref<{ taskId: string; bodyKey: string } | null>(null);
 const printPiece = ref('');
 const slice = ref<{ jobId: string; taskId: string; piece: string } | null>(null);
@@ -1664,7 +1663,7 @@ function cancelExport() {
 .vm-switch button, .vm-toolbar button {
   border: 0; background: none; color: var(--text-muted, #98989d); cursor: pointer; border-radius: 8px; font-size: 12px;
 }
-.vm-switch button { padding: 5px 14px; }
+.vm-switch button { flex: 1 1 0; min-width: 64px; padding: 5px 14px; text-align: center; }
 .vm-switch button.on, .vm-toolbar button.on { background: #3a3a3c; color: #f5f5f7; font-weight: 600; }
 .vm-toolbar { position: absolute; left: 10px; top: 92px; display: flex; flex-direction: column; padding: 4px; gap: 2px; }
 .vm-toolbar button { display: flex; align-items: center; gap: 8px; padding: 7px 10px; text-align: left; }
