@@ -120,6 +120,10 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
         north, south, east, west = bbox["north"], bbox["south"], bbox["east"], bbox["west"]
     else:
         north, south, east, west = bbox
+    if source == idee_mdt.SOURCE_ID:
+        # A large box is served from a coarser coverage (server cap): count that one.
+        step = idee_mdt.coverage_for(north, south, east, west)[1]
+        info = {"arcsec": step * 3600.0, "native_resolution_m": round(step * 111_320)}
     per_deg = 3600.0 / float(info["arcsec"])
     rows = max(1, int(round(abs(north - south) * per_deg)))
     cols = max(1, int(round(abs(east - west) * per_deg)))
@@ -133,14 +137,36 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
     }
 
 
-def default_dem_source(api_key_configured: bool,
-                       h5_available: bool | None = None) -> str:
-    """The DEM source a new region starts with.
+#: Regional ground models: each a module with SOURCE_ID, RESOLUTION_M and
+#: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
+#: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
+REGIONAL_SOURCES: tuple = (idee_mdt,)
 
-    SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is configured; without
-    one, the best local store: the ~90 m SRTM3 H5 file if present, else the tile
-    store (``local``).
+
+def regional_dem_source(north: float, south: float, east: float, west: float) -> str | None:
+    """The finest regional ground model covering the box, or None."""
+    for mod in sorted(REGIONAL_SOURCES, key=lambda m: m.RESOLUTION_M):
+        if mod.covers_whole_box(north, south, east, west):
+            return mod.SOURCE_ID
+    return None
+
+
+def default_dem_source(api_key_configured: bool,
+                       h5_available: bool | None = None,
+                       bbox=None) -> str:
+    """The DEM source a new region starts with: the best one available for its box.
+
+    A regional lidar ground model that covers *bbox* (``(north, south, east, west)`` or a
+    dict) comes first; then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
+    configured; without one, the best local store: the ~90 m SRTM3 H5 file if present,
+    else the tile store (``local``).
     """
+    if bbox is not None:
+        if isinstance(bbox, dict):
+            bbox = (bbox["north"], bbox["south"], bbox["east"], bbox["west"])
+        regional = regional_dem_source(*bbox)
+        if regional:
+            return regional
     if api_key_configured:
         return "SRTMGL1"
     if h5_available is None:

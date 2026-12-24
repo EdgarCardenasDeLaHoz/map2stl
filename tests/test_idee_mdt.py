@@ -23,6 +23,24 @@ def _geotiff(arr: np.ndarray, north, south, east, west) -> bytes:
 
 
 @pytest.fixture
+def borders(monkeypatch):
+    """Country land shares per box without Natural Earth: Granada all Spain, Iberia with
+    Portugal, Gibraltar with the Rock, Philadelphia the USA."""
+    from geo2stl import borders as b
+
+    def shares(n, s, e, w):
+        if w < -9.0 and e > 0:
+            return {"ESP": 0.34, "PRT": 0.06, "FRA": 0.06}
+        if -5.7 < w < -5.1:
+            return {"ESP": 0.33, "MAR": 0.31, "GIB": 0.003}
+        if -76 < w < -74:
+            return {"USA": 0.93}
+        return {"ESP": 1.0}
+
+    monkeypatch.setattr(b, "land_share_by_country", shares)
+
+
+@pytest.fixture
 def fake_wcs(tmp_path, monkeypatch):
     """Serve a gentle north-south ramp, rounded to whole metres, as the WCS would."""
     calls = []
@@ -107,6 +125,14 @@ def test_source_tables():
     assert 350 < s["native_samples"][0] < 450
 
 
+def test_sampling_reports_the_coverage_actually_fetched():
+    """A 74 km box comes from the 25 m coverage, so it has 25 m samples, not 5 m ones."""
+    sierra = (37.25, 36.92, -2.85, -3.68)
+    s = dem.dem_sampling("IDEE_MDT", sierra, (301, 600))
+    assert s["native_resolution_m"] == 25
+    assert 3500 < s["native_samples"][1] < 3800
+
+
 def test_sources_endpoint_lists_it(client):
     r = client.get("/api/terrain/sources")
     src = {s["id"]: s for s in r.json()["sources"]}
@@ -115,7 +141,7 @@ def test_sources_endpoint_lists_it(client):
 
 
 
-def test_dem_response_suggests_the_spain_source(client, fake_wcs):
+def test_dem_response_suggests_the_spain_source(client, fake_wcs, borders):
     """A global source over Spain names the finer lidar ground model; outside Spain, or once
     chosen, it does not."""
     spain = "north=37.1873&south=37.1693&east=-3.578&west=-3.6093&dim=300"
@@ -127,3 +153,40 @@ def test_dem_response_suggests_the_spain_source(client, fake_wcs):
     body = client.get(f"/api/terrain/dem?{spain}&dem_source=IDEE_MDT").json()
     assert body["source_resolution"]["native_resolution_m"] == 5
     assert "finer_source" not in body["source_resolution"]
+
+
+IBERIA = (44.0, 36.0, 3.5, -9.6)
+GIBRALTAR = (36.3, 35.9, -5.2, -5.6)
+PHILADELPHIA = (40.05, 40.0, -75.0, -75.05)
+
+
+def test_default_is_the_best_source_covering_the_box(borders):
+    assert dem.default_dem_source(True, False, bbox=GRANADA) == "IDEE_MDT"
+    assert dem.default_dem_source(False, False, bbox=GRANADA) == "IDEE_MDT"   # needs no key
+    assert dem.default_dem_source(True, False, bbox=dict(zip(("north", "south", "east", "west"),
+                                                               GRANADA, strict=True))) == "IDEE_MDT"
+    # Portugal, the Rock or another country's land in the box: the model reads 0 m there.
+    assert dem.default_dem_source(True, False, bbox=IBERIA) == "SRTMGL1"
+    assert dem.default_dem_source(True, False, bbox=GIBRALTAR) == "SRTMGL1"
+    assert dem.default_dem_source(True, False, bbox=PHILADELPHIA) == "SRTMGL1"
+    assert dem.default_dem_source(True, False) == "SRTMGL1"                     # no box
+    assert dem.default_dem_source(False, False, bbox=PHILADELPHIA) == "local"
+
+
+def test_default_stays_global_without_borders(monkeypatch):
+    from geo2stl import borders as b
+
+    def broken(*a):
+        raise OSError("offline")
+    monkeypatch.setattr(b, "land_share_by_country", broken)
+    assert dem.default_dem_source(True, False, bbox=GRANADA) == "SRTMGL1"
+
+
+def test_settings_default_takes_the_region_box(client, borders, monkeypatch):
+    from geo2stl import opentopo
+    monkeypatch.setattr(opentopo, "get_api_key", lambda: "k")
+    q = "north=37.1873&south=37.1693&east=-3.578&west=-3.6093"
+    assert client.get(f"/api/settings/default?{q}").json()["settings"]["dem"]["dem_source"] == "IDEE_MDT"
+    q = "north=44.0&south=36.0&east=3.5&west=-9.6"
+    assert client.get(f"/api/settings/default?{q}").json()["settings"]["dem"]["dem_source"] == "SRTMGL1"
+    assert client.get("/api/settings/default").json()["settings"]["dem"]["dem_source"] == "SRTMGL1"

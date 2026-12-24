@@ -39,8 +39,9 @@ _Last updated: 2026-11-21_
   (`geo2stl/idee_mdt.py`), the free IDEE WCS ground model at 5 m (25 m / 200 m on boxes over
   ~20 km). Alhambra cut rebuilt on it: terrain vs lidar median |error| 3.2 m -> 0.5 m, p90
   9.5 m -> 1.8 m; whole surface (all layers) vs a 1 m lidar surface median 5.5 m -> 2.3 m.
-  A global source over Spain now names it in the Fetch tab's sampling hint. Still open: the
-  2 m product where flown (not in the WCS), and making it the default for Spanish regions.
+  A global source over Spain now names it in the Fetch tab's sampling hint, and it is the
+  default for a region wholly in Spain ([decision](decisions/terrain-dem.md)). Still open: the
+  2 m product where flown (not in the WCS).
 ## Photo-label Orientation tab: photo and Google labels disagree (open, 2026-10-26)
 
 Tested on `granada_cathedral` (Granada region, saved camera). The chain runs end to end

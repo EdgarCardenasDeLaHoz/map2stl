@@ -168,3 +168,33 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Why:** a region outside local coverage (Europa) loaded an all-zeros DEM and export failed with a generic 400.
 - **Supersedes / superseded by:** —
 - **Source:** [FIX-dem-coverage-diagnostics](../plans/done/FIX-dem-coverage-diagnostics.md).
+
+### 2026-12-23 — Spain's lidar ground model is a DEM source, and a region's default source is the best one covering its whole box
+- **Decision:**
+  - DEM source `IDEE_MDT` (`geo2stl/idee_mdt.py`): the free IDEE INSPIRE WCS ground model, 5 m
+    up to ~20 km boxes, then 25 m / 200 m (server cap 4096 px a side). Whole metres are smoothed
+    within ±0.5 m. A box outside Spain, or reading 0 m almost everywhere, is refused.
+  - The default for a region (`geo2stl/dem.py::default_dem_source` with the box,
+    `GET /api/settings/default?north&south&east&west`, asked by
+    `presets.js::loadAndApplyRegionSettings`) is the finest regional ground model whose data
+    covers the *whole* box (`REGIONAL_SOURCES`, `covers_whole_box`), else the old rule (SRTMGL1
+    with an OpenTopography key, else the local stores).
+  - "Whole box" = no more than 0.2 % of it on another country's land (Natural Earth 10 m
+    countries, `geo2stl/borders.py::land_share_by_country`); sea is fine. Without the borders
+    file the default stays global.
+  - A region's saved `dem_source` still wins; the Fetch tab's sampling hint names the finer
+    source when one covers the box (same rule).
+- **Why:** user 2026-12-23, "Make it the default for spanish regions, make the best model
+  available the default for all regions". On the Granada Alhambra cut, terrain vs lidar went
+  from a median 3.2 m (p90 9.5 m) on SRTM to 0.5 m (p90 1.8 m); SRTM filled the hill's ravines by
+  up to 20 m. The survey reads 0 m outside Spain, so a centre-only test would have printed
+  Portugal flat on the saved "Iberia" region and the Rock flat on "Gibraltar".
+- **Rejected:**
+  - Box-centre coverage test: Iberia, Spain and Gibraltar boxes would default to it.
+  - Rewriting saved regions' `dem_source` (Granada stores SRTMGL1): a saved value may be a
+    deliberate choice; the hint offers the switch instead.
+  - COP30 as the global default: unmeasured here (a DSM, buildings and canopy included); the
+    global choice stays SRTMGL1 until scored against lidar ground.
+- **Supersedes / superseded by:** the SRTMGL1-with-key default (still the fallback).
+- **Source:** issues.md "SRTM terrain on the Alhambra hill"; comparison renders in
+  `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.

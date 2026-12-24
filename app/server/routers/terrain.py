@@ -828,14 +828,18 @@ async def get_terrain_satellite(
 
 
 def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:
-    """:func:`geo2stl.dem.dem_sampling`, plus ``finer_source`` when a finer source covers the
-    box than the one chosen (in Spain, the 5 m lidar ground model beats every global DEM)."""
-    from geo2stl import idee_mdt
+    """:func:`geo2stl.dem.dem_sampling`, plus ``finer_source`` when a regional ground model
+    covers the whole box and is not the one chosen (in Spain, the 5 m lidar ground model
+    beats every global DEM). Same rule as the default source."""
+    from geo2stl.dem import DEM_SOURCE_INFO, regional_dem_source
 
     res = dem_sampling(dem_source, bbox, dims)
-    if res and dem_source != idee_mdt.SOURCE_ID and idee_mdt.covers(*bbox):
-        res["finer_source"] = {"id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL,
-                               "native_resolution_m": idee_mdt.RESOLUTION_M}
+    if res:
+        best = regional_dem_source(*bbox)
+        if best and best != dem_source:
+            info = DEM_SOURCE_INFO[best]
+            res["finer_source"] = {"id": best, "label": info["label"],
+                                   "native_resolution_m": info["native_resolution_m"]}
     return res
 
 @router.get("/api/terrain/sources", tags=["terrain"])

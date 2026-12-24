@@ -68,6 +68,33 @@ def covers(north: float, south: float, east: float, west: float) -> bool:
     return any(s <= lat <= n and w <= lon <= e for n, s, e, w in EXTENTS)
 
 
+#: Other countries' land may fill at most this share of a box (slack for Natural Earth's
+#: border lines) for the model to be the default there (Iberia: Portugal would print at
+#: 0 m; Gibraltar: the Rock and Morocco).
+FOREIGN_LAND_MAX = 0.002
+#: Natural Earth codes of land the survey covers (Spain; Ceuta and Melilla are part of it).
+COUNTRY_CODES = frozenset({"ESP"})
+
+
+def covers_whole_box(north: float, south: float, east: float, west: float) -> bool:
+    """Whether the model has ground for the whole box: Spain's extent, and no more than
+    :data:`FOREIGN_LAND_MAX` of the box on other countries' land (sea is fine: it reads 0 m).
+
+    False when the country polygons cannot be read, so the default never lands on a source
+    that might print a neighbour flat.
+    """
+    if not covers(north, south, east, west):
+        return False
+    try:
+        from geo2stl.borders import land_share_by_country
+        shares = land_share_by_country(north, south, east, west)
+    except Exception as exc:  # noqa: BLE001 - no borders file: be conservative
+        logger.warning("IDEE MDT coverage check skipped (%s); not the default here", exc)
+        return False
+    foreign = sum(v for k, v in shares.items() if k not in COUNTRY_CODES)
+    return foreign <= FOREIGN_LAND_MAX and any(k in COUNTRY_CODES for k in shares)
+
+
 def coverage_for(north: float, south: float, east: float, west: float) -> tuple[str, float]:
     """The finest coverage whose grid over the box fits the server's 4096 px cap."""
     span = max(abs(north - south), abs(east - west))

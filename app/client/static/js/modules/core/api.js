@@ -372,7 +372,13 @@ window.api = (() => {
     // Settings
     // -------------------------------------------------------------------------
     const settings = {
-        default: () => _fetch('/api/settings/default'),
+        /** Defaults; with the region's box ({north, south, east, west}) the DEM source is
+         *  the best one covering it (a regional lidar ground model where there is one). */
+        default: (bbox) => {
+            const ok = bbox && ['north', 'south', 'east', 'west'].every((k) => Number.isFinite(Number(bbox[k])));
+            const q = ok ? `?${new URLSearchParams({ north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west })}` : '';
+            return _fetch(`/api/settings/default${q}`);
+        },
     };
 
     // -------------------------------------------------------------------------

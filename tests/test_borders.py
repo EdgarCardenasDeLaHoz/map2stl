@@ -108,3 +108,18 @@ def test_borders_endpoint_returns_a_coded_grid(client):
     import base64
     vals = np.frombuffer(base64.b64decode(d["grid_values_b64"]), dtype=np.float32)
     assert vals.size == h * w and set(np.unique(vals)) <= {0.0, 1.0, 2.0}
+
+
+def test_land_share_by_country(monkeypatch):
+    """Share of a box on each country's land, from a stand-in for the Natural Earth file."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    from geo2stl import borders
+    gdf = gpd.GeoDataFrame({"ADM0_A3": ["ESP", "PRT"]},
+                           geometry=[box(-7.0, 36.0, 3.0, 44.0), box(-9.5, 37.0, -7.0, 42.0)])
+    monkeypatch.setitem(borders._COUNTRIES, "gdf", gdf)
+    shares = borders.land_share_by_country(40.0, 39.0, -6.0, -8.0)    # half Spain, half Portugal
+    assert shares == {"ESP": 0.5, "PRT": 0.5}
+    assert borders.land_share_by_country(40.0, 39.0, -5.0, -6.0) == {"ESP": 1.0}
+    assert borders.land_share_by_country(30.0, 29.0, -40.0, -41.0) == {}   # open sea
