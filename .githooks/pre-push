@@ -12,6 +12,12 @@
 # working folder as before. Junctions are removed with rmdir (which never follows them)
 # before the worktree is removed.
 #
+# Quick mode (KO): full suites run on the TM PC, so on KO a push runs only the Python test
+# files the pushed commits touch (plus tests named after the modules they change), vitest and
+# eslint, then reminds you to ask TM for a full run. KO is detected by the machine-local file
+# ~/.map2stl-hook-mode ("quick" or "full"), else by COMPUTERNAME=DESKTOP-K0K0EAO; the env
+# variable PRE_PUSH_FULL=1 forces the full run anywhere. TM and every other machine: full.
+#
 # The JS checks (~20 s) used to run after pytest; overlapping them saves that time.
 # More pytest workers does not help on a 12-core PC: 10 workers measured slower than 6
 # (2026-10-02), because each worker pays the import cost and they compete for the cores.
@@ -27,6 +33,15 @@ fi
 
 JUNCTIONS="node_modules cache runs city2stl/skyline/runs"
 ZERO=0000000000000000000000000000000000000000
+
+MODE=full
+if [ -f "$HOME/.map2stl-hook-mode" ]; then
+    MODE="$(tr -d ' \r\n' < "$HOME/.map2stl-hook-mode")"
+elif [ "${COMPUTERNAME:-}" = "DESKTOP-K0K0EAO" ]; then
+    MODE=quick
+fi
+[ "${PRE_PUSH_FULL:-}" = "1" ] && MODE=full
+case "$MODE" in quick|full) ;; *) MODE=full ;; esac
 
 # Commits being pushed, from stdin (<local ref> <local sha> <remote ref> <remote sha>);
 # deletions (local sha all zeros) have nothing to test.
@@ -95,10 +110,37 @@ run_suites() {  # run_suites <sha>
         ( npx vitest run > "$LOG_DIR/vitest.log" 2>&1; echo $? > "$LOG_DIR/vitest.rc" ) &
         ( npx eslint app/client/static/js > "$LOG_DIR/eslint.log" 2>&1; echo $? > "$LOG_DIR/eslint.rc" ) &
 
-        echo "Running Python test suite..."
-        # -n 6 needs pytest-xdist (requirements-dev.txt).
         PY_RC=0
-        "$PYTHON" -m pytest -q --tb=short -p no:cacheprovider -x -n 6 --durations=10 || PY_RC=$?
+        if [ "$MODE" = quick ]; then
+            # Test files changed in the pushed commits, plus tests named after changed modules.
+            BASE_SHA="$(git -C "$REPO" merge-base origin/master "$sha" 2>/dev/null || git -C "$REPO" rev-parse "$sha~1")"
+            CHANGED="$(git -C "$REPO" diff --name-only "$BASE_SHA" "$sha")"
+            SELECT=""
+            for f in $CHANGED; do
+                case "$f" in
+                    tests/*test_*.py) [ -f "$f" ] && SELECT="$SELECT $f" ;;
+                    *.py)
+                        mod="$(basename "$f" .py)"
+                        [ "$mod" = "__init__" ] && continue
+                        for t in tests/test_*"$mod"*.py tests/*/test_*"$mod"*.py; do
+                            [ -f "$t" ] && SELECT="$SELECT $t"
+                        done ;;
+                esac
+            done
+            SELECT="$(echo $SELECT | tr ' ' '\n' | sort -u | tr '\n' ' ')"
+            SELECT="$(echo $SELECT)"   # trims: an empty selection must stay empty
+            if [ -n "$SELECT" ]; then
+                echo "Quick mode (KO): running $(echo $SELECT | wc -w) Python test files for this push"
+                "$PYTHON" -m pytest -q --tb=short -p no:cacheprovider -x -n 2 $SELECT || PY_RC=$?
+                [ "$PY_RC" -eq 5 ] && PY_RC=0   # nothing collected
+            else
+                echo "Quick mode (KO): no Python test file matches this push"
+            fi
+        else
+            echo "Running Python test suite..."
+            # -n 6 needs pytest-xdist (requirements-dev.txt).
+            "$PYTHON" -m pytest -q --tb=short -p no:cacheprovider -x -n 6 --durations=10 || PY_RC=$?
+        fi
 
         wait
         FAILED=0
@@ -122,4 +164,8 @@ for sha in $SHAS; do
     run_suites "$sha" || FAILED=1
     cleanup
 done
+if [ "$MODE" = quick ] && [ "$FAILED" -eq 0 ]; then
+    echo "pre-push: quick checks passed. The full suite was NOT run on this PC: ask the TM PC" >&2
+    echo "          session to run it on the pushed branch before anything merges to master." >&2
+fi
 exit $FAILED
