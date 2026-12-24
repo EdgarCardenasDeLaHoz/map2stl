@@ -59,6 +59,23 @@ _RUNS_ENV = os.environ.get("MAP2STL_RUNS")
 RUNS_ROOT = Path(_RUNS_ENV).expanduser() if _RUNS_ENV else _MAP2STL_DIR / "runs"
 
 
+def warn_if_synced(root: Path, name: str, env_var: str) -> bool:
+    """Warn (stderr and log) when store *root* sits in a OneDrive folder: every cache write there is
+    uploaded and holds file handles. True when it does. Set *env_var* to an unsynced folder."""
+    if "onedrive" not in str(root).lower():
+        return False
+    import sys
+    msg = (f"WARNING: the map2stl {name} folder is inside OneDrive ({root}); OneDrive will upload "
+           f"everything written there. Set {env_var} to a local folder such as C:\\Users\\<you>\\data\\map2stl.")
+    print(msg, file=sys.stderr, flush=True)
+    logger.warning(msg)
+    return True
+
+
+warn_if_synced(CACHE_ROOT, "cache", "MAP2STL_CACHE")
+warn_if_synced(RUNS_ROOT, "runs", "MAP2STL_RUNS")
+
+
 def project_path(p: str | os.PathLike) -> Path:
     """A path from a config file: absolute as is; ``runs/...`` under ``RUNS_ROOT``, ``cache/...``
     under ``CACHE_ROOT``, anything else relative to map2stl/. Read at call time (tests patch the roots)."""

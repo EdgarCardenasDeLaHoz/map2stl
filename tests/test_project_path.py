@@ -24,3 +24,12 @@ def test_env_moves_the_runs_root(tmp_path):
                          env={**__import__("os").environ, "MAP2STL_RUNS": str(tmp_path)},
                          cwd=cache._MAP2STL_DIR, capture_output=True, text=True, check=True)
     assert Path(out.stdout.strip()) == tmp_path
+
+
+def test_warn_if_synced_flags_onedrive_paths(capsys):
+    from pathlib import Path
+
+    from geo2stl.cache import warn_if_synced
+    assert warn_if_synced(Path("C:/Users/x/OneDrive/Documents/map2stl/cache"), "cache", "MAP2STL_CACHE")
+    assert "MAP2STL_CACHE" in capsys.readouterr().err
+    assert not warn_if_synced(Path("C:/Users/x/data/map2stl/cache"), "cache", "MAP2STL_CACHE")
