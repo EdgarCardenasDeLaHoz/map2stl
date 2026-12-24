@@ -62,7 +62,10 @@ def test_dict_round_trip_and_flags():
     assert back.col0_heading_deg == 180.0 and back.f_px == cam.f_px and back.deg_per_col == cam.deg_per_col
 
 
-def test_cyl_polys_draws_seam_crossing_on_both_sides():
+def test_cyl_polys_draws_seam_crossing_on_both_sides(monkeypatch):
+    # terrain_solve lives beside the photo tool's server, not in a package; put its folder on
+    # the path here instead of relying on another test having imported the server first.
+    monkeypatch.syspath_prepend(str(ROOT / "tools" / "photo_label"))
     import terrain_solve as ts
     cam = _cam()
     sq = np.array([[-5.0, 100.0, 0.0], [5.0, 100.0, 0.0], [5.0, 100.0, 20.0], [-5.0, 100.0, 20.0]])  # due north
