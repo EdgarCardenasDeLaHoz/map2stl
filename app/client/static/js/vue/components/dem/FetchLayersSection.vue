@@ -12,10 +12,11 @@
           <label for="paramDemSource" title="Elevation data source.">Source</label>
           <!-- Replaced at load by populateDemSources(), which asks the server which
                sources actually work and lands on the first usable one. This list is
-               the fallback if that call fails, so h5_local leads: it needs no API key
+               the fallback if that call fails, so COP_AWS leads: it needs no API key
                and no tile folder. The three common sources come first; the rest sit
                under "More sources" (same split as PRIMARY_DEM_SOURCES in dem-main.js). -->
           <select id="paramDemSource" class="ctrl-select">
+            <option value="COP_AWS">Copernicus DEM 30/90 m (free, no key)</option>
             <option value="h5_local">Local SRTM H5 (City-scale, ~90m)</option>
             <option value="SRTMGL1">SRTM 30m (Global)</option>
             <option value="COP30">Copernicus DSM 30m</option>

@@ -490,6 +490,13 @@ async def get_terrain_sources():
          "note": "High-fidelity SRTM3 from local strm_data.h5 — best for regions < 15 km."},
     ]
     has_key = bool(_opentopo.get_api_key())
+    from geo2stl import copernicus_aws
+    sources.append({
+        "id": copernicus_aws.SOURCE_ID, "label": copernicus_aws.LABEL,
+        "provider": "AWS Open Data", "resolution_m": copernicus_aws.RESOLUTION_M,
+        "native_resolution_m": DEM_SOURCE_INFO[copernicus_aws.SOURCE_ID]["native_resolution_m"],
+        "requires_api_key": False, "available": True, "note": copernicus_aws.NOTE,
+    })
     for demtype, info in OPENTOPO_DATASETS.items():
         sources.append({
             "id": demtype, "label": info["label"], "provider": "OpenTopography",

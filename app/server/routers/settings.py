@@ -20,7 +20,7 @@ router = APIRouter(tags=["settings"])
 
 def _default_dem_source(bbox=None, model_height: float | None = None) -> str:
     """The best DEM source for *bbox*: a regional lidar ground model that covers it (Spain:
-    IDEE MDT), else SRTMGL1 with an OpenTopography key, else the local source."""
+    IDEE MDT), else SRTMGL1 with an OpenTopography key, else Copernicus DEM from AWS (no key)."""
     from geo2stl import opentopo
     from geo2stl.dem import default_dem_source
 

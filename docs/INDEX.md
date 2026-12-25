@@ -113,6 +113,7 @@ Paths in this part are relative to `map2stl/`.
 | I want to... | Start here |
 |---|---|
 | Add a DEM source or option | `geo2stl/dem.py`, `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Keyless global DEM (Copernicus 30/90 m from AWS, `COP_AWS`), the no-key default | `geo2stl/copernicus_aws.py::fetch_copernicus_aws` (tiles, bucket choice, cache); routing and huge-box fallback in `geo2stl/dem.py::_fetch_copernicus_aws`; default in `geo2stl/dem.py::default_dem_source` |
 | Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
 | Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |

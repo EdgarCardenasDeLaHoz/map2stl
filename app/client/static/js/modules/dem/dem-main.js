@@ -859,7 +859,7 @@ window.loadSatelliteRGBImage = async function loadSatelliteRGBImage(opts = {}) {
  * a stale list beats an empty one.
  */
 /** Sources listed first in #paramDemSource; everything else is under "More sources". */
-const PRIMARY_DEM_SOURCES = new Set(['h5_local', 'SRTMGL1', 'COP30']);
+const PRIMARY_DEM_SOURCES = new Set(['COP_AWS', 'h5_local', 'SRTMGL1', 'COP30']);
 
 window.populateDemSources = async function populateDemSources(attempt = 0) {
     // The select is rendered by the Vue bundle, which may mount after

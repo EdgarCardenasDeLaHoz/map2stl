@@ -223,3 +223,26 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Supersedes / superseded by:** the SRTMGL1-with-key default (still the fallback).
 - **Source:** issues.md "SRTM terrain on the Alhambra hill"; comparison renders in
   `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.
+
+### 2026-12-25 — Copernicus DEM from AWS is a keyless global source and the default without an OpenTopography key
+- **Decision:**
+  - New source `COP_AWS` (`geo2stl/copernicus_aws.py::fetch_copernicus_aws`): Copernicus GLO-30 / GLO-90
+    Cloud-Optimized GeoTIFFs read straight from AWS Open Data, no key. One 1-degree tile per cell; an
+    unpublished tile (HEAD 404/403) is open sea and reads 0. The 90 m bucket is used when the output
+    cell is 90 m or coarser or the box exceeds 450,000 km2; reads are resampled into the output grid
+    (average when shrinking, so GDAL uses the overviews). Results are cached under
+    `<cache>/copernicus_aws/`.
+  - No area cap of OpenTopography's (that 4,050,000 km2 is its API's limit): a cap of `MAX_TILES`
+    one-degree tiles only stops continent-sized boxes; above it `geo2stl/dem.py::_fetch_copernicus_aws`
+    falls back to the local tile store, else SRTM15Plus.
+  - `geo2stl/dem.py::default_dem_source`: regional lidar, then SRTMGL1 with a key, then `COP_AWS`
+    (replaces `h5_local` / `local` as the no-key default; both stay selectable).
+- **Why:** user 2026-12-25 ("Yes" to adding it and making it the no-key default). Without a key the
+  app had no global DEM: the local SRTM3 store holds 94 tiles, and the source picker fell back to the
+  Spain-only IDEE model, so a new region outside Spain failed with a 400 (seen on a cold audit of
+  Torres del Paine). Measured: Cartagena coast 6.7 s cold, Colombia (20 x 20 degrees, 400 tiles)
+  86 s cold, both ~0 s warm; a keyless click-through of Torres del Paine opened in 21 s.
+- **Rejected:** keeping the 4.05 M km2 cap (copied from OpenTopography; Colombia's saved box is
+  4.9 M km2 and reads fine); routing the existing `COP30` / `COP90` ids to AWS when no key (one id,
+  two providers, and the OpenTopography variants keep their own cache).
+- **Supersedes / superseded by:** the no-key default of `h5_local` / `local` in the 2026-12-23 entry.

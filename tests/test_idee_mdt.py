@@ -173,7 +173,7 @@ def test_default_is_the_best_source_covering_the_box(borders):
     assert dem.default_dem_source(True, False, bbox=GIBRALTAR) == "SRTMGL1"
     assert dem.default_dem_source(True, False, bbox=PHILADELPHIA) == "SRTMGL1"
     assert dem.default_dem_source(True, False) == "SRTMGL1"                     # no box
-    assert dem.default_dem_source(False, False, bbox=PHILADELPHIA) == "local"
+    assert dem.default_dem_source(False, False, bbox=PHILADELPHIA) == "COP_AWS"
 
 
 def test_default_stays_global_without_borders(monkeypatch):

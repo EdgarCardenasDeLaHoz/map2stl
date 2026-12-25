@@ -140,7 +140,7 @@ _VALID_PROJECTIONS = frozenset({
 _VALID_DEM_SOURCES = frozenset({
     "local", "h5_local",
     "SRTMGL1", "SRTMGL3", "AW3D30", "COP30", "COP90", "SRTM15Plus",
-    "IDEE_MDT",
+    "IDEE_MDT", "COP_AWS",
 })
 _KNOWN_COLORMAPS = frozenset({
     "terrain", "viridis", "plasma", "magma", "inferno",

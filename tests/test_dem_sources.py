@@ -36,9 +36,9 @@ class TestDefaultSource:
     def test_srtm30_with_a_key(self):
         assert dem.default_dem_source(True, h5_available=False) == "SRTMGL1"
 
-    def test_local_stores_without_a_key(self):
-        assert dem.default_dem_source(False, h5_available=True) == "h5_local"
-        assert dem.default_dem_source(False, h5_available=False) == "local"
+    def test_copernicus_aws_without_a_key(self):
+        assert dem.default_dem_source(False, h5_available=True) == "COP_AWS"
+        assert dem.default_dem_source(False, h5_available=False) == "COP_AWS"
 
 
 class TestEndpoints:
@@ -68,7 +68,7 @@ class TestEndpoints:
         if expected:
             assert source == expected
         else:
-            assert source in ("h5_local", "local")
+            assert source == "COP_AWS"
 
 
 def test_h5_dem_block_mean_downsampling(tmp_path, monkeypatch):
