@@ -2,7 +2,7 @@
 
 DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs are reported. Related: [projections-raster.md](projections-raster.md), [mesh-pipeline.md](mesh-pipeline.md).
 
-### 2026-12-23 — WorldCover tiles are read 16 at a time; one box is one key
+### 2026-12-23 â€” WorldCover tiles are read 16 at a time; one box is one key
 - **Decision:** `geo2stl/worldcover.py::fetch_worldcover` reads its tiles on a `ThreadPoolExecutor` (`MAX_WORKERS` 16, `workers=1` keeps the old
   sequential path), each worker doing `_read_tile` (`_tile_exists` HEAD, then `_read_block`); blocks go to fixed slices, so the grid does not
   depend on finish order. A tile that fails (not 404) still raises, so the caller falls back to EE instead of caching a hole. GDAL gets
@@ -16,19 +16,19 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Rejected:** forcing all callers to one scale (they size grids for different consumers); dropping failed tiles as ocean (would cache holes).
 - **Supersedes / superseded by:** extends the entry above.
 
-### 2026-12-23 — ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
+### 2026-12-23 â€” ESA WorldCover is read from the public AWS COGs, Earth Engine is the fallback
 - **Decision:** `geo2stl/sat2stl.py::fetch_bbox_image` (dataset `esa`) tries `geo2stl/worldcover.py::fetch_worldcover` first:
   v200 2021 3x3-degree COG tiles on `esa-worldcover.s3.eu-central-1.amazonaws.com`, windowed `/vsicurl/` range reads,
   nearest resampling to the EE grid (`grid_shape`: scale m / `M_PER_DEG_LAT` to degrees), tiles stitched, a 404 tile = ocean = class 0.
   A network error falls back to the old EE path (`_ee_download`). Same disk cache, same shape and dtype.
 - **Why:** EE sign-in kept expiring and every region open wasted ~24 s on a failing EE call. Granada at scale 10: 199x346, classes 10-60, 4.3 s cold.
-- **Rejected:** removing EE — still the fallback; v100/2020 (EE's version) — v200/2021 is the current release, class codes are the same.
-- **Supersedes / superseded by:** —
+- **Rejected:** removing EE â€” still the fallback; v100/2020 (EE's version) â€” v200/2021 is the current release, class codes are the same.
+- **Supersedes / superseded by:** â€”
 
-### 2026-12-12 — ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
+### 2026-12-12 â€” ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
 - **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
   `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/landcover.py::refine_land_cover`
-  on the projected grid: (1) `geo2stl/landcover_refine.py::refine_edges` — pixels within
+  on the projected grid: (1) `geo2stl/landcover_refine.py::refine_edges` â€” pixels within
   ceil(cells px) of an ESA class boundary take the neighbouring class whose local mean
   satellite colour (interior pixels, 8-cell window) is nearest, then a 3x3 majority; interior
   pixels never change; (2) OSM `landuse`/`natural`/`leisure`/`water` polygons
@@ -45,14 +45,14 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   `Code/claude/mockups/2026-12-12-landcover-refined.png`. The first OSM pass let
   `landuse=residential` erase garden trees that both ESA and the image show; it is a zoning
   area, not a cover, hence `BUILTUP_KEEPS`.
-- **Rejected:** refining in the browser (`water-mask.js::renderEsaLandCover`) — the composite and
+- **Rejected:** refining in the browser (`water-mask.js::renderEsaLandCover`) â€” the composite and
   print read `appState.lastEsaData`, the server response, so a server step reaches both with
-  one implementation; global class colour means — town and hillside "tree" differ in colour,
-  so means are local with the global mean only as fallback; moving water edges — the water mask
+  one implementation; global class colour means â€” town and hillside "tree" differ in colour,
+  so means are local with the global mean only as fallback; moving water edges â€” the water mask
   is a separate layer and would disagree.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 
-### 2026-12-01 — A refused Earth Engine session is re-initialised once before the download fails
+### 2026-12-01 â€” A refused Earth Engine session is re-initialised once before the download fails
 - **Decision:** `geo2stl/sat2stl.py::_ee_download` catches an authorisation error from
   `getThumbURL`, resets the remembered status, re-initialises and retries once; a second failure
   marks the status not authenticated, so the Keys panel stops saying "Authenticated". The water
@@ -62,9 +62,9 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   authorize": `initialize_earth_engine` memoises success forever, and the server-side session had
   lapsed.
 - **Rejected:** dropping the memo: every tile would pay an initialise round trip.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 
-### 2026-10-13 — Every DEM source subtracts water, and water subtraction is on by default
+### 2026-10-13 â€” Every DEM source subtracts water, and water subtraction is on by default
 - **Decision:** depth scaling and water subtraction have one definition,
   `geo2stl/dem.py::apply_water_and_depth`, and `geo2stl/dem.py::fetch_dem` runs it on the grid
   of every source (local tiles, `h5_local`, every OpenTopography dataset), not only `local`.
@@ -86,10 +86,10 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Rejected:** stitching the local GEBCO store as a water source for OpenTopography boxes:
   15â€³ and a continental stitch, too heavy for a fallback. Turning on the composite water carve:
   a separate feature the user did not ask for.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 - **Source:** tests `tests/test_dem_water_subtraction.py`.
 
-### 2026-10-05 — Cosine is the default projection; the satellite image arrives on the DEM's grid
+### 2026-10-05 â€” Cosine is the default projection; the satellite image arrives on the DEM's grid
 - **Decision:** a region without a saved projection opens with cosine
   (`app/server/routers/settings.py::_default_region_settings`); regions that saved "none" keep
   it. The satellite endpoint asks `geo2stl/sat2stl.py::fetch_satellite_tiles` for
@@ -104,11 +104,11 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   was stretched back blurred. After: every layer 600 x 376 / 600 x 600 in a click-through.
 - **Rejected:** changing the image for every caller: the deprecated shadow-height provider
   measures pixels on the ground-shaped image, so the default stays.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 - **Source:** tests `tests/test_sat2stl_cache.py::test_satellite_tiles_degree_grid`,
   `tests/test_region_settings.py::TestGetRegionSettings::test_defaults_use_cosine_projection`.
 
-### 2026-10-03 — A box over an OpenTopography dataset's area cap uses the next coarser dataset
+### 2026-10-03 â€” A box over an OpenTopography dataset's area cap uses the next coarser dataset
 - **Decision:** `geo2stl/opentopo.py::dataset_for_area` picks the dataset that covers the box
   (`OPENTOPO_DATASETS[...]["max_area_km2"]`, `"coarser"`: 30 m â†’ 90 m â†’ SRTM15+).
   `fetch_opentopo_dem` uses it, so the DEM route, exports and composites all benefit.
@@ -117,62 +117,62 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   OpenTopography's 400 "maximum area for SRTMGL1 is 450,000 km2". The app only told the user
   to pick another dataset. At â‰¤ ~1000 px, a box that size is kilometres per pixel, so the
   coarser dataset loses nothing visible.
-- **Rejected:** keeping the error — the user can't easily tell which dataset fits.
-- **Supersedes / superseded by:** —
+- **Rejected:** keeping the error â€” the user can't easily tell which dataset fits.
+- **Supersedes / superseded by:** â€”
 
-### 2026-09-30 — The local H5 DEM is read tile by tile and block-averaged to about 2x the request
+### 2026-09-30 â€” The local H5 DEM is read tile by tile and block-averaged to about 2x the request
 - **Decision:** `geo2stl/dem.py::fetch_h5_dem(max_px=â€¦)` reads each 5Â° tile in row bands and
   sums k x k blocks into the output (mean), so the longer side is about `max_px`;
   `fetch_layer_array` asks for 2 x `dim`. Without `max_px` it still returns the native crop.
 - **Why:** the Amazon region (40Â° x 34Â°) built a 48,000 x 54,000 int16 mosaic and a float64 crop
   (~20 GB) before shrinking to 600 px, and the server died. Now 8 s and 128 MB peak.
-- **Rejected:** keeping every k-th pixel (strided hyperslab read, 2.7 s) — it aliases: at k = 8
+- **Rejected:** keeping every k-th pixel (strided hyperslab read, 2.7 s) â€” it aliases: at k = 8
   it differs from the block mean by 13 m on average and up to 223 m.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 
-### 2026-08-30 — DEM cache defaults live in exactly one module
+### 2026-08-30 â€” DEM cache defaults live in exactly one module
 - **Decision:** `map2stl/app/server/core/dem_cache.py::DEM_SETTING_DEFAULTS` is the only place DEM cache-key defaults are written. Clients send their DEM settings verbatim and the server fills gaps.
 - **Why:** the session client had a fourth copy that disagreed on `maintain_dimensions`, so every settings-only city export missed a DEM that was on disk.
 - **Rejected:** a local default list on any caller.
 - **Supersedes / superseded by:** completes [one DEM cache key](#2026-08-26--the-dem-cache-key-has-exactly-one-definition).
 - **Source:** decisions.md 2026-08-30 entry.
 
-### 2026-08-27 — Rasterize at the pre-projection size, project once
+### 2026-08-27 â€” Rasterize at the pre-projection size, project once
 - **Decision:** `/api/terrain/dem` reports `source_dimensions` (grid size before projection). Any layer that must line up with the DEM rasterizes at that size and lets the server project exactly once. The projected size is an output, never an input.
 - **Why:** passing the already-projected width to the city raster applied the cosine factor twice (600 â†’ 463 â†’ 357 at Breckenridge): narrower and sheared.
 - **Also:** the composite accumulator refuses a channel whose shape differs instead of reading past it (`+= weight * undefined` had turned the rest of the array into NaN).
-- **Supersedes / superseded by:** refined by [projections-raster.md, 2026-10-13 — Longest side after projection](projections-raster.md): the sampling size is now derived from `dim` so the projected grid's longest side is `dim`.
+- **Supersedes / superseded by:** refined by [projections-raster.md, 2026-10-13 â€” Longest side after projection](projections-raster.md): the sampling size is now derived from `dim` so the projected grid's longest side is `dim`.
 - **Source:** decisions.md 2026-08-27 entry.
 
-### 2026-08-27 — A source is available only if it has data, and an empty DEM is never cached
+### 2026-08-27 â€” A source is available only if it has data, and an empty DEM is never cached
 - **Decision:**
   - `/api/terrain/sources` computes availability from the tile count, never asserts it; the browser's select-reset rule then picks a working source.
   - An empty DEM is a failure, not a result, and is not written to the disk cache.
   - The tile-folder picker runs server-side (`tkinter.filedialog`); headless servers return 501 and the typed-path field is the fallback.
 - **Why:** the missing-tile path returns zeros under HTTP 200, so a hard-coded `available: True` turned a broken config into a silent flat map; once cached, fixing the folder or adding a key appeared to change nothing. A browser cannot report an absolute path (`webkitdirectory` gives relative names), and `ocean_root` stores an absolute one.
 - **Rejected:** a static source reorder; an in-page folder picker.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 - **Source:** decisions.md 2026-08-27 entry.
 
-### 2026-08-26 — The 11.9 s DEM load was two one-line bugs, not the cache design
+### 2026-08-26 â€” The 11.9 s DEM load was two one-line bugs, not the cache design
 - **Decision:** profile before redesigning. Fixes:
   - `geo2stl/dem.py` resolves the SRTM HDF5 path with the same project-relative fallback as `map2stl/app/server/config.py` (geo2stl may not import `app`, so the two must be kept in step by hand).
   - The raw OpenTopography GeoTIFF cache key (`map2stl/geo2stl/opentopo.py::fetch_opentopo_dem`) no longer includes `dim`, which never reaches the API.
 - **Why:** `h5_srtm_available: true` was advertised while every request fell back to the network: 11.9 s â†’ 0.27 s. Every resolution change re-downloaded a byte-identical file. Old `opentopo/*.tif` entries are orphaned (cache was 6.9 GB; a sweep is worth scheduling).
-- **Rejected:** a resolution-ladder cache with resampling — dropped once the real causes were measured.
-- **Supersedes / superseded by:** —
+- **Rejected:** a resolution-ladder cache with resampling â€” dropped once the real causes were measured.
+- **Supersedes / superseded by:** â€”
 - **Source:** decisions.md 2026-08-26 entry.
 
-### 2026-08-26 — The DEM cache key has exactly one definition
+### 2026-08-26 â€” The DEM cache key has exactly one definition
 - **Decision:** `map2stl/app/server/core/dem_cache.py::dem_cache_key` (with `normalize_dem_settings`) is called by both the terrain router (writer) and `map2stl/app/server/core/export_params.py::resolve_dem` (reader).
-  - Excluded from the key: `projection` and `clip_valid_region` — applied per request after the read, so the raw grid is cached once per bbox and toggling projection is free.
+  - Excluded from the key: `projection` and `clip_valid_region` â€” applied per request after the read, so the raw grid is cached once per bbox and toggling projection is free.
   - `DEM_CACHE_SCHEMA_VERSION` is bumped only when the meaning of a cached entry changes.
   - Client: `loadDEM()` snapshots the settings it requested into `appState.lastDemRequest`; `_demSettings()` sends that snapshot at export.
 - **Why:** the hand-built reader key had drifted twice. Re-reading the form at export was a third way to miss (`highRes` overrides `dim`; controls can change between load and export). Verified: "DEM resolved from cache for export (key 0cbc4cdc, 599x600)".
 - **Supersedes / superseded by:** supersedes the key-drift part of [client-orchestrated pipeline](architecture.md#2026-08-26--the-saved-location-render-pipeline-is-client-orchestrated-superseded); refined by F-DEMID (2026-09-27): `/api/terrain/dem` returns a `dem_id` (`map2stl/app/server/core/dem_store.py`) that every export sends, with the settings key as fallback.
 - **Source:** decisions.md 2026-08-26 entry.
 
-### 2026-07-18 — An empty DEM is flagged, not silent, and the server can report its own state
+### 2026-07-18 â€” An empty DEM is flagged, not silent, and the server can report its own state
 - **Decision:**
   - A failed local fetch still returns a usable array but tags the response `dem_empty` + `dem_warning` (`map2stl/app/server/routers/_terrain/_common.py::_dem_empty_warning`); the client shows a toast linking to the Keys modal.
   - `map2stl/app/server/core/export.py::generate_mesh_preview` distinguishes "no DEM cached" from "DEM is flat / no elevation data".
@@ -180,10 +180,10 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   - Saving the OpenTopography key (`map2stl/app/server/routers/auth.py::save_opentopo_key`) applies without a restart; the cache dir honours `MAP2STL_CACHE`.
   - The orphaned, throwing `generateModelFromTab` was deleted.
 - **Why:** a region outside local coverage (Europa) loaded an all-zeros DEM and export failed with a generic 400.
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** â€”
 - **Source:** [FIX-dem-coverage-diagnostics](../plans/done/FIX-dem-coverage-diagnostics.md).
 
-### 2026-12-23 — Spain's lidar ground model is a DEM source, and a region's default source is the best one covering its whole box
+### 2026-12-23 â€” Spain's lidar ground model is a DEM source, and a region's default source is the best one covering its whole box
 - **Decision:**
   - DEM source `IDEE_MDT` (`geo2stl/idee_mdt.py`): the free IDEE INSPIRE WCS ground model, 5 m
     up to ~20 km boxes, then 25 m / 200 m (server cap 4096 px a side). Whole metres are smoothed
@@ -224,7 +224,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Source:** issues.md "SRTM terrain on the Alhambra hill"; comparison renders in
   `Code/claude/renders/2026-12-23-alhambra-lidar-vs-model/`.
 
-### 2026-12-25 — Copernicus DEM from AWS is a keyless global source and the default without an OpenTopography key
+### 2026-12-25 â€” Copernicus DEM from AWS is a keyless global source and the default without an OpenTopography key
 - **Decision:**
   - New source `COP_AWS` (`geo2stl/copernicus_aws.py::fetch_copernicus_aws`): Copernicus GLO-30 / GLO-90
     Cloud-Optimized GeoTIFFs read straight from AWS Open Data, no key. One 1-degree tile per cell; an
