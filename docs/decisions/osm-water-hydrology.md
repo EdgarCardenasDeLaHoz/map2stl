@@ -4,6 +4,23 @@ Fetching OSM through Overpass/osmnx, telling outages from empty answers, water a
 rasterisation, and rivers and lakes carved into the terrain. Related: [composite.md](composite.md),
 [trails.md](trails.md).
 
+### 2026-12-25 — Culverted and covered waterways are left out of the fetch, so the city model does not cut them
+- **Decision:** `city2stl/fetch.py::is_underground_water` drops waterway lines tagged
+  `tunnel=yes|culvert|building_passage|flooded`, `covered=yes`, `location=underground`, or a negative
+  `layer`, before simplification. Water areas are never dropped there. `CITY_PIPELINE_VERSION` is 6.
+  A v5 payload re-fetches only its waterways layer: `cache_policy.STALE_LAYERS_BY_VERSION` replaces the
+  buildings-only rule, and the lookup status is `stale_layers`.
+- **Why:** the user saw the Darro "uncovered and showing all the way through" Granada. OSM maps the
+  vaulted stretch under Plaza Nueva, Reyes Catolicos and down to the Genil as way 584427308
+  (`tunnel=culvert`, `layer=-1`). The fetch kept only `waterway/natural/name/water`, so the build cut a
+  6 m channel along all 1.1 km of it. The open stretch (Carrera del Darro, way 1364489525) stays.
+  This is step 1 ("drop tunnels") of [F-BRIDGES](../plans/active/F-BRIDGES-bridges-and-tunnels.md),
+  for waterways only.
+- **Rejected:** a full `CITY_PIPELINE_VERSION` refetch of every layer (only waterways changed).
+  Keeping the tags and filtering in the build: that needs the same cache bump plus a change in
+  every water consumer.
+- **Supersedes / superseded by:** —
+
 ### 2026-12-23 — HydroRIVERS is stored as lean, cell-sorted v2 parquet plus a merged continent tier; no shapefiles
 - **Decision:** `map2stl/geo2stl/hydrology.py::_ensure_region_parquet` builds three files per region from the old full parquet (no download) or, failing that, from the region zip streamed to a temp file and read in place (`_download_zip`, `_read_source_from_zip`; the temp zip is deleted, no shapefile folder is ever written). The geometry processing is unchanged (`_collinear_point_reduction` via `_simplify_geometry`).
   - `HydroRIVERS_v10_{r}_v2.parquet` (all orders) and `_v2_o3.parquet` (ORD_STRA >= 3): columns `ORD_STRA` int8, `DIS_AV_CMS` float32, `geometry` only (the only ones used downstream; checked by grep over the repo and tests). Rows sorted by 1 degree cell of the bbox centre in Z order (`_cell_order`), 20,000-row groups (`_ROW_GROUP_ROWS`), zstd, bbox covering columns (`_lean_sorted`, `_write_v2`). Reads pass `bbox=` and `columns=` (`_read_region_parquets`).

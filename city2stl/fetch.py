@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
@@ -286,6 +287,32 @@ def _fetch_roads(ox, bbox) -> dict:
         return _empty_fc(str(e))
 
 
+#: ``tunnel`` values that put a waterway under the street (OSM: culvert, or a plain tunnel).
+_UNDERGROUND_TUNNEL = {"yes", "culvert", "building_passage", "flooded"}
+
+
+def _tag(props, key) -> str:
+    v = props.get(key)
+    return "" if v is None or (isinstance(v, float) and math.isnan(v)) else str(v).strip().lower()
+
+
+def is_underground_water(props) -> bool:
+    """True for a waterway line that runs under the street, so the city model must not cut it:
+    ``tunnel=culvert|yes|...``, ``covered=yes``, ``location=underground``, or a negative
+    ``layer`` (Granada: the Darro is vaulted under Plaza Nueva and Reyes Catolicos,
+    way 584427308 ``tunnel=culvert`` + ``layer=-1``). Water areas are never dropped here."""
+    if not _tag(props, "waterway"):
+        return False
+    if _tag(props, "tunnel") in _UNDERGROUND_TUNNEL or _tag(props, "covered") == "yes":
+        return True
+    if _tag(props, "location") in ("underground", "underwater"):
+        return True
+    try:
+        return float(_tag(props, "layer") or 0) < 0
+    except ValueError:
+        return False
+
+
 def _fetch_waterways(ox, bbox, tol_deg: float, simplify_tolerance: float) -> dict:
     try:
         water_tags = {
@@ -298,6 +325,11 @@ def _fetch_waterways(ox, bbox, tol_deg: float, simplify_tolerance: float) -> dic
         gdf = gdf.reset_index(drop=True)
         _supported = {"Polygon", "MultiPolygon", "LineString", "MultiLineString"}
         gdf = gdf[gdf.geometry.notna() & gdf.geometry.geom_type.isin(_supported)].reset_index(drop=True)
+        if len(gdf):
+            under = gdf.apply(lambda r: is_underground_water(r), axis=1).astype(bool)
+            if under.any():
+                logger.info("[waterways] %d culverted / covered segment(s) left out", int(under.sum()))
+                gdf = gdf[~under].reset_index(drop=True)
         if tol_deg > 0 and len(gdf):
             gdf_m_pre = _to_metric(gdf)
             poly_mask = gdf_m_pre.geometry.geom_type.isin(["Polygon", "MultiPolygon"])

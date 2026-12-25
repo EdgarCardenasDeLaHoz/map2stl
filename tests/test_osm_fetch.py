@@ -495,3 +495,19 @@ class TestHostPin:
         ox = _FakeOx()
         osm.install_dns_pin(ox)   # no _http: nothing to patch, no error
         assert not hasattr(ox, "_http")
+
+
+@pytest.mark.parametrize("props, under", [
+    ({"waterway": "river", "tunnel": "culvert", "layer": "-1", "name": "Rio Darro"}, True),
+    ({"waterway": "ditch", "tunnel": "yes"}, True),
+    ({"waterway": "stream", "covered": "yes"}, True),
+    ({"waterway": "drain", "layer": "-1"}, True),
+    ({"waterway": "canal", "location": "underground"}, True),
+    ({"waterway": "river", "name": "Rio Darro", "intermittent": "no"}, False),
+    ({"waterway": "river", "layer": float("nan"), "tunnel": float("nan")}, False),
+    ({"waterway": "river", "bridge": "yes", "layer": "1"}, False),
+    ({"natural": "water", "layer": "-1"}, False),   # areas are never dropped here
+])
+def test_is_underground_water(props, under):
+    from city2stl.fetch import is_underground_water
+    assert is_underground_water(props) is under

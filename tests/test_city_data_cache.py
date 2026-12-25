@@ -96,16 +96,23 @@ class TestFinerEntryReuse:
         assert fetch.call_count == 1
 
     def test_buildings_only_stale_candidate_supplies_the_other_layers(self, tmp_data_dir):
-        from city2stl.cache_policy import BUILDINGS_ONLY_STALE_VERSIONS
-
         old = _payload([_building(100, 100, 20, 10)], roads=_fc(_building(0, 0, 5, 5)))
-        old["city_pipeline_version"] = min(BUILDINGS_ONLY_STALE_VERSIONS)
+        old["city_pipeline_version"] = 4
         _seed(old, tol=0.5, min_area=5.0)
         fresh = {"buildings": _fc(_building(100, 100, 20, 10, name="fresh"))}
         out, fetch = _get(3.0, 5.0, fetched=fresh)
-        assert fetch.call_count == 1 and fetch.call_args.args[4] == ["buildings"]
+        assert fetch.call_count == 1 and fetch.call_args.args[4] == ["buildings", "waterways"]
         assert out["buildings"]["features"][0]["properties"]["name"] == "fresh"
         assert out["roads"]["features"]
+
+    def test_version_5_refetches_only_waterways(self, tmp_data_dir):
+        """v6 drops culverted waterways (the vaulted Darro): a v5 entry keeps its other layers."""
+        old = _payload([_building(100, 100, 20, 10, name="kept")], roads=_fc(_building(0, 0, 5, 5)))
+        old["city_pipeline_version"] = 5
+        _seed(old, tol=3.0, min_area=5.0)
+        out, fetch = _get(3.0, 5.0, fetched={"waterways": _fc()})
+        assert fetch.call_count == 1 and fetch.call_args.args[4] == ["waterways"]
+        assert out["buildings"]["features"][0]["properties"]["name"] == "kept"
 
     def test_legacy_entry_without_params_is_found_by_probing(self, tmp_data_dir):
         key = _seed(_payload([_building(100, 100, 20, 10)]), tol=0.5, min_area=5.0, params=False)

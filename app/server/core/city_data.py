@@ -39,7 +39,7 @@ from city2stl.cache_policy import (
     CITY_PIPELINE_VERSION,
     city_cache_missing_building_parts,
     city_cache_missing_height_source,
-    city_cache_stale_buildings_only,
+    city_cache_stale_layers,
 )
 from city2stl.fetch import FetchCancelled, OverpassUpstreamError, fetch_osm_data
 from city2stl.height.service import enhance_city_data
@@ -315,8 +315,8 @@ def _write_raw(fetched: dict, north, south, east, west) -> None:
 def with_survey_heights(payload: dict, north: float, south: float, east: float,
                         west: float) -> dict:
     """``payload`` with its fallback-height features measured from validated survey
-    lidar (``city2stl.height.survey_fill.fill_layer_heights``: CNIG in Spain, REDIAM
-    as the fallback in Andalucía), applied on read like :func:`with_low_default_heights`.
+    lidar (``city2stl.height.survey_fill.fill_layer_heights``: CNIG in Spain; REDIAM is
+    not used for buildings since 2026-12-25), applied on read like :func:`with_low_default_heights`.
 
     Fills ``buildings`` and the landmark layers (``towers``, ``churches``,
     ``fortifications``, ``walls``): features on ``default``, and a bare 10.0 m
@@ -956,21 +956,20 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
 
     ``status``: ``"exact"`` (the entry for this key); ``"derived"`` (from a finer
     or enclosing entry, :func:`derive_city_payload`, and written under this key
-    when ``write``); ``"stale_buildings"`` (the entry - or a candidate's derived
-    layers - minus an outdated buildings layer, which the caller refetches); ``"stale"`` (the entry is outdated and
+    when ``write``); ``"stale_layers"`` (the entry - or a candidate's derived layers - minus
+    its outdated layers, ``cache_policy.city_cache_stale_layers``, which the caller refetches); ``"stale"`` (the entry is outdated and
     nothing could be derived); ``"missing"``. Staleness rules are
     ``city2stl.cache_policy``'s, for the exact entry and every candidate alike.
     """
     key = osm_cache_key(north, south, east, west, simplify_tolerance, min_area)
     cached = read_osm_cache(key) or {}
     status = "exact" if cached else "missing"
-    if cached and not city_cache_missing_height_source(cached) \
-            and city_cache_stale_buildings_only(cached):
-        # Only the buildings' columns changed since this payload was written:
-        # keep the other layers and re-fetch buildings.
-        logger.info("Re-fetching buildings of an older OSM cache payload: %s", key)
-        return ({k: v for k, v in cached.items() if k not in ("buildings", "city_pipeline_version")},
-                "stale_buildings")
+    stale_layers = city_cache_stale_layers(cached) if cached else frozenset()
+    if stale_layers and not city_cache_missing_height_source(cached):
+        # Only these layers changed since this payload was written: keep the others, re-fetch them.
+        logger.info("Re-fetching %s of an older OSM cache payload: %s", sorted(stale_layers), key)
+        return ({k: v for k, v in cached.items()
+                 if k not in stale_layers and k != "city_pipeline_version"}, "stale_layers")
     if cached and not _usable(cached):
         logger.info("Ignoring stale OSM cache payload: %s", key)
         cached, status = {}, "stale"
@@ -986,12 +985,12 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
         if cand["key"] == key:
             continue
         src = read_osm_cache(cand["key"]) or {}
-        partial = (bool(src) and not city_cache_missing_height_source(src)
-                   and city_cache_stale_buildings_only(src))
-        if partial:   # its other layers are current: use them, refetch buildings
+        partial = (city_cache_stale_layers(src) if src and not city_cache_missing_height_source(src)
+                   else frozenset())
+        if partial:   # its other layers are current: use them, refetch the outdated ones
             if base:
                 continue
-            src = {k: v for k, v in src.items() if k not in ("buildings", "city_pipeline_version")}
+            src = {k: v for k, v in src.items() if k not in partial and k != "city_pipeline_version"}
         elif not _usable(src) or _is_poisoned_empty(
                 src, cand["north"], cand["south"], cand["east"], cand["west"]):
             continue
@@ -1009,7 +1008,7 @@ def lookup_city_layers(north: float, south: float, east: float, west: float,
                     key[:8], cand["key"][:8], cand["tol"], simplify_tolerance,
                     cand["min_area"], min_area, ", clipped" if clipped else "")
         if partial:
-            return derived, "stale_buildings"   # the caller refetches buildings and writes
+            return derived, "stale_layers"   # the caller refetches the outdated layers and writes
         if not base:
             base, status = derived, "derived"
         else:   # this candidate adds the layers the others lack

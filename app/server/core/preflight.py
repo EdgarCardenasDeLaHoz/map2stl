@@ -125,7 +125,7 @@ def _cached_layers(bbox: dict, names: list[str], data: dict) -> tuple[dict, list
     cached = city_data.with_panorama_heights(
         cached, bbox["north"], bbox["south"], bbox["east"], bbox["west"],
         panorama_mode(data.get("panorama_heights")))
-    stale = status in ("stale", "stale_buildings")
+    stale = status in ("stale", "stale_layers")
     have = {n: cached[n] for n in names if isinstance(cached.get(n), dict)}
     return have, [n for n in names if n not in have], stale
 

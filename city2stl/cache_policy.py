@@ -8,10 +8,16 @@ from typing import Any
 # 4: buildings carry osm_id, name, building, amenity, historic, tourism (landmarks).
 # 5: named / historic buildings and towers are not dissolved into their neighbours
 #    (city2stl.heights.keeps_own_footprint).
-CITY_PIPELINE_VERSION = 5
-#: Payload versions whose only defect is the buildings layer: re-fetching that
-#: layer brings them up to date, the other cached layers are still good.
-BUILDINGS_ONLY_STALE_VERSIONS = frozenset({3, 4})
+# 6: waterways leave out culverted / covered / underground stretches (fetch.is_underground_water),
+#    e.g. the vaulted Darro under Plaza Nueva in Granada.
+CITY_PIPELINE_VERSION = 6
+#: Payload version -> the layers that are outdated in it. Re-fetching those layers brings the
+#: payload up to date; its other cached layers are still good.
+STALE_LAYERS_BY_VERSION: dict[int, frozenset[str]] = {
+    3: frozenset({"buildings", "waterways"}),
+    4: frozenset({"buildings", "waterways"}),
+    5: frozenset({"waterways"}),
+}
 
 
 def building_features(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -37,6 +43,7 @@ def city_cache_missing_building_parts(payload: dict[str, Any]) -> bool:
     return False
 
 
-def city_cache_stale_buildings_only(payload: dict[str, Any]) -> bool:
-    """True for a payload that is current except for its buildings layer's columns."""
-    return int(payload.get("city_pipeline_version") or 0) in BUILDINGS_ONLY_STALE_VERSIONS
+def city_cache_stale_layers(payload: dict[str, Any]) -> frozenset[str]:
+    """The layers to re-fetch for a payload that is otherwise current (empty: none, or the
+    whole payload is outdated - :func:`city_cache_missing_building_parts` decides that)."""
+    return STALE_LAYERS_BY_VERSION.get(int(payload.get("city_pipeline_version") or 0), frozenset())

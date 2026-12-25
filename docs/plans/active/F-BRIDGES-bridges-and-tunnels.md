@@ -36,6 +36,8 @@ tunnels should not be printed on top of the hill they pass under.
   for waterways) are left out of the print, and `waterway` culverts are left out of the water
   cut, so streams no longer cut through roads where they pass underneath. This step is small
   and can ship first.
+  *Waterways part done 2026-12-25* (`fetch.is_underground_water`, cache v6; decision in
+  [osm-water-hydrology.md](../../decisions/osm-water-hydrology.md)). Road and rail tunnels are still open.
 - **Level decks.** A bridge segment (a run of consecutive `bridge=yes` edges) becomes a deck:
   its height runs straight between the terrain heights at its two ends (the abutments) plus the
   road offset, and it is built as a flat-bottomed prism of at least 0.6 mm thickness (three
