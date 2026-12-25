@@ -495,3 +495,16 @@ class TestHostPin:
         ox = _FakeOx()
         osm.install_dns_pin(ox)   # no _http: nothing to patch, no error
         assert not hasattr(ox, "_http")
+
+
+def test_osmnx_http_cache_goes_to_the_cache_root(tmp_path, monkeypatch):
+    """osmnx's raw answers must not pile up in ./cache inside the project (OneDrive)."""
+    import types
+
+    import geo2stl.cache as gc
+    from geo2stl.osm import use_osmnx_cache_folder
+    monkeypatch.setattr(gc, "CACHE_ROOT", tmp_path)
+    ox = types.SimpleNamespace(settings=types.SimpleNamespace(cache_folder="./cache"))
+    use_osmnx_cache_folder(ox)
+    assert ox.settings.cache_folder == str(tmp_path / "osmnx_raw")
+    use_osmnx_cache_folder(types.SimpleNamespace())   # a stand-in without settings is left alone

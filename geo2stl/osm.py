@@ -18,6 +18,7 @@ import logging
 import socket
 import threading
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -260,6 +261,22 @@ def install_dns_pin(ox=None) -> None:
         socket.getaddrinfo = _pinned_getaddrinfo
 
 
+def use_osmnx_cache_folder(ox) -> None:
+    """Keep osmnx's own HTTP cache in ``<CACHE_ROOT>/osmnx_raw``.
+
+    osmnx writes every raw Overpass answer to ``settings.cache_folder`` (default
+    ``./cache`` under the working directory): 2.9 GB of ``<sha1>.json`` files had piled
+    up at the cache root and in the project folder, in OneDrive, with nothing reading
+    or pruning them (cache audit, 2026-12-24). The app's own ``osm`` entries are the
+    cache; this folder only has to be out of the project tree.
+    """
+    import geo2stl.cache as _gc
+    try:
+        ox.settings.cache_folder = str(Path(_gc.CACHE_ROOT) / "osmnx_raw")
+    except AttributeError:   # a stand-in without settings (tests)
+        pass
+
+
 def use_overpass_endpoint(ox, endpoint: str, query_timeout_s: float) -> None:
     """Point osmnx at ``endpoint`` with bounded connect and query timeouts.
 
@@ -276,6 +293,7 @@ def use_overpass_endpoint(ox, endpoint: str, query_timeout_s: float) -> None:
     (:func:`install_dns_pin`).
     """
     install_dns_pin(ox)
+    use_osmnx_cache_folder(ox)
     ox.settings.overpass_url = endpoint
     ox.settings.overpass_rate_limit = endpoint.startswith("https://overpass-api.de")
     ox.settings.requests_timeout = (CONNECT_TIMEOUT_S, query_timeout_s)
@@ -297,6 +315,7 @@ def configure_osmnx(ox=None, query_timeout_s: float = 180) -> str | None:
         except ImportError:
             return None
     install_dns_pin(ox)
+    use_osmnx_cache_folder(ox)
     endpoints = healthy_overpass_endpoints() or unconfirmed_overpass_endpoints()
     if not endpoints:
         return None
