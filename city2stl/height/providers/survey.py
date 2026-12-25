@@ -73,7 +73,8 @@ usgs_3dep_ept = SimpleNamespace(
 )
 
 #: name -> provider (module-like: name, label, resolution_m, covers, ndsm_for_bbox).
-#: Order is preference where two overlap (Andalucía: REDIAM 1 m before CNIG 2.5 m).
+#: Order is listing order. A provider with ``buildings = False`` (REDIAM: a vegetation model,
+#: building cells interpolated) is listed but never picked for buildings automatically.
 PROVIDERS = {p.name: p for p in (ign_lidarhd, rediam_mdhn, cnig_mdsn, cuzk_dmp, usgs_3dep,
                                   usgs_3dep_ept)}
 
@@ -118,7 +119,8 @@ def available_for_bbox(bbox) -> list[dict]:
         if p is usgs_3dep_ept and not lidar_3dep_ept_laspy.available():
             note = "needs laspy[lazrs]"
         out.append({"name": p.name, "label": p.label, "resolution_m": p.resolution_m,
-                    "available": bool(p.covers(bbox)) and not note, "note": note})
+                    "available": bool(p.covers(bbox)) and not note, "note": note,
+                    "buildings": bool(getattr(p, "buildings", True))})
     return out
 
 

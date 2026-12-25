@@ -12,7 +12,30 @@ from shapely.geometry import box, mapping
 from city2stl.height import service, survey_fill
 from city2stl.height.providers._survey import lonlat_grid
 
-# Central Granada (Andalucía: CNIG primary, REDIAM fallback), ~110 x 130 m.
+#: The shipped sources: CNIG only, no fallback (REDIAM dropped for buildings 2026-12-25).
+SHIPPED_SOURCES = survey_fill.FILL_SOURCES
+
+
+@pytest.fixture(autouse=True)
+def _with_fallback(monkeypatch):
+    """Most tests exercise the fallback mechanism, which the shipped sources no longer use: put
+    a fallback back (named rediam_mdhn, the provider that held the slot) so it stays covered."""
+    monkeypatch.setattr(survey_fill, "FILL_SOURCES",
+                        (survey_fill.FillSource("cnig_mdsn", fallback="rediam_mdhn"),))
+
+
+def test_shipped_fill_never_reads_rediam(monkeypatch):
+    monkeypatch.setattr(survey_fill, "FILL_SOURCES", SHIPPED_SOURCES)
+    assert all(src.fallback is None for src in SHIPPED_SOURCES)
+    t, rasters = _rasters()
+    calls = []
+    out, stats = survey_fill.fill_default_heights(_city(t), BBOX, fetch=_fetcher(rasters, calls))
+    assert [c[0] for c in calls] == ["cnig_mdsn"]
+    assert stats["by_source"] == {"cnig_mdsn": 2}
+    assert _by_name(out)["B"]["height_source"] == "default"
+
+
+# Central Granada (Andalucía: CNIG primary), ~110 x 130 m.
 BBOX = (37.1800, 37.1790, -3.5990, -3.6005)
 # Madrid: Spain (CNIG) but outside Andalucía (no REDIAM).
 MADRID = (40.4180, 40.4170, -3.7030, -3.7045)

@@ -7,6 +7,39 @@ providers are merged and ranked, and how height accuracy is measured. Related:
 
 Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`, `ob25/`, `support/`, `tri/`, `modeleval/`, `depthstudy/`, `docs_*.md`, `new_cities/README.md`) were temporary; copies (no images, no file over 50 MB) are in `Code/claude/scratch_backup_2026-10-09/`; `anchors/` (2026-10-10) is in `Code/claude/scratch_backup_2026-10-10/` (scripts, logs, tables and the changed-row list, no pickles or tiles).
 
+### 2026-12-25 — REDIAM MDHN is no longer a building-height source
+- **Decision** (the user, 2026-12-25, "Yes, drop it"): REDIAM MDHN is dropped for buildings everywhere.
+  - The survey fill has no fallback; `survey_fill.FILL_SOURCES` is CNIG only.
+  - The landmark nDSM "auto" choice skips it (`rediam_mdhn.buildings = False`).
+  - The 11 Granada Cathedral parts that took REDIAM heights now take CNIG west of lon -3.5994.
+    To the east, where CNIG reads 8-13 m low, they take the OSM tag (rotunda buttress piers: 40 m).
+  - The lidar check (`claude/scripts/albaicin_error_breakdown.py`) compares against IDEE ground + CNIG only.
+  - REDIAM stays for trees (`canopy.py`) and for a landmark nDSM that a user picks by name.
+- **Why:** the raw 1 m cells of the COG are stored lossless (deflate, predictor 3) and were read at
+  full resolution, so the defects are in the product, not in our reading:
+  - Building cells are removed and left as axis-aligned rectangular voids: 113 of 135 void blobs
+    over the cathedral are solid rectangles.
+  - Holes near them are refilled by straight-line interpolation along rows or columns: 52 % of
+    cells over 2 m over the cathedral are linear along the row. These are the streaks, carrying
+    20-40 m wall and tree tops across roofs.
+  - Whole 2 km source sheets are missing: a void edge at exactly N 4,124,000 north of Granada.
+  - Granada Centro, cells 4+ m inside buildings: REDIAM median 7.4 m against CNIG 14.3 m. Within
+    2 m of CNIG on only 16 % of building cells.
+- **Result (lidar check, CNIG only, ground aligned on cells whose model top is terrain, road or grass):**
+
+  | Window | Independent buildings | Median | \|err\| median | p90 | Within 3 m |
+  |---|---|---|---|---|---|
+  | Albaicín | n 4,356 | +0.8 | 1.8 | 4.9 | 75 % |
+  | Centro | n 3,705 | +1.0 | 1.9 | 6.4 | 68 % |
+
+  Walls, fortifications and trees can no longer be checked: CNIG holds only the building class.
+- **Rejected:** masking only REDIAM's interpolated cells and keeping the rest. The voids sit on the
+  buildings themselves, so what is left over a town is mostly walls and trees.
+- **Open:** `city2stl/skyline/benchmark_geometry.py::FALLBACKS["granada"] = "rediam_mdhn"` (benchmark
+  truth) belongs to the Skyline session and is unchanged. The models built before this change
+  still carry REDIAM survey heights (54 Albaicín buildings) until they are rebuilt.
+- **Supersedes / superseded by:** the 2026-10-17 "REDIAM only as a fallback" entry; —.
+
 ### 2026-12-23 — Photo heights add nothing to Granada; the source ranking is kept
 - **Decision:** no change to `city2stl/panorama_heights.py::apply_heights` or its `KEEP_SOURCES`
   rule. Measured photo heights do not replace OSM levels or the lidar survey.

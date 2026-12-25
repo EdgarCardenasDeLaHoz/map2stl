@@ -439,7 +439,9 @@ def _resolve_ndsm(oid: str, spec: dict, feats: list[dict], fetch) -> LandmarkOve
     fetch = fetch or survey.ndsm_for_bbox
     bbox = _footprint_bbox(feats, NDSM_MARGIN_M)
     provider = str(spec.get("provider") or "auto")
-    names = ([p["name"] for p in survey.available_for_bbox(bbox) if p["available"]]
+    # "auto" takes building-height sources only (REDIAM is a vegetation model: not picked).
+    names = ([p["name"] for p in survey.available_for_bbox(bbox)
+              if p["available"] and p.get("buildings", True)]
              if provider == "auto" else [provider])
     if not names:
         raise LandmarkError("no surveyed nDSM source covers this building")

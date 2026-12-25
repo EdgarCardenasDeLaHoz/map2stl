@@ -277,6 +277,24 @@ class TestResolve:
                                  BUILDINGS["features"], ndsm_fetch=fetch)
 
 
+    def test_ndsm_auto_skips_non_building_sources(self, monkeypatch):
+        """REDIAM (a vegetation model with interpolated building cells) is never picked by "auto"."""
+        from city2stl.height.providers import survey
+        monkeypatch.setattr(survey, "available_for_bbox", lambda bbox: [
+            {"name": "rediam_mdhn", "available": True, "buildings": False},
+            {"name": "cnig_mdsn", "available": True, "buildings": True}])
+        arr, t = _gable_ndsm()
+        calls = []
+
+        def fetch(name, bbox, res):
+            calls.append(name)
+            return arr, t
+
+        got = lm.resolve_overrides({"way/1": {"kind": "ndsm", "provider": "auto"}},
+                                   BUILDINGS["features"], ndsm_fetch=fetch)
+        assert calls == ["cnig_mdsn"] and got["way/1"].source == "cnig_mdsn"
+
+
 def test_build_city_model_passes_overrides():
     mesh = trimesh.creation.box((8.0, 4.0, 2.0))
     ov = {"way/1": {"kind": "mesh", "mesh": mesh}}

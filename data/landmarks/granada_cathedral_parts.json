@@ -1,11 +1,11 @@
 {
- "source": "OSM building:part geometry (Overpass cache 403ac47a); heights from REDIAM MDHN 1 m (2020-21) and CNIG MDSn edificacion 2.5 m p95 over each part's own area, es.wikipedia published figures, else OSM tag",
+ "source": "OSM building:part geometry (Overpass cache 403ac47a); heights from CNIG MDSn edificacion 2.5 m p95 over each part's own area (REDIAM MDHN dropped 2026-12-25: interpolated building cells), es.wikipedia published figures, else OSM tag",
  "licence": "Geometry ids: OpenStreetMap contributors, ODbL. Survey: REDIAM (Junta de Andalucia, free reuse with attribution, licence unconfirmed) and CNIG/IGN (CC BY 4.0). Published figures: es.wikipedia, CC BY-SA.",
  "landmarks": {
   "way/124069145": {
    "kind": "parts",
    "name": "Catedral de Granada",
-   "source": "REDIAM/CNIG nDSM p95 per part; CNIG not used east of lon -3.5994 (reads 8-13 m low there); published: nave 34.5 m, side naves 26.5 m (floors), rotunda 45 m top",
+   "source": "CNIG nDSM p95 per part (REDIAM dropped 2026-12-25); CNIG not used east of lon -3.5994 (reads 8-13 m low there); published: nave 34.5 m, side naves 26.5 m (floors), rotunda 45 m top",
    "parts": {
     "way/1524283507": {
      "height_m": 16.5,
@@ -16,12 +16,12 @@
      "height_from": "osm_tag"
     },
     "way/1525113054": {
-     "height_m": 25.7,
+     "height_m": 27.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "north-west chapel",
-     "height_from": "rediam"
+     "height_from": "cnig"
     },
     "way/1525113055": {
      "height_m": 29.3,
@@ -56,20 +56,20 @@
      "height_from": "published"
     },
     "way/1525113059": {
-     "height_m": 32.6,
+     "height_m": 26.5,
      "min_height": 0.0,
      "roof:shape": "hipped",
      "roof:height": 6.1,
      "role": "side nave",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM 32.6; CNIG reads low east of -3.5994)"
     },
     "way/1525113060": {
-     "height_m": 29.5,
+     "height_m": 26.5,
      "min_height": 0.0,
      "roof:shape": "hipped",
      "roof:height": 3.0,
      "role": "side nave",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM 29.5; CNIG reads low east of -3.5994)"
     },
     "way/1525113061": {
      "height_m": 26.5,
@@ -80,12 +80,12 @@
      "height_from": "published"
     },
     "way/1525113062": {
-     "height_m": 26.0,
+     "height_m": 21.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "south-east chapels",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM 26.0; CNIG 21.1 agrees)"
     },
     "way/1525113063": {
      "height_m": 35.8,
@@ -112,12 +112,12 @@
      "height_from": "cnig"
     },
     "way/1525113066": {
-     "height_m": 33.7,
+     "height_m": 28.1,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "south portal gable",
-     "height_from": "rediam"
+     "height_from": "cnig (was REDIAM 33.7)"
     },
     "way/1525113067": {
      "height_m": 31.9,
@@ -184,52 +184,52 @@
      "height_from": "osm_tag"
     },
     "way/1525113075": {
-     "height_m": 39.1,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113076": {
-     "height_m": 38.2,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113077": {
-     "height_m": 38.4,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113078": {
-     "height_m": 38.7,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113079": {
-     "height_m": 41.7,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113080": {
-     "height_m": 41.2,
+     "height_m": 40.0,
      "min_height": 0.0,
      "roof:shape": "flat",
      "roof:height": 0.0,
      "role": "rotunda buttress pier",
-     "height_from": "rediam"
+     "height_from": "osm_tag (was REDIAM, ~39-42)"
     },
     "way/1525113081": {
      "height_m": 26.0,

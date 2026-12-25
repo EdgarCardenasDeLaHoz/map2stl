@@ -44,12 +44,14 @@ Sources, per region (:data:`FILL_SOURCES`; the first entry whose primary covers 
   class only, at 2.5 m, from the 2008-15 coverage. Over Granada it read 23,308
   levels-tagged buildings at a median |Δ| of 2.81 m against levels x 3.2 m minus the roof
   level, with every footprint cell valid.
-- **Fallback, Andalucía:** ``rediam_mdhn``, REDIAM MDHN, used only where CNIG reads under
-  :data:`NO_BUILDING_M` on the footprint or has no value there. Those are structures
-  outside CNIG's building class (Alhambra towers, ruins) or built after its survey. REDIAM
-  is a vegetation-height product: classified buildings are suppressed, so over an ordinary
-  building it reads low or void (Granada: p90 8.9 m where CNIG reads 14.6 m). It is
-  therefore never a primary building source.
+- **No fallback.** REDIAM MDHN (Andalucía, 1 m) was the fallback where CNIG reads under
+  :data:`NO_BUILDING_M` until 2026-12-25. It is dropped for building heights: it is a
+  vegetation model whose building cells were removed and the holes refilled by row- and
+  column-wise interpolation, so over a town it holds rectangular voids and 20-40 m streaks
+  smeared across roofs (Granada Centro, cells 4+ m inside buildings: median 7.4 m where CNIG
+  reads 14.3 m; within 2 m of CNIG on only 16 % of building cells). See
+  ``docs/decisions/building-heights.md``. :class:`FillSource` keeps its ``fallback`` slot
+  for a future validated source.
 - **Not in the fill until validated against tagged heights:** IGN LiDAR HD (France), ČÚZK
   (Czechia), USGS 3DEP (the US has its own per-footprint lidar pass,
   ``service._enhance_from_lidar``). See ``docs/decisions/building-heights.md``.
@@ -111,7 +113,7 @@ class FillSource:
 
 
 #: Validated survey sources for the fill, first match wins (see the module docstring).
-FILL_SOURCES: tuple[FillSource, ...] = (FillSource("cnig_mdsn", fallback="rediam_mdhn"),)
+FILL_SOURCES: tuple[FillSource, ...] = (FillSource("cnig_mdsn"),)
 
 
 def _providers():

@@ -32,6 +32,12 @@ logger = logging.getLogger(__name__)
 name = "rediam_mdhn"
 label = "REDIAM MDHN (Andalucía, 1 m, 2020-21)"
 resolution_m = 1.0
+#: Not a building-height source (2026-12-25): the landmark nDSM "auto" choice skips it and
+#: the default-height fill does not read it. It stays for trees (``city2stl.canopy``) and
+#: for an explicitly chosen landmark nDSM. Why: building cells are removed and the holes
+#: refilled by row/column interpolation (rectangular voids, streaks across roofs);
+#: ``docs/decisions/building-heights.md``.
+buildings = False
 
 COG_URL = ("https://portalrediam.cica.es/repositorio/01_CARACTERIZACION_TERRITORIO/"
            "07_BASES_REF_ELEV/07_ALTURA_NORMALIZADA/01_PROYECTOS_REGIONALES/"
