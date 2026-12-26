@@ -116,7 +116,13 @@ async def get_terrain_dem(
     projection = params.get("projection", "none")
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
-    dem_source = params.get("dem_source", "local")
+    from app.server.core.dem_cache import default_source
+    from geo2stl.dem import DEM_SOURCE_INFO as _VALID_DEM_SOURCES  # same set as the session's
+    dem_source = params.get("dem_source") or default_source()
+    if dem_source not in _VALID_DEM_SOURCES:
+        return error_response(
+            f"Unknown dem_source {dem_source!r}. Valid values: {sorted(_VALID_DEM_SOURCES)}",
+            status=400)
 
     err = _validate_bbox(north, south, east, west) or _validate_dim(dim)
     if err:
@@ -253,6 +259,11 @@ async def get_terrain_dem(
             response_content["source_note"] = (
                 f"{asked['label']} covers at most {asked['max_area_km2']:,} km²; this "
                 f"{bbox_area_km2(north, south, east, west):,.0f} km² area uses {got['label']}.")
+        if dem_source == "COP_AWS":
+            from geo2stl.dem import copernicus_fallback_note
+            _cop_note = copernicus_fallback_note(north, south, east, west)
+            if _cop_note and _cop_note not in _water_notes:
+                _water_notes.append(_cop_note)    # a noted DEM is not cached
         if _water_notes:
             response_content["source_note"] = " ".join(
                 [n for n in (response_content.get("source_note"), *_water_notes) if n])

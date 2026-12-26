@@ -67,6 +67,8 @@ def _dem_sources() -> dict:
     except Exception:
         h5_ok = False
     from app.server.core import tile_store
+    from geo2stl import copernicus_aws, idee_mdt
+    from geo2stl.dem import DEM_SOURCE_INFO
     local = tile_store.status()
     return {
         "local": {"label": "Local SRTM Tiles", "available": local["available"],
@@ -75,6 +77,14 @@ def _dem_sources() -> dict:
         "h5_local": {"label": "Local SRTM H5 (~90m)", "available": h5_ok},
         "opentopo": {"label": "OpenTopography (SRTM/COP/ALOS)", "available": has_key,
                      "note": None if has_key else "Add an API key in the Keys panel to enable."},
+        # Keyless sources, labelled from geo2stl.dem.DEM_SOURCE_INFO (the table the
+        # /api/terrain/sources list is built on), so a new source cannot be left out here.
+        copernicus_aws.SOURCE_ID: {
+            "label": DEM_SOURCE_INFO[copernicus_aws.SOURCE_ID]["label"],
+            "available": True, "note": copernicus_aws.NOTE},
+        idee_mdt.SOURCE_ID: {
+            "label": DEM_SOURCE_INFO[idee_mdt.SOURCE_ID]["label"],
+            "available": True, "note": idee_mdt.NOTE},
     }
 
 

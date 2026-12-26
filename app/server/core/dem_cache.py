@@ -58,7 +58,9 @@ DEM_CACHE_SCHEMA_VERSION = 5
 # fields through here, so "absent" means the same thing on both sides.
 DEM_SETTING_DEFAULTS: dict[str, Any] = {
     "dim": 600,
-    "dem_source": "local",
+    # Placeholder only: an absent source resolves to geo2stl.dem.default_dem_source()
+    # (see normalize_dem_settings), the same default the route uses.
+    "dem_source": "COP_AWS",
     "depth_scale": 0.5,
     "water_scale": 0.05,
     "subtract_water": True,
@@ -90,6 +92,14 @@ _COERCE = {
 }
 
 
+def default_source() -> str:
+    """The DEM source an absent ``dem_source`` means: ``geo2stl.dem.default_dem_source``
+    for the configured OpenTopography key (what ``/api/settings/default`` gives a new region)."""
+    from geo2stl import opentopo
+    from geo2stl.dem import default_dem_source
+    return default_dem_source(bool(opentopo.get_api_key()))
+
+
 def normalize_dem_settings(settings: dict | None) -> dict[str, Any]:
     """Return every key-relevant DEM setting, defaulted and type-coerced.
 
@@ -100,6 +110,8 @@ def normalize_dem_settings(settings: dict | None) -> dict[str, Any]:
     src = settings or {}
     out: dict[str, Any] = {}
     for name, default in DEM_SETTING_DEFAULTS.items():
+        if name == "dem_source":
+            default = default_source()
         value = src.get(name, default)
         if value is None:
             value = default

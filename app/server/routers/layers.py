@@ -206,12 +206,17 @@ async def mesh_auto_register(upload_id: str, body: MeshAutoRegisterRequest):
 
 @router.get("/api/layers/mesh/library")
 async def list_mesh_library():
-    """List STL/OBJ files under the configured mesh library dir, grouped by city."""
+    """List STL/OBJ files under the configured mesh library dir, grouped by city.
+
+    A PC without the library folder is a normal setup, not a missing resource: it gets an
+    empty list with ``configured: false`` and the reason in ``note`` (a 404 here was logged
+    as a console error on every page load).
+    """
     try:
         cities = mesh_import.list_library()
-        return JSONResponse(content={"cities": cities})
+        return JSONResponse(content={"cities": cities, "configured": True})
     except mesh_import.MeshImportError as e:
-        return error_response(str(e), status=404)
+        return JSONResponse(content={"cities": [], "configured": False, "note": str(e)})
 
 
 @router.post("/api/layers/mesh/library/{rel_path:path}/location")

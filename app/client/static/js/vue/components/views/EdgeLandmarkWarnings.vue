@@ -72,10 +72,11 @@ async function check(bbox: any) {
   store.edgeLandmarks = { key, loading: true, error: null, landmarks: [] };
   const { data, error } = await w.api.geocode.edgeLandmarks(box, signal);
   if (signal.aborted) return;
-  if (error) console.warn('Edge landmark check failed:', error);
-  const landmarks: Landmark[] = error ? [] : (data?.landmarks || []);
+  const failure = error || data?.unavailable;   // unavailable: the server's Overpass query failed
+  if (failure) console.warn('Edge landmark check failed:', failure);
+  const landmarks: Landmark[] = failure ? [] : (data?.landmarks || []);
   // No toast: the chip itself (role=status) announces the count.
-  store.edgeLandmarks = { key, loading: false, error: error ? String(error) : null, landmarks };
+  store.edgeLandmarks = { key, loading: false, error: failure ? String(failure) : null, landmarks };
   open.value = false;
 }
 

@@ -7,6 +7,7 @@ that triggers a JS error or unhandled promise rejection fails automatically.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import subprocess
@@ -16,7 +17,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -29,6 +30,28 @@ def _free_port() -> int:
     port = s.getsockname()[1]
     s.close()
     return port
+
+
+# Regions every e2e server starts with, so the suite never depends on the user's own data.db.
+# Boxes are 0.5 deg (~50 km, over the 25 km "city" diagonal, so the Extrude tab offers the plain
+# STL/3MF/OBJ formats) with different bboxes. TOWN_REGION is a ~5 km box: a city-sized region.
+SEED_REGIONS: list[dict] = [
+    {"name": f"E2E Region {i:02d}", "label": "E2E",
+     "north": 40.0 + i * 1.0 + 0.5, "south": 40.0 + i * 1.0,
+     "east": -105.0 + i * 1.0 + 0.5, "west": -105.0 + i * 1.0}
+    for i in range(16)
+]
+TOWN_REGION: dict = {"name": "ZZ E2E Town", "label": "E2E",
+                     "north": 40.05, "south": 40.0, "east": -104.95, "west": -105.0}
+SEED_REGIONS.append(TOWN_REGION)
+
+
+def _seed_regions(url: str) -> None:
+    """Create SEED_REGIONS through the app's own API."""
+    for region in SEED_REGIONS:
+        req = Request(f"{url}/api/regions", data=json.dumps(region).encode(),
+                      headers={"Content-Type": "application/json"}, method="POST")
+        urlopen(req, timeout=10).read()
 
 
 def _run_uvicorn(*, test_mode: bool) -> Iterator[str]:
@@ -48,8 +71,10 @@ def _run_uvicorn(*, test_mode: bool) -> Iterator[str]:
     env = dict(os.environ)
     if test_mode:
         env["MAP2STL_TEST_MODE"] = "1"
-    with tempfile.TemporaryDirectory(prefix="map2stl_e2e_cache_") as cache_dir:
+    with tempfile.TemporaryDirectory(prefix="map2stl_e2e_cache_", ignore_cleanup_errors=True) as cache_dir:
         env["MAP2STL_CACHE"] = cache_dir
+        # A throwaway database per server session (hermetic: never the checkout's data.db).
+        env["MAP2STL_DB_PATH"] = str(Path(cache_dir) / "e2e_data.db")
         proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "app.server.server:app",
              "--port", str(port), "--host", "127.0.0.1"],
@@ -71,6 +96,7 @@ def _run_uvicorn(*, test_mode: bool) -> Iterator[str]:
             raise RuntimeError("uvicorn did not become ready in 30s")
 
         try:
+            _seed_regions(url)
             yield url
         finally:
             proc.terminate()
@@ -118,6 +144,7 @@ def strict_page(page):
     page.on("console", _on_console)
     page.on("pageerror", _on_page_error)
     # The console line for a failed fetch has no URL; keep them to name it in the failure.
+    page.on("requestfailed", lambda r: bad_responses.append(f"FAILED {r.method} {r.url} ({r.failure})"))
     page.on("response", lambda r: bad_responses.append(f"{r.status} {r.request.method} {r.url}") if r.status >= 400 else None)
 
     yield page
@@ -142,9 +169,54 @@ _IGNORED_PATTERNS: tuple[str, ...] = (
 
 
 @pytest.fixture(scope="session")
-def browser_type_launch_args(browser_type_launch_args: dict) -> dict:
-    """Render WebGL on the GPU (D3D11 via ANGLE); without it Chromium falls back to swiftshader on the CPU."""
-    return {**browser_type_launch_args, "args": [*browser_type_launch_args.get("args", []), "--use-angle=d3d11"]}
+def browser_type_launch_args(browser_type_launch_args: dict, browser_type) -> dict:
+    """Render WebGL on the GPU (D3D11 via ANGLE); without it Chromium falls back to swiftshader on the CPU.
+
+    When Playwright's own Chromium build for this version is not downloaded (e.g. only a
+    newer build sits in ms-playwright), use the installed Edge instead of erroring every test;
+    ``--browser-channel`` on the command line still wins.
+    """
+    args = {**browser_type_launch_args,
+            "args": [*browser_type_launch_args.get("args", []), "--use-angle=d3d11"]}
+    if (browser_type.name == "chromium" and "channel" not in args
+            and not Path(browser_type.executable_path).exists()):
+        args["channel"] = "msedge"
+    return args
+
+
+@pytest.fixture
+def browser(browser_type, browser_type_launch_args) -> Iterator:
+    """One browser per test instead of one per session.
+
+    With the installed Edge (the fallback above), the browser process exits once a
+    single-file download (.stl/.3mf/.obj) has finished, so every later test in a shared
+    session failed in ``new_context`` with "Target page, context or browser has been closed".
+    A browser per test costs about a second and contains that.
+    """
+    b = browser_type.launch(**browser_type_launch_args)
+    yield b
+    try:
+        b.close()
+    except Exception:  # already gone
+        pass
+
+
+# 1x1 transparent PNG, served for every third-party map tile.
+_BLANK_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+    "0000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
+_TILE_HOSTS = ("tile.openstreetmap.org", "basemaps.cartocdn.com", "arcgisonline.com",
+               "tile.opentopomap.org", "stadiamaps.com")
+
+
+@pytest.fixture(autouse=True)
+def _offline_map_tiles(context) -> None:
+    """Serve a blank tile for third-party basemaps. A page that waits on a tile server that
+    is slow or unreachable logs ``net::ERR_CONNECTION_TIMED_OUT`` to the console, which the
+    strict gate turns into a failure unrelated to the app."""
+    context.route(
+        lambda url: any(h in url for h in _TILE_HOSTS),
+        lambda route: route.fulfill(status=200, content_type="image/png", body=_BLANK_PNG))
 
 
 @pytest.fixture(autouse=True)

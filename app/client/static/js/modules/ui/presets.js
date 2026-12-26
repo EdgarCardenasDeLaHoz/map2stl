@@ -28,6 +28,7 @@
 import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
 import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
 import { storedRotation } from '../layers/view-rotation.js';
+import { selectedDemSource } from '../dem/dem-source.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -271,7 +272,7 @@ function collectAllSettings() {
             depth_scale: _flt('paramDepthScale', 0.5),
             water_scale: _flt('paramWaterScale', 0.05),
             subtract_water: _chk('paramSubtractWater', true),
-            dem_source: _str('paramDemSource', 'local'),
+            dem_source: selectedDemSource(),
             show_sat: false,
         },
         projection: {

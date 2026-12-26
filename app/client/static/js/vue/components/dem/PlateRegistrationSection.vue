@@ -154,6 +154,7 @@ async function loadLibrary() {
   const { data, error } = await api().mesh.library();
   if (error) { libraryError.value = error; return; }
   libraryCities.value = data.cities || [];
+  if (data.configured === false && data.note) libraryError.value = data.note;
 }
 
 async function loadPacks() {

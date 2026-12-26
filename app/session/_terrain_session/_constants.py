@@ -37,8 +37,8 @@ _DEFAULT_SETTINGS: dict = {
         "depth_scale":         0.5,
         "water_scale":         0.05,
         "subtract_water":      True,
-        # "local"|"h5_local"|"SRTMGL1"|...
-        "dem_source":          "local",
+        # "local"|"h5_local"|"SRTMGL1"|...; the no-key default of geo2stl.dem.default_dem_source
+        "dem_source":          "COP_AWS",
         # include ESA/JRC land-cover overlay in DEM response
         "show_sat":            False,
     },

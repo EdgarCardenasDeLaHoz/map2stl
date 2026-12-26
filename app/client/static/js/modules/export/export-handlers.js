@@ -48,6 +48,7 @@ import { FEATURE_SOURCES } from '../layers/composite-spec.js';
 import { overridesForBuild } from '../layers/landmark-overrides.js';
 import { EXPORT_STALL_TIMEOUT_MS, createStallWatch, exportProgressText } from './export-poll.js';
 import { bodyHash } from './pieces-utils.js';
+import { selectedDemSource } from '../dem/dem-source.js';
 import { parseBedSize } from './print-scale.js';
 import { cutFilename, decodeRecipeHeader, getActiveCut, sidecarName, withCut } from './cut-state.js';
 
@@ -145,7 +146,7 @@ function _demSettings() {
         },
         dem: snapshot?.dem ? { ...snapshot.dem } : {
             dim: parseInt(document.getElementById('paramDim')?.value, 10) || 600,
-            dem_source: document.getElementById('paramDemSource')?.value || 'local',
+            dem_source: selectedDemSource(),
             projection: proj.projection,
             depth_scale: p.depthScale ?? 0.5,
             water_scale: p.waterScale ?? 0.05,

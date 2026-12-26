@@ -19,7 +19,10 @@ Directory layout (under map2stl/cache/, or $MAP2STL_CACHE)
   ├── osm/        {key}.json.gz  (+ {key}.params.json: its bbox, tol, min_area)
   ├── geocode/    {key}.json.gz   (JSON cache: Nominatim search results)
   ├── landmarks/  {key}.json.gz   (JSON cache: notable OSM features near a bbox)
-  └── opentopo/   {key}.tif  (raw GeoTIFFs from OpenTopography API)
+  ├── opentopo/   {key}.tif  (raw GeoTIFFs from OpenTopography API)
+  ├── copernicus_aws/  {key}.npy  (stitched Copernicus DEM grids, geo2stl.copernicus_aws)
+  ├── idee_mdt/        {key}.tif / .npy  (IDEE MDT05 grids, geo2stl.idee_mdt)
+  └── shared_base/     {key}.npz + .json  (shared base elevation grids, dem.shared_base_grid)
 
 Every function reads the module-global ``CACHE_ROOT`` at call time, so tests
 redirect the whole cache by patching ``geo2stl.cache.CACHE_ROOT``. Pruning,
@@ -76,6 +79,9 @@ NAMESPACE_TTL = {
     "osm":         7 * 86400,  # 7 days
     "composite":  30 * 86400,   # 30 days (city rasters tied to OSM data)
     "opentopo":   90 * 86400,   # 90 days (raw GeoTIFFs rarely change)
+    "copernicus_aws": 90 * 86400,   # 90 days (static DEM; same as opentopo)
+    "idee_mdt":   90 * 86400,   # 90 days (static DEM; the folder idee_mdt.CACHE_PATH uses)
+    "shared_base": 30 * 86400,  # 30 days (derived from DEM grids, like "dem")
     "hydrology":  30 * 86400,   # 30 days (river network rarely changes)
     "trails":      7 * 86400,   # 7 days (OSM-derived; tracks OSM's own TTL)
     "trails_osm":  7 * 86400,   # 7 days (trail FeatureCollections, geo2stl.trails)

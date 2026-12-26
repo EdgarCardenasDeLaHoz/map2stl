@@ -246,3 +246,19 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   4.9 M km2 and reads fine); routing the existing `COP30` / `COP90` ids to AWS when no key (one id,
   two providers, and the OpenTopography variants keep their own cache).
 - **Supersedes / superseded by:** the no-key default of `h5_local` / `local` in the 2026-12-23 entry.
+
+## 2026-12-26 — DEM source defaults and failures are decided by the server, and never silently
+- **Decision:** an absent `dem_source` means `geo2stl.dem.default_dem_source` everywhere (route,
+  export cache key via `app/server/core/dem_cache.py::default_source`, client, session); an unknown one is a 400. The client no
+  longer falls back to `"local"` (`modules/dem/dem-source.js::selectedDemSource`).
+- **Copernicus failure modes:** a tile GLO-30 withholds (Armenia, Azerbaijan; S3 answers 404) is read from GLO-90 instead of
+  coming back flat (`copernicus_aws.py::_read_tile`, `CACHE_VERSION` 2); only 404 means sea, 403 and 5xx raise; an all-sea
+  or fallback grid is never written to disk; a box over `MAX_TILES` raises `TooManyTiles` and the route says which source
+  was used instead (`dem.py::copernicus_fallback_note`). `dem_sampling` reports 3 arcsec for the 90 m bucket.
+- **Also:** region create/update refuses east <= west (antimeridian; every fetch already refused it); the cache prune
+  covers `copernicus_aws`, `idee_mdt`, `shared_base`; diagnostics lists every DEM source; a missing mesh library is an
+  empty list, not a 404.
+- **Why:** found by the 2026-12-26 workflow battery (live AWS probe of 8 edge boxes; coverage survey). The user asked
+  to "run a battery of tests to confirm all workflow paths and assumptions, and improve".
+- **Rejected:** treating 403 as sea (S3 answers 404 for a missing public object; 403 is throttling or auth and must not be
+  cached as flat ground).

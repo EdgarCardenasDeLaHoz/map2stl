@@ -59,7 +59,8 @@ async def edge_landmarks(
 
     Returns ``{landmarks: [{name, class, type, lat, lon, position: inside|outside|crosses,
     edge, distance_m, message}], warn_m, band_m}``, nearest first; ``skipped`` is set
-    (and the list empty) when the box is too large to check.
+    (and the list empty) when the box is too large to check, ``unavailable`` when the
+    Overpass query failed.
     """
     err = validate_bbox(north, south, east, west)
     if err:
@@ -75,6 +76,8 @@ async def edge_landmarks(
         body["landmarks"] = await run_sync(
             _landmarks.edge_landmarks, bbox, warn_m, body["band_m"])
     except Exception as e:
+        # The check is advisory: an Overpass outage (429/504) is reported in the body, not as a
+        # 502 the browser logs as a console error on every region open.
         logger.warning("Edge landmark query failed: %s", e)
-        return error_response(f"Landmark query failed: {e}", 502)
+        body["unavailable"] = f"Landmark check unavailable: {e}"
     return JSONResponse(content=body)

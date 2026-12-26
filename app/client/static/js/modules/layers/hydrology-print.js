@@ -16,6 +16,7 @@
  */
 
 import { bboxLongestSideKm } from '../export/print-scale.js';
+import { selectedDemSource } from '../dem/dem-source.js';
 
 /**
  * Longest ground side (km) from which a region counts as large for rivers: smooth river
@@ -95,8 +96,7 @@ export function loadedDemGrid(appState, doc = globalThis.document) {
     const snapshot = appState?.lastDemRequest?.dem;
     if (!snapshot || !appState?.lastDemData) return null;
     const dim = parseInt(snapshot.dim ?? doc?.getElementById?.('paramDim')?.value, 10) || 600;
-    const demSource = snapshot.dem_source
-        || doc?.getElementById?.('paramDemSource')?.value || 'local';
+    const demSource = snapshot.dem_source || selectedDemSource(doc);
     return { dim, demSource };
 }
 
@@ -110,7 +110,7 @@ export function loadedDemGrid(appState, doc = globalThis.document) {
  */
 export function nextDemGrid(doc = globalThis.document) {
     const dim = parseInt(doc?.getElementById?.('paramDim')?.value, 10) || 600;
-    const demSource = doc?.getElementById?.('paramDemSource')?.value || 'local';
+    const demSource = selectedDemSource(doc);
     return { dim, demSource };
 }
 
@@ -135,12 +135,13 @@ export function hydrologyPrintQuery({
     const q = new URLSearchParams({
         north, south, east, west,
         dim: grid.dim,
-        dem_source: grid.demSource,
         source: river.hydroSource,
         min_order: river.minOrder,
         width_scale: river.widthScale,
         depth_scale: Number.isFinite(depthScale) ? depthScale : 1,
     });
+    // Absent when no source is known: the server then uses its own default.
+    if (grid.demSource) q.append('dem_source', grid.demSource);
     if (projection && projection !== 'none') {
         q.append('projection', projection);
         q.append('maintain_dimensions', maintainDimensions ? 'true' : 'false');

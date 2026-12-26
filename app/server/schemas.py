@@ -84,6 +84,19 @@ class RegionCreate(BoundingBox):
     tags_auto: list[str] | None = Field(None, description="Tags added by detection (subset of tags)")
     tags_removed: list[str] | None = Field(None, description="Tags the user removed; detection never re-adds")
 
+    @_fv("west", mode="after")
+    @classmethod
+    def _east_gt_west(cls, v, info):
+        """A box crossing the antimeridian (east <= west) is refused when it is saved: every
+        fetch rejects it later (core/validation.validate_bbox). Only input is checked, so
+        reading or listing a region already stored that way still works."""
+        east = (getattr(info, "data", {}) or {}).get("east")
+        if east is not None and east <= v:
+            raise ValueError(
+                "east must be greater than west (a box crossing the antimeridian "
+                "is not supported)")
+        return v
+
 
 # ---------------------------------------------------------------------------
 # Cities / OSM

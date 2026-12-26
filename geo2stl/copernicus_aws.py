@@ -9,8 +9,9 @@ by HTTP range read (``/vsicurl/``), from the COG's overviews when the box is lar
   :data:`COARSE_CELL_M`, and no larger than OpenTopography's COP30 cap.
 - ``copernicus-dem-90m`` (GLO-90, ~90 m) otherwise, up to MAX_TILES one-degree tiles.
 
-A tile that is not published (HTTP 404, or S3's 403 for a missing key) is open sea and
-reads 0 m. Network errors raise, so nothing wrong is cached. Output matches
+A tile that is not published (HTTP 404: verified live for both an ocean tile and one
+withheld from GLO-30) is open sea and reads 0 m. Any other status (403, 5xx) and network
+errors raise, so nothing wrong is cached. Output matches
 :func:`geo2stl.opentopo.fetch_opentopo_dem`: float64 metres, longer side *dim*.
 """
 from __future__ import annotations
@@ -50,7 +51,18 @@ _TIMEOUT_S = 20
 MAX_WORKERS = 16
 MAX_TILES = 1500   # ~ 40 x 40 degrees; above this the caller falls back (geo2stl.dem._fetch_copernicus_aws)
 #: Version of the grid on disk; bump when the resampling or stitching changes.
-CACHE_VERSION = 1
+CACHE_VERSION = 2   # 2: tiles withheld from GLO-30 read from GLO-90 (v1 cached them flat)
+
+
+class TooManyTiles(ValueError):
+    """The box needs more than MAX_TILES one-degree tiles (the caller uses a coarser model)."""
+
+    def __init__(self, n_tiles: int, max_tiles: int = None):
+        self.n_tiles = n_tiles
+        self.max_tiles = MAX_TILES if max_tiles is None else max_tiles
+        super().__init__(
+            f"Copernicus DEM: this box needs {n_tiles:,} one-degree tiles; "
+            f"at most {self.max_tiles:,} are read")
 
 
 def cache_dir() -> Path:
@@ -88,7 +100,7 @@ def grid_shape(N, S, E, W, dim) -> tuple[int, int]:
 
 
 def bucket_for(N, S, E, W, shape) -> str:
-    """``"30m"`` or ``"90m"``; raises ValueError above MAX_TILES tiles.
+    """``"30m"`` or ``"90m"``; raises :class:`TooManyTiles` above MAX_TILES tiles.
 
     There is no area cap of the provider's own (OpenTopography's 4,050,000 km2 is its API's
     limit, not the data's): a 20 x 20 degree box (Colombia, 400 tiles) reads in ~90 s cold,
@@ -98,8 +110,7 @@ def bucket_for(N, S, E, W, shape) -> str:
     area = bbox_area_km2(N, S, E, W)
     n_tiles = len(tiles_for_bbox(N, S, E, W))
     if n_tiles > MAX_TILES:
-        raise ValueError(
-            f"Copernicus DEM: this box needs {n_tiles:,} one-degree tiles; at most {MAX_TILES:,} are read")
+        raise TooManyTiles(n_tiles)
     rows, cols = shape
     lat_m = abs(N - S) * M_PER_DEG_LAT / rows
     lon_m = abs(E - W) * M_PER_DEG_LAT * math.cos(math.radians((N + S) / 2)) / cols
@@ -110,10 +121,15 @@ def bucket_for(N, S, E, W, shape) -> str:
 
 @functools.lru_cache(maxsize=2048)
 def _tile_exists(lat0: int, lon0: int, bucket: str) -> bool:
-    """True if the tile is published, False on 404/403 (open sea); anything else raises."""
+    """True if the tile is published, False on 404 (open sea); anything else raises.
+
+    S3 answers 404 for a missing key in these public buckets. A 403 is a real fault (blocked
+    or throttled), not sea. An exception is never cached by ``lru_cache``, so a failed probe
+    is retried on the next call.
+    """
     import requests
     r = requests.head(tile_url(lat0, lon0, bucket), timeout=_TIMEOUT_S)
-    if r.status_code in (403, 404):
+    if r.status_code == 404:
         return False
     r.raise_for_status()
     return True
@@ -138,10 +154,17 @@ def _read_block(lat0, lon0, bucket, bounds, shape) -> np.ndarray:
 
 
 def _read_tile(lat0, lon0, bucket, bounds, shape):
-    """One tile's block, or None when the tile is not published (open sea)."""
-    if not _tile_exists(lat0, lon0, bucket):
-        return None
-    return _read_block(lat0, lon0, bucket, bounds, shape)
+    """One tile's block, or None when the tile is not published (open sea).
+
+    GLO-30 withholds some land tiles that GLO-90 publishes (Armenia and Azerbaijan, e.g.
+    ``N40_00_E044_00``), so a tile missing from the 30 m bucket is read from the 90 m one
+    before it is taken for open sea.
+    """
+    if _tile_exists(lat0, lon0, bucket):
+        return _read_block(lat0, lon0, bucket, bounds, shape)
+    if bucket == "30m" and _tile_exists(lat0, lon0, "90m"):
+        return _read_block(lat0, lon0, "90m", bounds, shape)
+    return None
 
 
 def _stitch(N, S, E, W, shape, bucket, workers=MAX_WORKERS) -> np.ndarray:
@@ -184,7 +207,7 @@ def fetch_copernicus_aws(north: float, south: float, east: float, west: float,
                          dim: int) -> np.ndarray:
     """Copernicus DEM elevation (metres, float64) over the box, longer side *dim* px.
 
-    Cached on disk by (version, bucket, rounded bbox, shape). Raises ValueError for a
+    Cached on disk by (version, bucket, rounded bbox, shape). Raises TooManyTiles (a ValueError) for a
     box over MAX_TILES tiles (the caller then uses a coarser global model) and lets
     network errors propagate.
     """
@@ -203,6 +226,10 @@ def fetch_copernicus_aws(north: float, south: float, east: float, west: float,
     logger.info("Fetching Copernicus DEM %s bbox=(%s,%s,%s,%s) shape=%s",
                 bucket, north, south, east, west, shape)
     grid = _stitch(north, south, east, west, shape, bucket)
+    if not grid.any():
+        # Every tile answered 404 (open sea) or the box is flat at 0 m: not stored, so a tile
+        # published later is picked up. The 404 probes are memoised, so a repeat is cheap.
+        return grid.astype(np.float64)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     def _save(f):

@@ -285,6 +285,14 @@ class TestMeshLibrary:
 
 
 class TestLibraryRoutes:
+    def test_missing_library_dir_is_an_empty_list_not_a_404(self, client, tmp_path, monkeypatch):
+        monkeypatch.setattr(mesh_import, "MICROPOLITAN_STL_DIR", tmp_path / "absent")
+        r = client.get("/api/layers/mesh/library")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["cities"] == [] and body["configured"] is False
+        assert "not found" in body["note"]
+
     def test_list_and_set_location_via_http(self, client, tmp_data_dir, monkeypatch, _library_dir):
 
         r = client.get("/api/layers/mesh/library")

@@ -35,6 +35,7 @@ import {
     compositeInputKey, compositeApplyCheck,
 } from './composite-spec.js';
 import { readHydrologyRiverControls } from './hydrology-print.js';
+import { selectedDemSource } from '../dem/dem-source.js';
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
@@ -561,7 +562,7 @@ async function _hydroContribution(demW, demH) {
     if (!bbox) return null;
     const snapshot = window.appState?.lastDemRequest?.dem;
     const dim = parseInt(snapshot?.dim ?? document.getElementById('paramDim')?.value, 10) || 600;
-    const demSource = snapshot?.dem_source || document.getElementById('paramDemSource')?.value || 'local';
+    const demSource = snapshot?.dem_source || selectedDemSource();
     const body = _hydroBody(bbox, { dim, demSource });
     if (!body) return null;
     const key = JSON.stringify(body) + `->${demW}x${demH}`;
@@ -897,8 +898,7 @@ window.buildCompositeLayerSpec = function buildCompositeLayerSpec(opts = {}) {
     const snapshot = window.appState?.lastDemRequest?.dem;
     const dim = parseInt(snapshot?.dim
         ?? document.getElementById('paramDim')?.value, 10) || 600;
-    const demSource = snapshot?.dem_source
-        || document.getElementById('paramDemSource')?.value || 'local';
+    const demSource = snapshot?.dem_source || selectedDemSource();
     const detail = window.appState?.osmCityDetail || 'full';
     return _buildSpec(params, { dim, demSource, detail }, opts);
 };

@@ -145,7 +145,6 @@ def test_export_cache_fallback_matches_route(client):
     dem = client.get("/api/terrain/dem", params=_q("cosine")).json()
     n, s, e, w = SF
     got = resolve_dem({"bbox": {"north": n, "south": s, "east": e, "west": w},
-                       "dem": {"dim": 600, "projection": "cosine",
-                               "dem_source": "local"}})
+                       "dem": {"dim": 600, "projection": "cosine"}})   # source absent: same default as the route
     assert got is not None
     assert [got[1], got[2]] == dem["dimensions"] == [541, 600]

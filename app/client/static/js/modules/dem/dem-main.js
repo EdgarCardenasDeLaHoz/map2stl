@@ -11,6 +11,7 @@
 'use strict';
 
 import { finiteRange } from './dem-stats.js';
+import { selectedDemSource } from './dem-source.js';
 import { settleProjectionPreview } from './projection-preview.js';
 import { isDemResponseCurrent } from './projection-switch.js';
 import { parseBedSize } from '../export/print-scale.js';
@@ -250,7 +251,7 @@ window.loadDEM = async function loadDEM(highRes = false) {
     }
     const { north, south, east, west } = coords;
 
-    const demSource = document.getElementById('paramDemSource')?.value || 'local';
+    const demSource = selectedDemSource();
     const p = window.appState.demParams;
     const proj = window.getProjectionParams();
 
@@ -263,11 +264,12 @@ window.loadDEM = async function loadDEM(highRes = false) {
         water_scale: p.waterScale,
         subtract_water: p.subtractWater,
         dataset: 'esa',
-        dem_source: demSource,
         projection: proj.projection,
         maintain_dimensions: proj.maintainDimensions,
         clip_valid_region: proj.clipValidRegion,
     });
+    // Absent when no source is known: the server then uses its own default.
+    if (demSource) params.append('dem_source', demSource);
 
     // Record exactly what we asked for. Export sends these settings back so the
     // server can reconstruct the DEM cache key and read the array off disk
@@ -884,6 +886,7 @@ window.populateDemSources = async function populateDemSources(attempt = 0) {
         select.dataset.demSourceListener = '1';
         select.addEventListener('change', () => { select.dataset.demSourceChosen = '1'; });
     }
+    if (data.default_source) window.appState.defaultDemSource = data.default_source;
     const previous = select.dataset.demSourceChosen ? select.value : (data.default_source || select.value);
     select.innerHTML = '';
     // The common sources lead; the rest go under a "More sources" group so the

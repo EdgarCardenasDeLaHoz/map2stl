@@ -126,6 +126,17 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
         # A large box is served from a coarser coverage (server cap): count that one.
         step = idee_mdt.coverage_for(north, south, east, west)[1]
         info = {"arcsec": step * 3600.0, "native_resolution_m": round(step * 111_320)}
+    elif source == copernicus_aws.SOURCE_ID:
+        # The 90 m bucket (3 arcsec) serves a coarse or huge box; a box over the tile cap
+        # is read from the coarser source it falls back to (15 arcsec, ~460 m).
+        try:
+            rows_g, cols_g = max(1, int(grid_shape[0])), max(1, int(grid_shape[1]))
+            bucket = copernicus_aws.bucket_for(north, south, east, west, (rows_g, cols_g))
+        except copernicus_aws.TooManyTiles:
+            info = {"arcsec": 15, "native_resolution_m": 460}
+        else:
+            if bucket == "90m":
+                info = {"arcsec": 3, "native_resolution_m": 90}
     per_deg = 3600.0 / float(info["arcsec"])
     rows = max(1, int(round(abs(north - south) * per_deg)))
     cols = max(1, int(round(abs(east - west) * per_deg)))
@@ -308,7 +319,8 @@ def fetch_layer_data(
     elif source == idee_mdt.SOURCE_ID:
         return idee_mdt.fetch_idee_mdt(north, south, east, west, dim)
     elif source == copernicus_aws.SOURCE_ID:
-        return _fetch_copernicus_aws(north, south, east, west, dim, api_key=api_key)
+        return _fetch_copernicus_aws(north, south, east, west, dim, api_key=api_key,
+                                     notes=notes)
     elif source in OPENTOPO_DATASETS:
         return fetch_opentopo_dem(north, south, east, west,
                                   demtype=source,
@@ -321,14 +333,37 @@ def fetch_layer_data(
         return fetch_local_dem(north, south, east, west, dim, subtract_water=False)
 
 
-def _fetch_copernicus_aws(north, south, east, west, dim, *, api_key=None):
+def _copernicus_fallback_label() -> str:
+    from geo2stl.tiles import get_tile_files
+    return "the local tile store (GEBCO)" if get_tile_files() else "OpenTopography SRTM15+"
+
+
+def copernicus_fallback_note(north, south, east, west) -> str | None:
+    """User-facing note when a COP_AWS box is over the tile cap and a coarser source is used.
+
+    None when the box is within :data:`geo2stl.copernicus_aws.MAX_TILES`. Pure arithmetic
+    on the bbox, so a memoised or cached grid can still be explained.
+    """
+    n = len(copernicus_aws.tiles_for_bbox(north, south, east, west))
+    if n <= copernicus_aws.MAX_TILES:
+        return None
+    return (f"Copernicus DEM: box needs {n:,} tiles (max {copernicus_aws.MAX_TILES:,}); "
+            f"used {_copernicus_fallback_label()} instead.")
+
+
+def _fetch_copernicus_aws(north, south, east, west, dim, *, api_key=None, notes=None):
     """Copernicus DEM from AWS; a box over its MAX_TILES tiles falls back to the local tile
-    store (GEBCO) when it has tiles, else to OpenTopography's SRTM15Plus (needs a key)."""
+    store (GEBCO) when it has tiles, else to OpenTopography's SRTM15Plus (needs a key).
+    Only the tile cap falls back; every other error propagates. The fallback is added to
+    *notes* so the caller can tell the user."""
     try:
         return copernicus_aws.fetch_copernicus_aws(north, south, east, west, dim)
-    except ValueError as exc:
+    except copernicus_aws.TooManyTiles as exc:
         from geo2stl.tiles import get_tile_files
         logger.info("COP_AWS refused the box (%s); using a coarser source", exc)
+        if notes is not None:
+            notes.append(f"Copernicus DEM: box needs {exc.n_tiles:,} tiles "
+                         f"(max {exc.max_tiles:,}); used {_copernicus_fallback_label()} instead.")
         if get_tile_files():
             return fetch_local_dem(north, south, east, west, dim, subtract_water=False)
         return fetch_opentopo_dem(north, south, east, west, demtype="SRTM15Plus",
@@ -382,6 +417,9 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
         entry = _SHARED_BASE_LOCKS.setdefault(key, [threading.Lock(), 0])
         entry[1] += 1
     on_disk = source in OPENTOPO_DATASETS or source == copernicus_aws.SOURCE_ID
+    if source == copernicus_aws.SOURCE_ID and copernicus_fallback_note(
+            north, south, east, west):
+        on_disk = False    # a coarser source's grid must not sit under the COP_AWS key
     try:
         with entry[0]:
             with _SHARED_BASE_GUARD:
@@ -399,7 +437,7 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
                     # this grid (as float64 bytes, water_layers.river_carve_layers),
                     # and a memory hit must hash the same as a disk hit.
                     grid = fit_grid(np.asarray(raw, dtype=np.float32), shape)
-                if on_disk:
+                if on_disk and np.ptp(grid) != 0:     # a flat grid is no data, not a result
                     write_array_cache("shared_base", key, {"dem": grid})
             with _SHARED_BASE_GUARD:
                 _SHARED_BASE_MEMO[key] = grid
@@ -717,6 +755,10 @@ def fetch_dem(
         logger.warning("Local DEM failed: %s, returning zeros", dem_err)
         lat_r = abs(north - south)
         lon_r = abs(east - west)
+        if lat_r == 0 or lon_r == 0:
+            raise ValueError(
+                f"Degenerate bounding box (north={north}, south={south}, east={east}, "
+                f"west={west}): it has no area, so there is no DEM to fetch.") from dem_err
         if lat_r > lon_r:
             mh, mw = dim, max(1, int(dim * lon_r / lat_r))
         else:

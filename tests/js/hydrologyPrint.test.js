@@ -94,9 +94,9 @@ describe('nextDemGrid', () => {
             .toEqual({ dim: 1000, demSource: 'copernicus' });
     });
 
-    it('falls back to 600 px and the local source', () => {
-        expect(nextDemGrid(doc({ paramDim: '' }))).toEqual({ dim: 600, demSource: 'local' });
-        expect(nextDemGrid(null)).toEqual({ dim: 600, demSource: 'local' });
+    it('falls back to 600 px and no source (the server picks)', () => {
+        expect(nextDemGrid(doc({ paramDim: '' }))).toEqual({ dim: 600, demSource: undefined });
+        expect(nextDemGrid(null)).toEqual({ dim: 600, demSource: undefined });
     });
 });
 

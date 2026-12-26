@@ -14,9 +14,11 @@ def fake(tmp_path, monkeypatch):
     """Tiles that exist (value = lat0 * 1000 + lon0 + 500 so each tile is distinct);
     records every read."""
     monkeypatch.setattr(cop._geo_cache, "CACHE_ROOT", tmp_path)
-    state = {"reads": [], "missing": set()}
+    state = {"reads": [], "missing": set(), "missing30": set()}
 
     def exists(lat0, lon0, bucket):
+        if bucket == "30m" and (lat0, lon0) in state["missing30"]:
+            return False
         return (lat0, lon0) not in state["missing"]
 
     def read(lat0, lon0, bucket, bounds, shape):
@@ -63,6 +65,16 @@ def test_missing_tile_is_sea_level(fake):
     grid = cop.fetch_copernicus_aws(*BOX, 200)
     assert grid.dtype == np.float64 and grid.shape[1] == 200
     assert not grid.any()
+
+
+def test_tile_withheld_from_glo30_is_read_from_glo90(fake):
+    # GLO-30 does not publish Armenia/Azerbaijan; a small box there must not come back flat
+    small = (10.405, 10.400, -75.545, -75.550)
+    assert cop.bucket_for(*small, cop.grid_shape(*small, 100)) == "30m"
+    fake["missing30"].add((10, -76))
+    grid = cop.fetch_copernicus_aws(*small, 100)
+    assert (grid == 10 * 1000 - 76 + 500).all()
+    assert {r[2] for r in fake["reads"]} == {"90m"}
 
 
 def test_two_tiles_stitch_into_their_halves(fake):

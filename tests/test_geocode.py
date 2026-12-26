@@ -208,7 +208,10 @@ class TestEdgeLandmarksEndpoint:
             "north": 1.0, "south": 2.0, "east": 1.0, "west": 0.0})
         assert resp.status_code == 400
 
-    def test_upstream_failure_is_502(self, client):
+    def test_upstream_failure_is_reported_in_the_body(self, client):
+        # advisory check: an Overpass outage must not surface as a browser console error
         with patch("geo2stl.osm.overpass_query", side_effect=RuntimeError("429")):
             resp = client.get("/api/geocode/edge-landmarks", params=BOX)
-        assert resp.status_code == 502
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["landmarks"] == [] and "429" in body["unavailable"]
