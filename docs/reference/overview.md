@@ -1,6 +1,6 @@
 # Architecture overview — map2stl
 
-_Last updated: 2026-09-28_
+_Last updated: 2026-12-28_
 
 What the pieces are and how a request moves through them. Detail lives in the linked pages;
 *why* lives in [decisions/](../decisions/README.md).
@@ -136,6 +136,45 @@ flowchart LR
 - Why: two drifted key copies caused "Missing DEM data"; a handle names the exact grid the user saw.
   [terrain-dem](../decisions/terrain-dem.md) ("The DEM cache key has exactly one definition"),
   [architecture](../decisions/architecture.md) ("…client-orchestrated [superseded]").
+
+## External data
+
+Every network fetch happens in geo2stl or city2stl; numpy2stl and the app's core never fetch.
+Results land in the disk cache (next section), so a region opened before mostly stays offline.
+
+```mermaid
+flowchart LR
+    G2S["geo2stl"] --> DEM["Elevation<br/>Copernicus DEM on AWS (default)<br/>OpenTopography (key)<br/>IDEE MDT (Spain)"]
+    G2S --> MAP["Map features<br/>Overpass / OpenStreetMap<br/>Nominatim (place search)"]
+    G2S --> WAT["Water and borders<br/>HydroSHEDS, Natural Earth"]
+    G2S --> IMG["Imagery and land cover<br/>Esri World Imagery<br/>ESA WorldCover (AWS)<br/>Earth Engine (sign-in)"]
+    G2S --> TRL["Trails<br/>US Forest Service"]
+    C2S["city2stl"] --> G2S
+    C2S --> HGT["Building heights<br/>Overture Maps, GlobalBuildingAtlas<br/>EEA building height, DLR WSF3D, JRC GHSL<br/>nDSM: Copernicus DEM minus SRTM"]
+    C2S --> LID["Survey lidar<br/>USGS 3DEP (AWS EPT, Planetary Computer)<br/>IGN LiDAR HD (FR), CNIG and REDIAM (ES)<br/>ČÚZK (CZ), Colombian cadastre"]
+    C2S --> GOO["Google<br/>Photorealistic 3D Tiles (key)<br/>Open Buildings 2.5D (public)"]
+```
+
+| Package | Service | Module | Key |
+|---|---|---|---|
+| geo2stl | Copernicus DEM 30/90 m (AWS S3) | `geo2stl/copernicus_aws.py::fetch_copernicus_aws` | none |
+| geo2stl | OpenTopography | `geo2stl/opentopo.py::request_geotiff` | OpenTopography |
+| geo2stl | IDEE MDT (Spain) | `geo2stl/idee_mdt.py::fetch_idee_mdt` | none |
+| geo2stl | Overpass mirrors (OpenStreetMap) | `geo2stl/osm.py::overpass_query` | none |
+| geo2stl | Nominatim | `geo2stl/geocode.py::search_places` | none |
+| geo2stl | HydroSHEDS, Natural Earth | `geo2stl/hydrology.py`, `geo2stl/water_layers.py`, `geo2stl/borders.py` | none |
+| geo2stl | ESA WorldCover (AWS S3) | `geo2stl/worldcover.py::fetch_worldcover` | none |
+| geo2stl | Esri World Imagery | `geo2stl/imagery.py::fetch_rgb` | none |
+| geo2stl | Google Earth Engine | `geo2stl/sat2stl.py::initialize_earth_engine` | Earth Engine sign-in |
+| geo2stl | US Forest Service trails | `geo2stl/trails.py` | none |
+| city2stl | OpenStreetMap footprints and roads (through geo2stl's Overpass client) | `city2stl/fetch.py` | none |
+| city2stl | Raster height providers (Overture, GBA, EEA, WSF3D, GHSL, nDSM) | `city2stl/height/providers/`, see [height-providers.md](height-providers.md) | OpenTopography for nDSM |
+| city2stl | Survey lidar and cadastre (3DEP, IGN, CNIG, REDIAM, ČÚZK, Colombia) | `city2stl/height/providers/`, see [survey-sources.md](survey-sources.md) | none |
+| city2stl | Esri Wayback imagery for satellite scenes | `city2stl/height/satellite/scene.py` | none |
+| city2stl | Google Photorealistic 3D Tiles, Open Buildings 2.5D | `city2stl/height/providers/google_3d.py::Google3DProvider`, `city2stl/height/providers/google_ob25d.py` | `GOOGLE_MAPS_API_KEY` for 3D Tiles; Open Buildings is a public bucket |
+
+- The skyline tool (`city2stl/skyline/`) has its own sources (Street View, Open-Meteo, Wikimedia,
+  Flickr) and is not on the app's export path.
 
 ## Caches and storage
 

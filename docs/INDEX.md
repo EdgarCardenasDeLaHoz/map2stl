@@ -29,7 +29,7 @@ Links are relative to `map2stl/docs/`.
 - [guides/](guides/) — **user** SOPs, served in the app at `/guides` (every `.md` there becomes a guide).
   - [city-stl-and-puzzle-sop.md](guides/city-stl-and-puzzle-sop.md), [large-region-sop.md](guides/large-region-sop.md), [printing-prusaslicer.md](guides/printing-prusaslicer.md)
 - [reference/](reference/) — how the code works **now**.
-  - [overview.md](reference/overview.md) — architecture, backend layout, two-stage mesh pipeline, caches.
+  - [overview.md](reference/overview.md) — architecture, backend layout, two-stage mesh pipeline, external data services (every network source, by package), caches.
   - [pipeline.md](reference/pipeline.md) — saved location → printable file, stage by stage.
   - [api.md](reference/api.md) — every route and its Pydantic models.
   - [sdk.md](reference/sdk.md) — notebooks → `TerrainSession` → routes.

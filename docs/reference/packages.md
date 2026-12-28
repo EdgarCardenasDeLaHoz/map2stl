@@ -53,6 +53,9 @@ app/ (server, client, session SDK)
 | water_layers | Rivers and lakes as terrain-relative composite sources (relative depth, blended with `add`) | `geo2stl/water_layers.py::register_water_layer_sources`, `geo2stl/water_layers.py::rasterize_river_depth`, `geo2stl/water_layers.py::resize_relative` |
 | hydrology | HydroRIVERS (default) and Natural Earth river rasters | `geo2stl/hydrology.py::HYDROLOGY_LAYER`, `geo2stl/hydrology.py::fetch_and_rasterize_hydrology`, `geo2stl/hydrology.py::merge_rivers_with_dem` |
 | trails | Ski and hiking trails (OSM, USFS) rasterized per category | `geo2stl/trails.py::TRAILS_LAYER`, `geo2stl/trails.py::fetch_and_rasterize_trails`, `geo2stl/trails.py::OsmTrailsLayer` |
+| worldcover | ESA WorldCover 10 m land cover read from ESA's public AWS COGs (no key) | `geo2stl/worldcover.py::fetch_worldcover`, `geo2stl/worldcover.py::tiles_for_bbox` |
+| borders | Natural Earth country and state borders as a view-only grid; land share by country | `geo2stl/borders.py::borders_grid`, `geo2stl/borders.py::land_share_by_country` |
+| idee_mdt | Spain lidar ground model, 5 m, from the IDEE WCS (`IDEE_MDT`, no key) | `geo2stl/idee_mdt.py::fetch_idee_mdt`, `geo2stl/idee_mdt.py::covers_whole_box` |
 | projections | Map projections and cross-layer alignment; see [projections.md](projections.md) | `geo2stl/projections.py::project_coordinates`, `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image`, `geo2stl/projections.py::get_projection_info` |
 | raster | GeoTIFF reading | `geo2stl/raster.py::read_geotiff` |
 | tiles | Local SRTM tile discovery, cropping, stitching | `geo2stl/tiles.py::get_tile_files`, `geo2stl/tiles.py::stitch_tiles_no_rasterio` |
