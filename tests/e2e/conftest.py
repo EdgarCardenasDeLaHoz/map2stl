@@ -184,21 +184,23 @@ def browser_type_launch_args(browser_type_launch_args: dict, browser_type) -> di
     return args
 
 
-@pytest.fixture
-def browser(browser_type, browser_type_launch_args) -> Iterator:
-    """One browser per test instead of one per session.
+@pytest.fixture(autouse=True)
+def _settle_downloads(context) -> Iterator:
+    """Let every download a test started finish before its context closes.
 
-    With the installed Edge (the fallback above), the browser process exits once a
-    single-file download (.stl/.3mf/.obj) has finished, so every later test in a shared
-    session failed in ``new_context`` with "Target page, context or browser has been closed".
-    A browser per test costs about a second and contains that.
+    Each model export also downloads a recipe ``.json`` sidecar right after the model file.
+    A test that waits only for the model ends while the sidecar is still in progress;
+    closing the context then cancels it, and Edge crashes on that cancel (exit 0xC0000005),
+    taking the shared session browser and every later test with it.
     """
-    b = browser_type.launch(**browser_type_launch_args)
-    yield b
-    try:
-        b.close()
-    except Exception:  # already gone
-        pass
+    downloads = []
+    context.on("page", lambda p: p.on("download", lambda d: downloads.append(d)))
+    yield
+    for d in downloads:
+        try:
+            d.path()  # blocks until the download has finished
+        except Exception:  # failed or cancelled: nothing left in flight
+            pass
 
 
 # 1x1 transparent PNG, served for every third-party map tile.

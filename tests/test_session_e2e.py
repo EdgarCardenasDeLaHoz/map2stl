@@ -728,4 +728,4 @@ class TestSelectSettingsErrors:
     def test_region_without_saved_settings_gets_defaults(self, session):
         session.create_region("Fresh", north=2.0, south=1.0, east=2.0, west=1.0)
         session.select("Fresh")
-        assert session.settings == _ts_module._DEFAULT_SETTINGS
+        assert session.settings == _ts_module.default_settings()

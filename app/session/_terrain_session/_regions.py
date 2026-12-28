@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 from typing import TYPE_CHECKING
 
 import pandas as pd
 
 from ._constants import (
-    _DEFAULT_SETTINGS,
+    default_settings,
 )
 
 if TYPE_CHECKING:
@@ -79,7 +78,7 @@ class _RegionsMixin:
 
         self.region_name = name
         self.bbox = bbox
-        self.settings = copy.deepcopy(_DEFAULT_SETTINGS)
+        self.settings = default_settings()
         # Overlay saved region settings.
         # Supports both the new grouped dict ({"dem": {...}, "view": {...}, ...})
         # and the legacy flat dict ({"dim": 800, "colormap": "terrain", ...}).

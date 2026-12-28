@@ -103,6 +103,10 @@ def _element_feature(el: dict) -> dict | None:
     }
 
 
+# The check is advisory: give up on Overpass after this many seconds in total.
+_ADVISORY_TIMEOUT_S = 10.0
+
+
 def fetch_edge_features(bbox: dict, band_m: float = DEFAULT_BAND_M, *,
                         use_cache: bool = True) -> list[dict]:
     """Named notable features in the band around *bbox* (one Overpass query, cached)."""
@@ -116,6 +120,7 @@ def fetch_edge_features(bbox: dict, band_m: float = DEFAULT_BAND_M, *,
         if cached is not None:
             return cached
     elements = overpass_query(build_query(bbox, band_m), attempts=3, timeout_s=60,
+                              total_timeout_s=_ADVISORY_TIMEOUT_S,
                               user_agent=_USER_AGENT)
     seen: set = set()
     features = []

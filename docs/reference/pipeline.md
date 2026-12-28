@@ -61,7 +61,7 @@ browser: ───────────────> GET  /api/export/downloa
 |---|---|
 | Client request; snapshots what it asked for | `app/client/static/js/modules/dem/dem-main.js::loadDEM` → `appState.lastDemRequest` |
 | Route (GET or POST; client sends GET) | `app/server/routers/terrain.py::get_terrain_dem` |
-| Source dispatch (OpenTopography / local tiles / HDF5) | `geo2stl/dem.py::fetch_dem` |
+| Source dispatch (Copernicus on AWS / OpenTopography / local tiles / HDF5 / IDEE) | `geo2stl/dem.py::fetch_dem` |
 | Depth scale + water subtraction, same for every source | `geo2stl/dem.py::apply_water_and_depth` (mask: `water_fraction_for_dem`) |
 | Raw array cached under the one DEM key | `app/server/core/dem_cache.py::dem_cache_key` |
 | Projection, applied after the cache on every request | `geo2stl/projections.py` ([projections.md](projections.md)) |

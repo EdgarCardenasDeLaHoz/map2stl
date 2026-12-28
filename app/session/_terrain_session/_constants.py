@@ -37,7 +37,8 @@ _DEFAULT_SETTINGS: dict = {
         "depth_scale":         0.5,
         "water_scale":         0.05,
         "subtract_water":      True,
-        # "local"|"h5_local"|"SRTMGL1"|...; the no-key default of geo2stl.dem.default_dem_source
+        # "local"|"h5_local"|"SRTMGL1"|...; the no-key default of geo2stl.dem.default_dem_source.
+        # Sessions use default_settings(), which resolves it at use time (a key picks SRTMGL1).
         "dem_source":          "COP_AWS",
         # include ESA/JRC land-cover overlay in DEM response
         "show_sat":            False,
@@ -132,6 +133,22 @@ _DEFAULT_SETTINGS: dict = {
         "order_exponent": 1.5,
     },
 }
+
+
+def default_settings() -> dict:
+    """A fresh copy of :data:`_DEFAULT_SETTINGS` with ``dem.dem_source`` resolved now.
+
+    The app default depends on whether an OpenTopography key is configured
+    (``geo2stl.dem.default_dem_source``), which can change after import, so it is read per call.
+    """
+    import copy
+
+    from geo2stl import opentopo
+    from geo2stl.dem import default_dem_source
+
+    out = copy.deepcopy(_DEFAULT_SETTINGS)
+    out["dem"]["dem_source"] = default_dem_source(bool(opentopo.get_api_key()))
+    return out
 
 _VALID_PROJECTIONS = frozenset({
     "none", "cosine", "mercator", "equal_area",

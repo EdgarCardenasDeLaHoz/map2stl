@@ -29,7 +29,6 @@ properties and re-exports every name that used to live here. ``requests`` is use
 
 from __future__ import annotations
 
-import copy
 import logging
 import subprocess
 from pathlib import Path
@@ -49,6 +48,7 @@ from ._terrain_session._constants import (  # noqa: F401
     _VALID_PROJECTIONS,
     _VENV_PYTHON,
     CITY_LAYERS,
+    default_settings,
 )
 from ._terrain_session._export import _ExportMixin
 from ._terrain_session._fetch import _FetchMixin
@@ -91,7 +91,7 @@ class TerrainSession(
 
         self.region_name: str | None = None
         self.bbox: dict = {}
-        self.settings: dict = copy.deepcopy(_DEFAULT_SETTINGS)
+        self.settings: dict = default_settings()
         self.dem: dict | None = None
         self.puzzle_path: Path | None = None
         # binary water mask response dict

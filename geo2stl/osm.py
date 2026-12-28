@@ -457,6 +457,7 @@ def overpass_query(
     min_gap_s: float = 0.0,
     backoff_s: float = 0.0,
     user_agent: str | None = None,
+    total_timeout_s: float | None = None,
 ) -> list[dict]:
     """POST one Overpass QL *query* and return its ``elements``.
 
@@ -465,18 +466,27 @@ def overpass_query(
     on failure. The read timeout is *timeout_s* + 30 s (the query's own
     ``[timeout:]`` is the caller's). Raises the last error once every attempt
     has failed; 429 and 504 are routine on the public mirrors.
+    *total_timeout_s*, when set, is a wall-clock budget for the whole call: each attempt
+    is capped to what is left and no new attempt starts once it is spent.
     """
     import requests
 
     headers = {"User-Agent": user_agent} if user_agent else {}
     attempts = max(1, int(attempts))
     last: Exception = RuntimeError("no attempt made")
+    t_end = None if total_timeout_s is None else time.monotonic() + total_timeout_s
     for attempt in range(attempts):
         url = urls[attempt % len(urls)]
         overpass_wait(min_gap_s)
+        timeout = (20, timeout_s + 30)
+        if t_end is not None:
+            left = t_end - time.monotonic()
+            if left <= 0:
+                break
+            timeout = (min(20, left), left)
         try:
             response = requests.post(url, data={"data": query},
-                                     timeout=(20, timeout_s + 30), headers=headers)
+                                     timeout=timeout, headers=headers)
             response.raise_for_status()
             body = response.json()
             check_overpass_remark(body)

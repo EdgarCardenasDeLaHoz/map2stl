@@ -91,21 +91,44 @@ export function printedDiffTitle(entry, diff) {
     return lines.join('\n');
 }
 
-let _timer = null;
+// The request state lives on window, not in this module: the bundler can emit this module
+// into more than one entry (main.js and vue-main.js), and each copy would otherwise fetch.
+const _shared = (window.__printedModelsShared ||= { timer: null, promise: null });
 
-/** Fetch the printed-model report; while the server is scanning, ask again every 3 s. */
-export async function loadPrintedModels() {
-    clearTimeout(_timer);
+/** Forget the loaded report so the next loadPrintedModels() asks the server again. */
+export function invalidatePrintedModels() {
+    clearTimeout(_shared.timer);
+    _shared.promise = null;
+}
+
+async function _fetchOnce() {
     try {
         const res = await fetch('/api/regions/printed');
         if (res.ok) {
             const data = await res.json();
             (window.appState ||= {}).printedModels = data;
-            if (data.status === 'scanning') _timer = setTimeout(loadPrintedModels, POLL_MS);
+            // Still scanning: ask again every 3 s (the next call is a forced refetch).
+            if (data.status === 'scanning') {
+                _shared.timer = setTimeout(() => loadPrintedModels({ force: true }), POLL_MS);
+            }
+        } else {
+            _shared.promise = null;
         }
     } catch {
         // Offline or server restarting: the flag is optional, leave it off.
+        _shared.promise = null;
     }
+}
+
+/**
+ * Fetch the printed-model report. Concurrent and later callers share one request (the
+ * promise is memoised); pass {force: true}, or call invalidatePrintedModels(), when the
+ * printed state may have changed.
+ */
+export function loadPrintedModels({ force = false } = {}) {
+    if (force) invalidatePrintedModels();
+    if (!_shared.promise) _shared.promise = _fetchOnce();
+    return _shared.promise;
 }
 
 window.loadPrintedModels = loadPrintedModels;
