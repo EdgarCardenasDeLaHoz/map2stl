@@ -1,6 +1,6 @@
 # Roadmap — map2stl
 
-_Last updated: 2026-10-28._ The one place for "what's next".
+_Last updated: 2026-12-30._ The one place for "what's next".
 
 - One line per open item, grouped by area; the plan link holds the detail.
 - Bugs and debt live in [../issues.md](../issues.md); unreviewed ideas in [../proposals.md](../proposals.md).
@@ -18,6 +18,20 @@ _Last updated: 2026-10-28._ The one place for "what's next".
 
 | Plan | State | Next step |
 |---|---|---|
+| [F-ARCH2](active/F-ARCH2-execution-order.md) | approved 2026-12-30; batch order for the plans below | batch 0 |
+| [F-FETCHLAYER](active/F-FETCHLAYER-shared-downloads.md) | approved 2026-12-30 | nDSM reuses the Copernicus reader, then `geo2stl/net.py` |
+| [F-DEFAULTS](active/F-DEFAULTS-server-owned-settings.md) | approved 2026-12-30 (server values win) | `app/server/core/defaults.py` |
+| [F-CACHEPRUNE](active/F-CACHEPRUNE-explicit-cleanup.md) | approved 2026-12-30 | opt-in startup prune |
+| [F-DEMSTORE](active/F-DEMSTORE-persistent-dem-handles.md) | approved 2026-12-30 (disk cache) | write-through handle store |
+| [F-CORESPLIT](active/F-CORESPLIT-core-subpackages.md) | approved 2026-12-30 | layout guard, then `registration/` |
+| [F-SKYLINEPKG](active/F-SKYLINEPKG-skyline-own-package.md) | approved 2026-12-30 (move allowed) | path fixes, then one atomic move |
+| [F-PHOTOLABEL](active/F-PHOTOLABEL-out-of-city2stl.md) | approved 2026-12-30 | right after F-SKYLINEPKG |
+| [F-SPLITFILES](active/F-SPLITFILES-giant-modules.md) | approved 2026-12-30 | after F-UXREVIEW phase 0 |
+| [F-GLOBALS](active/F-GLOBALS-client-module-wiring.md) | approved 2026-12-30 (one bundle entry) | after F-SPLITFILES JS steps |
+| [F-TESTLAYOUT](active/F-TESTLAYOUT-tests-mirror-packages.md) | approved 2026-12-30 | after the package moves |
+| [F-DEPS](active/F-DEPS-one-dependency-list.md) | approved 2026-12-30 | batch 0 |
+| [F-MODELSDIR](active/F-MODELSDIR-reports-out.md) | approved 2026-12-30 | batch 0 |
+| [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | approved 2026-12-30 | phase 0 guards before client refactors; Extrude settings review |
 | [F-FRAME](active/F-FRAME-projected-frame.md) | approved 2026-10-17 | P0, P1, P6 mockups done; paused for F-DETAIL |
 | [F-DETAIL](active/F-DETAIL-survey-detail.md) | in progress 2026-10-17 | D1-D5 built and exported on Granada; roof results cached on disk (cold 124 s, warm 3.4 s); open faults in issues.md |
 | [F-ARCH](active/F-ARCH-consolidation.md) | mostly done (steps 1–9, 12, 13, two-stage pipeline) | the leftover rows listed under Architecture below |
