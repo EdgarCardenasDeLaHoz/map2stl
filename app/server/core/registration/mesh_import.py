@@ -1,5 +1,5 @@
 """
-core/mesh_import.py — STL/OBJ mesh import: upload storage, heightmap
+core/registration/mesh_import.py — STL/OBJ mesh import: upload storage, heightmap
 conversion, and manual point-pair registration.
 
 Delegates the heavy lifting to city2stl.height (stl_to_heightmap,

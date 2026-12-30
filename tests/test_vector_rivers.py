@@ -167,7 +167,7 @@ class TestPlumbing:
             {"source": "lakes", "blend_mode": "add"}]
 
     def _fake_composite(self, monkeypatch, seen):
-        import app.server.routers.composite as comp
+        import app.server.core.dem.composite as comp
 
         def fake(bbox, dim, layers, projection="none", clip_valid_region=True,
                  maintain_dimensions=False, *, split_carve=False, warnings=None, water_out=None):

@@ -280,7 +280,7 @@ class TestExportByDemId:
         return r.json()
 
     def test_export_by_dem_id_after_a_restart(self, client, monkeypatch):
-        import app.server.core.dem_store as dem_store_mod
+        import app.server.core.dem.dem_store as dem_store_mod
         loaded = self._load(client)
         body = {"dem_id": loaded["dem_id"], "model_height": 10.0, "base_height": 2.0,
                 "exaggeration": 1.0, "sea_level_cap": False, "name": "t"}

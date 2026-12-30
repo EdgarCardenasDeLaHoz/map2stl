@@ -379,7 +379,7 @@ def test_preflight_cached_layers_honour_the_mode(tmp_data_dir):
 
 
 def test_composite_raster_key_follows_the_signature(tmp_data_dir, monkeypatch):
-    from app.server.routers import composite
+    from app.server.core.dem import composite
 
     keys = []
     monkeypatch.setattr(composite, "read_array_cache", lambda ns, key: keys.append(key))
@@ -405,7 +405,7 @@ def test_composite_raster_key_follows_the_signature(tmp_data_dir, monkeypatch):
 
 
 def test_composite_raster_passes_the_mode_to_the_reader(tmp_data_dir, monkeypatch):
-    from app.server.routers import composite
+    from app.server.core.dem import composite
 
     seen = []
     monkeypatch.setattr(composite, "read_array_cache", lambda *a: None)
@@ -420,7 +420,7 @@ def test_composite_raster_passes_the_mode_to_the_reader(tmp_data_dir, monkeypatc
 
 
 def test_osm_layer_source_forwards_the_option(monkeypatch):
-    from app.server.routers import composite
+    from app.server.core.dem import composite
 
     got = []
     monkeypatch.setattr(composite, "_city_raster_arrays",
@@ -433,7 +433,7 @@ def test_osm_layer_source_forwards_the_option(monkeypatch):
 
 
 def test_composite_dem_layers_carry_the_signature(tmp_data_dir):
-    from app.server.routers.composite import _composite_cache_key, _with_panorama_signature
+    from app.server.core.dem.composite import _composite_cache_key, _with_panorama_signature
     from app.server.schemas import MergeLayerSpec
 
     specs = [MergeLayerSpec(source="local"), MergeLayerSpec(source="osm_buildings")]

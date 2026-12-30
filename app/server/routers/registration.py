@@ -3,7 +3,7 @@ routers/registration.py — /api/registration/*: plate registration tasks and th
 
 F-REGION §5 / F-LANDMARK §6.  A thin HTTP adapter over
 
-* ``core/plate_registration.py`` — street placement + tile-consensus verdict for an
+* ``core/registration/plate_registration.py`` — street placement + tile-consensus verdict for an
   align-tool pack, as a background task the client polls;
 * ``city2stl.registration.critic`` — score a generated model (the current city-model
   buildings, or an uploaded STL) against a registered plate pack or a 3DEP lidar nDSM.
@@ -27,7 +27,7 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from app.server.core import plate_registration
+from app.server.core.registration import plate_registration
 from app.server.core.responses import error_response
 from app.server.schemas import CriticScoreRequest, PlateRegistrationStartRequest
 
@@ -102,7 +102,7 @@ async def critic_references(north: float, south: float, east: float, west: float
 
 
 def _score(body: CriticScoreRequest) -> dict:
-    from app.server.core import mesh_import
+    from app.server.core.registration import mesh_import
     from city2stl.registration import critic
 
     ref_in = body.reference
@@ -133,7 +133,7 @@ def _score(body: CriticScoreRequest) -> dict:
 @router.post("/api/registration/critic/score")
 async def critic_score(body: CriticScoreRequest):
     """Per-building median absolute height error, footprint IoU and a roof summary."""
-    from app.server.core.mesh_import import MeshImportError
+    from app.server.core.registration.mesh_import import MeshImportError
     try:
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(None, _score, body)

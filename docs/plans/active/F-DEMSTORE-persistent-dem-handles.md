@@ -9,12 +9,12 @@ not used (user decision 2026-12-30).
 
 ## Evidence
 
-- `app/server/core/dem_store.py::DemStore` keeps `id -> (grid, bbox)` in an `OrderedDict`,
+- `app/server/core/dem/dem_store.py::DemStore` keeps `id -> (grid, bbox)` in an `OrderedDict`,
   `MEMORY_LIMIT = 8` resident, spills to `CACHE_ROOT/dem_handles/<id>.npy`, expires after
   `TTL_SECONDS = 3600`. Ids are `uuid4().hex[:16]`. The module docstring says handles do not
   survive a restart; `dem_store.py::purge_spill_dir` (called at startup from
   `app/server/server.py`) deletes old spill files.
-- `app/server/core/dem_store.py::DemGone` is mapped to **410** "reload the DEM" by
+- `app/server/core/dem/dem_store.py::DemGone` is mapped to **410** "reload the DEM" by
   `app/server/server.py::_dem_gone`.
 - `app/server/core/export_params.py::resolve_dem`: on `DemGone` it falls back to rebuilding
   the settings-derived key (`dem_cache.py::dem_cache_key`), reads the `dem` namespace and
@@ -92,7 +92,7 @@ not used (user decision 2026-12-30).
 2. **Persist in `DemStore`.** `put(grid, bbox, meta=None)` writes through; `get` reads
    through; replace spill with drop-on-evict; remove `STORE_DIR`, `purge_spill_dir`,
    `_spill`, `spilling`; rewrite the module docstring.
-   Files: `app/server/core/dem_store.py`, `app/server/server.py` (drop the startup purge;
+   Files: `app/server/core/dem/dem_store.py`, `app/server/server.py` (drop the startup purge;
    replace with a one-time `shutil.rmtree` of the old `dem_handles` folder if present, behind
    `MAP2STL_CACHE_PRUNE` like every other startup deletion, see F-CACHEPRUNE),
    `app/server/core/cache.py::prune_all_caches` docstring,

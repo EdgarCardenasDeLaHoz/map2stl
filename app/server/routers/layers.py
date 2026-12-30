@@ -5,7 +5,7 @@ Upload an STL/OBJ mesh, convert it to a geo-referenced heightmap for a
 chosen bbox, then register it against the reference view (current DEM/city)
 via a manually-fitted 2D affine from clicked point pairs.
 
-All heavy lifting is in core.mesh_import; this module is a thin HTTP adapter.
+All heavy lifting is in core.registration.mesh_import; this module is a thin HTTP adapter.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import numpy as np
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.server.core import mesh_import
+from app.server.core.registration import mesh_import
 from app.server.core.responses import error_response
 from app.server.core.validation import b64_encode
 from app.server.routers.regions import find_or_create_region_for_bbox

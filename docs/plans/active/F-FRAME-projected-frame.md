@@ -115,8 +115,8 @@ Add `tests/test_frame_baseline.py`, with golden sha256 values taken from the cur
 - **Files:**
   - `app/server/routers/terrain.py`: dem, water-mask, esa-land-cover, satellite, hydrology, borders,
     trails and river-lines;
-  - `app/server/core/dem_cache.py`: the key uses the fetch bbox and the frame;
-  - `app/server/core/dem_store.py`: its metadata adds the frame, the fetch bbox and the projection;
+  - `app/server/core/dem/dem_cache.py`: the key uses the fetch bbox and the frame;
+  - `app/server/core/dem/dem_store.py`: its metadata adds the frame, the fetch bbox and the projection;
   - `geo2stl/dem.py`: the fetch takes the fetch bbox.
 - **Acceptance:**
   - The P0 goldens are unchanged.

@@ -196,7 +196,7 @@ LAYERS = [{"source": "unit_valley", "dim": 64, "blend_mode": "base"},
 
 
 def test_composite_splits_the_carve(composite_env):
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
 
     merged = compute_composite_dem(BBOX, 64, LAYERS)
     base, carve = compute_composite_dem(BBOX, 64, LAYERS, split_carve=True)
@@ -274,7 +274,7 @@ def test_river_width_floor_in_print_mm(composite_env):
 def test_composite_reports_lakes_as_still_water(composite_env, monkeypatch):
     """water_out["still"] marks the cells the lakes layer carves, so the 3D viewer colours
     lakes as open water (2026-10-03: Lake George's 2 m carve came out barely tinted)."""
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
 
     def lakes(n, s, e, w, dim, o, base=None):
         out = np.zeros(base.shape)
@@ -368,7 +368,7 @@ def test_failing_optional_layer_is_skipped_not_fatal(composite_env, monkeypatch)
     it raised and the whole composite (rivers included) was lost. It is now
     skipped with a warning, and the partial composite is cached with the skip
     recorded, so a cache hit repeats the warning."""
-    from app.server.routers import composite as composite_mod
+    from app.server.core.dem import composite as composite_mod
 
     def no_ee(*a, **k):
         raise RuntimeError("No module named 'ee'")
@@ -415,7 +415,7 @@ def test_composite_keeps_the_projected_dem_grid(composite_env):
     returns it: projected_shape, whose longest side is dim (user decision
     2026-10-13). The composite once stretched a cosine-narrowed grid back to
     dim on one axis only (Apply to DEM widened the model by 1/cos(lat))."""
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
     from geo2stl.projections import project_grid, projected_shape, source_shape
 
     bbox = {"north": 60.5, "south": 60.0, "east": 11.0, "west": 10.0}   # 2:1 in degrees
@@ -499,7 +499,7 @@ def test_composite_carve_is_zero_on_open_sea(monkeypatch):
     import numpy as np
 
     import app.server.config as config
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
     from app.server.schemas import MergeLayerSpec
 
     def base(n, s, e, w, dim, options):
@@ -620,7 +620,7 @@ def test_preview_and_export_composites_build_the_lakes_once(monkeypatch):
     import threading
     import time
 
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
 
     calls = []
 

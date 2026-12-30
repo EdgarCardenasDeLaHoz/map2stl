@@ -46,7 +46,7 @@ REGION_DEFAULTS: dict = {
     "water": {"dim": 600, "dataset": "esa"},
     "esa": {
         "dim": 600,
-        "refine": True,   # satellite edges + OSM land use (core/landcover.py)
+        "refine": True,   # satellite edges + OSM land use (core/dem/landcover.py)
     },
     "satellite": {"dim": 600},
     "export": {

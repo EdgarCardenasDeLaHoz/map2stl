@@ -3,7 +3,7 @@
 The skyline pipeline publishes one verification tier per building in a region report's
 ``heights.json`` (``city2stl/skyline/_core/tiers.py``); the Photo solve page keeps the heights
 read from one photo in ``<annotations>/<region>_photo_heights.json``
-(``app/server/core/photo_solve.py::save_heights``). This module merges the trustworthy rows into
+(``app/server/core/registration/photo_solve.py::save_heights``). This module merges the trustworthy rows into
 a building layer:
 
     find_reports(bbox)                               -> the reports that cover the bbox

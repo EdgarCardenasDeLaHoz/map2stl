@@ -37,6 +37,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 
+from app.server.core.skyline_runs import REPORT_ROOTS as _ROOTS
 from city2stl.skyline.report_index import parse_pano_rows, read_sidecar, seed_source, stat
 from city2stl.skyline.tier_display import (
     TIER_COLORS,
@@ -55,17 +56,6 @@ router = APIRouter(tags=["reports"])
 
 #: map2stl/ — routers -> server -> app -> map2stl
 _MAP2STL = Path(__file__).resolve().parents[3]
-_SKYLINE_RUNS = _MAP2STL / "city2stl" / "skyline" / "runs"
-
-#: Only these directories are reachable through ``/reports/files``. Keys appear in URLs.
-_ROOTS: dict[str, Path] = {
-    # MAP2STL_REGION_REPORTS_DIR moves where region reports are listed, served and written
-    # (the Street View heights page runs): tests and a verification run use a scratch folder.
-    "region": Path(os.environ.get("MAP2STL_REGION_REPORTS_DIR") or _SKYLINE_RUNS / "region_reports"),
-    "height": _MAP2STL / "output" / "height_reports",
-    "trace": _SKYLINE_RUNS / "height_traces",
-    "benchmark": _SKYLINE_RUNS / "benchmark",
-}
 
 _REPORT_DIR_SUFFIX = "_skyline_report"
 

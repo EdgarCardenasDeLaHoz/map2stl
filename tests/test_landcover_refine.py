@@ -139,7 +139,7 @@ def test_builtup_polygon_keeps_vegetation_but_parks_win():
 
 
 def test_refine_land_cover_runs_both_steps_and_names_skips(monkeypatch):
-    from app.server.core import landcover
+    from app.server.core.dem import landcover
 
     cls, rgb, _ = _stair_case()
     osm = np.zeros_like(cls)

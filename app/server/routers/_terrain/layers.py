@@ -237,7 +237,7 @@ async def get_terrain_esa_land_cover(
     """Fetch ESA WorldCover land-cover class data independently of the water mask.
 
     With ``refine`` (default) the projected grid goes through
-    ``app.server.core.landcover.refine_land_cover``; the response's ``refined`` names what
+    ``app.server.core.dem.landcover.refine_land_cover``; the response's ``refined`` names what
     each step did. The raw ESA cache is unchanged: refinement runs after projection."""
     logger.info("Received request for /api/terrain/esa-land-cover")
     try:
@@ -284,7 +284,7 @@ async def get_terrain_esa_land_cover(
                 projection, clip_valid_region, categorical=True,
                 maintain_dimensions=maintain_dimensions, target_dim=dim)
             if refine:
-                from app.server.core.landcover import refine_land_cover
+                from app.server.core.dem.landcover import refine_land_cover
                 esa, extra["refined"] = refine_land_cover(
                     esa, north, south, east, west, dim=dim, projection=projection,
                     clip_valid_region=clip_valid_region,
@@ -473,7 +473,7 @@ async def get_terrain_sources():
     # The local tile store is only "available" if it actually has tiles: with an
     # empty or missing folder the fetch quietly returns zeros and exports a flat
     # slab, so reporting it as ready is worse than reporting nothing at all.
-    from app.server.core import tile_store
+    from app.server.core.dem import tile_store
     local_status = tile_store.status()
     # resolution_m is kept for older clients; native_resolution_m comes from
     # geo2stl.dem.DEM_SOURCE_INFO, the table the DEM response's sampling uses.

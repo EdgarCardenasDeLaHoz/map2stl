@@ -1,7 +1,7 @@
 """plate_align.py — the Plate align page's data: packs, saved placements, images, refine/re-fetch.
 
 The editing logic is ``city2stl.registration.align_edit`` (shared with the standalone drag-align
-tool); the auto placement is ``core/plate_registration.py``. This module only lists what the page
+tool); the auto placement is ``core/registration/plate_registration.py``. This module only lists what the page
 needs, serves a pack's rasters and wraps the two slow calls as jobs. No Google call is made: the
 re-fetch uses Overpass and ESRI World Imagery.
 """
@@ -12,8 +12,8 @@ import math
 import re
 from pathlib import Path
 
-from app.server.core import plate_registration
 from app.server.core.jobs import Job, JobRegistry
+from app.server.core.registration import plate_registration
 from city2stl.registration import align_edit
 from city2stl.registration.align_paths import data_dir, ground_truth_dir
 

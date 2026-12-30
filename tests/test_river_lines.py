@@ -1,4 +1,4 @@
-"""River lines for the Edit map (app/server/core/river_lines.py, GET /api/terrain/river-lines).
+"""River lines for the Edit map (app/server/core/dem/river_lines.py, GET /api/terrain/river-lines).
 
 Synthetic reaches stand in for HydroRIVERS: no downloads.
 """
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from shapely.geometry import LineString, MultiLineString
 
-import app.server.core.river_lines as rl
+import app.server.core.dem.river_lines as rl
 
 N, S, E, W = 10.0, 0.0, 10.0, 0.0
 
@@ -41,7 +41,7 @@ def fake_fetch(monkeypatch):
         def fetch(north, south, east, west, min_order=3, **_kw):
             calls.append(min_order)
             return gdf[gdf["ORD_STRA"] >= min_order].reset_index(drop=True)
-        monkeypatch.setattr("app.server.core.river_lines.fetch_hydrorivers", fetch)
+        monkeypatch.setattr("app.server.core.dem.river_lines.fetch_hydrorivers", fetch)
         return calls
     return install
 

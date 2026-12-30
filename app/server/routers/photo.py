@@ -1,5 +1,5 @@
 """photo.py — the Photo solve page (Tools menu, F-UNIFY Phase 4 part 3). Thin over
-``core/photo_solve.py``, which calls the same ``api_*`` functions as the standalone pairing tool
+``core/registration/photo_solve.py``, which calls the same ``api_*`` functions as the standalone pairing tool
 (``tools/photo_label/server.py``).
 
 * ``GET  /api/photo/regions``                         regions with photo count and map start
@@ -29,8 +29,8 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.server.core import photo_solve as ps
 from app.server.core.jobs import Job, JobRegistry
+from app.server.core.registration import photo_solve as ps
 from geo2stl import google_usage
 
 router = APIRouter()

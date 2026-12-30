@@ -27,7 +27,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 
 ### 2026-12-12 — ESA land cover is refined on the server to the request's grid: satellite edges, then OSM polygons
 - **Decision:** `/api/terrain/esa-land-cover` (`refine`, default true; "Sharpen edges",
-  `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/landcover.py::refine_land_cover`
+  `#esaRefine`, saved as `settings.esa.refine`) runs `app/server/core/dem/landcover.py::refine_land_cover`
   on the projected grid: (1) `geo2stl/landcover_refine.py::refine_edges` — pixels within
   ceil(cells px) of an ESA class boundary take the neighbouring class whose local mean
   satellite colour (interior pixels, 8-cell window) is nearest, then a 3x3 majority; interior
@@ -131,7 +131,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Supersedes / superseded by:** —
 
 ### 2026-08-30 — DEM cache defaults live in exactly one module
-- **Decision:** `map2stl/app/server/core/dem_cache.py::DEM_SETTING_DEFAULTS` is the only place DEM cache-key defaults are written. Clients send their DEM settings verbatim and the server fills gaps.
+- **Decision:** `map2stl/app/server/core/dem/dem_cache.py::DEM_SETTING_DEFAULTS` is the only place DEM cache-key defaults are written. Clients send their DEM settings verbatim and the server fills gaps.
 - **Why:** the session client had a fourth copy that disagreed on `maintain_dimensions`, so every settings-only city export missed a DEM that was on disk.
 - **Rejected:** a local default list on any caller.
 - **Supersedes / superseded by:** completes [one DEM cache key](#2026-08-26--the-dem-cache-key-has-exactly-one-definition).
@@ -164,12 +164,12 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Source:** decisions.md 2026-08-26 entry.
 
 ### 2026-08-26 — The DEM cache key has exactly one definition
-- **Decision:** `map2stl/app/server/core/dem_cache.py::dem_cache_key` (with `normalize_dem_settings`) is called by both the terrain router (writer) and `map2stl/app/server/core/export_params.py::resolve_dem` (reader).
+- **Decision:** `map2stl/app/server/core/dem/dem_cache.py::dem_cache_key` (with `normalize_dem_settings`) is called by both the terrain router (writer) and `map2stl/app/server/core/export_params.py::resolve_dem` (reader).
   - Excluded from the key: `projection` and `clip_valid_region` — applied per request after the read, so the raw grid is cached once per bbox and toggling projection is free.
   - `DEM_CACHE_SCHEMA_VERSION` is bumped only when the meaning of a cached entry changes.
   - Client: `loadDEM()` snapshots the settings it requested into `appState.lastDemRequest`; `_demSettings()` sends that snapshot at export.
 - **Why:** the hand-built reader key had drifted twice. Re-reading the form at export was a third way to miss (`highRes` overrides `dim`; controls can change between load and export). Verified: "DEM resolved from cache for export (key 0cbc4cdc, 599x600)".
-- **Supersedes / superseded by:** supersedes the key-drift part of [client-orchestrated pipeline](architecture.md#2026-08-26--the-saved-location-render-pipeline-is-client-orchestrated-superseded); refined by F-DEMID (2026-09-27): `/api/terrain/dem` returns a `dem_id` (`map2stl/app/server/core/dem_store.py`) that every export sends, with the settings key as fallback.
+- **Supersedes / superseded by:** supersedes the key-drift part of [client-orchestrated pipeline](architecture.md#2026-08-26--the-saved-location-render-pipeline-is-client-orchestrated-superseded); refined by F-DEMID (2026-09-27): `/api/terrain/dem` returns a `dem_id` (`map2stl/app/server/core/dem/dem_store.py`) that every export sends, with the settings key as fallback.
 - **Source:** decisions.md 2026-08-26 entry.
 
 ### 2026-07-18 — An empty DEM is flagged, not silent, and the server can report its own state
@@ -249,7 +249,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 
 ## 2026-12-26 — DEM source defaults and failures are decided by the server, and never silently
 - **Decision:** an absent `dem_source` means `geo2stl.dem.default_dem_source` everywhere (route,
-  export cache key via `app/server/core/dem_cache.py::default_source`, client, session); an unknown one is a 400. The client no
+  export cache key via `app/server/core/dem/dem_cache.py::default_source`, client, session); an unknown one is a 400. The client no
   longer falls back to `"local"` (`modules/dem/dem-source.js::selectedDemSource`).
 - **Copernicus failure modes:** a tile GLO-30 withholds (Armenia, Azerbaijan; S3 answers 404) is read from GLO-90 instead of
   coming back flat (`copernicus_aws.py::_read_tile`, `CACHE_VERSION` 2); only 404 means sea, 403 and 5xx raise; an all-sea

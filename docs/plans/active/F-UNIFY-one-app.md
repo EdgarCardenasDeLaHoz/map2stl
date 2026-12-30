@@ -150,7 +150,7 @@ and the registration tools feed building heights into the city model automatical
     `auto_pose`) holds the logic of `tools/photo_label/server.py`.
   - `server.py` keeps the HTTP layer, with one-line `api_*` wrappers.
   - `terrain_solve.py` and `auto_pose.py` in the tool are shims.
-  - `app/server/core/photo_solve.py` imports the package. It still loads the tool server for
+  - `app/server/core/registration/photo_solve.py` imports the package. It still loads the tool server for
     screening only.
 - Plate registration, done:
   - An AST comparison of the five align_tool files against `city2stl/registration` and
@@ -233,7 +233,7 @@ the header, as pages in the same app shell, with the same header, region pill an
     handle, keys), Refine (ECC) and Fetch fresh map data as jobs, live overlap and edge gap,
     Save placement, Export JSON.
   - One implementation each: `city2stl/registration/align_edit.py` (save, load, refine, refetch,
-    score) is imported by `tools/align_tool/server.py` and the app; `core/photo_solve.py` loads
+    score) is imported by `tools/align_tool/server.py` and the app; `core/registration/photo_solve.py` loads
     `tools/photo_label/server.py` and calls its `api_*` functions.
   - No Google request from either page: jobs and solve run in `google_usage.cache_only()`;
     verified 0 and 0 on the monthly counter after a live solve.
@@ -244,7 +244,7 @@ the header, as pages in the same app shell, with the same header, region pill an
   - Later (user 2026-10-31): bring the Google 3D mesh features (3D view, View from camera,
     render-based auto register, GLB overlay) into the Photo solve page behind the same
     paid-fetch confirm as Street View heights. Until then they live in `tools/photo_label`.
-  - Follow-up: `core/photo_solve.py` loads `tools/photo_label/server.py` by importlib; move the
+  - Follow-up: `core/registration/photo_solve.py` loads `tools/photo_label/server.py` by importlib; move the
     `api_*` logic into a package module (as `align_edit.py` did) so the app does not import a tool server.
   - Phase 5 should read the sidecar as `height_source = photo_*`.
 

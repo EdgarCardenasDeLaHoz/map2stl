@@ -162,8 +162,8 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
 | Mesh export (terrain + city) | `app/server/core/export.py`, `app/server/core/city_model_task.py` | `city2stl/city_model.py::build_on_terrain`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin_budget`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF`, `numpy2stl/src/numpy2stl/io/writers.py::writeOBJ` |
 | Export pre-flight | `app/server/core/preflight.py` | `city2stl/city_model.py::layer_preflight`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` |
 | Landmarks | `app/server/core/landmarks.py` | `city2stl/landmarks.py::resolve_overrides`, `city2stl/height/providers/survey.py::PROVIDERS` |
-| STL import / registration | `app/server/core/mesh_import.py` | `city2stl/height/stl_import.py::stl_to_heightmap`, `city2stl/height/infill.py::infill_idw`, `city2stl/registration/__init__.py::register_city_stl` |
-| Plate registration | `app/server/core/plate_registration.py`, `app/server/routers/registration.py` | `city2stl/registration/street_place.py::place_plate`, `city2stl/registration/consensus.py::score_export`, `city2stl/registration/critic.py::score_model` |
+| STL import / registration | `app/server/core/registration/mesh_import.py` | `city2stl/height/stl_import.py::stl_to_heightmap`, `city2stl/height/infill.py::infill_idw`, `city2stl/registration/__init__.py::register_city_stl` |
+| Plate registration | `app/server/core/registration/plate_registration.py`, `app/server/routers/registration.py` | `city2stl/registration/street_place.py::place_plate`, `city2stl/registration/consensus.py::score_export`, `city2stl/registration/critic.py::score_model` |
 | Puzzle | `app/server/core/puzzle.py` | `numpy2stl/src/numpy2stl/processing/boolean.py::cut_jigsaw`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF` |
 | Height model training (offline) | — (`app/server/core/height/train.py` deleted 2026-10-05) | `city2stl/height/train.py::train` |
 
@@ -196,8 +196,8 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
     print-layer merging, content-keyed caches and no Triangle in draped slabs".
 - **`app/server/core/cache.py`** — app-side policy only: `app/server/core/cache.py::prune_cache`,
   `app/server/core/cache.py::prune_all_caches`, `app/server/core/cache.py::clear_bbox_cache`.
-- **DEM key and handles** — `app/server/core/dem_cache.py::dem_cache_key` is the single
+- **DEM key and handles** — `app/server/core/dem/dem_cache.py::dem_cache_key` is the single
   definition of the DEM key (projection excluded; projected per request);
-  `app/server/core/dem_store.py::DemStore` hands export the exact grid the client saw, by id.
+  `app/server/core/dem/dem_store.py::DemStore` hands export the exact grid the client saw, by id.
   - Why → [terrain-dem.md](../decisions/terrain-dem.md), "The DEM cache key has exactly one
     definition" and "DEM cache defaults live in exactly one module".

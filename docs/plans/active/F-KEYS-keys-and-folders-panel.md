@@ -47,7 +47,7 @@ folders stored per PC so the other PC's paths stop showing as broken.
   `city2stl/skyline/_core/util.py::_load_env_file_if_present` reads `.env`, so the server sees
   that key only after a skyline module was imported in the same process.
 - **Machine paths in the synced `config.json`:** `ocean_root` (the local tile store, read by
-  `app/server/core/tile_store.py::_read_config` / `::status` / `::set_path` and
+  `app/server/core/dem/tile_store.py::_read_config` / `::status` / `::set_path` and
   `geo2stl/tiles.py::get_tile_files`) holds the other PC's `C:/Users/eac84/Desktop/…` path.
   `prusa_slicer_exe`, `slicer_configs_dir`, `output_dir` and `cache_dir` are read by nothing.
   `STRM_H5_ROOT`, `MAP2STL_CACHE` and friends are env-only. No per-machine config exists.
@@ -121,7 +121,7 @@ folders stored per PC so the other PC's paths stop showing as broken.
 - `app/server/routers/auth.py`: `auth_status` → registry; new `GET /api/keys`,
   `POST /api/keys/{id}` (replace), `POST /api/keys/{id}/test`; `start_earth_engine_auth`,
   new `wait_earth_engine_auth`; `complete_earth_engine_auth` kept as the remote fallback.
-- `app/server/core/tile_store.py::status`, `::set_path`, `::_read_config` → `machine_config`.
+- `app/server/core/dem/tile_store.py::status`, `::set_path`, `::_read_config` → `machine_config`.
 - `geo2stl/tiles.py::get_tile_files`: take the root from the caller, not `config.json`.
 - `app/server/server.py::_lifespan`: startup check.
 - `app/client/static/js/vue/components/layout/MainHeader.vue`: sheet + header status line.

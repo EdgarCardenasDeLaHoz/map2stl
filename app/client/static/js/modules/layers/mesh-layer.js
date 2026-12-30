@@ -167,7 +167,7 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
  * result: it always hands off to the manual picker rather than calling
  * applyMeshRegistration directly, since the underlying algorithm's
  * confidence score is not a calibrated match probability (see
- * core/mesh_import.py:auto_register docstring).
+ * core/registration/mesh_import.py:auto_register docstring).
  *
  * @returns {Promise<object|null>} the auto-register API result, or null on failure
  */
@@ -231,7 +231,7 @@ window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
     // metres-per-pixel). Never forward `opts` directly into
     // computeMeshHeightmap: without an explicit resolutionM it falls back to
     // a flat 5m default, which the server rejects for a full city bbox
-    // (grid too large — see core/mesh_import._check_grid_size). Let
+    // (grid too large — see core/registration/mesh_import._check_grid_size). Let
     // computeMeshHeightmap compute its own bbox-aware suggested resolution.
     await window.computeMeshHeightmap({
         upAxis: opts.upAxis, infill: opts.infill,

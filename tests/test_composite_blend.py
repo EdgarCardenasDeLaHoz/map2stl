@@ -189,7 +189,7 @@ def test_composite_adds_and_subtracts_registered_layers(monkeypatch, tmp_path):
     """A base plus an added layer minus a subtracted one, through the real
     pipeline — TEST_MODE is switched off so the arithmetic actually runs."""
     import app.server.config as config_mod
-    from app.server.routers import composite as composite_mod
+    from app.server.core.dem import composite as composite_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
     # Both cache calls resolve at call time inside compute_composite_dem, so
@@ -229,7 +229,7 @@ def test_composite_adds_and_subtracts_registered_layers(monkeypatch, tmp_path):
 
 
 def test_composite_cache_key_separates_projections():
-    from app.server.routers.composite import _composite_cache_key
+    from app.server.core.dem.composite import _composite_cache_key
     layers = [MergeLayerSpec(source="local", blend_mode="base")]
     plain = _composite_cache_key(40.0, 39.0, -74.0, -75.0, 600, layers, "none")
     merc = _composite_cache_key(40.0, 39.0, -74.0, -75.0, 600, layers, "mercator")
@@ -242,7 +242,7 @@ def test_composite_projects_every_layer(monkeypatch):
     replaces."""
     import app.server.config as config_mod
     import geo2stl.projections as proj_mod
-    from app.server.routers import composite as composite_mod
+    from app.server.core.dem import composite as composite_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
     monkeypatch.setattr("app.server.core.cache.read_array_cache",
@@ -284,7 +284,7 @@ def test_base_layer_weight_scales_the_grid(monkeypatch):
     weight has to be applied where the grid is built or the panel's DEM weight
     is silently dropped."""
     import app.server.config as config_mod
-    from app.server.routers import composite as composite_mod
+    from app.server.core.dem import composite as composite_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
     monkeypatch.setattr("app.server.core.cache.read_array_cache",

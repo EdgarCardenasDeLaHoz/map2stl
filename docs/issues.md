@@ -199,7 +199,7 @@ below is one that also costs a UI user a step.
     shared grid's cap is a cell budget (`projections.py::shared_source_dim`), so Norway's cosine,
     equidistant and Mercator no longer fall back to a per-projection carve (11-15 s each).
     Still open: the DEM disk cache key holds the projection's source_dim
-    (`app/server/core/dem_cache.py`), so each new projection still writes its own entry; the DEM
+    (`app/server/core/dem/dem_cache.py`), so each new projection still writes its own entry; the DEM
     route's grid now differs from the old direct decode by a mean 2-6 m (resampled twice).
 
 ## Europa: hollow seas and no rivers in Rivers & lakes (2026-10-14)
@@ -455,7 +455,7 @@ Rivers cut as vector solids (`app/server/core/export.py::river_features`, reques
   GeoTIFF folder (GEBCO, `config.json` `ocean_root`), else OpenTopography SRTMGL3 (SRTM15Plus
   for boxes over 4.05M km²; a failure is not retried for 15 min). With no fallback the gap
   stays 0 and `source_note` says "Incomplete coverage" (and the grid is not cached). DEM cache
-  schema v5 (`app/server/core/dem_cache.py`) drops the old gap-filled entries.
+  schema v5 (`app/server/core/dem/dem_cache.py`) drops the old gap-filled entries.
 - Still open: `config.json` `ocean_root` points at the other PC's GEBCO folder (per-PC
   folders: F-KEYS); `h5_local` is meant for city boxes (<15 km) but accepts a continent and
   then reads 12 tiles at 90 m only to average them to ~2.5 km; composite layers

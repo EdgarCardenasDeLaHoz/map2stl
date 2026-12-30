@@ -4,7 +4,7 @@
  *
  * HydroRIVERS reaches drawn as polylines over the map, in the model's projection, so a
  * river reads at any zoom; the raster carve underneath is what prints. Lines come from
- * GET /api/terrain/river-lines (app/server/core/river_lines.py) for the part of the
+ * GET /api/terrain/river-lines (app/server/core/dem/river_lines.py) for the part of the
  * region on screen, simplified to about one screen pixel, and the Rivers size control
  * (#hydroMinOrder) is the smallest order asked for. Zooming in asks again when the view
  * leaves the fetched area or the zoom changes by more than REFETCH_ZOOM_RATIO, so

@@ -15,7 +15,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   `solve.py::register_candidates` replace it. `tools/photo_label/` keeps `server.py` (binds the
   package functions as `api_*` routes under their old names), `tiles.py` (Google tile client and
   cache), the `terrain_solve.py` / `auto_pose.py` shims, `regions.json` and the page.
-  `app/server/core/photo_solve.py` calls the package for screening too and no longer loads the
+  `app/server/core/registration/photo_solve.py` calls the package for screening too and no longer loads the
   tool server (`tool()` removed).
 - **Why:** one tree with TM's features and master's architecture (library logic in the package,
   tools hold only routes and UI). Taking TM's modules as the content and applying master's names
@@ -64,7 +64,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - Shims and wrappers keep the old names working:
     - `server.py` keeps its HTTP routes and `api_*` names as one-line wrappers, and re-exports the moved names.
     - `terrain_solve.py` and `tools/photo_label/auto_pose.py` are shims. `auto_pose` replaces itself in `sys.modules`, so a monkeypatch on either name hits one module.
-  - `app/server/core/photo_solve.py` imports the package. `tool()` remains for the screening job only.
+  - `app/server/core/registration/photo_solve.py` imports the package. `tool()` remains for the screening job only.
   - Align tool: `eval_registration.invert_affine` is now `city2stl/registration/align_edit.py::invert_affine` (`_invert2x3` kept as an alias).
 - **Why:**
   - The app loaded a tool's HTTP server file with importlib to reach the solve, so the app depended on the tool.
@@ -100,7 +100,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 
 ### 2026-11-01 — The photo-label server is split into modules; job state lives on Config
 - **Decision:** `tools/photo_label/server.py` keeps only the HTTP handler, `make_server` and `main`,
-  plus explicit re-exports for its importers (`app/server/core/photo_solve.py`, `claude/scripts`,
+  plus explicit re-exports for its importers (`app/server/core/registration/photo_solve.py`, `claude/scripts`,
   `register_model.py`). The work moved to `paths`, `footprints`, `regions`, `photos`, `seeds`,
   `solve`, `screening`, `depth`, `tiles`, `modelapi` and `latlon` in the same folder. The screen and
   depth job tables and their locks moved from module globals onto `regions.py::Config`. Distance and

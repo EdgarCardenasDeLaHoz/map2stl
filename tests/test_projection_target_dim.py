@@ -93,7 +93,7 @@ def test_cosine_output_has_no_fill():
 
 
 def test_dem_cache_key_tracks_sampling_size():
-    from app.server.core.dem_cache import dem_cache_key
+    from app.server.core.dem.dem_cache import dem_cache_key
     base = {"dim": 600, "dem_source": "h5_local"}
     k_none = dem_cache_key(*SF, {**base, "projection": "none"})
     k_cos = dem_cache_key(*SF, {**base, "projection": "cosine"})

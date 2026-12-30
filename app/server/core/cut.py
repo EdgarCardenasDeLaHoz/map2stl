@@ -127,7 +127,7 @@ def _projected_range(height: int, width: int, region: dict, cut: Cut,
                      dem_settings: dict) -> tuple[int, int, int, int] | None:
     """Bounding rows / cols of the cells whose centre is inside the cut, through the
     projection the DEM took. None when the probe cannot reproduce the grid's shape."""
-    from app.server.core.dem_cache import normalize_dem_settings
+    from app.server.core.dem.dem_cache import normalize_dem_settings
     from geo2stl.projections import project_grid
 
     norm = normalize_dem_settings(dem_settings)

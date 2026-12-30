@@ -123,7 +123,7 @@ function _fileStem() {
  * instead of receiving the full array over the wire.
  *
  * These have to hash to the same cache key the server used when it *wrote*
- * the DEM (see app/server/core/dem_cache.py), so the settings must describe
+ * the DEM (see app/server/core/dem/dem_cache.py), so the settings must describe
  * the DEM that is currently loaded — not whatever the form says right now.
  * loadDEM() snapshots its own request into appState.lastDemRequest for
  * exactly this purpose; the DOM read below is only a fallback for DEMs

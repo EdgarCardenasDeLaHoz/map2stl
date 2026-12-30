@@ -208,7 +208,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 
 ## In the app: Tools > Photo solve (F-UNIFY Phase 4 part 3)
 - **Router and service:** `app/server/routers/photo.py` (routes under `/api/photo/`, list in its
-  docstring), `app/server/core/photo_solve.py` (imports `city2stl.photo_label`, screening included:
+  docstring), `app/server/core/registration/photo_solve.py` (imports `city2stl.photo_label`, screening included:
   `screen_start` / `screen_state`; `regions`, `solve`, `project`, `footprints`, `candidates`, `save_heights`, `commons_search`,
   `commons_add`, `add_photo`). Env: `MAP2STL_PHOTO_REGIONS_FILE`, `MAP2STL_PHOTO_ANNOTATIONS_DIR`.
 - **Page:** `app/client/static/js/vue/components/views/PhotoSolvePage.vue`; pure logic

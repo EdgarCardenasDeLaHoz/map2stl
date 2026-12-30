@@ -1,7 +1,7 @@
 """Tests for F-REGION §5 / F-LANDMARK §6: plate registration in the UI and the model critic.
 
 Covers the logic promoted from ``tools/align_tool`` into ``city2stl.registration``
-(``correlate``, ``consensus``), the new ``critic`` module, ``core/plate_registration``
+(``correlate``, ``consensus``), the new ``critic`` module, ``core/registration/plate_registration``
 (pack matching, placement geometry, the task registry) and ``routers/registration.py``.
 
 Everything runs on a synthetic align pack built in a temp dir (``ALIGN_DATA_DIR``):
@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.server.core import plate_registration
+from app.server.core.registration import plate_registration
 from app.server.server import app
 from city2stl.registration import consensus, critic
 from city2stl.registration.correlate import find_peaks, height_channel, ncc_surface
@@ -269,7 +269,7 @@ class TestCriticReferencesAndModels:
 
 
 # ---------------------------------------------------------------------------
-# core/plate_registration
+# core/registration/plate_registration
 # ---------------------------------------------------------------------------
 
 class TestPlateRegistrationCore:

@@ -5,7 +5,7 @@ import types
 
 import pytest
 
-from app.server.core import tile_store
+from app.server.core.dem import tile_store
 from app.server.routers import auth as auth_router
 
 

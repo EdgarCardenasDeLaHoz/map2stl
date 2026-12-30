@@ -266,7 +266,7 @@ def test_omitted_dem_source_uses_the_default(monkeypatch, client):
 
 
 def test_valid_source_set_matches_the_session_and_the_export_default():
-    from app.server.core.dem_cache import default_source, normalize_dem_settings
+    from app.server.core.dem.dem_cache import default_source, normalize_dem_settings
     from app.session._terrain_session._constants import _VALID_DEM_SOURCES, default_settings
     assert set(dem.DEM_SOURCE_INFO) == set(_VALID_DEM_SOURCES)
     with mock.patch("geo2stl.opentopo.get_api_key", return_value=None):
@@ -366,7 +366,7 @@ def test_corrupt_cache_entry_is_refetched(fake):
 def test_dem_setting_defaults_and_cache_key_are_pinned():
     """F-DEFAULTS: DEM_SETTING_DEFAULTS is built from core/defaults.py; changing a value
     orphans every cached DEM, so the values and two known keys are pinned."""
-    from app.server.core.dem_cache import DEM_SETTING_DEFAULTS, dem_cache_key
+    from app.server.core.dem.dem_cache import DEM_SETTING_DEFAULTS, dem_cache_key
     assert DEM_SETTING_DEFAULTS == {
         "dim": 600, "dem_source": "COP_AWS", "depth_scale": 0.5, "water_scale": 0.05,
         "subtract_water": True, "maintain_dimensions": False, "show_sat": False}

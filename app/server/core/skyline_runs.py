@@ -23,12 +23,14 @@ region, the map of one report, the cost estimate of a run, and the run itself.
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.paths import REPO_ROOT
 from app.server.core.jobs import Job
 from geo2stl import google_usage
 
@@ -60,10 +62,22 @@ class RunCancelled(Exception):
     """Raised from the progress callback to stop a run at a step boundary."""
 
 
-def reports_root() -> Path:
-    from app.server.routers import reports
+_SKYLINE_RUNS = REPO_ROOT / "city2stl" / "skyline" / "runs"
 
-    return reports._ROOTS["region"]
+#: Only these directories are reachable through ``/reports/files``. Keys appear in URLs.
+#: ``routers/reports.py`` serves them; the runs here write into ``"region"``.
+REPORT_ROOTS: dict[str, Path] = {
+    # MAP2STL_REGION_REPORTS_DIR moves where region reports are listed, served and written
+    # (the Street View heights page runs): tests and a verification run use a scratch folder.
+    "region": Path(os.environ.get("MAP2STL_REGION_REPORTS_DIR") or _SKYLINE_RUNS / "region_reports"),
+    "height": REPO_ROOT / "output" / "height_reports",
+    "trace": _SKYLINE_RUNS / "height_traces",
+    "benchmark": _SKYLINE_RUNS / "benchmark",
+}
+
+
+def reports_root() -> Path:
+    return REPORT_ROOTS["region"]
 
 
 def region_key(name: str) -> str:

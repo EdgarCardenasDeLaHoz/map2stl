@@ -67,7 +67,7 @@ class TestCityRasterEndpoint:
 
     def test_cache_hit_skips_rasterization(self, client, tmp_data_dir, monkeypatch):
         """Second identical request is served from the array cache."""
-        import app.server.routers.composite as comp_router
+        import app.server.core.dem.composite as comp_router
 
         _write_osm_cache(tmp_data_dir["cache_root"], SMALL_BBOX, EMPTY_OSM)
 
@@ -124,7 +124,7 @@ class TestCityRasterEndpoint:
 
 def test_building_burn_keeps_tallest_and_leaves_holes_empty():
     """Overlapping footprints take the max (not the sum) and courtyards stay 0."""
-    from app.server.routers.composite import _rasterize_buildings
+    from app.server.core.dem.composite import _rasterize_buildings
 
     def square(x0, y0, x1, y1):
         return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]

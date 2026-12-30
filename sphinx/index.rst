@@ -34,7 +34,7 @@ DEM fetching
 DEM handles
 -----------
 
-.. automodule:: app.server.core.dem_store
+.. automodule:: app.server.core.dem.dem_store
    :members:
 
 

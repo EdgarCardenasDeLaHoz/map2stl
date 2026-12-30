@@ -1,4 +1,4 @@
-"""The Photo solve page's API (routers/photo.py, core/photo_solve.py over tools/photo_label).
+"""The Photo solve page's API (routers/photo.py, core/registration/photo_solve.py over tools/photo_label).
 
 A tiny region (a footprint file, no DEM, one photo) lives in a temp folder; the region table,
 annotations and heights sidecar are redirected by environment variables. Nothing reaches the
@@ -13,7 +13,7 @@ import json
 import pytest
 from PIL import Image
 
-from app.server.core import photo_solve as ps
+from app.server.core.registration import photo_solve as ps
 from geo2stl import google_usage
 
 RID = "testville"

@@ -24,15 +24,15 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
     """Find the DEM an export refers to, without the client resending the array.
 
     Preferred: ``dem_id``, the handle /api/terrain/dem returned; it names the
-    exact grid the user saw (see core/dem_store.py) and raises DemGone if it
+    exact grid the user saw (see core/dem/dem_store.py) and raises DemGone if it
     has expired. Fallback while clients migrate: rebuild the disk-cache key from
     bbox + DEM settings, which misses if any setting disagrees.
 
     Returns ``(dem_values_list, height, width)``, or ``None`` on a cache miss.
     """
     from app.server.core.cache import read_array_cache
-    from app.server.core.dem_cache import dem_cache_key
-    from app.server.core.dem_store import DemGone, dem_store
+    from app.server.core.dem.dem_cache import dem_cache_key
+    from app.server.core.dem.dem_store import DemGone, dem_store
 
     gone = None
     if data.get("dem_id"):
@@ -55,7 +55,7 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
             raise gone
         return None
 
-    # The key and its defaults live in core/dem_cache.py, which the terrain
+    # The key and its defaults live in core/dem/dem_cache.py, which the terrain
     # router also calls when it writes the entry. Reconstructing the key here
     # by hand is what made this path fail twice before; do not reintroduce a
     # local copy of the field list or the defaults.
@@ -72,13 +72,13 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
     dem_arr = cached[0]["dem"]  # np.ndarray (H, W), raw Plate Carree
 
     # The cache holds the grid before projection (projection is deliberately
-    # not in the key, see core/dem_cache.py), and /api/terrain/dem projects it
+    # not in the key, see core/dem/dem_cache.py), and /api/terrain/dem projects it
     # on the way out. Returning it as-is meant the mesh and every export were
     # built from the unprojected grid - a different shape from the map the user
     # was looking at whenever a projection was selected, which is the default.
     # ``target_dim`` gives the same exact shape the route returned: ``dim`` is
     # the longest side after projection (user decision 2026-10-13).
-    from app.server.core.dem_cache import normalize_dem_settings
+    from app.server.core.dem.dem_cache import normalize_dem_settings
     from geo2stl.projections import project_grid
     projection = dem.get("projection") or "none"
     norm = normalize_dem_settings(dem)
@@ -281,8 +281,7 @@ class ExportContext:
             water["need_lake_carve"] = True
         if composite_layers and data.get("bbox"):
             try:
-                # Lazy import — avoids circular deps with the composite router.
-                from app.server.routers.composite import compute_composite_dem
+                from app.server.core.dem.composite import compute_composite_dem
                 dim = int(data.get("composite_dim") or dem_settings.get("dim") or 600)
                 composite, carve = compute_composite_dem(
                     data["bbox"], dim, composite_layers,
@@ -310,7 +309,7 @@ class ExportContext:
 
         bbox = data.get("bbox") or None
         if not bbox and data.get("dem_id"):
-            from app.server.core.dem_store import DemGone, dem_store
+            from app.server.core.dem.dem_store import DemGone, dem_store
             try:
                 bbox = dem_store.get(data["dem_id"])[1]
             except DemGone:

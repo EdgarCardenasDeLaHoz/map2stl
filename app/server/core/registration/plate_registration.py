@@ -1,5 +1,5 @@
 """
-core/plate_registration.py — plate placement + tile-consensus verdict as background tasks.
+core/registration/plate_registration.py — plate placement + tile-consensus verdict as background tasks.
 
 The web app's "Plate registration" panel (F-REGION §5) runs the align tool's two
 registration steps in-process, through the functions promoted into
@@ -89,7 +89,7 @@ def pack_for_library_path(rel_path: str) -> str | None:
     miniature pack and vice versa (Paris and Philadelphia have both).  Returns None when
     no pack matches; the panel then asks the user to choose.
     """
-    from app.server.core.mesh_import import parse_city_name_from_path
+    from app.server.core.registration.mesh_import import parse_city_name_from_path
     folder = Path(rel_path).parts[0] if Path(rel_path).parts else rel_path
     parsed = _norm(parse_city_name_from_path(rel_path))
     if not parsed:

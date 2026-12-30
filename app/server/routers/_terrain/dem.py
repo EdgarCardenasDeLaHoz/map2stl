@@ -9,8 +9,8 @@ from app.server.config import (
     TEST_MODE,
 )
 from app.server.core.cache import read_array_cache, write_array_cache
-from app.server.core.dem_cache import dem_cache_key
-from app.server.core.dem_store import dem_store
+from app.server.core.dem.dem_cache import dem_cache_key
+from app.server.core.dem.dem_store import dem_store
 from app.server.core.responses import error_response
 from app.server.core.validation import (
     BboxQueryParams,
@@ -116,7 +116,7 @@ async def get_terrain_dem(
     projection = params.get("projection", "none")
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
-    from app.server.core.dem_cache import default_source
+    from app.server.core.dem.dem_cache import default_source
     from geo2stl.dem import DEM_SOURCE_INFO as _VALID_DEM_SOURCES  # same set as the session's
     dem_source = params.get("dem_source") or default_source()
     if dem_source not in _VALID_DEM_SOURCES:
@@ -133,7 +133,7 @@ async def get_terrain_dem(
         f"west={west} dim={dim} show_sat={show_sat}")
 
     # --- DEM disk cache check ---
-    # The key is built by core/dem_cache.py, which the export path also calls —
+    # The key is built by core/dem/dem_cache.py, which the export path also calls —
     # the two must agree exactly or a settings-only export fails with
     # "Missing DEM data". Do not inline the key here again.
     # The raw grid is cached once per bbox and sampling size; projection and
@@ -149,7 +149,7 @@ async def get_terrain_dem(
         "maintain_dimensions": maintain_dimensions,
         "show_sat": show_sat,
     })
-    # Provenance stored beside the persisted handle (core/dem_store.py).
+    # Provenance stored beside the persisted handle (core/dem/dem_store.py).
     _handle_meta = {
         "dem_source": dem_source, "projection": projection,
         "clip_valid_region": clip_valid_region, "dim": dim,
@@ -239,7 +239,7 @@ async def get_terrain_dem(
             im, west, south, east, north, show_sat)
         height_px, width_px = response_content["dimensions"]
         # Handle for the exact grid returned (projected + clipped): export asks for
-        # it by id instead of re-deriving the cache key (core/dem_store.py).
+        # it by id instead of re-deriving the cache key (core/dem/dem_store.py).
         response_content["dem_id"] = await run_sync(
             dem_store.put, im, {"north": north, "south": south, "east": east, "west": west},
             _handle_meta)

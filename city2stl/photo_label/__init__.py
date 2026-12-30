@@ -1,5 +1,5 @@
 """Photo labelling service: the logic behind `tools/photo_label/server.py` and the app's photo
-routes (`app/server/core/photo_solve.py`).
+routes (`app/server/core/registration/photo_solve.py`).
 
 - `paths`: photo/label/cache paths and the tool's `regions.json`.
 - `regions`: per-region `Config` and the `Regions` registry.

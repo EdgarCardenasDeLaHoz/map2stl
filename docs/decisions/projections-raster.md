@@ -99,7 +99,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   satellite, hydrology, trails, borders), `app/server/routers/cities.py::get_city_raster`,
   `app/server/routers/composite.py::compute_composite_dem` and the export fallback
   `app/server/core/export_params.py::resolve_dem` sample at `source_dim` and project with
-  `target_dim`, `none` included. Caches: `app/server/core/dem_cache.py::DEM_CACHE_SCHEMA_VERSION`
+  `target_dim`, `none` included. Caches: `app/server/core/dem/dem_cache.py::DEM_CACHE_SCHEMA_VERSION`
   4 with the sampling size `sd` in the key; layer caches key on the sampling size;
   `COMPOSITE_CACHE_VERSION` 7; hydrology print cache v2.
 - **Why:** user decision 2026-10-13. SanFranciso (dim 600, cosine, h5_local) came out 474 × 428:

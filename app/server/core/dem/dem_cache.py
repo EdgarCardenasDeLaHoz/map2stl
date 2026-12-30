@@ -1,5 +1,5 @@
 """
-core/dem_cache.py — The single definition of the DEM disk-cache key.
+core/dem/dem_cache.py — The single definition of the DEM disk-cache key.
 
 Why this module exists
 ----------------------

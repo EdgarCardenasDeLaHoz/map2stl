@@ -63,9 +63,9 @@ browser: ───────────────> GET  /api/export/downloa
 | Route (GET or POST; client sends GET) | `app/server/routers/terrain.py::get_terrain_dem` |
 | Source dispatch (Copernicus on AWS / OpenTopography / local tiles / HDF5 / IDEE) | `geo2stl/dem.py::fetch_dem` |
 | Depth scale + water subtraction, same for every source | `geo2stl/dem.py::apply_water_and_depth` (mask: `water_fraction_for_dem`) |
-| Raw array cached under the one DEM key | `app/server/core/dem_cache.py::dem_cache_key` |
+| Raw array cached under the one DEM key | `app/server/core/dem/dem_cache.py::dem_cache_key` |
 | Projection, applied after the cache on every request | `geo2stl/projections.py` ([projections.md](projections.md)) |
-| Projected grid stored; `dem_id` returned | `app/server/core/dem_store.py::DemStore` |
+| Projected grid stored; `dem_id` returned | `app/server/core/dem/dem_store.py::DemStore` |
 
 - Water subtraction is on by default. The mask is ESA WorldCover (needs Earth Engine or a
   cached image); without it only the sea (≤ 0 m, touching the edge) is lowered, the response's
@@ -92,7 +92,7 @@ browser: ───────────────> GET  /api/export/downloa
   `app/server/core/export_params.py::mesh_composite_layers`. The city model builds those
   features as vectors. Why: rasterised buildings in both stages print twice
   ([mesh-pipeline](../decisions/mesh-pipeline.md)).
-- Server arithmetic: `app/server/routers/composite.py::compute_composite_dem` (rivers/lakes returned
+- Server arithmetic: `app/server/core/dem/composite.py::compute_composite_dem` (rivers/lakes returned
   as a separate carve grid). Plan and open passes: [F-COMPOSITE3](../plans/active/F-COMPOSITE3-server-side-composite.md);
   design history: [composite-dem-design.md](composite-dem-design.md).
 

@@ -1,7 +1,7 @@
 """Hand-alignment of a plate pack: save/load, ECC refine and window re-fetch.
 
 One implementation shared by the standalone drag-align tool (``tools/align_tool/server.py``)
-and the web app's Plate align page (``app/server/core/plate_align.py``). Moved here from the
+and the web app's Plate align page (``app/server/core/registration/plate_align.py``). Moved here from the
 tool's server unchanged except that the pack and ground-truth folders are read fresh from
 :mod:`city2stl.registration.align_paths`, so tests and scratch servers can point them elsewhere.
 

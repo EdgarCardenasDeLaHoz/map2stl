@@ -45,7 +45,7 @@ Line numbers drift; resolve each item by symbol.
 | `city2stl/height/providers/wsf3d_global.py` | Session (range reads) |
 | `city2stl/height/providers/_survey.py` | 1 GET |
 | `city2stl/height/satellite/scene.py` | 2 `urlopen` |
-| `app/server/core/photo_solve.py` | 1 GET |
+| `app/server/core/registration/photo_solve.py` | 1 GET |
 
 About 31 calls in 27 files. `app/session/_terrain_session/_lifecycle.py` polls the local server and stays out. Library-only access: GDAL `/vsicurl/` in `city2stl/height/providers/rediam_mdhn.py`; osmnx in `city2stl/fetch.py` and `city2stl/osm_raster.py`; Earth Engine in `geo2stl/sat2stl.py`, `geo2stl/dem.py`, `geo2stl/hydrology.py` and `app/server/routers/auth.py`.
 
@@ -78,7 +78,7 @@ Each step is one agent's work. Files listed per step; steps on disjoint files ca
 | 6 | Migrate `geocode.py`: `requests.get` becomes `net.request`; `_wait_turn` and `MIN_INTERVAL_S` move into the Nominatim policy | `geo2stl/geocode.py`, `tests/test_geocode.py` |
 | 7 | Migrate `opentopo.py::request_geotiff` (OpenTopography budget, warn only) | `geo2stl/opentopo.py`, `tests/test_opentopo.py` |
 | 8–18 | One step per file, simplest first: `borders`, `idee_mdt`, `water_layers`, `hydrology`, `trails` (USFS GET), `sat2stl` (HTTP GET), `copernicus_aws` (HEAD), `worldcover` (HEAD), `imagery` (session), then `osm` as two steps: the health probe (17) and the POST (18, `retries=0`) | that file in `geo2stl/` and the tests that patch its `requests` |
-| 19–32 | One step per file: `copernicus`, `ghsl`, `wsf3d`, `_survey`, `lidar_3dep_ept_laspy`, `lidar_3dep_ept`, `lidar_3dep_copc`, `co_catastro`, `open_buildings`, `google_ob25d`, `wsf3d_global` (session), `google_3d` (session; keep `google_usage` calls), then `satellite/scene.py` (31) and `app/server/core/photo_solve.py` (32). Steps 31–35 run after F-CORESPLIT and F-SKYLINEPKG (both move files these steps touch) | that file and its tests (`tests/test_height/`, `tests/test_survey_providers.py`, `tests/test_provider_audit_fixes.py`) |
+| 19–32 | One step per file: `copernicus`, `ghsl`, `wsf3d`, `_survey`, `lidar_3dep_ept_laspy`, `lidar_3dep_ept`, `lidar_3dep_copc`, `co_catastro`, `open_buildings`, `google_ob25d`, `wsf3d_global` (session), `google_3d` (session; keep `google_usage` calls), then `satellite/scene.py` (31) and `app/server/core/registration/photo_solve.py` (32). Steps 31–35 run after F-CORESPLIT and F-SKYLINEPKG (both move files these steps touch) | that file and its tests (`tests/test_height/`, `tests/test_survey_providers.py`, `tests/test_provider_audit_fixes.py`) |
 | 33 | Library calls get `net.check(url)` before they start: GDAL `/vsicurl/` (`copernicus_aws::_read_block`, `worldcover`, `rediam_mdhn`), osmnx (`osm.configure_osmnx`, which `trails`, `city2stl/fetch.py` and `city2stl/osm_raster.py` call), Earth Engine (one check in `sat2stl`'s initialiser), PDAL, laspy COPC, pyarrow/s3fs. GDAL timeouts keep their `rasterio.Env` settings, read from the host policy | the files named, one agent |
 | 34 | Add a grep guard test over `geo2stl/`, `city2stl/` and `app/` minus `app/session/`: no `requests.get/post/head`, `urlopen` or `httpx` outside `geo2stl/net.py`. Named `tests/test_net_guard.py`, distinct from the existing `tests/test_network_guard.py` | `tests/test_net_guard.py` |
 | 35 | Document the layer and `MAP2STL_OFFLINE` | `docs/reference/overview.md` (External data), `docs/reference/packages.md`, `docs/INDEX.md` |

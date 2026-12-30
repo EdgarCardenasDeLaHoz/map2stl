@@ -1,4 +1,4 @@
-"""core/landcover.py — ESA land cover refined to the request's grid.
+"""core/dem/landcover.py — ESA land cover refined to the request's grid.
 
 Runs the two refinements of ``geo2stl.landcover_refine`` on an ESA class grid that is
 already projected to the request's grid: satellite-guided edges (ESRI imagery, the same

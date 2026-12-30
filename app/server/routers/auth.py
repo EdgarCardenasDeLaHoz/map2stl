@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 # config.json lives at the map2stl root (tile_store.CONFIG_PATH); every write goes
 # through tile_store.update_config, the one locked, atomic writer.
-from app.server.core import tile_store
+from app.server.core.dem import tile_store
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])

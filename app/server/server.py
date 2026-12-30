@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.server.core.cache import prune_all_caches
-from app.server.core.dem_store import DemGone
+from app.server.core.dem.dem_store import DemGone
 from app.server.routers.auth import router as _auth_router
 from app.server.routers.benchmark import router as _benchmark_router
 from app.server.routers.cache import router as _cache_router

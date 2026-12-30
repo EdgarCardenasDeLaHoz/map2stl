@@ -1,4 +1,4 @@
-"""DEM handles (core/dem_store.py): persisted in the dem_handle cache namespace."""
+"""DEM handles (core/dem/dem_store.py): persisted in the dem_handle cache namespace."""
 
 import json
 import time
@@ -6,9 +6,9 @@ import time
 import numpy as np
 import pytest
 
-import app.server.core.dem_store as dem_store_mod
+import app.server.core.dem.dem_store as dem_store_mod
 from app.server.core.cache import NAMESPACE_TTL
-from app.server.core.dem_store import DemGone, DemStore
+from app.server.core.dem.dem_store import DemGone, DemStore
 
 _BBOX = {"north": 40.01, "south": 40.0, "east": -75.0, "west": -75.01}
 

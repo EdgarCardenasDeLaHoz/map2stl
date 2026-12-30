@@ -145,9 +145,9 @@ async def get_terrain_river_lines(
 ):
     """HydroRIVERS reaches as simplified polylines for the Edit map's river lines (view only).
 
-    Work and encoding: ``app/server/core/river_lines.py::river_lines_payload``.
+    Work and encoding: ``app/server/core/dem/river_lines.py::river_lines_payload``.
     """
-    from app.server.core.river_lines import river_lines_payload
+    from app.server.core.dem.river_lines import river_lines_payload
 
     params = request.query_params
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west

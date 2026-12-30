@@ -74,7 +74,7 @@ process.
 `config.json` sits in the repository root, is git-ignored here but un-ignored by the parent
 `Code/.gitignore` (`!config.json`), holds a plaintext OpenTopography key, and has no schema or
 validation — a missing file degrades silently, which the module docstring of
-`app/server/core/tile_store.py` describes as yielding "a perfectly flat map" rather than an error.
+`app/server/core/dem/tile_store.py` describes as yielding "a perfectly flat map" rather than an error.
 
 ### Nothing outside the TTL table is ever deleted
 

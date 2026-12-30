@@ -126,12 +126,12 @@ flowchart LR
 
 - The pipeline is **client-orchestrated**: the DEM request and the export are separate HTTP calls.
   1. `GET /api/terrain/dem` (`app/server/routers/terrain.py::get_terrain_dem`) fetches, projects,
-     caches, and returns a `dem_id` from `app/server/core/dem_store.py::DemStore`.
+     caches, and returns a `dem_id` from `app/server/core/dem/dem_store.py::DemStore`.
   2. The client stores it in `appState.lastDemRequest`; export sends it back
      (`app/client/static/js/modules/export/export-handlers.js::_demSettings`).
   3. `app/server/core/export_params.py::resolve_dem` reads the grid by id; an expired id raises
      `DemGone` (HTTP 410, "reload the DEM"), after trying the disk cache.
-- Fallback: rebuild the key with `app/server/core/dem_cache.py::dem_cache_key` — the only
+- Fallback: rebuild the key with `app/server/core/dem/dem_cache.py::dem_cache_key` — the only
   definition, shared with the terrain router. Never copy the key.
 - Why: two drifted key copies caused "Missing DEM data"; a handle names the exact grid the user saw.
   [terrain-dem](../decisions/terrain-dem.md) ("The DEM cache key has exactly one definition"),
@@ -244,7 +244,7 @@ stateDiagram-v2
   providers overview: [height-providers.md](height-providers.md); why: [survey-lidar](../decisions/survey-lidar.md).
 - **Building heights:** `city2stl/height/` merges providers per pixel; no CNN runs at request time
   ([height-providers.md](height-providers.md), [building-heights](../decisions/building-heights.md)).
-- **Plate registration / critic:** `city2stl/registration/` + `app/server/core/plate_registration.py`;
+- **Plate registration / critic:** `city2stl/registration/` + `app/server/core/registration/plate_registration.py`;
   scoring in `city2stl/registration/critic.py` ([research/plate-critic.md](../research/plate-critic.md)).
 
 ## Python SDK

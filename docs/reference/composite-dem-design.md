@@ -6,7 +6,7 @@ _Last updated: 2026-09-28 (banner and paths; body as written 2026-04-19)_
 > - [F-COMPOSITE2](../plans/done/F-COMPOSITE2-rebuild.md) rebuilt the panel: the layer engine owns
 >   stack state, every contribution is a toggleable channel, and the panel stays in application order.
 > - [F-COMPOSITE3](../plans/active/F-COMPOSITE3-server-side-composite.md) moves the arithmetic to the
->   server as an ordered `MergeLayerSpec` list (`app/server/routers/composite.py::compute_composite_dem`);
+>   server as an ordered `MergeLayerSpec` list (`app/server/core/dem/composite.py::compute_composite_dem`);
 >   pass 1 done, passes 2–3 open.
 > - Since the two-stage mesh pipeline, the composite feeds the **terrain stage only**: OSM channels
 >   (buildings, roads, waterways, walls) are 2D preview and never reach the mesh terrain — the city

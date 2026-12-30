@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 MAX_ENTRIES_PER_NAMESPACE = 200
 
 # Namespaces holding live handles, not regenerable cache: no entry cap (only the TTL
-# prunes them) and never deleted by clear_bbox_cache. See core/dem_store.py.
+# prunes them) and never deleted by clear_bbox_cache. See core/dem/dem_store.py.
 UNCAPPED_NAMESPACES = frozenset({"dem_handle"})
 
 # zlib level for array cache writes. Level 1 on a 1360x1600 float32 DEM: 0.22 s and

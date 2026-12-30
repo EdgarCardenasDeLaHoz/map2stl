@@ -1,5 +1,5 @@
 """
-Tests for STL/OBJ mesh import: core.mesh_import + routers/layers.py.
+Tests for STL/OBJ mesh import: core.registration.mesh_import + routers/layers.py.
 
 Covers upload validation, heightmap computation, manual point-pair
 registration (affine fit + warp), and the mesh library (browse + per-city
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import app.server.core.mesh_import as mesh_import
+import app.server.core.registration.mesh_import as mesh_import
 
 # ── STL fixture helper (mirrors tests/test_height/test_stl_import.py) ───────
 
@@ -72,7 +72,7 @@ def _redirect_cache(tmp_data_dir, monkeypatch):
     return tmp_data_dir
 
 
-# ── core.mesh_import unit tests ──────────────────────────────────────────────
+# ── core.registration.mesh_import unit tests ──────────────────────────────────────────────
 
 class TestSaveUpload:
     def test_rejects_bad_extension(self, _redirect_cache):

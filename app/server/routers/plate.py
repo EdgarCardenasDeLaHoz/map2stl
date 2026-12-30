@@ -1,5 +1,5 @@
 """plate.py — the Plate align page (Tools menu, F-UNIFY Phase 4 part 3). Thin over
-``core/plate_align.py`` (listing, images, jobs) and ``city2stl.registration.align_edit`` (the
+``core/registration/plate_align.py`` (listing, images, jobs) and ``city2stl.registration.align_edit`` (the
 shared save / refine / re-fetch code of the standalone drag-align tool).
 
 * ``GET  /api/plate/plates``                       plates that can be placed, with saved flag
@@ -21,7 +21,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.server.core import plate_align as pa
+from app.server.core.registration import plate_align as pa
 
 router = APIRouter()
 

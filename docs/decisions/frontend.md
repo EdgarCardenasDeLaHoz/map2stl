@@ -589,7 +589,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
   - v2's real value was backend/data-model design (DEM handle, typed settings, cancel, pushed
     progress, settings versioning), which ports regardless of UI framework.
   - The riskiest coupling was the DEM cache-key handshake ("Missing DEM data"), so the DEM handle
-    shipped first: `app/server/core/dem_store.py`, `/api/terrain/dem` returns `dem_id`.
+    shipped first: `app/server/core/dem/dem_store.py`, `/api/terrain/dem` returns `dem_id`.
 - **Rejected:** Svelte / keep v2 — 4x the rewrite for no backend gain; merging v2 wholesale — it
   exposed 15 of 58 routes and could not write a region.
 - **Supersedes / superseded by:** supersedes [v2 second implementation](#2026-08-26--v2-a-second-implementation-of-the-render-pipeline-superseded)
@@ -715,7 +715,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 ### 2026-10-29 — Photo solve and Plate align share code with the standalone tools
 - **Decision:** the Plate align page and `tools/align_tool` both import save, load, refine, refetch
   and score from `city2stl/registration/align_edit.py` (new `api_score`). The Photo solve page
-  loads `tools/photo_label/server.py` with importlib (`core/photo_solve.py::tool`) and calls its
+  loads `tools/photo_label/server.py` with importlib (`core/registration/photo_solve.py::tool`) and calls its
   `api_*` functions on a per-region `Config` built with `api_key=""`.
 - **Why:** one implementation, two front ends; a fix lands in both. A Config with no key cannot send
   a Google request even if a route is added by mistake; jobs also run in `google_usage.cache_only()`.

@@ -66,7 +66,7 @@ def _dem_sources() -> dict:
         h5_ok = bool(H5_SRTM_FILE and Path(H5_SRTM_FILE).exists())
     except Exception:
         h5_ok = False
-    from app.server.core import tile_store
+    from app.server.core.dem import tile_store
     from geo2stl import copernicus_aws, idee_mdt
     from geo2stl.dem import DEM_SOURCE_INFO
     local = tile_store.status()

@@ -51,7 +51,7 @@ Machine labels used in the Notes column:
 
 Stream A (infrastructure, `PC-C`) and stream B (city-model geometry, `PC-D`) touch disjoint files.
 Within stream A the tasks are sequential: F-DATADIR and F-KEYS both change `app/paths.py`,
-`app/server/config.py`, `app/server/core/tile_store.py` and the per-PC config file, and F-DATADIR
+`app/server/config.py`, `app/server/core/dem/tile_store.py` and the per-PC config file, and F-DATADIR
 goes first because F-KEYS's `machine.json` becomes one layer of F-DATADIR's settings object.
 
 ## Merge process

@@ -180,7 +180,7 @@ separate colour (§6).
 
 ## 4. How it is built (for troubleshooting)
 
-1. **Composite** (`app/server/routers/composite.py:compute_composite_dem`): base DEM on
+1. **Composite** (`app/server/core/dem/composite.py:compute_composite_dem`): base DEM on
    the projected grid of `/api/terrain/dem` (upsampled to *dim*, then projected — the same
    grid, so Apply does not change the model size); ESA water (optional); rivers and lakes
    as a separate *carve* grid (negative metres, terrain-relative).

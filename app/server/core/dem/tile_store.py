@@ -1,5 +1,5 @@
 """
-core/tile_store.py — the local SRTM/GEBCO GeoTIFF store behind the `local` DEM source.
+core/dem/tile_store.py — the local SRTM/GEBCO GeoTIFF store behind the `local` DEM source.
 
 `geo2stl.tiles.get_tile_files()` globs ``<ocean_root>/*.tif`` from config.json and
 caches the result for the life of the process. When that directory is missing —
@@ -23,8 +23,8 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# app/server/core/tile_store.py -> app/server/core -> app/server -> app -> map2stl
-CONFIG_PATH = Path(__file__).resolve().parents[3] / "config.json"
+# app/server/core/dem/tile_store.py: parents[4] is the map2stl folder
+CONFIG_PATH = Path(__file__).resolve().parents[4] / "config.json"
 
 
 class ConfigUnreadableError(RuntimeError):

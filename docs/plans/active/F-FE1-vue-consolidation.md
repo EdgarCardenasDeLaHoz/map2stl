@@ -31,7 +31,7 @@ Decision: standardise on **Vue** (not Svelte/v2); why: [decisions/frontend.md](.
 
 ## F-DEMID — DEM handle (do first: removes the riskiest coupling)
 
-1. `app/server/core/dem_store.py`, ported from v2/server/store.py (deleted): opaque id →
+1. `app/server/core/dem/dem_store.py`, ported from v2/server/store.py (deleted): opaque id →
    **raw (pre-projection)** grid + bbox + settings; in-memory LRU with `.npy` spill under
    the cache dir, TTL. Raw, so projection/clip stay per-request as today.
 2. `GET /api/terrain/dem` returns `demId` (additive field). Edited grids (curve editor,
@@ -66,7 +66,7 @@ Each step: vitest + Playwright e2e green, ESLint clean, no new `window.*` export
    becomes TS modules imported by components.
 6. **Remove glue**: `app.js`, `events.js` bus → store actions, `window.*` exports.
 7. **Delete `v2/`** — done 2026-09-27 (F-ARCH step list; its DEM handle store already
-   lived on as `app/server/core/dem_store.py`). v2's cancel/SSE job model can follow as its
+   lived on as `app/server/core/dem/dem_store.py`). v2's cancel/SSE job model can follow as its
    own item.
 
 ## Risks

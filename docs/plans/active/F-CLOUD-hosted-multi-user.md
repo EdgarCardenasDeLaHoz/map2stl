@@ -86,7 +86,7 @@ requests.
 - `app/server/auth/` (new), `app/server/deps.py` (new) — principal, dependency injection
 - `app/server/core/db.py` — Postgres, owner columns, migrations (Alembic)
 - `app/server/routers/*` — owner filtering on every read and write
-- `app/server/core/tile_store.py` — allowlisted tile sources, no client-supplied absolute path
+- `app/server/core/dem/tile_store.py` — allowlisted tile sources, no client-supplied absolute path
 - `app/server/routers/diagnostics.py` — cached size accounting
 - `app/server/core/jobs/` (new) — queue client, task definitions, worker entry point
 - `app/server/core/storage.py` (new) — object storage for artifacts, signed URLs

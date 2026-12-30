@@ -15,7 +15,7 @@ Photo solve page do not change.
   files) is the HTTP layer: `server.py`, `terrain_solve.py`, `tiles.py`, `index.html`,
   `regions.json`, 21 `static/` files, and `auto_pose.py`, a `sys.modules` shim to
   `city2stl.photo_label.auto_pose`. Only basename shared: `auto_pose.py`.
-- **Importers of `city2stl.photo_label`:** `app/server/core/photo_solve.py` (6 submodules,
+- **Importers of `city2stl.photo_label`:** `app/server/core/registration/photo_solve.py` (6 submodules,
   module level); `tools/photo_label/server.py`, `tiles.py`, `auto_pose.py`; 15 test files;
   inside the package 4 files use the absolute path (`mask_heights`, `register_model`,
   `roofwall`, `seeds`). `city2stl/panorama_heights.py` names it only in a docstring. No
@@ -82,7 +82,7 @@ Photo solve page do not change.
 3. **The move, one commit.** `git mv city2stl/photo_label photo_label`; rewrite
    `city2stl.photo_label` to `photo_label` in all `*.py`; delete the shim; add the package to
    `pyproject.toml` (no reinstall from a worktree; see Risks). Files: `photo_label/**`,
-   `app/server/core/photo_solve.py`, `tools/photo_label/{server,tiles}.py`, 15 test files,
+   `app/server/core/registration/photo_solve.py`, `tools/photo_label/{server,tiles}.py`, 15 test files,
    `pyproject.toml`.
 4. **Invert the edges.** `city2stl/height/agreement.py` from `tiers.py`; `read_sidecar` to
    city2stl; update `cadastre_towers.py`, `height/satellite/readings.py`,

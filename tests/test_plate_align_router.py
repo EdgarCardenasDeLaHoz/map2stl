@@ -1,4 +1,4 @@
-"""The Plate align page's API (routers/plate.py, core/plate_align.py, city2stl/registration/align_edit.py).
+"""The Plate align page's API (routers/plate.py, core/registration/plate_align.py, city2stl/registration/align_edit.py).
 
 A synthetic pack lives in a temp folder (ALIGN_DATA_DIR) and saved placements go to another
 (ALIGN_GROUND_TRUTH_DIR). Nothing reaches the network, the real packs or the real ground truth.

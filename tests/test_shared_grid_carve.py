@@ -166,7 +166,7 @@ LAYERS = [{"source": "SRTMGL1", "dim": 64, "blend_mode": "base"},
 
 
 def test_composite_carves_once_across_projections(carve_env, slow_dem):
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
 
     for p in PROJECTIONS:
         base, carve = compute_composite_dem(BBOX, 64, LAYERS, p, split_carve=True)
@@ -177,7 +177,7 @@ def test_composite_carves_once_across_projections(carve_env, slow_dem):
 
 
 def test_rivers_preview_shares_the_composite_carve(carve_env, slow_dem):
-    from app.server.routers.composite import compute_composite_dem
+    from app.server.core.dem.composite import compute_composite_dem
     from app.server.routers.terrain import _river_print_payload
 
     compute_composite_dem(BBOX, 64, LAYERS, "none", split_carve=True)

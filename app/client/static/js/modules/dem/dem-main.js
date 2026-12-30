@@ -336,7 +336,7 @@ window.loadDEM = async function loadDEM(highRes = false) {
         // Track bbox and update status
         window.appState.layerBboxes.dem = { north, south, east, west };
         // dem_id names the exact grid the server returned; export sends it back
-        // so the server never has to re-derive the cache key (core/dem_store.py).
+        // so the server never has to re-derive the cache key (core/dem/dem_store.py).
         window.appState.lastDemRequest = { ...requestedDemSettings, dem_id: data.dem_id };
         // Native resolution vs the returned grid, for DemSamplingInfo.vue.
         window.appState.demSampling = data.source_resolution || null;

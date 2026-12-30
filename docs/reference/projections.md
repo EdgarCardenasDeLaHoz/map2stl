@@ -277,7 +277,7 @@ request (bbox + projection) → cache miss → fetch (plate carrée) → write c
   carry `maintain_dimensions` (`md`); the other layers re-project on a hit, so a changed
   setting takes effect without a new key.
 - Endpoints:
-  - `/api/terrain/dem` — key from `app/server/core/dem_cache.py::dem_cache_key` (the one
+  - `/api/terrain/dem` — key from `app/server/core/dem/dem_cache.py::dem_cache_key` (the one
     definition, shared with export); projected with `project_grid`.
   - `/api/terrain/water-mask` — `water` namespace; `project_water_arrays` after the read.
   - `/api/terrain/esa-land-cover` — `esa_lc` namespace; categorical `project_grid`.

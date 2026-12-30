@@ -64,7 +64,7 @@ Estimated effort once F-DATADIR is in: about two weeks.
 6. **Secrets through F-KEYS.** The installer writes no keys. On first run the app offers the keys
    and folders panel; keys go to the per-user config (and the OS credential store where available),
    never into the install directory. Every feature that needs a key must degrade with a visible
-   explanation, not silently — the flat-map failure mode in `app/server/core/tile_store.py` is the
+   explanation, not silently — the flat-map failure mode in `app/server/core/dem/tile_store.py` is the
    example to fix.
 7. **Decide the ML default.** Two installer variants (with and without torch) differ by roughly
    1.3 GB. Default to the torch-free build, with the ML extra as an in-app "download the detail
@@ -78,7 +78,7 @@ Estimated effort once F-DATADIR is in: about two weeks.
 - `pyproject.toml` — `[project.scripts]`, dependencies, the `[ml]` extra, `dist/` package data
 - `app/cli.py` (new) — port selection, uvicorn startup, browser launch
 - `packaging/` (new) — Inno Setup script, wheelhouse build script, embeddable-Python fetch
-- `app/server/core/tile_store.py` — fail visibly when no key or tile source is configured
+- `app/server/core/dem/tile_store.py` — fail visibly when no key or tile source is configured
 - `scripts/start.ps1`, `readme.md`, `CLAUDE.md` — developer path unchanged, installed path
   documented
 - `tests/` — a test that `map2stl --version` and the health endpoint work from an installed wheel in
