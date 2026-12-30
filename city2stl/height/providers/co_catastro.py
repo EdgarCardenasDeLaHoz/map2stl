@@ -57,8 +57,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-import requests
 
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_SPHERE
 
 from ._cache import make_cache_key, register_ttl
@@ -128,8 +128,8 @@ class CadastreDataset:
 
     def blob_url(self) -> str:
         """The zip's download URL (the dataset's blob id, read from the Socrata view)."""
-        meta = requests.get(f"https://{self.domain}/api/views/{self.dataset_id}.json",
-                            timeout=_TIMEOUT_S)
+        meta = net.get(f"https://{self.domain}/api/views/{self.dataset_id}.json",
+                       timeout=_TIMEOUT_S)
         meta.raise_for_status()
         blob = meta.json()["blobId"]
         return f"https://{self.domain}/api/views/{self.dataset_id}/files/{blob}?download=true"
@@ -250,8 +250,8 @@ _SHP_PARTS = (".shp", ".shx", ".dbf", ".prj", ".cpg")
 def fetch_shapefile(ds: CadastreDataset, layer: str, out_dir: Path, url: str | None = None,
                     session=None, directory: dict | None = None) -> Path:
     """Write *layer*'s shapefile members from the dataset zip into *out_dir*; returns the .shp."""
-    session = session or requests.Session()
     url = url or ds.blob_url()
+    session = session or net.session(url)
     directory = directory or zip_directory(session, url)
     out_dir.mkdir(parents=True, exist_ok=True)
     for ext in _SHP_PARTS:

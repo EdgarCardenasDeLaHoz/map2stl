@@ -31,9 +31,9 @@ import functools
 import logging
 
 import numpy as np
-import requests
 
 from city2stl.height import BBox, HeightResult, _resample
+from geo2stl import net
 
 from ._cache import (
     make_cache_key,
@@ -69,7 +69,7 @@ def _is_in_coverage(bbox: BBox) -> bool:
 @functools.lru_cache(maxsize=1)
 def _fetch_latest_overture_release() -> str:
     """STAC lookup; raises on failure so the fallback is never cached."""
-    response = requests.get(_STAC_CATALOG, timeout=30)
+    response = net.get(_STAC_CATALOG, timeout=30)
     response.raise_for_status()
     payload = response.json()
     latest = str(payload.get("latest") or "").strip()
@@ -94,12 +94,12 @@ _latest_overture_release.cache_clear = _fetch_latest_overture_release.cache_clea
 def _overture_building_partitions(release: str) -> tuple[dict, ...]:
     """Load Overture STAC building partitions and cache their bbox + asset path."""
     collection_url = _STAC_BUILDING_COLLECTION.format(release=release)
-    response = requests.get(collection_url, timeout=60)
+    response = net.get(collection_url, timeout=60)
     response.raise_for_status()
     collection = response.json()
 
     partitions: list[dict] = []
-    session = requests.Session()
+    session = net.session(collection_url)
     base_url = collection_url.rsplit("/", 1)[0] + "/"
     for link in collection.get("links") or []:
         if link.get("rel") != "item":

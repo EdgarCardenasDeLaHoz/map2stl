@@ -41,7 +41,7 @@ def test_wsf3d_non404_is_unavailable(monkeypatch):
         content = b""
         def raise_for_status(self): raise RuntimeError("boom")
     monkeypatch.setattr(wsf3d, "read_array_cache", lambda *a, **k: None)
-    monkeypatch.setattr(wsf3d.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(wsf3d.net, "get", lambda *a, **k: R())
     assert wsf3d._download_tile(0, 0) is None
 
 
@@ -71,7 +71,7 @@ def test_overture_release_fallback_not_cached(monkeypatch):
     def get(*a, **k):
         n["c"] += 1
         return R()
-    monkeypatch.setattr(open_buildings.requests, "get", get)
+    monkeypatch.setattr("geo2stl.net.get", get)
     assert open_buildings._latest_overture_release() == open_buildings._DEFAULT_RELEASE
     assert open_buildings._latest_overture_release() == "2099-01-01.0"
     open_buildings._fetch_latest_overture_release.cache_clear()

@@ -57,15 +57,15 @@ import logging
 import math
 import os
 import re
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import requests
 
 from city2stl.height import BBox, HeightResult
+from geo2stl import net
 
 from ._cache import make_cache_key, read_height_result, register_ttl, write_height_result
 
@@ -215,8 +215,9 @@ class Tile:
 
 
 def _http_json(url: str):
-    with urllib.request.urlopen(url, timeout=_TIMEOUT_S) as r:
-        return json.load(r)
+    r = net.get(url, timeout=_TIMEOUT_S)
+    r.raise_for_status()
+    return r.json()
 
 
 def manifest_names(l2_token: str, year: int = DEFAULT_YEAR, fetch: bool = True) -> list[str]:
@@ -253,8 +254,8 @@ def load_manifest(name: str, fetch: bool = True) -> dict | None:
         return None
     try:
         m = _http_json(f"{BASE_URL}{VERSION}/manifests/{name}")
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 404:
             return None
         raise
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -317,7 +318,7 @@ def covers(bbox: BBox, year: int = DEFAULT_YEAR, fetch: bool = True) -> bool:
     UTM zones have no manifest in the S2 cells that hold them)."""
     try:
         return bool(tiles_for_bbox(bbox, year, fetch))
-    except (OSError, urllib.error.URLError) as exc:
+    except (OSError, net.NetworkDisabled) as exc:  # offline counts as "not covered"
         logger.warning("[google_ob25d] coverage check failed: %s", exc)
         return False
 

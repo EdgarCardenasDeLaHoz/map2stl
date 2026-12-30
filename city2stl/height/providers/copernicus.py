@@ -16,6 +16,7 @@ import numpy as np
 import requests
 
 from city2stl.height import BBox, HeightResult, _resample
+from geo2stl import net
 
 from ._cache import (
     make_cache_key,
@@ -73,7 +74,7 @@ def _fetch_eu_wcs(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | None:
     try:
         logger.info(f"Copernicus EU WCS: fetching building height for "
                     f"N={north:.3f} S={south:.3f} E={east:.3f} W={west:.3f}")
-        r = requests.get(_EU_WCS_URL, params=params, timeout=_DOWNLOAD_TIMEOUT)
+        r = net.get(_EU_WCS_URL, params=params, timeout=_DOWNLOAD_TIMEOUT)
         if r.status_code == 404 or r.status_code >= 500:
             logger.warning(f"Copernicus EU WCS returned {r.status_code}")
             return None

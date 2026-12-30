@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 from geo2stl.geo import m_per_deg_lon
 
 logger = logging.getLogger(__name__)
@@ -77,9 +78,8 @@ def _ept_resolution_limit(cell_m: float, lat: float) -> float | None:
 def _find_ept_url(N, S, E, W):
     """Best-effort lookup of a 3DEP EPT resource covering the bbox centre."""
     try:
-        import requests
         from shapely.geometry import Point, shape
-        gj = requests.get(_USGS_EPT_RESOURCES, timeout=30).json()
+        gj = net.get(_USGS_EPT_RESOURCES, timeout=30).json()
         c = Point((E + W) / 2.0, (N + S) / 2.0)
         for feat in gj.get("features", []):
             try:

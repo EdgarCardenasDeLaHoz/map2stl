@@ -20,6 +20,7 @@ import numpy as np
 import requests
 
 from city2stl.height import BBox, HeightResult, _resample
+from geo2stl import net
 from geo2stl.cache import (
     make_cache_key,
     read_array_cache,
@@ -114,7 +115,7 @@ def _download_tile(lon_west: int, lat_south: int) -> np.ndarray | None:
     url = _tile_url(lon_west, lat_south)
     logger.info("Downloading WSF3D tile: %s", url)
     try:
-        r = requests.get(url, timeout=_DOWNLOAD_TIMEOUT)
+        r = net.get(url, timeout=_DOWNLOAD_TIMEOUT)
     except requests.RequestException as exc:
         logger.warning("WSF3D download failed: %s", exc)
         return None

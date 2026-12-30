@@ -24,6 +24,7 @@ import numpy as np
 import requests
 
 from city2stl.height import BBox, HeightResult, _resample
+from geo2stl import net
 
 from ._cache import (
     make_cache_key,
@@ -77,7 +78,7 @@ def _fetch_ghsl_wms(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | None:
 
     for wms_url in _WMS_URLS:
         try:
-            r = requests.get(wms_url, params=params, timeout=_DOWNLOAD_TIMEOUT)
+            r = net.get(wms_url, params=params, timeout=_DOWNLOAD_TIMEOUT)
             if r.status_code >= 400:
                 logger.debug("GHSL WMS %s returned %d", wms_url, r.status_code)
                 continue

@@ -30,8 +30,8 @@ import math
 import threading
 
 import numpy as np
-import requests
 
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT
 
 logger = logging.getLogger(__name__)
@@ -46,10 +46,10 @@ _READ_TIMEOUT = 120
 class _RangeFile(io.RawIOBase):
     """Minimal seekable read-only file over HTTP range requests, with a block cache."""
 
-    def __init__(self, url: str, session: requests.Session | None = None,
+    def __init__(self, url: str, session=None,
                  chunk: int = _CHUNK) -> None:
         self.url, self.chunk = url, chunk
-        self.session = session or requests.Session()
+        self.session = session or net.session(url)
         head = self.session.head(url, timeout=_HEAD_TIMEOUT, allow_redirects=True)
         head.raise_for_status()
         self.size = int(head.headers["Content-Length"])

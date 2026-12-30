@@ -103,7 +103,7 @@ class TestWSF3DProvider:
         class MockResp:
             status_code = 404
             content = b""
-        monkeypatch.setattr("city2stl.height.providers.wsf3d.requests.get",
+        monkeypatch.setattr("city2stl.height.providers.wsf3d.net.get",
                             lambda *a, **kw: MockResp())
         monkeypatch.setattr(wsf3d_global, "available", lambda: False)
 
@@ -130,7 +130,7 @@ class TestGlobalMosaicFallback:
         class MockResp:
             status_code = 404
             content = b""
-        monkeypatch.setattr("city2stl.height.providers.wsf3d.requests.get",
+        monkeypatch.setattr("city2stl.height.providers.wsf3d.net.get",
                             lambda *a, **kw: MockResp())
         monkeypatch.setattr(wsf3d_global, "available", lambda: True)
 
@@ -214,7 +214,7 @@ class TestWSF3DProviderTiles:
             def raise_for_status(self):
                 pass
 
-        monkeypatch.setattr("city2stl.height.providers.wsf3d.requests.get",
+        monkeypatch.setattr("city2stl.height.providers.wsf3d.net.get",
                             lambda *a, **kw: MockResp())
 
         p = WSF3DProvider()
@@ -260,7 +260,7 @@ class TestWSF3DProviderTiles:
             call_count += 1
             return MockResp()
 
-        monkeypatch.setattr("city2stl.height.providers.wsf3d.requests.get",
+        monkeypatch.setattr("city2stl.height.providers.wsf3d.net.get",
                             mock_get)
 
         p = WSF3DProvider()

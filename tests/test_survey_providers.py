@@ -107,7 +107,7 @@ class TestIGN:
         class R:
             status_code = 503
             text = "maintenance"
-        monkeypatch.setattr("requests.get", lambda *a, **k: R())
+        monkeypatch.setattr("geo2stl.net.get", lambda *a, **k: R())
         with pytest.raises(_survey.SurveyError, match="HTTP 503"):
             ign_lidarhd.ndsm_for_bbox(PARIS)
 
@@ -418,7 +418,7 @@ class TestEptLaspy:
                 raise step
             return step
 
-        monkeypatch.setattr(ept.requests, "get", fake_get)
+        monkeypatch.setattr(ept.net, "get", fake_get)
         monkeypatch.setattr(ept, "_NODE_BACKOFF_S", 0.0)
         assert ept._get_node_bytes("u/ept-data/1-0-0-0.laz") == b"points"
         assert len(seen) == 3
@@ -431,7 +431,7 @@ class TestEptLaspy:
         def fake_get(url, timeout):
             raise requests.ConnectionError("reset")
 
-        monkeypatch.setattr(ept.requests, "get", fake_get)
+        monkeypatch.setattr(ept.net, "get", fake_get)
         monkeypatch.setattr(ept, "_NODE_BACKOFF_S", 0.0)
         with pytest.raises(requests.ConnectionError):
             ept._get_node_bytes("u/ept-data/1-0-0-0.laz")
@@ -448,7 +448,7 @@ class TestEptLaspy:
                 raise requests.HTTPError("404")
 
         seen = []
-        monkeypatch.setattr(ept.requests, "get", lambda url, timeout: seen.append(url) or Resp())
+        monkeypatch.setattr(ept.net, "get", lambda url, timeout: seen.append(url) or Resp())
         with pytest.raises(requests.HTTPError):
             ept._get_node_bytes("u/ept-data/1-0-0-0.laz")
         assert len(seen) == 1

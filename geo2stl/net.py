@@ -55,6 +55,8 @@ POLICIES: dict[str, HostPolicy] = {
     "overpass-api.de": HostPolicy(timeout=(10.0, 200.0), retries=0),
     "overpass.kumi.systems": HostPolicy(timeout=(10.0, 200.0), retries=0),
     "maps.mail.ru": HostPolicy(timeout=(10.0, 200.0), retries=0),
+    # Google 3D Tiles are billed per request and metered by google_usage: never resend one.
+    "tile.googleapis.com": HostPolicy(retries=0),
 }
 
 

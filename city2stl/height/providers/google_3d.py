@@ -38,9 +38,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 
 import numpy as np
-import requests
 
 from city2stl.height import BBox, HeightResult, _resample
+from geo2stl import net
 from geo2stl.cache import (
     make_cache_key,
     read_array_cache,
@@ -279,7 +279,7 @@ def _fetch_subtilesets(urls: list[str]) -> list[tuple[dict, str]]:
     def _one(url: str):
         sess = getattr(local, "session", None)
         if sess is None:
-            sess = local.session = requests.Session()
+            sess = local.session = net.session(_ROOT_URL)
         try:
             resp = sess.get(url, timeout=_REQUEST_TIMEOUT)
             resp.raise_for_status()
@@ -299,7 +299,7 @@ def _collect_content_uris(
     tileset: dict,
     bbox: BBox,
     api_key: str,
-    session: requests.Session,
+    session,
     max_tiles: int = _MAX_TILES,
     target_error_m: float | None = None,
 ) -> list[str]:
@@ -704,7 +704,7 @@ class Google3DProvider:
         if not google_usage.paid_allowed("tiles_root"):
             google_usage.note_blocked("tiles_root")
             return _empty_result(dim)
-        session = requests.Session()
+        session = net.session(_ROOT_URL)
         try:
             google_usage.record("tiles_root")  # one billed root request per uncached raster
             root_url = f"{_ROOT_URL}?key={self._api_key}"
@@ -738,7 +738,7 @@ class Google3DProvider:
         def _load_tile(uri: str):
             sess = getattr(local, "session", None)
             if sess is None:
-                sess = local.session = requests.Session()
+                sess = local.session = net.session(_ROOT_URL)
             try:
                 resp = sess.get(uri, timeout=_REQUEST_TIMEOUT)
                 resp.raise_for_status()

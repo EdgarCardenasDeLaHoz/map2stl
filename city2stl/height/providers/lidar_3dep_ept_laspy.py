@@ -41,6 +41,8 @@ from pathlib import Path
 import numpy as np
 import requests
 
+from geo2stl import net
+
 logger = logging.getLogger(__name__)
 
 _RESOURCES = ("https://raw.githubusercontent.com/hobuinc/usgs-lidar/master/boundaries/"
@@ -85,7 +87,7 @@ def _resources() -> dict:
     path = _resources_path()
     if path.exists() and time.time() - path.stat().st_mtime < _RESOURCES_TTL_S:
         return json.loads(path.read_text(encoding="utf-8"))
-    resp = requests.get(_RESOURCES, timeout=_TIMEOUT_S)
+    resp = net.get(_RESOURCES, timeout=_TIMEOUT_S)
     resp.raise_for_status()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(resp.text, encoding="utf-8")
@@ -209,7 +211,7 @@ def projects_for_bbox(bbox) -> list[dict]:
 
 
 def _get_json(url: str) -> dict:
-    resp = requests.get(url, timeout=_TIMEOUT_S)
+    resp = net.get(url, timeout=_TIMEOUT_S)
     resp.raise_for_status()
     return resp.json()
 
@@ -259,7 +261,7 @@ _NODE_BACKOFF_S = 2.0
 def _get_node_bytes(url: str) -> bytes:
     for attempt in range(_NODE_ATTEMPTS):
         try:
-            resp = requests.get(url, timeout=_TIMEOUT_S)
+            resp = net.get(url, timeout=_TIMEOUT_S)
             if resp.status_code < 500 or attempt + 1 == _NODE_ATTEMPTS:
                 resp.raise_for_status()
                 return resp.content

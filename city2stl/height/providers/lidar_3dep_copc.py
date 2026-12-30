@@ -44,6 +44,8 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import requests
 
+from geo2stl import net
+
 logger = logging.getLogger(__name__)
 
 _STAC_SEARCH = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
@@ -100,7 +102,7 @@ def _search_items(bbox) -> list[dict]:
     url = _STAC_SEARCH
     items: list[dict] = []
     while body is not None:
-        resp = requests.post(url, json=body, timeout=_TIMEOUT_S)
+        resp = net.post(url, json=body, timeout=_TIMEOUT_S)
         resp.raise_for_status()
         page = resp.json()
         items.extend(page.get("features") or [])
@@ -119,7 +121,7 @@ def _signed(href: str, tokens: dict[str, str]) -> str:
     key = f"{account}/{container}"
     with _TOKEN_LOCK:   # tiles are read concurrently; ask Planetary Computer once (it 429s)
         if key not in tokens:
-            resp = requests.get(_SAS_TOKEN.format(account=account, container=container),
+            resp = net.get(_SAS_TOKEN.format(account=account, container=container),
                                 timeout=_TIMEOUT_S)
             resp.raise_for_status()
             tokens[key] = resp.json()["token"]

@@ -32,6 +32,7 @@ from collections.abc import Callable
 import numpy as np
 from rasterio.transform import Affine
 
+from geo2stl import net
 from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
 
@@ -110,7 +111,7 @@ def http_get(url: str, params, context: str, timeout: float = 90.0) -> bytes:
     import requests
 
     try:
-        resp = requests.get(url, params=params, timeout=timeout)
+        resp = net.get(url, params=params, timeout=timeout)
     except requests.RequestException as exc:
         raise SurveyError(f"{context}: {url} unreachable ({exc})") from exc
     if resp.status_code != 200:
