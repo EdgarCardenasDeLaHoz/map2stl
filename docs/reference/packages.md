@@ -57,18 +57,19 @@ app/ (server, client, session SDK)
 |---|---|---|
 | geo | Metres per degree, bbox size, pixel grids | `geo2stl/geo.py::m_per_deg_lon`, `geo2stl/geo.py::bbox_size_m`, `geo2stl/geo.py::bbox_diagonal_km`, `geo2stl/geo.py::GeoGrid` |
 | cache | Namespaced disk cache (array `.npz`, OSM `.json.gz`, JSON) shared by libraries and app | `geo2stl/cache.py::make_cache_key`, `geo2stl/cache.py::read_array_cache`, `geo2stl/cache.py::write_array_cache`, `geo2stl/cache.py::read_osm_cache`, `geo2stl/cache.py::read_json_cache`, `geo2stl/cache.py::NAMESPACE_TTL` |
+| net | The one HTTP layer: host policies, retries, rate limits, 24 h budgets, `MAP2STL_OFFLINE` | `geo2stl/net.py::request`, `geo2stl/net.py::session`, `geo2stl/net.py::check`, `geo2stl/net.py::budget_warnings`, `geo2stl/net.py::NetworkDisabled` |
 | osm | Overpass mirrors, health probe, osmnx settings, raw-QL client | `geo2stl/osm.py::healthy_overpass_endpoints`, `geo2stl/osm.py::overpass_query` |
 | imagery | Web Mercator tile math, ESRI World Imagery fetch and stitching | `geo2stl/imagery.py::choose_zoom`, `geo2stl/imagery.py::fetch_tile`, `geo2stl/imagery.py::stitch_tiles`, `geo2stl/imagery.py::fetch_rgb` |
 | copernicus_aws | Keyless Copernicus DEM 30/90 m from AWS (`COP_AWS`, the no-key default): tile names, bucket choice, stitching, cache | `geo2stl/copernicus_aws.py::fetch_copernicus_aws`, `geo2stl/copernicus_aws.py::bucket_for`, `geo2stl/copernicus_aws.py::TooManyTiles` |
 | opentopo | OpenTopography key, dataset table, cached GeoTIFF fetch | `geo2stl/opentopo.py::get_api_key`, `geo2stl/opentopo.py::set_api_key`, `geo2stl/opentopo.py::request_geotiff`, `geo2stl/opentopo.py::fetch_opentopo_dem` |
-| dem | DEM source dispatch (Copernicus on AWS / local / h5 / OpenTopography / IDEE), layer-source registry, payloads | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::fetch_layer_data`, `geo2stl/dem.py::register_layer_source`, `geo2stl/dem.py::DEM_SOURCE_INFO`, `geo2stl/dem.py::compute_raw_dem`, `geo2stl/dem.py::make_dem_payload` |
+| dem | DEM source dispatch (Copernicus on AWS / local / h5 / OpenTopography / IDEE), layer-source registry, payloads | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::fetch_layer_data`, `geo2stl/dem_sources.py::register_layer_source`, `geo2stl/dem_sources.py::DEM_SOURCE_INFO`, `geo2stl/dem_payload.py::compute_raw_dem`, `geo2stl/dem_payload.py::make_dem_payload` |
 | water_layers | Rivers and lakes as terrain-relative composite sources (relative depth, blended with `add`) | `geo2stl/water_layers.py::register_water_layer_sources`, `geo2stl/water_layers.py::rasterize_river_depth`, `geo2stl/water_layers.py::resize_relative` |
 | hydrology | HydroRIVERS (default) and Natural Earth river rasters | `geo2stl/hydrology.py::HYDROLOGY_LAYER`, `geo2stl/hydrology.py::fetch_and_rasterize_hydrology`, `geo2stl/hydrology.py::merge_rivers_with_dem` |
 | trails | Ski and hiking trails (OSM, USFS) rasterized per category | `geo2stl/trails.py::TRAILS_LAYER`, `geo2stl/trails.py::fetch_and_rasterize_trails`, `geo2stl/trails.py::OsmTrailsLayer` |
 | worldcover | ESA WorldCover 10 m land cover read from ESA's public AWS COGs (no key) | `geo2stl/worldcover.py::fetch_worldcover`, `geo2stl/worldcover.py::tiles_for_bbox` |
 | borders | Natural Earth country and state borders as a view-only grid; land share by country | `geo2stl/borders.py::borders_grid`, `geo2stl/borders.py::land_share_by_country` |
 | idee_mdt | Spain lidar ground model, 5 m, from the IDEE WCS (`IDEE_MDT`, no key) | `geo2stl/idee_mdt.py::fetch_idee_mdt`, `geo2stl/idee_mdt.py::covers_whole_box` |
-| projections | Map projections and cross-layer alignment; see [projections.md](projections.md) | `geo2stl/projections.py::project_coordinates`, `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image`, `geo2stl/projections.py::get_projection_info` |
+| projections | Map projections and cross-layer alignment; see [projections.md](projections.md) | `geo2stl/projections.py::project_coordinates`, `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image`, `geo2stl/proj/info.py::get_projection_info` |
 | raster | GeoTIFF reading | `geo2stl/raster.py::read_geotiff` |
 | tiles | Local SRTM tile discovery, cropping, stitching | `geo2stl/tiles.py::get_tile_files`, `geo2stl/tiles.py::stitch_tiles_no_rasterio` |
 | geocode | Nominatim place search (1 req/s, cached) | `geo2stl/geocode.py::search_places` |
@@ -175,11 +176,11 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
 
 | App capability | App module | Library call |
 |---|---|---|
-| DEM fetch | `app/server/routers/terrain.py` | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::make_dem_payload`, `geo2stl/processing.py::upsample_dem` |
-| DEM sources list | `app/server/routers/terrain.py`, `app/server/routers/settings.py` | `geo2stl/dem.py::DEM_SOURCE_INFO`, `geo2stl/dem.py::default_dem_source` |
+| DEM fetch | `app/server/routers/terrain.py` | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem_payload.py::make_dem_payload`, `geo2stl/processing.py::upsample_dem` |
+| DEM sources list | `app/server/routers/terrain.py`, `app/server/routers/settings.py` | `geo2stl/dem_sources.py::DEM_SOURCE_INFO`, `geo2stl/dem_sources.py::default_dem_source` |
 | Composite DEM | `app/server/routers/composite.py` | `geo2stl/dem.py::fetch_layer_data`, `geo2stl/water_layers.py::register_water_layer_sources`, `city2stl/fetch.py::fetch_osm_lakes`, `numpy2stl/src/numpy2stl/raster/burn.py::burn_polygons` |
 | Projection | `app/server/routers/terrain.py`, `app/server/core/export/export_params.py` | `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image` |
-| Projection metadata | `app/server/routers/settings.py` | `geo2stl/projections.py::get_projection_info` |
+| Projection metadata | `app/server/routers/settings.py` | `geo2stl/proj/info.py::get_projection_info` |
 | Satellite / water mask | `app/server/routers/terrain.py` | `geo2stl/sat2stl.py::fetch_satellite_tiles`, `geo2stl/sat2stl.py::fetch_water_mask`, `geo2stl/sat2stl.py::fetch_sat_overlay` |
 | Earth Engine auth | `app/server/routers/auth.py` | `geo2stl/sat2stl.py::initialize_earth_engine`, `geo2stl/sat2stl.py::reset_earth_engine_status_cache` |
 | OpenTopography key | `app/server/config.py`, `app/server/routers/settings.py` | `geo2stl/opentopo.py::set_api_key` |

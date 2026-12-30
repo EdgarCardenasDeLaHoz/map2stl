@@ -121,7 +121,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Supersedes / superseded by:** —
 
 ### 2026-09-30 — The local H5 DEM is read tile by tile and block-averaged to about 2x the request
-- **Decision:** `geo2stl/dem.py::fetch_h5_dem(max_px=…)` reads each 5° tile in row bands and
+- **Decision:** `geo2stl/dem_h5.py::fetch_h5_dem(max_px=…)` reads each 5° tile in row bands and
   sums k x k blocks into the output (mean), so the longer side is about `max_px`;
   `fetch_layer_array` asks for 2 x `dim`. Without `max_px` it still returns the native crop.
 - **Why:** the Amazon region (40° x 34°) built a 48,000 x 54,000 int16 mosaic and a float64 crop
@@ -156,7 +156,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 
 ### 2026-08-26 — The 11.9 s DEM load was two one-line bugs, not the cache design
 - **Decision:** profile before redesigning. Fixes:
-  - `geo2stl/dem.py` resolves the SRTM HDF5 path with the same project-relative fallback as `map2stl/app/server/config.py` (geo2stl may not import `app`, so the two must be kept in step by hand).
+  - `geo2stl/dem_h5.py` resolves the SRTM HDF5 path with the same project-relative fallback as `map2stl/app/server/config.py` (geo2stl may not import `app`, so the two must be kept in step by hand).
   - The raw OpenTopography GeoTIFF cache key (`map2stl/geo2stl/opentopo.py::fetch_opentopo_dem`) no longer includes `dim`, which never reaches the API.
 - **Why:** `h5_srtm_available: true` was advertised while every request fell back to the network: 11.9 s → 0.27 s. Every resolution change re-downloaded a byte-identical file. Old `opentopo/*.tif` entries are orphaned (cache was 6.9 GB; a sweep is worth scheduling).
 - **Rejected:** a resolution-ladder cache with resampling — dropped once the real causes were measured.
@@ -188,7 +188,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   - DEM source `IDEE_MDT` (`geo2stl/idee_mdt.py`): the free IDEE INSPIRE WCS ground model, 5 m
     up to ~20 km boxes, then 25 m / 200 m (server cap 4096 px a side). Whole metres are smoothed
     within ±0.5 m. A box outside Spain, or reading 0 m almost everywhere, is refused.
-  - The default for a region (`geo2stl/dem.py::default_dem_source` with the box,
+  - The default for a region (`geo2stl/dem_sources.py::default_dem_source` with the box,
     `GET /api/settings/default?north&south&east&west`, asked by
     `presets.js::loadAndApplyRegionSettings`) is the finest regional ground model whose data
     covers the *whole* box (`REGIONAL_SOURCES`, `covers_whole_box`), else the old rule (SRTMGL1
@@ -235,7 +235,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   - No area cap of OpenTopography's (that 4,050,000 km2 is its API's limit): a cap of `MAX_TILES`
     one-degree tiles only stops continent-sized boxes; above it `geo2stl/dem.py::_fetch_copernicus_aws`
     falls back to the local tile store, else SRTM15Plus.
-  - `geo2stl/dem.py::default_dem_source`: regional lidar, then SRTMGL1 with a key, then `COP_AWS`
+  - `geo2stl/dem_sources.py::default_dem_source`: regional lidar, then SRTMGL1 with a key, then `COP_AWS`
     (replaces `h5_local` / `local` as the no-key default; both stay selectable).
 - **Why:** user 2026-12-25 ("Yes" to adding it and making it the no-key default). Without a key the
   app had no global DEM: the local SRTM3 store holds 94 tiles, and the source picker fell back to the

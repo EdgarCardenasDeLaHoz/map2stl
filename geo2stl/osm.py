@@ -300,6 +300,8 @@ def configure_osmnx(ox=None, query_timeout_s: float = 180) -> str | None:
     endpoints = healthy_overpass_endpoints() or unconfirmed_overpass_endpoints()
     if not endpoints:
         return None
+    from geo2stl import net
+    net.check(endpoints[0])
     use_overpass_endpoint(ox, endpoints[0], query_timeout_s)
     return endpoints[0]
 

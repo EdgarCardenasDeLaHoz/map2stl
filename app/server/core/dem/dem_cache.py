@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 # v4 (2026-10-13): key holds the source sampling size, and every source path
 # subtracts water (before, h5_local and OpenTopography grids ignored it).
 # v5 (2026-10-14): h5_local fills tiles missing from the store from a fallback
-# source (geo2stl.dem::_fetch_h5_with_fallback); v4 h5_local entries held them as
+# source (geo2stl.dem_h5::_fetch_h5_with_fallback); v4 h5_local entries held them as
 # a flat 0 (Amazon: 51 of 63 tiles).
 DEM_CACHE_SCHEMA_VERSION = 5
 

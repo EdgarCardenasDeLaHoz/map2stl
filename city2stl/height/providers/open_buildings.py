@@ -164,6 +164,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
     h, w = dim
 
     try:
+        net.check("https://s3.us-west-2.amazonaws.com")
         fs = S3FileSystem(anonymous=True, region="us-west-2")
         partitions = _intersecting_partitions(bbox)
         if not partitions:

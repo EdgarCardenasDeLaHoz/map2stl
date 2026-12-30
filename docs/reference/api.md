@@ -379,7 +379,7 @@ only when the client posts it to the location route above.
 ## DEM Sources
 
 OpenTopography keys come from `geo2stl/opentopo.py::OPENTOPO_DATASETS` (re-exported by
-`app/server/config.py`); native resolutions for every source are in `geo2stl/dem.py::DEM_SOURCE_INFO`.
+`app/server/config.py`); native resolutions for every source are in `geo2stl/dem_sources.py::DEM_SOURCE_INFO`.
 
 | Key | Description |
 |-----|-------------|

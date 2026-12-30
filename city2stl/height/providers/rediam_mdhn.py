@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import logging
 
+from geo2stl import net
+
 from ._survey import SurveyError, as_nsew, cached_ndsm, clean_heights, intersects, warp_to_grid
 
 logger = logging.getLogger(__name__)
@@ -58,6 +60,7 @@ def _read_window(bbox):
     n, s, e, w = as_nsew(bbox)
     env = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
            "GDAL_HTTP_TIMEOUT": "60", "GDAL_HTTP_MAX_RETRY": "2"}
+    net.check(COG_URL)
     try:
         with rasterio.Env(**env), rasterio.open("/vsicurl/" + COG_URL) as ds:
             win = from_bounds(*transform_bounds("EPSG:4326", ds.crs, w, s, e, n), ds.transform)

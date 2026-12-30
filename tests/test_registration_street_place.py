@@ -34,6 +34,8 @@ def _offline(tmp_path, monkeypatch):
     monkeypatch.setattr("geo2stl.osm.overpass_query", boom)
     monkeypatch.setattr("geo2stl.dem.fetch_opentopo_dem", boom)
     monkeypatch.setattr("geo2stl.dem.fetch_h5_dem", boom)
+    monkeypatch.setattr("geo2stl.dem_h5.fetch_opentopo_dem", boom)
+    monkeypatch.setattr("geo2stl.dem_h5.fetch_h5_dem", boom)
     monkeypatch.setattr("geo2stl.cache.read_array_cache", lambda *a, **k: None)
     monkeypatch.setattr("geo2stl.cache.write_array_cache", boom)
 

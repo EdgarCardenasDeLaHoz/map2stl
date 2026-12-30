@@ -57,7 +57,7 @@ Related: [registration-validation.md](registration-validation.md), [survey-lidar
 
 ### 2026-08-27 — Plausible output is not verified output
 - **Decision:** A local DEM source must agree with an OpenTopography dataset over the same extent to within their sampling difference; cross-source checks, not renders, verify data.
-- **Why:** `geo2stl/dem.py::fetch_h5_dem` transposed its mosaic (`data[px, py]`). An SRTM tile is terrain everywhere, so the wrong sample still looked like mountains; it passed every visual check, the whole v2 build, and a verification run that recorded Breckenridge at 1682-2329 m against a true 2860-4210 m. One HTTP request would have caught it.
+- **Why:** `geo2stl/dem_h5.py::fetch_h5_dem` transposed its mosaic (`data[px, py]`). An SRTM tile is terrain everywhere, so the wrong sample still looked like mountains; it passed every visual check, the whole v2 build, and a verification run that recorded Breckenridge at 1682-2329 m against a true 2860-4210 m. One HTTP request would have caught it.
 - **Rejected:** Visual inspection as verification.
 - **Supersedes / superseded by:** —
 - **Source:** decisions.md 2026-08-27 entry "Plausible output is not verified output"

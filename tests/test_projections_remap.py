@@ -1,4 +1,4 @@
-"""geo2stl.projections::_sample_grid against the scipy map_coordinates path it replaced.
+"""geo2stl.proj.sampling::_sample_grid against the scipy map_coordinates path it replaced.
 
 F-SPEED #8 (docs/plans/active/F-SPEED-region-open-and-fetch.md): the warping
 projections (mercator, lambert, sinusoidal, miller, gall) sampled with a float64
@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from scipy import ndimage
 
-from geo2stl import projections
+from geo2stl.proj import sampling
 from geo2stl.projections import _sample_grid, project_coordinates
 
 # Two float32 lerps (rows, then columns) round at most a few times each.
@@ -141,6 +141,6 @@ def test_projections_match_old_sampler(monkeypatch, projection, bbox, order, mai
     kw = dict(projection=projection, maintain_dimensions=maintain,
               fill_value=np.nan, order=order)
     new, _ = project_coordinates(dem, bbox, **kw)
-    monkeypatch.setattr(projections, '_sample_grid', _reference)
+    monkeypatch.setattr(sampling, '_sample_grid', _reference)
     ref, _ = project_coordinates(dem, bbox, **kw)
     _assert_match(new, ref, dem, order)

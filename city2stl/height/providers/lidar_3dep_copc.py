@@ -151,6 +151,7 @@ def _query_points(item: dict, bounds, spacing: float, v_unit: float, tokens: dic
 
     x0, y0, x1, y1 = bounds
     href = _signed(item["assets"]["data"]["href"], tokens)
+    net.check(href)
     with laspy.CopcReader.open(href, http_num_threads=_HTTP_THREADS_PER_TILE) as reader:
         pts = reader.query(
             bounds=laspy.copc.Bounds(mins=np.array([x0, y0]), maxs=np.array([x1, y1])),

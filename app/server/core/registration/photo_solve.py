@@ -321,12 +321,11 @@ def commons_search(region: str, limit: int = 12) -> list[dict]:
 
 def commons_add(region: str, url: str, title: str) -> dict:
     """Download one Commons photo (a ``upload.wikimedia.org`` URL only) into the region's photo folder."""
-    import requests
-
+    from geo2stl import net
     from skyline import commons_photos as cp
     if not re.match(r"^https://upload\.wikimedia\.org/", url):
         raise ValueError("Only Wikimedia Commons images can be added this way")
-    r = requests.get(url, headers={"User-Agent": cp.UA}, timeout=cp.TIMEOUT_S)
+    r = net.get(url, headers={"User-Agent": cp.UA}, timeout=cp.TIMEOUT_S)
     r.raise_for_status()
     name = re.sub(r"^File:", "", title)
     out = add_photo(region, name if Path(name).suffix else name + ".jpg", r.content)

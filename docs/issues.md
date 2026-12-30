@@ -9,6 +9,10 @@ _Last updated: 2026-11-21_
 - Section ids `0c` and `3` are cited from code (`city2stl/height/providers/google_3d.py`,
   `city2stl/height/providers/gba.py`): keep them.
 
+## `patch("geo2stl.projections.project_grid")` does not reach the terrain routers (found 2026-12-30, open)
+- **Symptom:** `app/server/routers/_terrain/{dem,hydrology,layers,vector}.py` import `project_grid as _project_grid` at module load, so a patch on `geo2stl.projections.project_grid` only reaches code that imports it at call time (`routers/cities.py::_project` does; the only such patch is `tests/test_cities.py` ~line 467, which therefore works). A future test patching it for a terrain route would silently patch nothing.
+- **Fix:** patch the router's own `_project_grid` name, or import the function at call time. Found in F-SPLITFILES step 12; no test relies on it today.
+
 ## Align tool plate heightmap fills with its own pixel rule, untested (found 2026-10-28, open)
 - **Symptom:** `tools/align_tool/plate_vectors.py::polygons_to_heightmap` burns footprints with `cv2.fillPoly` on rounded vertices. Everything else uses `numpy2stl.raster.burn_polygons` and its cell-centre rule, so plate footprint edges can sit up to a pixel off the app's.
 - **Fix:** add a golden-pixel test, switch to `burn_polygons` (`bounds=(W,S,E,N)`, then `flipud`, since the plate grid has row 0 = south), and re-check one plate registration score.
@@ -237,7 +241,7 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
   452 mm, so the user chose the frame instead (2026-10-17).
 - **Opt-in crop:** with `dem.crop_wings` true, `ExportContext.from_request`
   (`app/server/core/export/export_params.py::_crop_wings`) crops the grid, `carve_m`, `lake_carve_m` and
-  `still_water` to the largest wing-free rectangle (`geo2stl/projections.py::largest_valid_rect`) and
+  `still_water` to the largest wing-free rectangle (`geo2stl/proj/grid.py::largest_valid_rect`) and
   shrinks `bbox` by the kept fraction of columns / rows so the mm-per-m scale holds. Interior NaN voids
   still get the fill. Composite keeps wings NaN (`COMPOSITE_CACHE_VERSION` 10).
 - **Still wrong:** the client's printed-size label (`modules/export/print-scale.js::modelScale`,
@@ -450,8 +454,8 @@ Rivers cut as vector solids (`app/server/core/export/export.py::river_features`,
 - `strm_h5/strm_data.h5` holds 94 tiles (of ~870 SRTM land tiles). "Amazon" (N15 S-19
   E-45 W-85, `h5_local`) needs 56 and the store has 12 (the Andes), so 44 tiles came back as
   0: one flat basin with a few rectangles of relief, cached like a good result.
-- **Fixed 2026-10-14:** `geo2stl/dem.py::fetch_h5_dem` reports missing tiles (`coverage=`),
-  and `geo2stl/dem.py::_fetch_h5_with_fallback` fills them from `_h5_fill_source`: the local
+- **Fixed 2026-10-14:** `geo2stl/dem_h5.py::fetch_h5_dem` reports missing tiles (`coverage=`),
+  and `geo2stl/dem_h5.py::_fetch_h5_with_fallback` fills them from `_h5_fill_source`: the local
   GeoTIFF folder (GEBCO, `config.json` `ocean_root`), else OpenTopography SRTMGL3 (SRTM15Plus
   for boxes over 4.05M km²; a failure is not retried for 15 min). With no fallback the gap
   stays 0 and `source_note` says "Incomplete coverage" (and the grid is not cached). DEM cache

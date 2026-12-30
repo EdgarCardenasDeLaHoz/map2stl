@@ -2,7 +2,7 @@
 
 _Last updated: 2026-10-13_
 
-All projections are implemented in `geo2stl/projections.py`.
+All projections are implemented in `geo2stl/projections.py` (entry: dispatch, grid wrappers) and `geo2stl/proj/` (`cylindrical.py`, `conic.py`, `sampling.py`, `grid.py`, `info.py`).
 The active entry point is `geo2stl/projections.py::project_coordinates`; the app calls it through
 `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays` and
 `geo2stl/projections.py::project_rgb_image`.
@@ -116,7 +116,7 @@ box shears about 12 degrees under `sinusoidal`). The raster is the bounding rect
 projected bbox, each pixel inverse-projected and sampled (bilinear, nearest for categorical data);
 pixels outside the bbox are fill. `lcc` uses standard parallels at south + span/6 and north - span/6
 and is `equidistant` when the bbox straddles the equator or the parallels coincide
-(`lcc_parameters` is None). Code: `geo2stl/projections.py::_ConicAzimuthalModel`; the browser
+(`lcc_parameters` is None). Code: `geo2stl/proj/conic.py::_ConicAzimuthalModel`; the browser
 mirror is `graticule.js::conicAzimuthalModel`. Regions of 1000 km or more start on `laea`
 (`dem/projection-default.js`). Tests: `tests/test_projections_conic_azimuthal.py`.
 
@@ -168,7 +168,7 @@ project_coordinates(
 ### Output size: `dim` is the longest side after projection
 
 User decision 2026-10-13 ([projections-raster.md](../decisions/projections-raster.md), "Longest side
-after projection"). One rule, four helpers in `geo2stl/projections.py`:
+after projection"). One rule, four helpers in `geo2stl/proj/grid.py` (re-exported by `geo2stl/projections.py`):
 
 | Helper | Returns |
 |---|---|
@@ -186,7 +186,7 @@ whatever size each layer was sampled at, and `clip_nans` is skipped (the shape i
 SanFranciso (37.66–37.82 N, 0.22° wide, cosine, dim 600): 474 × 428 before, 600 × 541 after
 (sampled at 759 px). At 1 mm/px the print is 600 mm on its long side.
 
-`maintain_dimensions=False` is the pipeline default (F-PROJ-DIMS, 2026-07-19) — output reflects the projection's true geographic aspect ratio, so switching projections visibly changes the canvas/mesh shape. Every projection function computes its output shape deterministically from `(input_shape, bbox)`, so independently-projected layers (DEM, water, ESA, city, hydrology) for the same bbox/dim/projection still land on identical shapes — see `geo2stl/projections.py::verify_layer_alignment` for a runtime/test guard, and `geo2stl/projections.py::expected_aspect_ratio` for the shared formula. Set `maintain_dimensions=True` (client: the "Keep fixed canvas shape across projections" checkbox next to the projection dropdown) to opt into the old fixed-shape behavior — same output shape as input, no NaN gaps, predictable mesh size, but the rendered aspect ratio no longer changes with projection.
+`maintain_dimensions=False` is the pipeline default (F-PROJ-DIMS, 2026-07-19) — output reflects the projection's true geographic aspect ratio, so switching projections visibly changes the canvas/mesh shape. Every projection function computes its output shape deterministically from `(input_shape, bbox)`, so independently-projected layers (DEM, water, ESA, city, hydrology) for the same bbox/dim/projection still land on identical shapes — see `geo2stl/proj/grid.py::verify_layer_alignment` for a runtime/test guard, and `geo2stl/proj/info.py::expected_aspect_ratio` for the shared formula. Set `maintain_dimensions=True` (client: the "Keep fixed canvas shape across projections" checkbox next to the projection dropdown) to opt into the old fixed-shape behavior — same output shape as input, no NaN gaps, predictable mesh size, but the rendered aspect ratio no longer changes with projection.
 
 **Important:** `clip_nans=True` is automatically skipped whenever `maintain_dimensions=True` — trimming NaN border rows/cols would otherwise shrink the output below the input shape (a lat-warping projection can introduce genuine edge NaNs even when `out_m == m`), silently violating the "same shape as input" contract. This was a real bug found via Playwright verification (mercator + `clip_nans=True` + `maintain_dimensions=True` returned a shape 1px smaller than the input) — fixed in `project_coordinates()`.
 
@@ -203,7 +203,7 @@ These implementation details are essential for correct layer alignment and proje
 
 ### `miller` / `gall` — Miller cylindrical, Gall stereographic
 
-Cylindrical: x = s·λ, y = f(φ), sampled by `geo2stl/projections.py::_project_cylindrical_y`.
+Cylindrical: x = s·λ, y = f(φ), sampled by `geo2stl/proj/cylindrical.py::_project_cylindrical_y`.
 - Miller: s = 1, y = 1.25·ln tan(π/4 + 0.4φ).
 - Gall: s = 1/√2, y = (1 + √2/2)·tan(φ/2) (`_X_SCALE`; was s = 1 until 2026-10-02).
 

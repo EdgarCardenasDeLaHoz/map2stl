@@ -398,6 +398,7 @@ def initialize_earth_engine():
             _ee_status_cache.update(ok=False, error=_EE_NO_CREDENTIALS_MSG,
                                     checked_at=time.time())
             raise RuntimeError(_EE_NO_CREDENTIALS_MSG)
+        net.check("https://earthengine.googleapis.com")  # offline switch: one check for every ee call
         try:
             import ee
             ee.Initialize()

@@ -142,6 +142,8 @@ def get_ndsm(bbox, resolution: int = 512, cache: bool = True, ept_url: str | Non
                 {"type": "filters.reprojection", "out_srs": "EPSG:4326"},
             ]
         }
+        if str(ept).startswith("http"):
+            net.check(ept)
         p = pdal.Pipeline(json.dumps(pipeline))
         p.execute()
         arr = p.arrays[0]

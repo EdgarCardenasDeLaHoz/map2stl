@@ -74,7 +74,10 @@ def _read_block(name, bounds, shape) -> np.ndarray:
     env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2",
                GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
-    with rasterio.Env(**env), rasterio.open("/vsicurl/" + BASE_URL.format(name=name)) as ds:
+    from geo2stl import net
+    url = BASE_URL.format(name=name)
+    net.check(url)
+    with rasterio.Env(**env), rasterio.open("/vsicurl/" + url) as ds:
         win = from_bounds(*bounds, transform=ds.transform)
         return ds.read(1, window=win, out_shape=shape, resampling=Resampling.nearest,
                        boundless=True, fill_value=0).astype(np.uint8)

@@ -29,7 +29,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - Row-affine preview shortcut for conic projections: a conic's rows are not affine in
     latitude, so `warpPixels` samples each pixel through the inverse.
 - **Supersedes / superseded by:** —
-- **Source:** `geo2stl/projections.py::_ConicAzimuthalModel`, `tests/test_projections_conic_azimuthal.py`
+- **Source:** `geo2stl/proj/conic.py::_ConicAzimuthalModel`, `tests/test_projections_conic_azimuthal.py`
 
 ### 2026-10-17 — A projection switch paints its preview before other loaders run, and outlives a newer DEM load
 - **Decision:**
@@ -63,7 +63,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
 
 ### 2026-10-14 — Projection sampling is separable float32; masks stay at order 1; class grids go out as uint8
 - **Decision:**
-  - Every projection samples through `geo2stl/projections.py::_sample_grid`: each axis is
+  - Every projection samples through `geo2stl/proj/sampling.py::_sample_grid`: each axis is
     interpolated in turn in float32, because the row coordinate depends only on the output row
     for every projection here. Results match `ndimage.map_coordinates` (order 0 exact, order 1
     within float32 rounding, identical NaN masks; `tests/test_projections_remap.py`).

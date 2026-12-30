@@ -24,7 +24,6 @@ import math
 import os
 import time
 import urllib.parse
-import urllib.request
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -32,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from geo2stl import net
 from geo2stl.geo import EARTH_CIRCUMFERENCE_M
 
 log = logging.getLogger(__name__)
@@ -200,8 +200,9 @@ class Scene:
 
 # --------------------------------------------------------------------------------- Wayback
 def _get_json(url: str, timeout: float = 40):
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA),
-                                            timeout=timeout))
+    r = net.get(url, headers=UA, timeout=timeout)
+    r.raise_for_status()
+    return r.json()
 
 
 def wayback_config(cache: str | os.PathLike) -> dict:
@@ -341,8 +342,9 @@ def fetch_tiles(url_template: str, folder: str | os.PathLike, tiles: Iterable[tu
         u, p = j
         for a in range(3):
             try:
-                b = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=40).read()
-                p.write_bytes(b)
+                r = net.get(u, headers=UA, timeout=40)
+                r.raise_for_status()
+                p.write_bytes(r.content)
                 time.sleep(0.03)
                 return 1
             except Exception:  # noqa: BLE001

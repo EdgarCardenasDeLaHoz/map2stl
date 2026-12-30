@@ -23,7 +23,7 @@ def test_dem_source_follows_the_key():
 def test_dem_source_follows_the_box():
     box = (1.0, 0.0, 1.0, 0.0)
     with mock.patch("geo2stl.opentopo.get_api_key", return_value=None), \
-            mock.patch("geo2stl.dem.regional_dem_source", return_value="IDEE_MDT") as r:
+            mock.patch("geo2stl.dem_sources.regional_dem_source", return_value="IDEE_MDT") as r:
         assert region_defaults(box, 30.0)["dem"]["dem_source"] == "IDEE_MDT"
         assert r.called
 

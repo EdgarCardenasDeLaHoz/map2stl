@@ -4,7 +4,7 @@ across the box vs the returned grid, and the default source.
 """
 import pytest
 
-from geo2stl import dem
+from geo2stl import dem, dem_h5
 
 
 class TestDemSampling:
@@ -77,10 +77,9 @@ def test_h5_dem_block_mean_downsampling(tmp_path, monkeypatch):
     import h5py
     import numpy as np
 
-    from geo2stl import dem
 
-    monkeypatch.setattr(dem, "_H5_TILE_PX", 600)     # small synthetic 5-degree tiles
-    monkeypatch.setattr(dem, "_H5_BAND_ROWS", 37)     # force several bands per tile
+    monkeypatch.setattr(dem_h5, "_H5_TILE_PX", 600)     # small synthetic 5-degree tiles
+    monkeypatch.setattr(dem_h5, "_H5_BAND_ROWS", 37)     # force several bands per tile
     rng = np.random.default_rng(0)
     h5 = tmp_path / "strm_data.h5"
     tiles = {}
@@ -106,13 +105,12 @@ def test_h5_dem_voids_excluded_and_negatives_kept(tmp_path, monkeypatch):
     import h5py
     import numpy as np
 
-    from geo2stl import dem
 
-    monkeypatch.setattr(dem, "_H5_TILE_PX", 600)
+    monkeypatch.setattr(dem_h5, "_H5_TILE_PX", 600)
     tile = np.full((600, 600), 100, dtype=np.int16)
     tile[:, :300] = -400                                    # west half below sea level
-    tile[0:300:2, 300:] = dem._SRTM_VOID                    # every other row void, east half
-    tile[300:310, 300:310] = dem._SRTM_VOID                 # an all-void patch
+    tile[0:300:2, 300:] = dem_h5._SRTM_VOID                    # every other row void, east half
+    tile[300:310, 300:310] = dem_h5._SRTM_VOID                 # an all-void patch
     h5 = tmp_path / "strm_data.h5"
     with h5py.File(h5, "w") as fh:
         fh["srtm_37_12"] = tile                             # lon 0-5, lat 0-5
@@ -132,14 +130,13 @@ def _two_tile_store(tmp_path, monkeypatch):
     import h5py
     import numpy as np
 
-    from geo2stl import dem
 
-    monkeypatch.setattr(dem, "_H5_TILE_PX", 600)
+    monkeypatch.setattr(dem_h5, "_H5_TILE_PX", 600)
     h5 = tmp_path / "strm_data.h5"
     with h5py.File(h5, "w") as fh:
         fh["srtm_37_12"] = np.full((600, 600), 500, dtype=np.int16)
-    monkeypatch.setattr(dem, "_H5_SRTM_FILE", h5)
-    monkeypatch.setattr(dem, "_FALLBACK_FAILED", {})
+    monkeypatch.setattr(dem_h5, "_H5_SRTM_FILE", h5)
+    monkeypatch.setattr(dem_h5, "_FALLBACK_FAILED", {})
     return dem, (4.0, 1.0, 7.5, 2.5)
 
 
@@ -174,7 +171,7 @@ def test_h5_missing_tiles_filled_from_fallback(tmp_path, monkeypatch):
         out[0, :] = -3000.0                                      # sea floor
         return out
 
-    monkeypatch.setattr(dem, "fetch_opentopo_dem", fake_opentopo)
+    monkeypatch.setattr(dem_h5, "fetch_opentopo_dem", fake_opentopo)
     notes = []
     grid = dem.fetch_layer_data("h5_local", *bb, 50, notes=notes)
     assert calls == ["SRTMGL3"] and notes == []
@@ -198,7 +195,7 @@ def test_h5_missing_tiles_fill_prefers_local_store(tmp_path, monkeypatch):
     def no_network(*a, **k):
         raise AssertionError("OpenTopography must not be called")
 
-    monkeypatch.setattr(dem, "fetch_opentopo_dem", no_network)
+    monkeypatch.setattr(dem_h5, "fetch_opentopo_dem", no_network)
     grid = dem.fetch_layer_data("h5_local", *bb, 50)
     assert np.isclose(grid.max(), 800)
 
@@ -216,7 +213,7 @@ def test_h5_missing_tiles_without_fallback_say_so(tmp_path, monkeypatch):
         calls.append(1)
         raise RuntimeError("OpenTopography API error (401): limit")
 
-    monkeypatch.setattr(dem, "fetch_opentopo_dem", rate_limited)
+    monkeypatch.setattr(dem_h5, "fetch_opentopo_dem", rate_limited)
     for _ in range(3):
         notes = []
         dem.fetch_dem(bb, 50, "h5_local", depth_scale=1.0, subtract_water=False,

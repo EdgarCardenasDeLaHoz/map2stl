@@ -150,6 +150,14 @@ flowchart LR
 Every network fetch happens in geo2stl or city2stl; numpy2stl and the app's core never fetch.
 Results land in the disk cache (next section), so a region opened before mostly stays offline.
 
+All HTTP goes through `geo2stl/net.py` (`request`, `get`, `post`, `head`, `session`): per-host timeouts,
+retries on 429/502/503/504 only, a minimum gap per host (Nominatim 1 s), and a rolling 24 h budget per host
+in `cache/net_usage.json` (OpenTopography: 50, warn only; see `GET /api/usage/net`). Library-driven reads
+(GDAL `/vsicurl/`, osmnx, Earth Engine init, PDAL, laspy COPC, pyarrow/s3fs) call `net.check(url)` first.
+`MAP2STL_OFFLINE=1` makes both raise `NetworkDisabled`, naming the host and the variable; cache reads are
+unaffected, so a warm cache still opens. Earth Engine calls made after `initialize_earth_engine` bypass the
+check. `tests/test_net_guard.py` fails on any raw `requests.get/post/head`, `urlopen` or `httpx` outside `net.py`.
+
 ```mermaid
 flowchart LR
     G2S["geo2stl"] --> DEM["Elevation<br/>Copernicus DEM on AWS (default)<br/>OpenTopography (key)<br/>IDEE MDT (Spain)"]
