@@ -91,6 +91,18 @@ Runs last of the code plans, as one agent (see [F-ARCH2-execution-order](F-ARCH2
    `tests/`, on any `tests/` subfolder named like a top-level importable name (`geo2stl`, `city2stl`,
    `skyline`, `photo_label`, `app`, `tools`, ...), and on a
    `test_*.py` left flat in `tests/` that is not in an allow-list (the root guards).
+   **Root allow-list** (a plain tuple in `test_layout.py`; names may not exist yet, the guard only
+   fails on a flat file missing from it): `test_layout.py`, `test_network_guard.py`,
+   `test_source_quality.py`, and the repo-wide guards other plans create: `test_import_rules.py`
+   ([F-IMPORTS](F-IMPORTS-import-structure.md)), `test_bbox_conventions.py`
+   ([F-BBOX](F-BBOX-one-bbox-type.md) 9), `test_audit_broad_except.py`
+   ([F-ERRORS](F-ERRORS-explicit-errors.md) 1), `test_settings_guard.py` and `test_settings_doc.py`
+   ([F-CONFIG](F-CONFIG-one-settings-module.md) 9–10), `test_core_layout.py`
+   ([F-CORESPLIT](F-CORESPLIT-core-subpackages.md)), `test_cache_table_doc.py`
+   ([F-CACHEREG](F-CACHEREG-one-cache-registry.md) 6). A plan that later adds another flat guard
+   adds its name to this tuple in the same commit. Tests of `scripts/` tooling that are not
+   repo-wide guards (e.g. `test_pyright_baseline.py`) go in `tests/test_tools/`; there is no
+   `tests/test_scripts/`.
    Files: `tests/test_layout.py`.
 1. **Manifest (read-only).** Re-run the classifier on the post-move tree; write the per-file
    target table, resolve the ambiguous list above; record the baseline (`pytest -q

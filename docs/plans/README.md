@@ -32,12 +32,24 @@ _Last updated: 2026-12-30._ The one place for "what's next".
 | [F-DEPS](active/F-DEPS-one-dependency-list.md) | approved 2026-12-30 | batch 0 |
 | [F-MODELSDIR](active/F-MODELSDIR-reports-out.md) | approved 2026-12-30 | batch 0 |
 | [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | approved 2026-12-30 | phase 0 guards before client refactors; Extrude settings review |
+| [F-IMPORTS](active/F-IMPORTS-import-structure.md) | approved 2026-12-30 | import-linter install (user), batch 9a |
+| [F-CACHEREG](active/F-CACHEREG-one-cache-registry.md) | approved 2026-12-30 (TTLs and region clear as proposed) | `geo2stl/cache_registry.py`, batch 14 |
+| [F-TASKS](active/F-TASKS-small-task-cleanups.md) | approved 2026-12-30 | batch 14 |
+| [F-PREVIEWREUSE](active/F-PREVIEWREUSE-export-reuses-preview.md) | approved 2026-12-30; step 4 needs a user yes after step 2's numbers | timing script, batch 15 |
+| [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) | approved 2026-12-30 (reverses F-FE1 "not pursued"; component-test devDependencies approved) | guard, conventions, happy-dom env; batch 19 |
+| [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
+| [F-DEMSOURCES](active/F-DEMSOURCES-source-registry.md) | approved 2026-12-30 | `DemSource` protocol and registry, after F-SPLITFILES 13–14 and F-DEFAULTS |
+| [F-PYRIGHT](active/F-PYRIGHT-static-types.md) | approved 2026-12-30 | `pyright` npm install (user), then baselines from `geo2stl` |
+| [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
+| [F-BBOX](active/F-BBOX-one-bbox-type.md) | planned | see plan |
+| [F-ERRORS](active/F-ERRORS-explicit-errors.md) | approved 2026-12-30 | `Map2stlError` hierarchy, one handler, broad-except audit |
+| [F-CONFIG](active/F-CONFIG-one-settings-module.md) | approved 2026-12-30 | one stdlib settings registry; replaces F-DATADIR step 3 |
 | [F-FRAME](active/F-FRAME-projected-frame.md) | approved 2026-10-17 | P0, P1, P6 mockups done; paused for F-DETAIL |
 | [F-DETAIL](active/F-DETAIL-survey-detail.md) | in progress 2026-10-17 | D1-D5 built and exported on Granada; roof results cached on disk (cold 124 s, warm 3.4 s); open faults in issues.md |
 | [F-ARCH](active/F-ARCH-consolidation.md) | mostly done (steps 1–9, 12, 13, two-stage pipeline) | the leftover rows listed under Architecture below |
 | [F-CITYMODEL](active/F-CITYMODEL-vector-city-model.md) | mostly done (merged solid, 3MF, puzzle, build speed) | volume check and build spec (below) |
 | [F-COMPOSITE3](active/F-COMPOSITE3-server-side-composite.md) | pass 1 done | pass 2: land cover and the parity test |
-| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 0–6 not pursued | F-DEMID leftovers only |
+| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 1–6 now carried by [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) and [F-GLOBALS](active/F-GLOBALS-client-module-wiring.md) (user, 2026-12-30) | F-DEMID leftovers only |
 | [F-LANDMARK](active/F-LANDMARK-roofs-and-building-parts.md) | §1–§6 done | check the result on the landmark set |
 | [F-USAGE](active/F-USAGE-local-usage-log.md) | in progress | usage log, then a flow report from real sessions |
 | [F-EDITPANEL](active/F-EDITPANEL-fetch-view-composite.md) | Edit right panel: selected layer only, Fetch / View / Composite / Canvas, one control per setting, resolution follows Detail | build to the approved mockup |
@@ -383,7 +395,8 @@ user brings them back; the plan files keep the detail.
 - Satellite vegetation as a composite layer (F-COMPOSITE3 pass 3).
 - Chasing more survey / surface sources (CNIG 0.5 m, Lisbon, Barcelona ICGC, Salzburg BEV,
   Cartagena de Indias, REDIAM voids).
-- Frontend refactor F-FE1 steps 0–6 (Pinia state, one module graph, `window.*` removal):
-  internal only, no visible change. The F-DEMID leftovers stay.
+- ~~Frontend refactor F-FE1 steps 0–6~~: brought back by the user on 2026-12-30 as
+  [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) (with F-GLOBALS for the
+  module graph and `window.*` removal). The F-DEMID leftovers stay.
 - Rivers and lakes as a separate 3MF part. River depth in print mm and a river width floor
   stay (large-region §6).
