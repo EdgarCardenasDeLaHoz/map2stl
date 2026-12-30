@@ -11,12 +11,9 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
-
-T = TypeVar("T")
 
 
-async def dedupe(
+async def dedupe[T](
     registry: dict[str, asyncio.Future],
     key: str,
     factory: Callable[[], Awaitable[T]],

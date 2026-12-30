@@ -57,7 +57,7 @@ The UI has three views:
 
 Saved regions and their settings persist in a **SQLite database** (`data.db`,
 gitignored) via the regions API (`app/server/routers/regions.py`,
-`app/server/core/db.py`) — this replaced the older `coordinates.json` /
+`app/server/core/storage/db.py`) — this replaced the older `coordinates.json` /
 `region_settings.json` JSON files.
 
 ## Use the Python SDK
