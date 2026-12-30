@@ -5,7 +5,7 @@ let cache;
 
 beforeAll(async () => {
     globalThis.window = globalThis.window || {};
-    await import('../../app/client/static/js/modules/core/storage/cache.js');
+    await import('../../app/client/static/js/modules/core/cache.js');
     cache = globalThis.window.waterMaskCache;
 });
 

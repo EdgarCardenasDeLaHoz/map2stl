@@ -1,5 +1,5 @@
 ﻿/**
- * modules/core/storage/cache.js — Client-side water mask cache.
+ * modules/core/cache.js — Client-side water mask cache.
  *
  * Imported by main.js. Exposes:
  *   window.waterMaskCache  — cache for water mask API responses

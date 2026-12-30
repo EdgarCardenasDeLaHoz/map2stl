@@ -75,7 +75,7 @@ describe('loadWaterMask abort handling', () => {
         w.showToast = () => {};
         w.showErrInEl = (id, m) => calls.shown.push(m);
         w.emitStackUpdate = () => {};
-        await import('../../app/client/static/js/modules/core/storage/cache.js');
+        await import('../../app/client/static/js/modules/core/cache.js');
         w.api = { dem: { waterMask: (_p, signal) => {
             calls.fetches.push(signal);
             return new Promise((res) => { calls.resolve = res; });
