@@ -24,6 +24,11 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def pytest_addoption(parser) -> None:
+    parser.addoption("--update-baselines", action="store_true", default=False,
+                     help="Write the screenshots in tests/e2e/__screenshots__ instead of comparing to them.")
+
+
 def _free_port() -> int:
     s = socket.socket()
     s.bind(("127.0.0.1", 0))

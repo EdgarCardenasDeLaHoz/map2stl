@@ -5,91 +5,7 @@ from unittest.mock import patch
 import numpy as np
 
 from city2stl.height import HeightResult
-from city2stl.height.providers.ndsm import (
-    NDSM_CONFIDENCE,
-    NDSMProvider,
-    _crop_to_bbox,
-    _stitch_tiles,
-    _tile_name_glo30,
-    _tile_url_glo30,
-    _tiles_for_bbox,
-)
-
-# ── Tile naming ──────────────────────────────────────────────────
-
-class TestTileNaming:
-    def test_glo30_name_positive(self):
-        assert _tile_name_glo30(41, 2) == "Copernicus_DSM_COG_10_N41_00_E002_00_DEM"
-
-    def test_glo30_name_negative(self):
-        assert _tile_name_glo30(-10, -75) == "Copernicus_DSM_COG_10_S10_00_W075_00_DEM"
-
-    def test_glo30_url(self):
-        url = _tile_url_glo30(41, 2)
-        assert "copernicus-dem-30m.s3" in url
-        assert url.endswith(".tif")
-
-
-# ── Tile selection ───────────────────────────────────────────────
-
-class TestTilesForBbox:
-    def test_single_tile(self):
-        # Barcelona city center — fits in one tile
-        bbox = (41.5, 41.3, 2.3, 2.1)
-        tiles = _tiles_for_bbox(bbox)
-        assert tiles == [(41, 2)]
-
-    def test_multi_tile(self):
-        # Spans 3 lat × 3 lon tiles (floor(40.9)=40..floor(42.1)=42, floor(1.9)=1..floor(3.1)=3)
-        bbox = (42.1, 40.9, 3.1, 1.9)
-        tiles = _tiles_for_bbox(bbox)
-        assert len(tiles) == 9
-        assert (40, 1) in tiles
-        assert (41, 2) in tiles
-        assert (42, 3) in tiles
-
-    def test_negative_coords(self):
-        # Cartagena, Colombia
-        bbox = (10.5, 10.3, -75.4, -75.6)
-        tiles = _tiles_for_bbox(bbox)
-        assert (10, -76) in tiles
-
-    def test_equator_crossing(self):
-        bbox = (0.5, -0.5, 37.0, 36.0)
-        tiles = _tiles_for_bbox(bbox)
-        assert (-1, 36) in tiles
-        assert (0, 36) in tiles
-
-
-# ── Crop / stitch ────────────────────────────────────────────────
-
-class TestCropStitch:
-    def test_crop_full_tile(self):
-        """Bbox covers entire tile → no cropping."""
-        arr = np.ones((3600, 3600), dtype=np.float32) * 50
-        cropped = _crop_to_bbox(arr, 41, 2, bbox=(42.0, 41.0, 3.0, 2.0))
-        assert cropped.shape == (3600, 3600)
-
-    def test_crop_partial_tile(self):
-        """Bbox covers ~half the tile vertically."""
-        arr = np.ones((100, 100), dtype=np.float32) * 10
-        cropped = _crop_to_bbox(arr, 41, 2, bbox=(41.5, 41.0, 3.0, 2.0))
-        assert cropped.shape[0] == 50  # half the rows
-        assert cropped.shape[1] == 100  # full width
-
-    def test_stitch_single_tile(self):
-        arr = np.full((10, 10), 25.0, dtype=np.float32)
-        stitched = _stitch_tiles(
-            {(41, 2): arr},
-            bbox=(42.0, 41.0, 3.0, 2.0)
-        )
-        assert stitched.shape == (10, 10)
-        np.testing.assert_allclose(stitched, 25.0)
-
-    def test_stitch_empty_returns_empty(self):
-        stitched = _stitch_tiles({}, bbox=(42.0, 41.0, 3.0, 2.0))
-        assert stitched.size == 0
-
+from city2stl.height.providers.ndsm import NDSM_CONFIDENCE, NDSMProvider
 
 # ── Provider covers ──────────────────────────────────────────────
 
@@ -107,62 +23,109 @@ class TestNDSMCovers:
         assert not p.covers((85.0, 82.0, 10.0, 5.0))
 
 
-# ── Provider fetch (mocked tiles) ────────────────────────────────
+# ── Provider fetch (mocked sources) ──────────────────────────────
+
+BBOX = (41.5, 41.3, 2.3, 2.1)
+_SRTM = "city2stl.height.providers.ndsm._fetch_srtm_opentopo"
+_GRID = "geo2stl.copernicus_aws.fetch_copernicus_grid"
+
 
 class TestNDSMFetch:
     @staticmethod
-    def _mock_sources(mock_tile, mock_srtm, dsm_val: float, dtm_val: float):
-        """Constant GLO-30 DSM tiles and a constant SRTM DTM (other grid size)."""
-        mock_tile.return_value = np.full((100, 100), dsm_val, dtype=np.float32)
-        mock_srtm.return_value = np.full((40, 40), dtm_val, dtype=np.float32)
+    def _grid(dsm_val: float):
+        """Fake fetch_copernicus_grid: constant DSM on whatever shape is asked."""
+        calls = []
+
+        def fake(north, south, east, west, shape, bucket="30m"):
+            calls.append((shape, bucket))
+            return np.full(shape, dsm_val, dtype=np.float64)
+
+        return fake, calls
 
     @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
     @patch("city2stl.height.providers.ndsm.write_height_result")
-    @patch("city2stl.height.providers.ndsm._fetch_srtm_opentopo")
-    @patch("city2stl.height.providers.ndsm._get_tile")
-    def test_basic_subtraction(self, mock_tile, mock_srtm, mock_write, mock_read):
-        """DSM=150m, DTM=130m → nDSM=20m building height."""
-        self._mock_sources(mock_tile, mock_srtm, 150.0, 130.0)
-        p = NDSMProvider()
-        result = p.fetch_heights((41.5, 41.3, 2.3, 2.1), (50, 50))
+    def test_basic_subtraction(self, mock_write, mock_read):
+        """DSM=150m, DTM=130m -> nDSM=20m; DSM read on the DTM's shape, 30 m bucket."""
+        fake, calls = self._grid(150.0)
+        with patch(_SRTM, return_value=np.full((40, 40), 130.0, np.float32)), \
+                patch(_GRID, fake):
+            result = NDSMProvider().fetch_heights(BBOX, (50, 50))
 
+        assert calls == [((40, 40), "30m")]
         assert isinstance(result, HeightResult)
         assert result.raster.shape == (50, 50)
+        assert result.raster.dtype == np.float32
         assert result.source_name == "ndsm"
         np.testing.assert_allclose(result.raster, 20.0, atol=0.5)
         np.testing.assert_allclose(result.confidence, NDSM_CONFIDENCE)
 
     @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
     @patch("city2stl.height.providers.ndsm.write_height_result")
-    @patch("city2stl.height.providers.ndsm._fetch_srtm_opentopo")
-    @patch("city2stl.height.providers.ndsm._get_tile")
-    def test_negative_clamped_to_zero(self, mock_tile, mock_srtm, mock_write, mock_read):
-        """DTM > DSM (artefact) → clamped to 0, not negative."""
-        self._mock_sources(mock_tile, mock_srtm, 100.0, 105.0)
-        p = NDSMProvider()
-        result = p.fetch_heights((41.5, 41.3, 2.3, 2.1), (20, 20))
+    def test_ndsm_is_dsm_minus_dtm_per_pixel(self, mock_write, mock_read):
+        dtm = np.linspace(100, 130, 36, dtype=np.float32).reshape(6, 6)
+
+        def fake(north, south, east, west, shape, bucket="30m"):
+            return dtm.astype(np.float64) + 12.0
+
+        with patch(_SRTM, return_value=dtm), patch(_GRID, fake):
+            result = NDSMProvider().fetch_heights(BBOX, (6, 6))
+        assert result.raster.shape == (6, 6)
+        np.testing.assert_allclose(result.raster, 12.0, atol=1e-3)
+
+    @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
+    @patch("city2stl.height.providers.ndsm.write_height_result")
+    def test_negative_clamped_to_zero(self, mock_write, mock_read):
+        """DTM > DSM (artefact) -> clamped to 0, not negative."""
+        fake, _ = self._grid(100.0)
+        with patch(_SRTM, return_value=np.full((40, 40), 105.0, np.float32)), \
+                patch(_GRID, fake):
+            result = NDSMProvider().fetch_heights(BBOX, (20, 20))
         assert np.all(result.raster >= 0)
 
     @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
     @patch("city2stl.height.providers.ndsm.write_height_result")
-    @patch("city2stl.height.providers.ndsm._get_tile")
-    def test_no_dsm_returns_nan(self, mock_tile, mock_write, mock_read):
-        """No DSM tiles available → all NaN."""
-        mock_tile.return_value = None
-        p = NDSMProvider()
-        result = p.fetch_heights((41.5, 41.3, 2.3, 2.1), (20, 20))
-        assert np.all(np.isnan(result.raster))
+    def test_withheld_tile_uses_90m_fallback(self, mock_write, mock_read, tmp_path):
+        """Armenia-type withheld 30 m tile: the shared reader falls back to 90 m and
+        still hands back a DSM, so nDSM has data."""
+        import geo2stl.copernicus_aws as aws
+
+        asked = []
+
+        def fake_read_block(lat0, lon0, bucket, bounds, shape):
+            asked.append(bucket)
+            return np.full(shape, 1300.0, np.float32)
+
+        with patch(_SRTM, return_value=np.full((30, 30), 1280.0, np.float32)), \
+                patch.object(aws, "_tile_exists", lambda lat0, lon0, bucket: bucket == "90m"), \
+                patch.object(aws, "_read_block", fake_read_block), \
+                patch.object(aws, "cache_dir", lambda: tmp_path):
+            result = NDSMProvider().fetch_heights((40.3, 40.1, 44.6, 44.4), (10, 10))
+
+        assert asked and set(asked) == {"90m"}
+        np.testing.assert_allclose(result.raster, 20.0, atol=0.5)
 
     @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
     @patch("city2stl.height.providers.ndsm.write_height_result")
-    @patch("city2stl.height.providers.ndsm._fetch_srtm_opentopo", return_value=None)
-    @patch("city2stl.height.providers.ndsm._get_tile")
-    def test_no_dtm_returns_nan(self, mock_tile, mock_srtm, mock_write, mock_read):
-        """DSM available but no SRTM → nDSM is NaN (can't subtract)."""
-        mock_tile.return_value = np.full((100, 100), 150.0, dtype=np.float32)
-        p = NDSMProvider()
-        result = p.fetch_heights((41.5, 41.3, 2.3, 2.1), (20, 20))
+    def test_no_dsm_returns_nan(self, mock_write, mock_read):
+        """DSM all zero (no tiles) or failing -> all NaN."""
+        def boom(*a, **k):
+            raise RuntimeError("boom")
+
+        for fake in (lambda n, s, e, w, shape, bucket="30m": np.zeros(shape), boom):
+            with patch(_SRTM, return_value=np.full((40, 40), 100.0, np.float32)), \
+                    patch(_GRID, fake):
+                result = NDSMProvider().fetch_heights(BBOX, (20, 20))
+            assert np.all(np.isnan(result.raster))
+
+    @patch("city2stl.height.providers.ndsm.read_height_result", return_value=None)
+    @patch("city2stl.height.providers.ndsm.write_height_result")
+    def test_no_dtm_returns_nan_and_skips_dsm(self, mock_write, mock_read):
+        """No SRTM -> empty result and the DSM is never fetched."""
+        grid = patch(_GRID, side_effect=AssertionError("DSM must not be read"))
+        with patch(_SRTM, return_value=None), grid:
+            result = NDSMProvider().fetch_heights(BBOX, (20, 20))
         assert np.all(np.isnan(result.raster))
+        mock_write.assert_not_called()
 
     @patch("city2stl.height.providers.ndsm.read_height_result")
     def test_cache_hit(self, mock_read):
@@ -170,7 +133,6 @@ class TestNDSMFetch:
         raster = np.full((30, 30), 15.0, dtype=np.float32)
         conf = np.full((30, 30), NDSM_CONFIDENCE, dtype=np.float32)
         mock_read.return_value = HeightResult(raster, conf, "ndsm", 30.0)
-        p = NDSMProvider()
-        result = p.fetch_heights((41.5, 41.3, 2.3, 2.1), (30, 30))
+        result = NDSMProvider().fetch_heights(BBOX, (30, 30))
         assert result.raster.shape == (30, 30)
         np.testing.assert_allclose(result.raster, 15.0)

@@ -173,6 +173,8 @@ flowchart LR
 | city2stl | Esri Wayback imagery for satellite scenes | `city2stl/height/satellite/scene.py` | none |
 | city2stl | Google Photorealistic 3D Tiles, Open Buildings 2.5D | `city2stl/height/providers/google_3d.py::Google3DProvider`, `city2stl/height/providers/google_ob25d.py` | `GOOGLE_MAPS_API_KEY` for 3D Tiles; Open Buildings is a public bucket |
 
+- `cache/ndsm/tiles/` is dead: nDSM now reads Copernicus through `geo2stl/copernicus_aws.py`. The TTL prune
+  skips directories and never removes it, so delete that folder by hand to free the space.
 - The skyline tool (`city2stl/skyline/`) has its own sources (Street View, Open-Meteo, Wikimedia,
   Flickr) and is not on the app's export path.
 

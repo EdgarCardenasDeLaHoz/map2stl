@@ -643,3 +643,15 @@ last measured.
   silently, and a cached empty layer is never retried (the Lisbon case in
   [decisions/registration-refinement.md](decisions/registration-refinement.md)). Nine plates
   have an empty water mask image.
+
+## Accessibility (axe baseline 2026-12-30)
+
+`tests/e2e/test_a11y.py` runs axe-core on every tab, tool page and dialog and fails on new
+serious/critical violations. These are allowlisted in `tests/e2e/a11y_allowlist.json`; fix them and
+delete the entries.
+
+- **nested-interactive** (serious, 11 targets): layer rows (`div[data-layer=...]`) put controls inside a focusable parent.
+- **label-content-name-mismatch** (serious, 10 targets): visible label text is not part of the accessible name (layer rows, `.el-canvas`).
+- **color-contrast** (serious, 6 targets): `.bm-btn`, `.mcap-link` and similar links/buttons are below 4.5:1.
+- **aria-prohibited-attr** (serious, 1 target): `.cc-map` carries an aria attribute its role forbids.
+- **aria-required-children** (critical, 1 target): the Reports `role="listbox"` (`.ht-card`) has no `option` children.

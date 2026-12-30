@@ -1,0 +1,118 @@
+[
+  {
+    "rule": "aria-prohibited-attr",
+    "target": ".cc-map"
+  },
+  {
+    "rule": "aria-required-children",
+    "target": ".ht-card[role=\"listbox\"][aria-label=\"Reports\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".bm-btn[data-v-b981529e=\"\"][type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".mcap-link[target=\"_blank\"][rel=\"noopener\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".mcard:nth-child(4) > .mcap[data-v-f73fff8a=\"\"] > .mcap-link[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".mlink"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".sel.bm-region[role=\"option\"] > .bm-name[data-v-b981529e=\"\"] > .bm-v[data-v-b981529e=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "button[title=\"Colour by height\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": ".el-canvas"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"borders\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"city\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"finalHeight\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"landcover\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"mesh\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"satellite\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"terrain\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"trails\"]"
+  },
+  {
+    "rule": "label-content-name-mismatch",
+    "target": "div[data-layer=\"water\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"borders\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"city\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"finalHeight\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"landcover\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"mesh\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"satellite\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"terrain\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"trails\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-layer=\"water\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-region-name=\"E2E Region 00\"]"
+  },
+  {
+    "rule": "nested-interactive",
+    "target": "div[data-region-name=\"ZZ E2E Town\"]"
+  }
+]
