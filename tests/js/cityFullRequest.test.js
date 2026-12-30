@@ -1,15 +1,17 @@
 /**
- * cityFullRequest.test.js — model-viewer.js's finished-model request key and the F-DETAIL
- * switches that rebuild it. model-viewer.js is a side-effecting browser module, so
+ * cityFullRequest.test.js — viewer/city.js's finished-model request key and the F-DETAIL
+ * switches that rebuild it (listener in model-viewer.js). These are side-effecting browser modules, so
  * _fullModelRequest() is sliced out of the real source (as previewGate.test.js does).
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const source = readFileSync(
-    join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'model-viewer.js'), 'utf8');
-const match = source.match(/^function _fullModelRequest\(\) \{[\s\S]*?^\}$/m);
+const exportDir = join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export');
+const source = readFileSync(join(exportDir, 'model-viewer.js'), 'utf8');
+const cityMatch = readFileSync(join(exportDir, 'viewer', 'city.js'), 'utf8')
+    .match(/^export function _fullModelRequest\(\) \{[\s\S]*?^\}$/m);
+const match = [cityMatch[0].replace(/^export /, '')];
 const make = (body) => new Function('window', '_isCityBox',
     `${match[0]}; return _fullModelRequest;`)({ cityExportBody: () => body }, () => true);
 

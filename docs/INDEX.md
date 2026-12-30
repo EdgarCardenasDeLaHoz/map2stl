@@ -63,11 +63,11 @@ Paths in this part are relative to `map2stl/`.
 |---|---|
 | Route shape, request payloads, validation | [reference/api.md](reference/api.md), then `app/server/routers/<family>.py` |
 | Processing, caching, export generation, data fetching | `app/server/core/`, or the library below it (`geo2stl/`, `city2stl/`, numpy2stl) |
-| The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export/export.py::terrain_stage` → `city2stl/city_model.py::build_on_terrain` |
+| The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export/export.py::terrain_stage` → `city2stl/citymodel/on_terrain.py::build_on_terrain` |
 | Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` (facade), `app/session/_terrain_session/` (mixins) |
 | Browser UI | [design-guidelines.md](design-guidelines.md) (how pages look and behave; read first), [reference/frontend.md](reference/frontend.md), [reference/frontend-modules.md](reference/frontend-modules.md) |
 | Building heights | [reference/height-providers.md](reference/height-providers.md), `city2stl/height/` |
-| Roofs, building parts, landmarks | `city2stl/roofs.py`, `city2stl/landmarks.py`, `city2stl/city_model.py` (`drop_building_copies`: churches/towers/fortifications copies of buildings; keeps the copy of an `is_open_enclosure`) |
+| Roofs, building parts, landmarks | `city2stl/roofs.py`, `city2stl/landmarks.py`, `city2stl/citymodel/on_terrain.py` (`drop_building_copies`: churches/towers/fortifications copies of buildings; keeps the copy of an `is_open_enclosure`) |
 | Plate registration / align tool | [Registration locator](index/numpy2stl-registration.md), `city2stl/registration/`, numpy2stl `registration/` |
 | Skyline (street-view heights) | `skyline/README.md` |
 | User guides (/guides) | `docs/guides/*.md` (content), `app/server/routers/guides.py` (rendering) |
@@ -105,7 +105,7 @@ Paths in this part are relative to `map2stl/`.
   - Layer not applicable to the region (city/trails over the area limit): `vue/components/dem/layerApplicability.ts::notApplicableReason`, used by `EditLayersPanel.vue` and `LayerSettings.vue`; saved view angle `modules/layers/view-rotation.js::storedRotation` (`view.rotation` in region settings, applied in `modules/ui/presets.js`).
   - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
 - Dialogs, menus, Tools pages: Escape stack `modules/ui/escape-stack.js` (vue wrapper `vue/useEscapeClose.ts`; menus close when a dialog opens), Tools pages open on the header region via `modules/ui/tool-region.js::pickForRegion`, place search states `modules/map/landmarks.js::searchStatus`.
-- Extrude: `modules/export/`, `app/client/static/js/vue/components/views/ModelContainer.vue`.
+- Extrude: `modules/export/` (3D viewer: entry `model-viewer.js`, parts in `modules/export/viewer/`), `app/client/static/js/vue/components/views/ModelContainer.vue` (layout; cards, overlays and composables in `views/model/`).
 - Shared state: `window.appState` (bridged into the Pinia store `app/client/static/js/vue/stores/app.ts`) — [reference/frontend.md](reference/frontend.md).
 
 ### Quick examples
@@ -115,7 +115,7 @@ Paths in this part are relative to `map2stl/`.
 | Add a DEM source or option | `geo2stl/dem.py`, `geo2stl/dem_sources.py` (metadata, registry), `geo2stl/dem_h5.py` (SRTM HDF5 store), `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Keyless global DEM (Copernicus 30/90 m from AWS, `COP_AWS`), the no-key default | `geo2stl/copernicus_aws.py::fetch_copernicus_aws` (tiles, bucket choice, cache); routing and huge-box fallback in `geo2stl/dem.py::_fetch_copernicus_aws`; default in `geo2stl/dem_sources.py::default_dem_source`; client source choice `app/client/static/js/modules/dem/dem-source.js::selectedDemSource` (no hard-coded fallback; the server defaults and validates `dem_source`) |
 | Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem_sources.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
-| Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
+| Change a city layer's geometry in the print | `city2stl/citymodel/geometry.py::feature_polygons`, `city2stl/citymodel/build.py::build_layer` |
 | Add an export format | `app/server/core/export/export.py`, `app/server/routers/export.py`, then `modules/export/` |
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/export/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
@@ -146,7 +146,7 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 | Entry points, scripts, tests, tooling | [index/entry-points.md](index/entry-points.md) |
 
 Most-used direct pointers
-- Stage 1, DEM to terrain: `map2stl/app/server/core/export/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/city_model.py::build_on_terrain`.
+- Stage 1, DEM to terrain: `map2stl/app/server/core/export/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/citymodel/on_terrain.py::build_on_terrain`.
 - Export entry points: `map2stl/app/server/core/export/export.py::generate_stl`; request context `map2stl/app/server/core/export/export_params.py::ExportContext`.
 - Region cuts client (F-CUT): Cut card `app/client/static/js/vue/components/views/CutCard.vue` (map `modules/export/cut-map.js`), state, geometry, `withCut` request fields, `X-Recipe` decode `modules/export/cut-state.js`, "Recreate from export…" `vue/components/views/RecipeImport.vue` + `modules/export/recipe-import.js::planImport`/`openRecipe`; tests `tests/js/cutState.test.js`
 - Region cuts (F-CUT): validation, grid crop, scale rule `map2stl/app/server/core/export/cut.py::parse_cut`, `crop_grid`, `cut_size`, `cut_filename`; hook `map2stl/app/server/core/export/export_params.py::ExportContext.from_request`; city OSM bbox `map2stl/app/server/core/export/city_model_task.py::osm_bbox_for_cut`; tests `tests/test_cut.py`; [why](decisions/mesh-pipeline.md)

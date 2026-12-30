@@ -34,6 +34,8 @@ describe('ModelContainer formTick on input', () => {
     });
 
     it('the Height ramp reads its value on input', () => {
-        expect(src).toMatch(/aria-label="Height ramp"[^>]*@input="onRamp"/);
+        const overlay = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'vue',
+            'components', 'views', 'model', 'ModelOverlay.vue'), 'utf8');
+        expect(overlay).toMatch(/aria-label="Height ramp"[^>]*@input="onRamp"/);
     });
 });

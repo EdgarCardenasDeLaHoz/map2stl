@@ -86,7 +86,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 
 ## Fixed 2026-10-20: Alcazaba plaza slab, lowered landmarks, +1 roof floor, sliver leftovers
 
-- **Fix:** `city_model.py::is_open_enclosure`, `survey_fill.py::is_landmark` / `_burn_stats`, `heights.py::has_pitched_roof_shape`, `MIN_LEFTOVER_WIDTH_MM`; `MODEL_CACHE_VERSION` 7. Entries: [building-heights](decisions/building-heights.md), [roofs-landmarks](decisions/roofs-landmarks.md).
+- **Fix:** `citymodel/geometry.py::is_open_enclosure`, `survey_fill.py::is_landmark` / `_burn_stats`, `heights.py::has_pitched_roof_shape`, `MIN_LEFTOVER_WIDTH_MM`; `MODEL_CACHE_VERSION` 7. Entries: [building-heights](decisions/building-heights.md), [roofs-landmarks](decisions/roofs-landmarks.md).
 - **Fixed 2026-10-21:** cached payloads kept the old +1 roof floor on floor-count heights; `heights.py::apply_levels_heights` now re-derives them on read (Granada `osm_levels` bias +3.2 -> +0.9 m, [entry](decisions/building-heights.md)).
 - **Open:** the mesh reading sits about 3 m under the intended heights (Granada, `score_levels_fix.json`): scorer baseline (highest terrain under a footprint) or the mesh, not yet separated. Landmark parts only rise, so 19% of floor-count parts stay over 3 m off.
 
@@ -109,7 +109,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 - **Symptom:** valid buildings with a courtyard (one inner ring) vanished from the print and were
   counted as `dropped`. Palacio de Carlos V (OSM relation/2640220) went from 402.98 mm2 to 0; 10 of
   90 holed polygons in the Alhambra area were lost.
-- **Cause:** `city2stl/city_model.py::feature_polygons` shrank and regrew every holed polygon by
+- **Cause:** `city2stl/citymodel/geometry.py::feature_polygons` shrank and regrew every holed polygon by
   one `SNAP_MM` step (to open pinched holes) *after* snapping. On the 0.01 mm grid that negative
   buffer returned an empty polygon for some valid holed polygons (without the grid: 401.7 mm2).
 - **Fix:** `_depinch` touches only polygons whose hole touches the outline or another hole, runs
@@ -253,11 +253,11 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
 
 Source and full list: [history/audits/AUDIT-2026-10-13-extrude.md](history/audits/AUDIT-2026-10-13-extrude.md).
 All its bugs and risks were fixed on 2026-10-13, as was Granada Cathedral printing as one
-prism (`city2stl/city_model.py::drop_building_copies`). Still open: its Design section (duplicate
+prism (`city2stl/citymodel/on_terrain.py::drop_building_copies`). Still open: its Design section (duplicate
 controls, old form style, jargon, view controls in the panel, per-part show/hide and colour).
 
 - **Towers on the Alhambra walls are still buried (2026-10-14).** Walls and fortifications now
-  print as ground-following outline rings (`city2stl/city_model.py::split_on_ground`,
+  print as ground-following outline rings (`city2stl/citymodel/geometry.py::split_on_ground`,
   [decision](decisions/roofs-landmarks.md)); 83 of 85 precinct buildings stand clear. Torre de la
   Bruja (way/92528760, 10 m) and Torre de las Damas (way/196500564, 12 m) sit on the 12 m wall
   with heights at or below it, so the wall covers them. Needs a real height for them (landmark
@@ -366,7 +366,7 @@ the rest below.
     roofs while classifying in the background would remove the wait.
 - **Reference landmark `relation/2640220` reported "missing" — fixed 2026-10-23.** Not a data gap:
   the relation (Palacio de Carlos V, outer ring + round courtyard) is in the fetched layer under
-  that id. `city_model.py::feature_polygons` opens holes by one snap step
+  that id. `citymodel/geometry.py::feature_polygons` opens holes by one snap step
   (`buffer(-0.01)` then `buffer(+0.01)`), and GEOS returned an empty polygon for the negative
   buffer of this exact snapped polygon (509 mm2 to 0; fine at -0.005 or -0.05), so the whole
   building vanished from the model and the override found no feature. `_depinch` (another session's

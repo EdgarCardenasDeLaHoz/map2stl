@@ -8,6 +8,7 @@ rewrites the allowlist from today's violations; do that only after reviewing the
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -26,18 +27,25 @@ def live_server_url_testmode():
 AXE_JS = Path(__file__).resolve().parents[2] / "node_modules" / "axe-core" / "axe.min.js"
 ALLOWLIST = Path(__file__).parent / "a11y_allowlist.json"
 FAIL_IMPACTS = {"serious", "critical"}
+# Vue scoped-style hashes (data-v-8e5bc13d) change whenever markup moves to another component,
+# so they are dropped from selectors before comparing against the allowlist.
+_VUE_SCOPE = re.compile(r'\[data-v-[0-9a-f]+(="")?\]')
+
+
+def _norm(target: str) -> str:
+    return _VUE_SCOPE.sub("", target)
 
 
 def _load_allowlist() -> set[tuple[str, str]]:
     if not ALLOWLIST.exists():
         return set()
-    return {(e["rule"], e["target"]) for e in json.loads(ALLOWLIST.read_text(encoding="utf-8"))}
+    return {(e["rule"], _norm(e["target"])) for e in json.loads(ALLOWLIST.read_text(encoding="utf-8"))}
 
 
 def _violations(page) -> set[tuple[str, str]]:
     page.add_script_tag(path=str(AXE_JS))
     result = page.evaluate("() => axe.run(document, {resultTypes: ['violations']})")
-    return {(v["id"], " ".join(str(t) for t in n["target"]))
+    return {(v["id"], _norm(" ".join(str(t) for t in n["target"])))
             for v in result["violations"] if v["impact"] in FAIL_IMPACTS for n in v["nodes"]}
 
 

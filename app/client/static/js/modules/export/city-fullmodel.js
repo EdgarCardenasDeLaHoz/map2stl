@@ -137,7 +137,7 @@ export function takesSatelliteImage(name, roofs = false) {
 /**
  * Planar top-down texture coordinates for a part already in the viewer frame
  * (toViewerFrame): u = east across the DEM box, v = 1 at the north edge, the same
- * mapping as the preview terrain (model-viewer.js::_buildMeshFromPreview), so the image
+ * mapping as the preview terrain (viewer/preview.js::_buildMeshFromPreview), so the image
  * lands on the same place whichever mesh shows it.
  *
  * @param {Float32Array} positions viewer-frame xyz triples

@@ -82,12 +82,12 @@ app/ (server, client, session SDK)
 
 ## city2stl — OSM city model, heights, registration
 
-- **City model** — `city2stl/city_model.py`: terrain + OSM layers merged into one printable
+- **City model** — `city2stl/city_model.py` (entry; code in `city2stl/citymodel/`): terrain + OSM layers merged into one printable
   solid (vector layers, manifold3d booleans, one scale for all layers).
-  - `city2stl/city_model.py::build_on_terrain` (the export entry), `city2stl/city_model.py::build_city_model`,
-    `city2stl/city_model.py::ModelScale`, `city2stl/city_model.py::choose_scale`,
-    `city2stl/city_model.py::Terrain`, `city2stl/city_model.py::prepare_dem`,
-    `city2stl/city_model.py::resolve_layers`, `city2stl/city_model.py::CityModel`.
+  - `city2stl/citymodel/on_terrain.py::build_on_terrain` (the export entry), `city2stl/citymodel/on_terrain.py::build_city_model`,
+    `city2stl/citymodel/scale.py::ModelScale`, `city2stl/citymodel/scale.py::choose_scale`,
+    `city2stl/citymodel/terrain.py::Terrain`, `city2stl/citymodel/terrain.py::prepare_dem`,
+    `city2stl/citymodel/layers.py::resolve_layers`, `city2stl/citymodel/on_terrain.py::CityModel`.
   - Why one pipeline → [mesh-pipeline.md](../decisions/mesh-pipeline.md), "Every mesh export runs
     the terrain stage, then the city model"; overview in [pipeline.md](pipeline.md).
 - **Heights** — `city2stl/height/`; providers and the merge are in
@@ -190,8 +190,8 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
 | City raster overlay | `app/server/routers/cities.py` | `city2stl/rasterize.py::rasterize_city_data` |
 | Height fetch / sources | `app/server/routers/height.py` | `city2stl/height/service.py::provider_infos`, `city2stl/height/__init__.py::merge_height_rasters` |
 | City height enhancement | `app/server/core/city/city_data.py`, `app/server/routers/cities.py` | `city2stl/height/service.py::enhance_city_data`, `city2stl/heights.py::enhance_buildings_with_raster` (Google 3D) |
-| Mesh export (terrain + city) | `app/server/core/export/export.py`, `app/server/core/export/city_model_task.py` | `city2stl/city_model.py::build_on_terrain`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin_budget`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF`, `numpy2stl/src/numpy2stl/io/writers.py::writeOBJ` |
-| Export pre-flight | `app/server/core/export/preflight.py` | `city2stl/city_model.py::layer_preflight`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` |
+| Mesh export (terrain + city) | `app/server/core/export/export.py`, `app/server/core/export/city_model_task.py` | `city2stl/citymodel/on_terrain.py::build_on_terrain`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin_budget`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF`, `numpy2stl/src/numpy2stl/io/writers.py::writeOBJ` |
+| Export pre-flight | `app/server/core/export/preflight.py` | `city2stl/citymodel/build.py::layer_preflight`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` |
 | Landmarks | `app/server/core/city/landmarks.py` | `city2stl/landmarks.py::resolve_overrides`, `city2stl/height/providers/survey.py::PROVIDERS` |
 | STL import / registration | `app/server/core/registration/mesh_import.py` | `city2stl/height/stl_import.py::stl_to_heightmap`, `city2stl/height/infill.py::infill_idw`, `city2stl/registration/__init__.py::register_city_stl` |
 | Plate registration | `app/server/core/registration/plate_registration.py`, `app/server/routers/registration.py` | `city2stl/registration/street_place.py::place_plate`, `city2stl/registration/consensus.py::score_export`, `city2stl/registration/critic.py::score_model` |

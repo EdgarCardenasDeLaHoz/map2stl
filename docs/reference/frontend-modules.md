@@ -25,14 +25,14 @@ Where each piece of browser code lives, and a one-line index of its functions.
 
 | Pure module | Imported by |
 |---|---|
-| `app/client/static/js/modules/export/print-scale.js` | `dem-main.js`, `export-handlers.js`, `model-viewer.js`, Vue |
-| `app/client/static/js/modules/export/puzzle-cuts.js` | `model-viewer.js` |
-| `app/client/static/js/modules/export/city-quickview.js` | `model-viewer.js` |
-| `app/client/static/js/modules/export/city-fullmodel.js` | `model-viewer.js` |
-| `app/client/static/js/modules/export/colorbar-utils.js` | Vue (`ModelContainer.vue` colour bar) |
-| `app/client/static/js/modules/export/pieces-utils.js` | `model-viewer.js`, `export-handlers.js`, Vue (`ModelContainer.vue` Pieces view) |
-| `app/client/static/js/modules/export/gcode-view.js` | `model-viewer.js` (colours), Vue (`ModelContainer.vue` Print view: parse, time and filament text) |
-| `app/client/static/js/modules/export/top-range.js` | `model-viewer.js` (height colours over the top surface, floor excluded) |
+| `app/client/static/js/modules/export/print-scale.js` | `dem-main.js`, `export-handlers.js`, `viewer/pieces.js`, `viewer/overlays.js`, `viewer/gcode.js`, Vue |
+| `app/client/static/js/modules/export/puzzle-cuts.js` | `viewer/pieces.js` |
+| `app/client/static/js/modules/export/city-quickview.js` | `viewer/city.js` |
+| `app/client/static/js/modules/export/city-fullmodel.js` | `viewer/city.js`, `viewer/colors.js`, `viewer/pieces.js` |
+| `app/client/static/js/modules/export/colorbar-utils.js` | Vue (`views/model/useViewerStyle.ts` colour bar) |
+| `app/client/static/js/modules/export/pieces-utils.js` | `viewer/pieces.js`, `export-handlers.js`, Vue (`views/model/usePieces.ts`) |
+| `app/client/static/js/modules/export/gcode-view.js` | `viewer/gcode.js` (colours), Vue (`views/model/useSlice.ts` Print view: parse, time and filament text) |
+| `app/client/static/js/modules/export/top-range.js` | `viewer/colors.js` (height colours over the top surface, floor excluded) |
 | `app/client/static/js/modules/export/export-poll.js` | `export-handlers.js` |
 | `app/client/static/js/modules/layers/composite-spec.js` | `composite-dem.js`, `export-handlers.js` |
 | `app/client/static/js/modules/layers/hydrology-print.js` | `composite-dem.js`, `water-hydrology-combined.js`, Vue (`layerGroups.ts`, `EditLayersPanel.vue`) |
@@ -194,7 +194,7 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 | `shared/` | `CollapsibleSection` |
 | `dem/` (F-DESIGN, F-EDITPANEL) | `EditLayersPanel` (DemContainer), `LayerSettings` + `settings/SetRow` (DemSettingsPanel) |
 | `sidebar/` | `SidebarPanel` (App); `RegionListTable` (SidebarPanel); list and editor now in `vue/explore/` (`RegionList`, `RegionEditor`) |
-| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel`, `CutCard`, `RecipeImport` (ModelContainer) |
+| `views/` | `ContentArea` (App); `MapContainer`, `DemContainer`, `ModelContainer` (ContentArea); `LandmarkSearch`, `EdgeLandmarkWarnings` (MapContainer, DemSettingsPanel); `PreflightPanel`, `ModelScorePanel`, `CutCard`, `RecipeImport` (ModelContainer, via the `views/model/` cards) |
 | `views/` (Tools) | `BenchmarkPage` (ContentArea; shown when `activeView === 'benchmark'`, opened from the `MainHeader` Tools menu; formatting helpers `modules/ui/benchmark-format.js`) |
 | `dem/` | `DemSettingsPanel`, `CityBuildingsPanel` (DemContainer); in DemSettingsPanel: `PresetsSection`, `ProjectionSection`, `FetchLayersSection`, `CityLandmarksSection`, `VisualizationSection`, `LayerViewSection`, `LayerDisplaySections`, `CompositeDemSection`, `MeshImportSection`, `PlateRegistrationSection`; in FetchLayersSection: `CityFetchProgress`, `DemSamplingInfo` |
 | `shared/` | `CollapsibleSection` (used throughout) |
@@ -410,7 +410,9 @@ One line per function. `window.*` unless marked (private) or (export).
 | `openMeshRegistrationModal()` / `computeMeshRegistration()` | Show picker / POST pairs to `/register` |
 | `undoLastMeshPointPair()` / `clearMeshPointPairs()` | Edit pending pairs |
 
-### `model-viewer.js`
+### `model-viewer.js` and `viewer/`
+
+F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the `window.*` block, the F-DETAIL listener, auto-rebuild). The rest lives in `modules/export/viewer/`: `state.js` (`V`, the shared mutable fields, and the `_gcode` / `_pieces` / `_full` registries), `camera.js` (`initModelViewer`, orbit, zoom, fit), `overlays.js` (grid, axes, bed outline, HUD), `preview.js` (`previewModelIn3D`, `_readBuildParams`, `_createPreviewGate`, `_replaceMesh`), `city.js` (quick view, finished model, `haversineDiagKm`), `colors.js` (colours, layers legend, satellite, view modes), `pieces.js` (cut lines, Pieces view, cut drag), `gcode.js` (Print view). The table below lists the functions by name; find a name's file with `grep -n "function <name>" modules/export/viewer/`.
 
 | Function | Purpose |
 |---|---|

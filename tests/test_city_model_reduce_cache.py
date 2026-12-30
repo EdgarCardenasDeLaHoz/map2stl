@@ -11,6 +11,8 @@ import trimesh
 import city2stl.city_model as cm
 from city2stl import model_cache
 from city2stl.city_model import build_city_model, triangulate_polygon
+from city2stl.citymodel import build as cm_build
+from city2stl.citymodel import terrain as cm_terrain
 from city2stl.landmarks import LandmarkOverride
 from geo2stl.trails import is_hiking_trail
 
@@ -107,7 +109,7 @@ class TestFlatRoofMerge:
 @pytest.fixture()
 def counters(monkeypatch):
     calls = {"layers": [], "tin": 0}
-    real_build, real_tin = cm.build_layer, cm.tin_solid
+    real_build, real_tin = cm_build.build_layer, cm_terrain.tin_solid
 
     def build_layer(name, *a, **k):
         calls["layers"].append(name)
@@ -117,8 +119,8 @@ def counters(monkeypatch):
         calls["tin"] += 1
         return real_tin(*a, **k)
 
-    monkeypatch.setattr(cm, "build_layer", build_layer)
-    monkeypatch.setattr(cm, "tin_solid", tin_solid)
+    monkeypatch.setattr(cm_build, "build_layer", build_layer)
+    monkeypatch.setattr(cm_terrain, "tin_solid", tin_solid)
     return calls
 
 
@@ -201,7 +203,7 @@ class TestModelCache:
         build_city_model(_hill(), BBOX, LAYERS)
         calls = []
         real = cm.feature_polygons
-        monkeypatch.setattr(cm, "feature_polygons", lambda *a, **k: calls.append(1) or real(*a, **k))
+        monkeypatch.setattr(cm_build, "feature_polygons", lambda *a, **k: calls.append(1) or real(*a, **k))
         dem = cm.prepare_dem(_hill())      # as build_city_model prepares it
         scale = cm.choose_scale(BBOX, dem.shape, float(dem.min()), float(dem.max()))
         terr = cm.Terrain(scale.z_mm(dem), BBOX, scale)

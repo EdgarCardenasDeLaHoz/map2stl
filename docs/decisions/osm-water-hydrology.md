@@ -54,7 +54,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   default for big regions). The study below found the vector network reads cleanly where the
   carve's 0.5 mm staircase fuses into blobs, and that the cost lay in reaches too shallow to
   print and in one global union. With the 0.1 mm floor and a threaded per-tile union
-  (`city2stl/city_model.py::union_polygons`), the Amazon print (600 mm, order >= 3, cached data)
+  (`city2stl/citymodel/build.py::union_polygons`), the Amazon print (600 mm, order >= 3, cached data)
   builds in 55 s (composite 15 s, mesh 40 s) at 1.97 GB peak RAM, 877,670 faces, watertight,
   29,751 reaches kept of 315,707, against 931 s and 5.9 GB in the study. Below 200 km the
   carve's staircase is fine enough and vectors only add faces: the Rhine gorge (57 km, 600 px,

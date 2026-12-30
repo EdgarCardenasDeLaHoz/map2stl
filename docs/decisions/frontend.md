@@ -241,7 +241,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
   (`model-viewer.js::_heightColors`). Part colours are muted (`city-fullmodel.js::PART_COLORS`;
   terrain desaturated by `TERRAIN_DESAT`, dimmed by `TERRAIN_DIM`). The grid size and bed line
   live in the viewer HUD (`_renderHud`), not as labels over the model.
-- **Why:** every layer's walls start below the ground (`city2stl/city_model.py::build_layer`),
+- **Why:** every layer's walls start below the ground (`city2stl/citymodel/build.py::build_layer`),
   and the preview terrain is not cut by them, so buried wall showed and the two terrains
   z-fought. Saturated colours read as neon under lighting and hid the buildings (user picked
   "Calmer colours" and "Move grid label to HUD").

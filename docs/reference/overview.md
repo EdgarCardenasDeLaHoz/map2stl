@@ -74,7 +74,7 @@ Grouped into subpackages (F-CORESPLIT); the root keeps `jobs`, `inflight`, `vali
 - **`dem/`:** `dem_store.py` (`dem_id` handles), `dem_cache.py` (the one DEM cache key),
   `composite.py` (the composite DEM pipeline and the `osm_*` layer sources), `tile_store.py`
   (local DEM tile folder), `landcover.py`, `river_lines.py`.
-- **`city/`:** `city_data.py` (cached OSM layers, local derivation), `city_fetch_tasks.py`,
+- **`city/`:** `city_data.py` (cached OSM layers; the cache lookup is `city_lookup.py`, roof shapes `roof_shapes.py`), `city_fetch_tasks.py`,
   `landmarks.py` (override specs), `skyline_runs.py`, `benchmark_scores.py`, `height/` (async glue
   over `city2stl.height`).
 - **`registration/`:** `mesh_import.py`, `plate_registration.py`, `plate_align.py`, `photo_solve.py`.
@@ -97,11 +97,11 @@ flowchart LR
    - DEM source, in priority order (`app/server/core/export/export_params.py::ExportContext`):
      composite spec → inline `dem_values` (edited grids) → `dem_id` handle → rebuilt cache key.
    - `app/server/core/export/export.py::_prepare_dem_array`: NaN fill + 3×3 median
-     (`city2stl/city_model.py::prepare_dem`), river/lake carve *after* the median, sea-level cap,
-     vertical scale (`city2stl/city_model.py::choose_scale`).
+     (`city2stl/citymodel/terrain.py::prepare_dem`), river/lake carve *after* the median, sea-level cap,
+     vertical scale (`city2stl/citymodel/scale.py::choose_scale`).
    - Then label engraving and contour lines. Output: `TerrainField` (heightfield in mm, row 0 north).
-2. **Feature stage (vector):** `city2stl/city_model.py::build_on_terrain`
-   - Adaptive watertight terrain solid (`city2stl/city_model.py::terrain_solid`, via
+2. **Feature stage (vector):** `city2stl/citymodel/on_terrain.py::build_on_terrain`
+   - Adaptive watertight terrain solid (`city2stl/citymodel/terrain.py::terrain_solid`, via
      `numpy2stl/src/numpy2stl/core/heightfield.py::tin_solid`).
    - OSM layers extruded / draped / cut and merged in 3D with manifold3d; landmark overrides
      swap in uploaded meshes or survey solids.
@@ -124,7 +124,7 @@ flowchart LR
 | 3D preview | `app/server/core/export/export.py::generate_mesh_preview` | terrain stage, meshed as a capped grid for speed |
 | Puzzle | `app/server/core/export/export.py::generate_puzzle` | mask path cuts the heightfield directly; boolean path cuts the built model (`app/server/core/export/puzzle.py::cut_to_zip`) |
 | City model | `app/server/core/export/city_model_task.py::run_city_model` | terrain stage + OSM layers + landmarks → zip with STL, 3MF, optional puzzle, `report.json` |
-| Preflight | `app/server/core/export/preflight.py::preflight` | runs the terrain stage and `city2stl/city_model.py::layer_preflight` only; OSM from cache only |
+| Preflight | `app/server/core/export/preflight.py::preflight` | runs the terrain stage and `city2stl/citymodel/build.py::layer_preflight` only; OSM from cache only |
 
 - Async tasks: `POST /api/export/start {format}` → `app/server/core/export/export_tasks.py::start_export_task`
   (daemon thread; formats `stl | obj | 3mf | puzzle | city`) → poll `status` → `download`
@@ -209,7 +209,7 @@ flowchart LR
   geometry change). Disabled with `MAP2STL_CITY_CACHE=0`.
   - Why the library owns them: [mesh-pipeline](../decisions/mesh-pipeline.md) ("City builds are fast…").
 - **OSM layers at other panel settings** are derived locally from a finer cached entry
-  (`app/server/core/city/city_data.py::lookup_city_layers`).
+  (`app/server/core/city/city_lookup.py::lookup_city_layers`).
 - **SQLite (`data.db`):** tables `regions`, `region_settings` (settings JSON blob, cascade delete),
   `region_landmarks` (per-building overrides) — `app/server/core/storage/db.py::init_db`, WAL mode.
 

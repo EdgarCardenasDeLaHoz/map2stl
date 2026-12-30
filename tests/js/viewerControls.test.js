@@ -79,9 +79,8 @@ describe('8: viewer overlays', () => {
     };
     it('the height legend sits above the Ramp chip', () => {
         const heights = read('js/vue/components/views/ViewerHeights.vue');
-        const model = read('js/vue/components/views/ModelContainer.vue');
         const legendBottom = px(heights, '.vh-legend', 'bottom');
-        const rampBottom = px(model, '.vm-info', 'bottom');
+        const rampBottom = px(read('js/vue/components/views/model/ModelOverlay.vue'), '.vm-info', 'bottom');
         expect(legendBottom).toBeGreaterThanOrEqual(rampBottom + 36);
     });
     it('keeps the quick buttons clear of the Model / Pieces / Print switch', () => {

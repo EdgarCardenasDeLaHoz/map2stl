@@ -1,6 +1,6 @@
 /**
- * Pure extraction of haversineDiagKm from export/model-viewer.js.
- * Source: app/client/static/js/modules/export/model-viewer.js:507–515
+ * Pure extraction of haversineDiagKm from export/viewer/city.js.
+ * Source: app/client/static/js/modules/export/viewer/city.js (grep 'function haversineDiagKm')
  */
 export function haversineDiagKm(north, south, east, west) {
     const R    = 6371;

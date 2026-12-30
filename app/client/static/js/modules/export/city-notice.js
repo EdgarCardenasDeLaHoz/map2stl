@@ -1,6 +1,6 @@
 /**
  * city-notice.js: why the Extrude preview shows no buildings, as one short line for the
- * status line under the viewer (model-viewer.js::statusFor). Pure: vitest imports it.
+ * status line under the viewer (viewer/city.js, the preview's statusFor). Pure: vitest imports it.
  *
  * Only asked when the quick view drew nothing. Empty text means "nothing to say" (the
  * Buildings layer is off, or buildings are on screen).

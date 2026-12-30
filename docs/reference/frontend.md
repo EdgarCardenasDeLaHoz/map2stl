@@ -118,8 +118,8 @@ Consequences to know:
 | Layer rack (legacy view of the stack; the rail above is the Edit UI) | `app/client/static/js/vue/components/dem/LayerViewSection.vue` | `app/client/static/js/modules/layers/stacked-layers.js::getLayerOrder`, `getActiveLayers`, `moveLayer` |
 | Edit map grids: straight, true (real lat/lon bent by the projection), pixel; all default on, a saved off stays off | Canvas > View rows (`layerGroups.ts`), sub-page Grid & map options in `VisualizationSection.vue` (`#showGridlines`, `#showRealGrid`, `#showPixelGrid`) | `app/client/static/js/modules/layers/stacked-layers.js::drawLayerGrid`; maths `app/client/static/js/modules/dem/graticule.js::graticuleLines`; saved as `view.real_grid_show`, `view.pixel_grid_show` |
 | Composite panel | `app/client/static/js/vue/components/dem/CompositeDemSection.vue` | `app/client/static/js/modules/layers/composite-dem.js::_computeCompositeDem`, `window.applyCompositeToDem` |
-| Extrude panel: Printed size, Model (printer, width → mm/px, height, base, split), Download, then one card per tool on | `app/client/static/js/vue/components/views/ModelContainer.vue` (Download clicks the hidden per-format button that matches: city zip ≤ 25 km, else 3MF / STL / OBJ or the puzzle) | `app/client/static/js/modules/export/export-handlers.js::_asyncExport`; bed fill `app/client/static/js/modules/export/print-scale.js::fillBedMmPerPx` |
-| Extrude's "More" rows (one section open at a time) | `app/client/static/js/vue/components/views/ModelContainer.vue` | `app/client/static/js/vue/stores/uiMode.ts::useUiModeStore` (`shows(tool)`; localStorage `map2stl_uiMode`) |
+| Extrude panel: Printed size, Model (printer, width → mm/px, height, base, split), Download, then one card per tool on | `app/client/static/js/vue/components/views/ModelContainer.vue` (layout) with the cards `views/model/SizeCard.vue`, `PiecesCard.vue`, `CityLayersCard.vue`, `DownloadCard.vue`, `PrintCards.vue`, `MoreSection.vue` (Download clicks the hidden per-format button that matches: city zip ≤ 25 km, else 3MF / STL / OBJ or the puzzle) | `app/client/static/js/modules/export/export-handlers.js::_asyncExport`; bed fill `app/client/static/js/modules/export/print-scale.js::fillBedMmPerPx` |
+| Extrude's "More" rows (one section open at a time) | `app/client/static/js/vue/components/views/model/MoreSection.vue` | `app/client/static/js/vue/stores/uiMode.ts::useUiModeStore` (`shows(tool)`; localStorage `map2stl_uiMode`) |
 | Picking a region and opening Extrude loads its DEM (region's own settings), fills the bed, builds | — | `app/client/static/js/modules/ui/view-management.js::_ensureDemForExtrude` |
 | Header: title, region pill `#regionContextPill` (→ Explore), tabs, ✨, "✓ Saved", "?" menu (keys, diagnostics, guides, results, docs) | `app/client/static/js/vue/components/layout/MainHeader.vue` | `app/client/static/js/modules/ui/view-management.js::switchView` |
 | Settings collect / apply / autosave | `MainHeader.vue` (`#saveSettingsStatus`) | `app/client/static/js/modules/ui/presets.js::collectAllSettings`, `applyAllSettings`, `setupAutoSave` |
@@ -217,7 +217,7 @@ Consequences to know:
 - **Edge landmarks** (`EdgeLandmarkWarnings.vue`): one line "⚠ N landmarks near the box edge ·
   Show" that expands to the list. On the Explore map it is a chip under the landmark search,
   in the Edit Fetch panel it is inline; dismissible per box. No toast.
-- **Printed size** (`ModelContainer.vue::printSizeText`, `#modelPrintSize`): first line of the
+- **Printed size** (`views/model/useModelView.ts::sizeText`, shown by `views/model/SizeCard.vue`, `#modelPrintSize`): first line of the
   Extrude *Build* sub-tab, "Model W × D × H mm · bed … — fits / larger than the bed". W × D follow
   the inputs (DEM cols/rows × mm/px), H is the last preview's `z_max`
   (`appState.generatedModelData.zMaxMm`). The 3D bed outline says "— model larger" when it

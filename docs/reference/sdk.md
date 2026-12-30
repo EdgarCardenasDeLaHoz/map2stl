@@ -33,7 +33,7 @@ How the notebooks, the Python session client and the backend routes connect.
   - Shared body: `TerrainSession._mesh_export_body` (the `dem_id` handle from `fetch_dem` plus terrain-stage settings in server field names)
 - Server side, every mesh export runs two stages:
   1. `app/server/core/export/export.py::terrain_stage` (raster: DEM, composite, median, river/lake carve, scale, label, contours)
-  2. `city2stl/city_model.py::build_on_terrain` (vector OSM features on that heightfield; "terrain only" = no layers)
+  2. `city2stl/citymodel/on_terrain.py::build_on_terrain` (vector OSM features on that heightfield; "terrain only" = no layers)
   - Why: one route keeps scale, watertightness and simplification consistent. See [mesh-pipeline decision](../decisions/mesh-pipeline.md#2026-09-27--every-mesh-export-runs-the-terrain-stage-then-the-city-model).
 - `verify()` is local: mesh health of each OBJ in the last `export_puzzle` zip (trimesh).
 - There is no SDK wrapper for the sync `/api/export/stl|obj|3mf` routes or `/api/export/preview`; call them via `_api_request` if needed. The sync routes run the same two stages; `/api/export/preview` runs only `terrain_stage`.
@@ -144,7 +144,7 @@ Background: [pipeline audit 2026-08-26](../history/audits/pipeline-audit-2026-08
 1. Find the method or `s.settings[...]` key in `app/session/_terrain_session/` (`_constants.py` for settings).
 2. Find its route in [api.md](api.md).
 3. Open the router in `app/server/routers/`, then its logic in `app/server/core/`.
-4. For mesh output, continue at `app/server/core/export/export.py::terrain_stage` and `city2stl/city_model.py::build_on_terrain` ([pipeline.md](pipeline.md)).
+4. For mesh output, continue at `app/server/core/export/export.py::terrain_stage` and `city2stl/citymodel/on_terrain.py::build_on_terrain` ([pipeline.md](pipeline.md)).
 
 ## Notebooks
 

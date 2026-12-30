@@ -32,7 +32,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Source:** scratch `cathedral_rays/ovl_named_corr.png` (session scratchpad, temporary).
 
 ### 2026-11-15 — A landmark's per-part heights come from a version-controlled "parts" patch and skip the slenderness cap
-- **Decision:** a new override kind, `"parts"` (`city2stl/landmarks.py::validate_parts`, `apply_parts_patch`), sets `height_m`, `min_height`, `roof:shape` and `roof:height` per OSM part. Patches live in `data/landmarks/*_parts.json` (`load_parts_files`, `parts_file_overrides`); a region's stored override for the same outline wins. A part whose height came from a landmark override (`height_source == "landmark"`) is not limited by `max_slenderness` (`city2stl/city_model.py::_slender_cap`). Granada Cathedral is the first file: 41 parts plus the bell tower (`way/438126631`, 57 m).
+- **Decision:** a new override kind, `"parts"` (`city2stl/landmarks.py::validate_parts`, `apply_parts_patch`), sets `height_m`, `min_height`, `roof:shape` and `roof:height` per OSM part. Patches live in `data/landmarks/*_parts.json` (`load_parts_files`, `parts_file_overrides`); a region's stored override for the same outline wins. A part whose height came from a landmark override (`height_source == "landmark"`) is not limited by `max_slenderness` (`city2stl/citymodel/build.py::_slender_cap`). Granada Cathedral is the first file: 41 parts plus the bell tower (`way/438126631`, 57 m).
 - **Why:** none of the cathedral's 41 OSM parts has a `min_height`, so the rotunda's stages and the tower printed as columns from the ground, and the `"height"` kind scales every member by a single factor, so it cannot add the missing bases. The first build with the patch cut 18 of 42 parts short: the rotunda piers came out at 27-31 m instead of 38-42 m, the ambulatory buttresses at 12-17 m instead of 26 m, and a turret at 36 m instead of 50 m. The cap exists to stop free-standing needles; a buttress is held up by the building around it.
 - **Rejected:** `max_slenderness: 0` for the whole buildings layer, which would also uncap bad OSM tags elsewhere. Rejected also: editing heights in the OSM cache, which is shared and lost on refetch, and the per-index Buildings-panel edits, for the reason given in the 2026-10-14 entry.
 - **Supersedes / superseded by:** —
@@ -47,7 +47,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Source:** [plans/active/F-ROOFIMG-roof-detail-from-imagery.md](../plans/active/F-ROOFIMG-roof-detail-from-imagery.md); `city2stl/roof_imagery.py::apply`, `tools/eval/eval_roof_imagery.py`
 
 ### 2026-10-20 — An open enclosure with inner buildings prints a wall ring, not a solid plaza; leftover slivers under 0.4 mm are dropped
-- **Decision:** `city_model.py::is_open_enclosure` (low-default footprint, at least `OPEN_ENCLOSURE_MIN_INNER` 2 inner buildings/parts that are mostly inside and not its twin, covering under `OPEN_ENCLOSURE_MAX_INNER_SHARE` 50% of it). `drop_building_copies` keeps its fortifications copy, so `RING_LAYERS` draws the 4 m wall ring; `assemble_parts` prints no remainder slab for it. Enclosures with no inner buildings stay solid. `MIN_LEFTOVER_WIDTH_MM` (0.4 mm, mean width 2*area/perimeter) drops sliver pieces left when parts trim an outline.
+- **Decision:** `citymodel/geometry.py::is_open_enclosure` (low-default footprint, at least `OPEN_ENCLOSURE_MIN_INNER` 2 inner buildings/parts that are mostly inside and not its twin, covering under `OPEN_ENCLOSURE_MAX_INNER_SHARE` 50% of it). `drop_building_copies` keeps its fortifications copy, so `RING_LAYERS` draws the 4 m wall ring; `assemble_parts` prints no remainder slab for it. Enclosures with no inner buildings stay solid. `MIN_LEFTOVER_WIDTH_MM` (0.4 mm, mean width 2*area/perimeter) drops sliver pieces left when parts trim an outline.
 - **Why:** the Alcazaba plaza (way/26935518, 4098 m2, 9 towers covering 23.5%) printed as a filled slab.
 - **Rejected:** only one site (the copy kept without removing the remainder gives ring plus slab).
 - **Source:** cached Granada: the rule touches only way/26935518 (43 other low-default enclosures with parts stay solid); leftover pieces 2260 -> 997.
@@ -79,7 +79,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Supersedes / superseded by:** refines the 2026-10-17 reference entry below; —.
 
 ### 2026-10-17 — Classified roofs are cached on disk per footprint, keyed by checkpoint hash + geometry + tags
-- **Decision:** `city_data.py::_classify_buildings` looks each untagged building up in
+- **Decision:** `roof_shapes.py::_classify_buildings` looks each untagged building up in
   `<CACHE_ROOT>/roof_shapes.sqlite` (`city2stl/roof_cache.py`) and classifies only the misses; the
   key is sha1 of `roof_cache.VERSION`, the checkpoint's content hash (`model_id`), the GeoJSON
   geometry and the tags the model reads (`building`, `building:levels`, `height`). Only classified
@@ -143,11 +143,11 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Source:** [F-DETAIL D2](../plans/active/F-DETAIL-survey-detail.md)
 
 ### 2026-10-14 — Wall and fortification polygons print as their outline ring, in ground-following pieces
-- **Decision:** `walls` and `fortifications` polygons (`city2stl/city_model.py::RING_LAYERS`)
+- **Decision:** `walls` and `fortifications` polygons (`city2stl/citymodel/layers.py::RING_LAYERS`)
   become their outline ring, buffered by the layer's line width, in
-  `city2stl/city_model.py::feature_polygons`; `towers` polygons stay filled. Both layers'
+  `city2stl/citymodel/geometry.py::feature_polygons`; `towers` polygons stay filled. Both layers'
   footprints, rings and line walls alike, are then cut into `WALL_PIECE_MM` (2 mm) grid pieces
-  (`city2stl/city_model.py::split_on_ground`) in `build_layer` and `layer_preflight`, each
+  (`city2stl/citymodel/geometry.py::split_on_ground`) in `build_layer` and `layer_preflight`, each
   extruded on the ground under it; pieces keep the whole wall's height and slenderness cap.
   Both constants are in `_polygon_constants`, so polygon and solid caches change with them.
   `drop_building_copies` is unchanged: a fortification polygon that copies a building is
@@ -208,7 +208,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Supersedes / superseded by:** —
 
 ### 2026-10-13 — Churches, towers and fortifications drop the outlines the buildings layer already has
-- **Decision:** `city2stl/city_model.py::build_on_terrain` drops a `churches`, `towers` or
+- **Decision:** `city2stl/citymodel/on_terrain.py::build_on_terrain` drops a `churches`, `towers` or
   `fortifications` polygon that lies at least `REPLACE_OVERLAP` (50 %) inside the buildings
   layer's footprints (`drop_building_copies`, index from `building_cover`), when the buildings
   layer is on. The report counts them as `building_copies_dropped`. Outline leftovers between
@@ -225,7 +225,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Source:** [Extrude audit](../history/audits/AUDIT-2026-10-13-extrude.md)
 
 ### 2026-09-27 — A roof that cannot be closed falls back to flat at mid-roof, never fails the build
-- **Decision:** `city2stl/city_model.py::_roofed` catches Triangle errors from
+- **Decision:** `city2stl/citymodel/geometry.py::_roofed` catches Triangle errors from
   `city2stl/roofs.py::building_solids` (and any non-manifold roof solid) and emits a flat prism at
   mid-roof height.
 - **Why:** seen on a plain pyramidal rectangle at preview scale; one bad roof must not fail a city.
@@ -236,7 +236,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Decision:** `CityLandmarksSection.vue` (Settings → Fetch, under Fetch Layers) lists notable
   buildings (place of worship, town hall, castle, attraction, tallest N) with part count, roof shapes
   and height source; per landmark choose OSM parts / nDSM / uploaded mesh. The preview renders the
-  landmark alone at true scale, without the slenderness cap, through `city2stl/city_model.py::build_on_terrain`;
+  landmark alone at true scale, without the slenderness cap, through `city2stl/citymodel/on_terrain.py::build_on_terrain`;
   saved overrides go out with the City Model build as `landmark_overrides`.
 - **Why:** the preview must show what the export will build, so it uses the same builder rather than
   a separate renderer.
@@ -296,7 +296,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Source:** decisions.md 2026-08-30 entry.
 
 ### 2026-08-30 — Roof geometry will not be fitted against the plates
-- **Decision:** the default roof rise stays 0.3 × building height (now `city2stl/city_model.py::_roof`,
+- **Decision:** the default roof rise stays 0.3 × building height (now `city2stl/citymodel/geometry.py::_roof`,
   when `roof:height` is untagged). It is not defended by evidence; nothing we have can measure it.
 - **Why:** roof rise moves plate error by 0.02-0.4 m against a 2.9-11.3 m floor; three of eight cities do
   not move at all; a leave-one-city-out critic disagrees with the plate's optimum in 8 of 8
@@ -332,7 +332,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   the endpoint because `server.py` imported the cities router before putting `Code/` on `sys.path`.
 - **Why (then):** classification costs a satellite fetch and changes geometry, so it should be asked for.
 - **Supersedes / superseded by:** superseded by the F-ARCH vector city model (every export goes
-  through `city2stl/city_model.py::build_on_terrain`; mesh.py and `export_city_3mf` are gone). The roof classifier is SDK-only
+  through `city2stl/citymodel/on_terrain.py::build_on_terrain`; mesh.py and `export_city_3mf` are gone). The roof classifier is SDK-only
   (`city2stl/roof_classifier.py::classify_roof_shapes`); see [F-ARCH](../plans/active/F-ARCH-consolidation.md).
 - **Source:** decisions.md 2026-08-30 "Roof pitch calibration and the export path" (last two paragraphs).
 

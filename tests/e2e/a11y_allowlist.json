@@ -9,7 +9,7 @@
   },
   {
     "rule": "color-contrast",
-    "target": "#puzzleControlsSection > div[data-v-f73fff8a=\"\"]:nth-child(4) > .grow-back.grow[type=\"button\"]"
+    "target": "#puzzleControlsSection > div:nth-child(4) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
@@ -17,7 +17,11 @@
   },
   {
     "rule": "color-contrast",
-    "target": ".bm-btn[data-v-b981529e=\"\"][type=\"button\"]"
+    "target": ".bm-btn[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".grow-back.grow"
   },
   {
     "rule": "color-contrast",
@@ -29,11 +33,15 @@
   },
   {
     "rule": "color-contrast",
-    "target": ".mcard:nth-child(4) > .mcap[data-v-f73fff8a=\"\"] > .mcap-link[type=\"button\"]"
+    "target": ".mcap-link[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": ".mgroup.mcard:nth-child(7) > div[data-v-f73fff8a=\"\"]:nth-child(4) > .grow-back.grow[type=\"button\"]"
+    "target": ".mcard:nth-child(4) > .mcap > .mcap-link[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".mgroup.mcard:nth-child(7) > div:nth-child(4) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
@@ -41,7 +49,7 @@
   },
   {
     "rule": "color-contrast",
-    "target": ".sel.bm-region[role=\"option\"] > .bm-name[data-v-b981529e=\"\"] > .bm-v[data-v-b981529e=\"\"]"
+    "target": ".sel.bm-region[role=\"option\"] > .bm-name > .bm-v"
   },
   {
     "rule": "color-contrast",
@@ -61,51 +69,55 @@
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"borders\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(3) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"landcover\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(4) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"mesh\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(5) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"satellite\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(6) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"trails\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(7) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-layer=\"water\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+    "target": "div:nth-child(8) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(3) > .grow-back.grow[type=\"button\"]"
+    "target": "div:nth-child(9) > .grow-back.grow[type=\"button\"]"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(5) > .grow-back.grow[type=\"button\"]"
+    "target": "div[data-layer=\"borders\"] > .el-head > .el-grow > .el-name"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(6) > .grow-back.grow[type=\"button\"]"
+    "target": "div[data-layer=\"landcover\"] > .el-head > .el-grow > .el-name"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(7) > .grow-back.grow[type=\"button\"]"
+    "target": "div[data-layer=\"mesh\"] > .el-head > .el-grow > .el-name"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(8) > .grow-back.grow[type=\"button\"]"
+    "target": "div[data-layer=\"satellite\"] > .el-head > .el-grow > .el-name"
   },
   {
     "rule": "color-contrast",
-    "target": "div[data-v-f73fff8a=\"\"]:nth-child(9) > .grow-back.grow[type=\"button\"]"
+    "target": "div[data-layer=\"trails\"] > .el-head > .el-grow > .el-name"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"water\"] > .el-head > .el-grow > .el-name"
   },
   {
     "rule": "color-contrast",

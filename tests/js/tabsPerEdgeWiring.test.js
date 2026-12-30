@@ -34,7 +34,7 @@ describe('other consumers', () => {
         expect(src).toMatch(/set\('splitTabsPerEdge', spl\.tabs_per_edge\)/);
     });
     it('preview knob and redraw listener use it', () => {
-        expect(js('modules', 'export', 'model-viewer.js')).toMatch(/tabsPerEdge: parseInt\(document\.getElementById\('splitTabsPerEdge'\)/);
+        expect(js('modules', 'export', 'viewer', 'pieces.js')).toMatch(/tabsPerEdge: parseInt\(document\.getElementById\('splitTabsPerEdge'\)/);
         expect(js('modules', 'events', 'event-listeners-export.js')).toMatch(/'splitTabsPerEdge'/);
     });
 });

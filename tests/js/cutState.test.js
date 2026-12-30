@@ -188,7 +188,7 @@ describe('collectAllSettings writes cuts', () => {
         expect(eh).toMatch(/return withCut\(params\)/);
         expect(eh).toMatch(/withCut\(body, \{ settings: true \}\)/);
         expect(eh).toMatch(/preflight\(withCut\(/);
-        const mv = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'model-viewer.js'), 'utf8');
+        const mv = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'viewer', 'preview.js'), 'utf8');
         expect(mv).toMatch(/const body = withCut\(\{/);
     });
 });

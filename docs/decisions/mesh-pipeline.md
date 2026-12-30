@@ -24,34 +24,34 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 - **Source:** [F-CUT plan](../plans/active/F-CUT-region-cuts.md), `tests/test_cut.py`
 
 ### 2026-12-06 — A built-up layer from OSM landuse raises the settled area as a plateau under the buildings
-- **Decision:** new city layer `builtup`: OSM `landuse=residential|commercial|retail|industrial` polygons (`city2stl/fetch.py::_layer_jobs`, cached per layer like `green`; not `construction`), `LayerStyle("raised", enabled=False, offset_mm=0.5)` in `city_model.py::DEFAULT_LAYERS`. `LAYER_PRIORITY` puts it after `green`: buildings, walls, water, rivers, roads, rail, trails and parks win where they overlap it, and the buildings extrude on top unchanged. It is on by itself when the model is finer than 1:5000 (`city_data.py::builtup_for_scale`, the `ROOF_MIN_MM_PER_M` threshold) and the request does not set `layers.builtup.enabled` either way; `run_city_model` turns it on before the OSM layers are read, and drops it again (with a log line) if only that auto fetch fails. report.json `builtup` has `enabled`, `auto`, `features`. Extrude > Layers has a "Built-up area" row: Auto / Raised / Off and the amount in mm (the request omits `enabled` while Auto, `data-auto` on `#cityLayer_builtup_enabled`); presets save it as `builtup_layer`; the viewer legend lists it as "Built-up".
+- **Decision:** new city layer `builtup`: OSM `landuse=residential|commercial|retail|industrial` polygons (`city2stl/fetch.py::_layer_jobs`, cached per layer like `green`; not `construction`), `LayerStyle("raised", enabled=False, offset_mm=0.5)` in `city_model.py::DEFAULT_LAYERS`. `LAYER_PRIORITY` puts it after `green`: buildings, walls, water, rivers, roads, rail, trails and parks win where they overlap it, and the buildings extrude on top unchanged. It is on by itself when the model is finer than 1:5000 (`roof_shapes.py::builtup_for_scale`, the `ROOF_MIN_MM_PER_M` threshold) and the request does not set `layers.builtup.enabled` either way; `run_city_model` turns it on before the OSM layers are read, and drops it again (with a log line) if only that auto fetch fails. report.json `builtup` has `enabled`, `auto`, `features`. Extrude > Layers has a "Built-up area" row: Auto / Raised / Off and the amount in mm (the request omits `enabled` while Auto, `data-auto` on `#cityLayer_builtup_enabled`); presets save it as `builtup_layer`; the viewer legend lists it as "Built-up".
 - **Why:** user asked "is the buildings layer missing buildings?" and "can we achieve something comparable using just the landuse layer for building coverage at this scale"; at Breckenridge's 1:14,865 a house prints 0.7 mm wide, so a filled area reads as the town where per-building solids cannot. Chose to build both this and the [print-size building floor](#2026-12-06--the-coarse-tier-keeps-buildings-at-least-1-mm-wide-on-the-print-large-only-is-the-switch-back) to compare ("Both, I'll compare"); with Small buildings on Large only, this is the hybrid (area fill plus the big buildings).
 - **Rejected:** a `landuse=construction` fill (not settled land); a separate `LayerStyle` mode for plateaus (raised is the same solid as `green`); sitting it below roads in height (roads are 0.4 mm and the plateau 0.5, so a road is cut 0.1 mm into the plateau; if that grooves visibly, raise the road's amount or lower the plateau's).
 - **Supersedes / superseded by:** -
 - **Source:** `tests/test_builtup_layer.py`, `tests/js/layerLegend.test.js`
 
 ### 2026-12-06 — The coarse tier keeps buildings at least 1 mm wide on the print (Large only is the switch back)
-- **Decision:** with `detail="coarse"` (regions over 10 km across) the smallest building is `city_data.py::coarse_min_area(mm_per_m, coarse_buildings)`: `(1 mm / mm_per_m)^2` m², rounded down to 10 m², clamped to 5 m² .. `COARSE_MIN_BUILDING_AREA_M2` (1200). No scale known, or `coarse_buildings: "large"`: 1200 as before. Requests carry `mm_per_m` (the client computes it from the DEM, `mm/px` and bbox: `city-fetch.js::modelMmPerM`) and `coarse_buildings: "print" | "large"` (default print); `run_city_model` overrides `mm_per_m` with the model's own before `city_osm_params`. Extrude > Layers > Buildings has "Small buildings: By print size / Large only" (`#cityCoarseBuildings`); changing it reloads the city data and rebuilds. Breckenridge (1:14,865, 0.0673 mm/m): 1200 -> 220 m². report.json `coarse_buildings` records `min_area_m2`.
+- **Decision:** with `detail="coarse"` (regions over 10 km across) the smallest building is `roof_shapes.py::coarse_min_area(mm_per_m, coarse_buildings)`: `(1 mm / mm_per_m)^2` m², rounded down to 10 m², clamped to 5 m² .. `COARSE_MIN_BUILDING_AREA_M2` (1200). No scale known, or `coarse_buildings: "large"`: 1200 as before. Requests carry `mm_per_m` (the client computes it from the DEM, `mm/px` and bbox: `city-fetch.js::modelMmPerM`) and `coarse_buildings: "print" | "large"` (default print); `run_city_model` overrides `mm_per_m` with the model's own before `city_osm_params`. Extrude > Layers > Buildings has "Small buildings: By print size / Large only" (`#cityCoarseBuildings`); changing it reloads the city data and rebuilds. Breckenridge (1:14,865, 0.0673 mm/m): 1200 -> 220 m². report.json `coarse_buildings` records `min_area_m2`.
 - **Why:** user asked "is the buildings layer missing buildings?" (Breckenridge kept 78 buildings of the thousands in the box) and, to compare remedies, "can we achieve something comparable using just the landuse layer for building coverage at this scale". Both were built, "Both, I'll compare": this entry (more buildings) and the [Built-up layer](#2026-12-06--a-built-up-layer-from-osm-landuse-raises-the-settled-area-as-a-plateau-under-the-buildings) (area fill; with Large only it is the hybrid). 1 mm is the narrowest footprint that prints as more than a speck (two 0.4 mm lines).
 - **Rejected:** a fixed lower floor (e.g. 300 m²) - right at one scale only; no rounding - every Max size drag writes a cache entry. The OSM cache needed no change: an entry fetched at 220 m² serves a 1200 m² request by derivation, and a 220 request is served from the raw (0 m²) entry, never from a 1200 one (`_candidates` takes only entries at or below the request's min_area).
 - **Supersedes / superseded by:** refines the fixed coarse floor in [config.py](../../app/server/config.py) (`COARSE_MIN_BUILDING_AREA_M2`), kept as the ceiling.
 - **Source:** `tests/test_coarse_min_area.py`, `tests/js/cityFetch.test.js`
 
 ### 2026-12-06 — The Trails Display switches choose which trail features the city model builds
-- **Decision:** `layers.trails.kinds = {ski, hiking, areas}` (default all true) in the city request, read by `export-handlers.js::_cityExtra` from `#trailsShowSki`, `#trailsShowHiking`, `#trailsShowAreas`. `app/server/core/export/city_model_task.py::run_city_model` filters the fetched trail features with `city2stl/city_model.py::filter_trail_kinds` before the build: Ski off drops ski features, Hiking off drops the rest, Area fill off drops Polygon/MultiPolygon features (ski runs mapped as lines stay, 30 m wide). `trail_kind(props)` is "ski" for any `piste:*` tag, `route=piste|ski` or `landuse=winter_sports`. Ski off stops `wants_ski_trails` from switching trails on. Toggling a switch rebuilds the Extrude model (`model-viewer.js` listener, as for `#cityTrees`).
+- **Decision:** `layers.trails.kinds = {ski, hiking, areas}` (default all true) in the city request, read by `export-handlers.js::_cityExtra` from `#trailsShowSki`, `#trailsShowHiking`, `#trailsShowAreas`. `app/server/core/export/city_model_task.py::run_city_model` filters the fetched trail features with `city2stl/citymodel/layers.py::filter_trail_kinds` before the build: Ski off drops ski features, Hiking off drops the rest, Area fill off drops Polygon/MultiPolygon features (ski runs mapped as lines stay, 30 m wide). `trail_kind(props)` is "ski" for any `piste:*` tag, `route=piste|ski` or `landuse=winter_sports`. Ski off stops `wants_ski_trails` from switching trails on. Toggling a switch rebuilds the Extrude model (`model-viewer.js` listener, as for `#cityTrees`).
 - **Why:** User: "how do I turn off the ski areas as a region to subtract". The boxes only repainted the map overlay. Filtering before the build changes the feature digest, so the polygon and solid cache keys change with no extra key field.
 - **Rejected:** a `LayerStyle` field (it would reach the cache key by hand and mix a feature filter with style); reusing the overlay's per-category fetch split (a feature's category there is the Overpass query it came from, not its tags).
 - **Supersedes / superseded by:** -
 - **Source:** `tests/test_trail_kinds.py`
 
 ### 2026-12-05 — Roof shapes are skipped when a house prints under 2 mm
-- **Decision:** a city model finer than 1:5000 (`ROOF_MIN_MM_PER_M = 0.2` horizontal mm per ground metre) builds with `roof_shapes` "off" even when the request says "auto"; report.json's `roof_shapes.reason` says why. An explicit "off" is unchanged. `app/server/core/city/city_data.py::roof_shapes_for_scale`, called from `app/server/core/export/city_model_task.py::run_city_model`.
+- **Decision:** a city model finer than 1:5000 (`ROOF_MIN_MM_PER_M = 0.2` horizontal mm per ground metre) builds with `roof_shapes` "off" even when the request says "auto"; report.json's `roof_shapes.reason` says why. An explicit "off" is unchanged. `app/server/core/city/roof_shapes.py::roof_shapes_for_scale`, called from `app/server/core/export/city_model_task.py::run_city_model`.
 - **Why:** at Breckenridge's 1:14,900 a 10 m house prints 0.7 mm wide, under two nozzle widths, so a gable or hip cannot print, yet the classifier still ran on every build. User: "i thnk buildings are too small here for roof models". At 1:5000 the same house is 2 mm, five 0.4 mm lines.
 - **Rejected:** a per-building size test (skip only small footprints) — downtown landmarks would still be classified, but the cost and the visible effect are both dominated by the many small houses, and a per-scale switch is one number the user can reason about.
 - **Supersedes / superseded by:** —
 
 ### 2026-12-06 — Trees are cleared near walls and fortifications
-- **Decision:** `city2stl/city_model.py::_wall_keepout` buffers the printed footprints of the enabled `TREE_CLEAR_LAYERS` (walls, fortifications, towers; walls already widened to the print minimum) by `city2stl/canopy.py::wall_clearance_mm` = max(`WALL_CLEARANCE_M` 4 m, `WALL_CLEARANCE_MIN_MM` 1 mm at the print scale). `canopy.py::canopy_solids(clear=...)` subtracts it from the canopy outlines in 2D before triangulation, so preview and print (one code path) both drop it. The area removed is reported as `report["layers"]["trees"]["cleared_near_walls_m2"]`; the keep-out is part of the solids cache key.
+- **Decision:** `city2stl/citymodel/build.py::_wall_keepout` buffers the printed footprints of the enabled `TREE_CLEAR_LAYERS` (walls, fortifications, towers; walls already widened to the print minimum) by `city2stl/canopy.py::wall_clearance_mm` = max(`WALL_CLEARANCE_M` 4 m, `WALL_CLEARANCE_MIN_MM` 1 mm at the print scale). `canopy.py::canopy_solids(clear=...)` subtracts it from the canopy outlines in 2D before triangulation, so preview and print (one code path) both drop it. The area removed is reported as `report["layers"]["trees"]["cleared_near_walls_m2"]`; the keep-out is part of the solids cache key.
 - **Why:** user chose "Clear near walls" after Granada's Alhambra walls (OSM default 8 m, about 2.9 mm at 1:2,766) disappeared under lidar canopy that stands taller than them.
 - **Rejected:** capping crown height near walls - leaves crowns hiding the wall top and distorts trees; leaving it to the user's Trees switch - loses all trees to keep walls.
 - **Supersedes / superseded by:** —
@@ -65,9 +65,9 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 - **Source:** `tests/test_canopy_filter.py`
 
 ### 2026-12-05 — Finished canopy layers and negative roof answers are cached on disk
-- **Decision:** `city2stl/canopy.py::canopy_layer` stores its layer in cache namespace `city_canopy`, keyed (`_layer_key`) by `MODEL_CACHE_VERSION`, `CANOPY_VERSION`, bbox, mm per metre, preview flag, providers, the `CanopyParams`, digests of the OSM buildings and green, and `CanopyFetch.fingerprint` (default `_default_fingerprint`: path, mtime and size of the survey nDSM cache entries plus the ExG image zoom and tile range). A hit skips the lidar load, the photo load, ExG and the mask. Only complete layers (survey plus satellite ExG) are stored; custom loaders without a fingerprint are never cached; `MAP2STL_CITY_CACHE=0` bypasses it. `app/server/core/city/city_data.py::_classify_buildings` now stores a negative row (`source = "skipped"`, empty shape) for each building the classifier skipped, only when it answered at least one building of that batch, and loads the roof checkpoint only when a building is unanswered.
+- **Decision:** `city2stl/canopy.py::canopy_layer` stores its layer in cache namespace `city_canopy`, keyed (`_layer_key`) by `MODEL_CACHE_VERSION`, `CANOPY_VERSION`, bbox, mm per metre, preview flag, providers, the `CanopyParams`, digests of the OSM buildings and green, and `CanopyFetch.fingerprint` (default `_default_fingerprint`: path, mtime and size of the survey nDSM cache entries plus the ExG image zoom and tile range). A hit skips the lidar load, the photo load, ExG and the mask. Only complete layers (survey plus satellite ExG) are stored; custom loaders without a fingerprint are never cached; `MAP2STL_CITY_CACHE=0` bypasses it. `app/server/core/city/roof_shapes.py::_classify_buildings` now stores a negative row (`source = "skipped"`, empty shape) for each building the classifier skipped, only when it answered at least one building of that batch, and loads the roof checkpoint only when a building is unanswered.
 - **Why:** a profiled Breckenridge rebuild spent 19-27 s rebuilding the same canopy mask and about 10 s reclassifying 7 roofs, because the trees solid's key needs `canopy.digest()` and skipped roofs were never stored. Measured: `canopy_layer` 10.0 s cold (nDSM and tiles already cached), 0.19 s warm. `roof_model.load` already memoises per process (`_cache`); the cost was the first load after each restart.
-- **Rejected:** keying on the loaded rasters - needs the load that is being skipped; hashing the satellite tile folder - thousands of files, the tile range and zoom stand in for it (re-downloaded imagery is not noticed until the survey entry changes or the version is bumped); storing negatives after an outage - could mark a city's roofs unclassifiable. Amended the same day: a batch where the model declined every building (Breckenridge: 7 of 7, every tile cached) stored nothing under the "at least one answered" rule and re-ran each build, so a decline is also final when the building's own tiles are all on disk (`city2stl/roof_tiles.py::ring_tiles_settled`, used by `app/server/core/city/city_data.py::_tiles_settled`).
+- **Rejected:** keying on the loaded rasters - needs the load that is being skipped; hashing the satellite tile folder - thousands of files, the tile range and zoom stand in for it (re-downloaded imagery is not noticed until the survey entry changes or the version is bumped); storing negatives after an outage - could mark a city's roofs unclassifiable. Amended the same day: a batch where the model declined every building (Breckenridge: 7 of 7, every tile cached) stored nothing under the "at least one answered" rule and re-ran each build, so a decline is also final when the building's own tiles are all on disk (`city2stl/roof_tiles.py::ring_tiles_settled`, used by `app/server/core/city/roof_shapes.py::_tiles_settled`).
 - **Supersedes / superseded by:** -
 - **Source:** `tests/test_canopy_cache.py`, `tests/test_roof_negative_cache.py`
 
@@ -121,9 +121,9 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 ### 2026-12-01 — OSM city layers are fetched raw and stored per bbox; simplify tolerance and min_area apply on read
 - **Decision:**
   - `app/server/core/city/city_data.py::get_city_layers` asks Overpass at `RAW_TOLERANCE` / `RAW_MIN_AREA` (0 / 0: unsimplified, no area filter) and stores the layers under `city_data.py::raw_cache_key` (`_write_raw` merges new layers into a current raw entry).
-  - The request's tolerance and min_area are applied by `city_data.py::derive_city_payload` and the result is written under the request's own key, as before.
-  - `city_data.py::lookup_city_layers` serves any request from entries at the same or an enclosing bbox with tolerance and min_area no larger than requested (raw always qualifies; entries written under their own settings before this still do). It now gathers layers across several such entries and fetches only layers none has.
-  - `/api/cities/cached` (`app/server/routers/cities.py::check_city_cache`, `city_data.py::city_cache_state`) reports `cached` true when any such entry exists, and adds `source_key`.
+  - The request's tolerance and min_area are applied by `city_lookup.py::derive_city_payload` and the result is written under the request's own key, as before.
+  - `city_lookup.py::lookup_city_layers` serves any request from entries at the same or an enclosing bbox with tolerance and min_area no larger than requested (raw always qualifies; entries written under their own settings before this still do). It now gathers layers across several such entries and fetches only layers none has.
+  - `/api/cities/cached` (`app/server/routers/cities.py::check_city_cache`, `city_lookup.py::city_cache_state`) reports `cached` true when any such entry exists, and adds `source_key`.
 - **Why:** the key was bbox + tolerance + min_area, so Breckenridge cached at min_area 1200 was refetched in full (9 layers, minutes of Overpass) when the app asked for 5; an entry coarser than the request cannot be refined. Fetching raw makes every later setting derivable (seconds of shapely).
 - **Rejected:**
   - A bbox-only key with no settings in it — the existing key and params-sidecar scheme already finds finer entries, so old entries keep working and nothing is rewritten.
@@ -156,7 +156,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
   `claude/renders/2026-12-23-albaicin-surface/`.
 
 ### 2026-10-23 — Buildings on slopes stand on level pads cut into the terrain heightfield, option `level_ground` (default on)
-- **Decision:** before the terrain TIN is built, `city2stl/city_model.py::level_pads` flattens the
+- **Decision:** before the terrain TIN is built, `city2stl/citymodel/on_terrain.py::level_pads` flattens the
   heightfield under every extruded footprint (buildings, churches, towers; not parts on a tower,
   not landmark-replaced) whose ground drops 0.1 mm (one print layer) to 3 mm (`PAD_MAX_DROP_MM`)
   to the lowest ground under it. The flattened cells are every DEM cell that corners a bilinear
@@ -241,7 +241,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 ### 2026-10-02 — Buildings print as drawn: no widening, no gap closing, no merged-outline smoothing
 - **Decision:**
   - Extruded footprints (buildings, churches, towers) are never widened, and none is dropped
-    for its size (`city2stl/city_model.py::feature_polygons`).
+    for its size (`city2stl/citymodel/geometry.py::feature_polygons`).
   - `merge_flat_roofs` merges only touching footprints in one print layer
     (`LayerStyle.min_gap_mm` = 0) and does not simplify the merged outline
     (`outline_tol_mm` = 0). Both stay available as layer overrides.
@@ -265,7 +265,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 
 ### 2026-10-02 — Buildings are widened after the flat-roof merge, and only where their footprint cluster is too thin [superseded]
 - **Decision:**
-  - `city2stl/city_model.py::feature_polygons` no longer widens extruded footprints and
+  - `city2stl/citymodel/geometry.py::feature_polygons` no longer widens extruded footprints and
     keeps any non-empty one.
   - `build_layer` widens after `merge_flat_roofs`: merged outlines by `widen_thin`, the
     rest by `widen_thin_clusters`. A footprint is widened only when its cluster (every
@@ -296,11 +296,11 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 ### 2026-09-29 — Cold city builds: tiled terrain TIN, prepared point tests, threaded simplify; assembly stays sequential
 - **Decision:**
   - `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` cuts grids larger than 128 px into tiles that share their edge pixels, refined on 4 threads. Same error bound, conforming seams, ~1 % more vertices on the seams.
-  - `city2stl/city_model.py::Terrain.cells_inside` prepares the polygons before `shapely.contains_xy` over a geometry array.
-  - `city2stl/city_model.py::build_on_terrain` simplifies the merged model and the parts on 4 threads.
-  - `city2stl/city_model.py::_separate_contacts` groups vertices with a lexsort of the float32 bits and builds fan centres with `bincount` over the touching faces only.
+  - `city2stl/citymodel/terrain.py::Terrain.cells_inside` prepares the polygons before `shapely.contains_xy` over a geometry array.
+  - `city2stl/citymodel/on_terrain.py::build_on_terrain` simplifies the merged model and the parts on 4 threads.
+  - `city2stl/citymodel/meshops.py::_separate_contacts` groups vertices with a lexsort of the float32 bits and builds fan centres with `bincount` over the touching faces only.
   - Puzzle and export zips: chunk-formatted OBJ / 3MF rows (`numpy2stl/src/numpy2stl/io/writers.py::_rows`), OBJs streamed into the zip, the 3MF stored (already compressed), zlib level 1.
-  - `city2stl/city_model.py::assemble_model` keeps the sequential "layer − claimed, claimed + layer" loop.
+  - `city2stl/citymodel/on_terrain.py::assemble_model` keeps the sequential "layer − claimed, claimed + layer" loop.
 - **Why:** profile of Granada (24 k buildings, cache off), 2026-09-29:
   - TIN: the refinement ends in ~17 passes that add < 1,500 vertices each but re-triangulate all 225 k (~0.65 s per pass). Tiled: 19 s → 7 s.
   - Cartagena waterways: unprepared `contains_xy` walked every edge of 20 k-vertex coastline polygons for each candidate cell. 10 s → < 0.1 s.
@@ -322,7 +322,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 ### 2026-09-27 — Every mesh export runs the terrain stage, then the city model
 - **Decision:** one two-stage pipeline for every mesh export (terrain STL/OBJ/3MF, preview, puzzle, city model).
   - Terrain stage (raster), `app/server/core/export/export.py::terrain_stage`: DEM source/merges, composite or edited values, curve edits, 3×3 median, river/lake carve, sea-level cap, scale, label, contours → one heightfield.
-  - Feature stage (vector), `city2stl/city_model.py::build_on_terrain`: extrudes / drapes / cuts OSM features on that heightfield and merges in 3D.
+  - Feature stage (vector), `city2stl/citymodel/on_terrain.py::build_on_terrain`: extrudes / drapes / cuts OSM features on that heightfield and merges in 3D.
   - "Terrain only" = the city model with no feature layers.
   - Composite `osm_*` building / road / wall / waterway channels are 2D-preview and ML only; `app/server/core/export/export_params.py::mesh_composite_layers` drops them from mesh exports (client filters them again). The legacy merge panel is gone.
   - The city task resolves its DEM through the same request path as other exports (`app/server/core/export/export_params.py::ExportContext`), not the raw handle.
@@ -335,12 +335,12 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 
 ### 2026-09-27 — City builds are fast through print-layer merging, content-keyed caches and no Triangle in draped slabs
 - **Decision:**
-  - Flat, ground-standing buildings whose absolute top rounds to the same 0.1 mm layer and whose outlines are < 0.4 mm apart merge into one prism (closing 0.2 mm, simplify 0.1 mm): `city2stl/city_model.py::merge_flat_roofs`.
+  - Flat, ground-standing buildings whose absolute top rounds to the same 0.1 mm layer and whose outlines are < 0.4 mm apart merge into one prism (closing 0.2 mm, simplify 0.1 mm): `city2stl/citymodel/geometry.py::merge_flat_roofs`.
   - Caches for layer polygons, layer unions, terrain TIN and the finished model live in the library (`city2stl/model_cache.py`), keyed by content digests plus `city2stl/model_cache.py::MODEL_CACHE_VERSION` (bump on any geometry change).
   - Polygons keep their GEOS precision grid through the cache.
-  - Draped slabs: qhull Delaunay + GEOS cavity re-triangulation for missed outline edges (`city2stl/city_model.py::triangulate_polygon`). Same vertices, so the same face count as Triangle's CDT.
-  - Trails are off by default (user); the fetch keeps paths / tracks / signposted footways; `city2stl/city_model.py::filter_trails` drops trails > 50 % within 60 m of buildings or 6 m of roads.
-  - OSM entries at another (tolerance, min_area) are derived locally from a finer / enclosing entry (`app/server/core/city/city_data.py::lookup_city_layers`, params sidecar; legacy keys found by probing common values).
+  - Draped slabs: qhull Delaunay + GEOS cavity re-triangulation for missed outline edges (`city2stl/citymodel/geometry.py::triangulate_polygon`). Same vertices, so the same face count as Triangle's CDT.
+  - Trails are off by default (user); the fetch keeps paths / tracks / signposted footways; `city2stl/citymodel/trails.py::filter_trails` drops trails > 50 % within 60 m of buildings or 6 m of roads.
+  - OSM entries at another (tolerance, min_area) are derived locally from a finer / enclosing entry (`app/server/core/city/city_lookup.py::lookup_city_layers`, params sidecar; legacy keys found by probing common values).
 - **Why:**
   - Absolute top: two roofs in one print layer print as one surface; the wall between them is invisible.
   - Merge gains are small on real cities (Granada 779 → 580 solids, Cartagena 475 of 3,065 → 229) because the OSM fetch already dissolves touching same-height buildings. The speed came from vectorising (`numpy2stl/src/numpy2stl/core/extrude.py::prisms`, cells_inside 8 s → 0.3 s, assemble_parts) and caching.
@@ -360,7 +360,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
   - Extruded features sit on the highest DEM point under the footprint, with a skirt to the lowest (nothing floats, nothing is buried).
   - Features stay vector (prisms / terrain-following slabs) merged with manifold3d.
   - Simplification bounded by print resolution: terrain 0.05 mm, outline 0.05 mm, snap 0.01 mm.
-  - Printability: features narrower than 0.8 mm are widened, extruded heights capped at 8 × footprint width (per-layer overridable); contact vertices separated by 0.001 mm (`city2stl/city_model.py::_separate_contacts`) so the welded STL is watertight.
+  - Printability: features narrower than 0.8 mm are widened, extruded heights capped at 8 × footprint width (per-layer overridable); contact vertices separated by 0.001 mm (`city2stl/citymodel/meshops.py::_separate_contacts`) so the welded STL is watertight.
 - **Why:** one scale for buildings and terrain; vector merge avoids the raster checkerboard; at 1:3472 a 2 m trail is 0.6 mm wide, below what prints.
 - **Rejected:** rasterising features into the heightfield — checkerboard edges and a second scale rule.
 - **Supersedes / superseded by:** replaces the old `generate_city_3mf` mesher and the height-strip puzzle.
@@ -433,7 +433,7 @@ How a DEM plus vector layers becomes one printable solid: the two-stage pipeline
 
 ### 2026-12-05 - trails cut into the terrain (layers.trails.mode "engraved"), shown as their own part in the Layers view only
 - **Decision:** the Trails layer's Cut in mode is the existing `engraved` layer mode (`layers.trails = {enabled, mode: "engraved", offset_mm: depth}`), no new request field: the same ribbons as the raised path (hiking `line_width_m`, downhill pistes `PISTE_LINE_WIDTH_M`), each slab from the ground to 1 mm above it down to `offset_mm` below, so the groove follows the terrain at constant depth; `assemble_model` subtracts it from the terrain. Mode and depth are in the polygon and solid cache keys through the style. The canopy union loses the full-height columns over the trail footprints (`_clear_canopy_under`; the 1 mm cut alone would leave crowns overhanging the groove); `canopy.py` is untouched. The UI calls it "Cut in" (default 0.6 mm, 0.2-3 mm slider).
-- **Layers view:** the printed STL / 3MF keeps one terrain body. Only the viewer's `.parts` file splits the terrain faces whose centre lies in a cut footprint into parts named `trails` and `water` (`city_model.py::viewer_parts`), so the existing palette, legend rows and switches work and Water now has a row where it is carved. Hiding such a part leaves a hole in the view only.
+- **Layers view:** the printed STL / 3MF keeps one terrain body. Only the viewer's `.parts` file splits the terrain faces whose centre lies in a cut footprint into parts named `trails` and `water` (`citymodel/build.py::viewer_parts`), so the existing palette, legend rows and switches work and Water now has a row where it is carved. Hiding such a part leaves a hole in the view only.
 - **Rejected:** a flat cut at the trail's lowest point (a trench on a slope); a raised-then-subtracted ribbon as a separate part (it would print as an object); splitting the terrain in the printed model (breaks the one-body terrain and the 3MF parts).
 - **Supersedes / superseded by:** -
 

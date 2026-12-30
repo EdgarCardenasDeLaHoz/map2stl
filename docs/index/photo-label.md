@@ -157,7 +157,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `photo_label/model_glb.py` — `build_or_load` (cache `runs/photo_label_model/<region>_<key>.glb`
   + `.json`), `choose_inputs` / `find_city_payload` (app OSM cache payload overlapping the DEM
   most, read only; else `footprint_layers`), `resample_dem`, `build_model`
-  (`city2stl/city_model.py::build_city_model`, true scale, `cache=False`), inversion
+  (`city2stl/citymodel/on_terrain.py::build_city_model`, true scale, `cache=False`), inversion
   `model_to_lonlath` / `model_to_enu`, geodesy `lonlath_to_enu` / `enu_rotation`, glb writer
   `model_glb`, geoid sample points `ground_samples`. Routes `modelapi.py::model_info`,
   `_build_model`, `GET /api/model.glb`. Page: `tools/photo_label/static/model.js::loadModel`, `modelMatrix`,

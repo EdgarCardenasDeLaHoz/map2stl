@@ -1,7 +1,7 @@
 /**
  * previewGate.test.js — the dedupe gate in front of POST /api/export/preview.
  *
- * model-viewer.js is a side-effecting browser module, so the pure
+ * viewer/preview.js is a side-effecting browser module, so the pure
  * _createPreviewGate() is sliced out of the real source rather than copied
  * into a helper that could drift from it.
  */
@@ -10,11 +10,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const source = readFileSync(
-    join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'model-viewer.js'),
+    join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules', 'export', 'viewer', 'preview.js'),
     'utf8',
 );
-const match = source.match(/^function _createPreviewGate\(\) \{[\s\S]*?^\}$/m);
-const createPreviewGate = new Function(`${match[0]}; return _createPreviewGate;`)();
+const match = source.match(/^(?:export )?function _createPreviewGate\(\) \{[\s\S]*?^\}$/m);
+const createPreviewGate = new Function(`${match[0].replace(/^export /, '')}; return _createPreviewGate;`)();
 
 describe('_createPreviewGate', () => {
     let gate;

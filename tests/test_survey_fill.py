@@ -418,8 +418,9 @@ def test_any_tolerance_read_applies_the_survey_fill(monkeypatch):
     cand = {"key": "k", "tol": 3.0, "min_area": 5.0, "north": n, "south": s, "east": e, "west": w}
     payload = {"buildings": {"type": "FeatureCollection", "features": [
         _feature(_cells(t, 10, 40, 10, 40), name="A")]}}
-    monkeypatch.setattr(city_data, "_candidates", lambda *a, **k: [cand])
-    monkeypatch.setattr(city_data, "read_osm_cache", lambda key: payload)
+    from app.server.core.city import city_lookup
+    monkeypatch.setattr(city_lookup, "_candidates", lambda *a, **k: [cand])
+    monkeypatch.setattr(city_lookup, "read_osm_cache", lambda key: payload)
     out, key = city_data.read_city_layers_any_tolerance(n, s, e, w, min_area=5.0)
     assert key == "k"
     assert _by_name(out["buildings"])["A"]["height_source"] == "survey"

@@ -10,7 +10,7 @@ internals ([frontend.md](frontend.md)). The architecture summary is in [overview
 ## Two facts to know first
 
 - **Every mesh export is two stages** — `app/server/core/export/export.py::terrain_stage` (raster) →
-  `city2stl/city_model.py::build_on_terrain` (vector). A terrain-only export is the city model
+  `city2stl/citymodel/on_terrain.py::build_on_terrain` (vector). A terrain-only export is the city model
   with no layers. Why: [mesh-pipeline](../decisions/mesh-pipeline.md).
 - **The pipeline is client-orchestrated.** There is no server-side "render this region" call:
   the browser loads the DEM with one request and exports with another, joined by a `dem_id`.
@@ -120,10 +120,10 @@ browser: ───────────────> GET  /api/export/downloa
 
 | Step | Anchor |
 |---|---|
-| NaN fill (lowest real elevation) + 3×3 median | `city2stl/city_model.py::prepare_dem` |
+| NaN fill (lowest real elevation) + 3×3 median | `city2stl/citymodel/terrain.py::prepare_dem` |
 | River / lake carve, **after** the median (a 1 px channel would not survive it) | `app/server/core/export/export.py::_prepare_dem_array` |
 | Sea-level cap (raise below-zero to 0) | `app/server/core/export/export.py::_prepare_dem_array` |
-| Vertical scale: `auto` = true scale × exaggeration under 20 km diagonal, fit above | `city2stl/city_model.py::choose_scale` → `ModelScale` |
+| Vertical scale: `auto` = true scale × exaggeration under 20 km diagonal, fit above | `city2stl/citymodel/scale.py::choose_scale` → `ModelScale` |
 | Label engraving, contour lines | `app/server/core/export/export.py::_apply_label_engraving`, `::_apply_contour_lines` |
 
 - 1 DEM px = 1 mm by default (`mm_per_pixel`). Why: [mesh-pipeline](../decisions/mesh-pipeline.md)
@@ -131,13 +131,13 @@ browser: ───────────────> GET  /api/export/downloa
 
 ### 7. Feature stage (vector)
 
-`city2stl/city_model.py::build_on_terrain(z_mm, bbox, scale, layers, …)` → `CityModel`
+`city2stl/citymodel/on_terrain.py::build_on_terrain(z_mm, bbox, scale, layers, …)` → `CityModel`
 (`.merged` mesh + report).
 
 - Terrain solid: adaptive TIN within the print tolerance
-  (`city2stl/city_model.py::terrain_solid` → `numpy2stl/src/numpy2stl/core/heightfield.py::tin_solid`).
+  (`city2stl/citymodel/terrain.py::terrain_solid` → `numpy2stl/src/numpy2stl/core/heightfield.py::tin_solid`).
 - Layers (city export only): buildings, roads, waterways, walls, towers, churches, trails… —
-  extruded, draped or cut per `city2stl/city_model.py::LayerStyle`, printability rules applied
+  extruded, draped or cut per `city2stl/citymodel/layers.py::LayerStyle`, printability rules applied
   (min width, height caps), merged with manifold3d.
 - Landmark overrides replace chosen buildings with an uploaded mesh or a survey nDSM solid
   (`city2stl/landmarks.py::resolve_overrides`).

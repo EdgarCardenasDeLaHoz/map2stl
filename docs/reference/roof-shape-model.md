@@ -5,7 +5,7 @@ _Last updated: 2026-09-28_
 Scope: the flat-versus-pitched classifier that fills `roof:shape` for untagged
 buildings, its checkpoint, and how it is wired into the city export. It does
 not cover roof *height*, which is still the 30 %-of-building-height rule in
-`city2stl/city_model.py::_roof` (when `roof:height` is untagged), nor the registration/plate work.
+`city2stl/citymodel/geometry.py::_roof` (when `roof:height` is untagged), nor the registration/plate work.
 
 ## Why it exists
 

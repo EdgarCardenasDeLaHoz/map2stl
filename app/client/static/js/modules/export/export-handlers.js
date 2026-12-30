@@ -243,7 +243,7 @@ function _exportParams() {
 }
 
 // Note: the 3D model is built by the Extrude-tab auto-rebuild preview
-// (`model-viewer.js:previewModelIn3D`), which sets
+// (`viewer/preview.js:previewModelIn3D`), which sets
 // `appState.generatedModelData` and enables the export buttons. The old
 // `generateModelFromTab()` here referenced a removed `#modelResolution`
 // element (it always threw) and was never wired to any button — removed.
@@ -787,7 +787,7 @@ window.downloadCrossSection = downloadCrossSection;
 window.downloadFitTest = downloadFitTest;
 window.exportCityModel = exportCityModel;
 // The City Model export request, as exportCityModel sends it: the viewer builds the same
-// one in the background (model-viewer.js::_scheduleFullModel), so a download hits the cache.
+// one in the background (viewer/city.js::_scheduleFullModel), so a download hits the cache.
 window.cityExportBody = () => ({ format: 'city', ..._exportParams(), ..._cityExtra() });
 /** Resolves once the selected box's survey coverage is known (model-viewer.js rebuilds then). */
 window.citySurveyCoverageReady = () => surveyCoverageReady(window.appState?.selectedRegion, fetchSurveySources);

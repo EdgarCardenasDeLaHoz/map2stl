@@ -334,7 +334,8 @@ class ExportContext:
                 arr = np.maximum(arr, 0.0)
             region_relief = float(arr.max() - arr.min()) if arr.size else None
             if z_mode == "auto":
-                from city2stl.city_model import AUTO_TRUE_SCALE_MAX_KM, bbox_diagonal_km
+                from city2stl.city_model import AUTO_TRUE_SCALE_MAX_KM
+                from geo2stl.geo import bbox_diagonal_km
                 z_mode = "true" if bbox_diagonal_km(bbox) < AUTO_TRUE_SCALE_MAX_KM else "fit"
             dem_values, height, width, bbox, carve_m = crop_grid(
                 dem_values, height, width, region_bbox, cut, dem_settings, water, carve_m)

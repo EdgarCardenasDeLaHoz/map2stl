@@ -21,6 +21,7 @@ from app.server.core.export.export_params import (
     vector_rivers_blocker,
 )
 from city2stl import city_model as cm
+from city2stl.citymodel import build as cm_build
 from geo2stl import water_layers as wl
 
 BBOX = dict(north=37.19, south=37.172, east=-3.578, west=-3.605)   # ~2.4 x 2 km
@@ -124,7 +125,7 @@ class TestTiledUnion:
         rng = np.random.default_rng(1)
         pts = rng.uniform(-40, 160, size=(400, 2))     # negative cells too
         polys = shapely.buffer(shapely.points(pts), rng.uniform(1, 6, 400))
-        monkeypatch.setattr(cm, "TILED_UNION_MIN", 10)
+        monkeypatch.setattr(cm_build, "TILED_UNION_MIN", 10)
         tiled = cm.union_polygons(list(polys), tile_mm=25.0)
         assert tiled.area == pytest.approx(shapely.union_all(polys).area, rel=1e-9)
 
