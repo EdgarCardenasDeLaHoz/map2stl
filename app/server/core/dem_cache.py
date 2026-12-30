@@ -56,17 +56,24 @@ DEM_CACHE_SCHEMA_VERSION = 5
 # The canonical default for every field in the key. Both the writer
 # (routers/terrain.py) and the reader (core/export_params.py) resolve missing
 # fields through here, so "absent" means the same thing on both sides.
-DEM_SETTING_DEFAULTS: dict[str, Any] = {
-    "dim": 600,
-    # Placeholder only: an absent source resolves to geo2stl.dem.default_dem_source()
-    # (see normalize_dem_settings), the same default the route uses.
-    "dem_source": "COP_AWS",
-    "depth_scale": 0.5,
-    "water_scale": 0.05,
-    "subtract_water": True,
-    "maintain_dimensions": False,
-    "show_sat": False,
-}
+def _dem_setting_defaults() -> dict[str, Any]:
+    from app.server.core.defaults import REGION_DEFAULTS
+
+    dem, proj = REGION_DEFAULTS["dem"], REGION_DEFAULTS["projection"]
+    return {
+        "dim": dem["dim"],
+        # Placeholder only: an absent source resolves to geo2stl.dem.default_dem_source()
+        # (see normalize_dem_settings), the same default the route uses.
+        "dem_source": dem["dem_source"] or "COP_AWS",
+        "depth_scale": dem["depth_scale"],
+        "water_scale": dem["water_scale"],
+        "subtract_water": dem["subtract_water"],
+        "maintain_dimensions": proj["maintain_dimensions"],
+        "show_sat": dem["show_sat"],
+    }
+
+
+DEM_SETTING_DEFAULTS: dict[str, Any] = _dem_setting_defaults()
 
 # Short names used inside the hashed payload. Kept separate from the readable
 # setting names so the on-disk key format is stable even if a setting is
@@ -93,11 +100,10 @@ _COERCE = {
 
 
 def default_source() -> str:
-    """The DEM source an absent ``dem_source`` means: ``geo2stl.dem.default_dem_source``
-    for the configured OpenTopography key (what ``/api/settings/default`` gives a new region)."""
-    from geo2stl import opentopo
-    from geo2stl.dem import default_dem_source
-    return default_dem_source(bool(opentopo.get_api_key()))
+    """The DEM source an absent ``dem_source`` means: what ``/api/settings/default`` gives a
+    new region (``defaults.region_defaults``)."""
+    from app.server.core.defaults import region_defaults
+    return region_defaults()["dem"]["dem_source"]
 
 
 def normalize_dem_settings(settings: dict | None) -> dict[str, Any]:

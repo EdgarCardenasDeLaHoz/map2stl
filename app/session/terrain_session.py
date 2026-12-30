@@ -39,7 +39,6 @@ from ._terrain_session._base import _BaseMixin
 from ._terrain_session._constants import (  # noqa: F401
     _ALLOWED_HTTP_METHODS,
     _CITY_LAYER_COLORS,
-    _DEFAULT_SETTINGS,
     _ESA_CLASS_COLORS,
     _ESA_CLASS_LABELS,
     _KNOWN_COLORMAPS,
@@ -91,7 +90,7 @@ class TerrainSession(
 
         self.region_name: str | None = None
         self.bbox: dict = {}
-        self.settings: dict = default_settings()
+        self.settings: dict = default_settings(self._base)
         self.dem: dict | None = None
         self.puzzle_path: Path | None = None
         # binary water mask response dict

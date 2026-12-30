@@ -279,8 +279,8 @@ class TestSessionSettingsPersistence:
         session.select("DefaultsRegion")
         # dim was saved
         assert session.settings["dem"]["dim"] == 150
-        # projection default untouched
-        assert session.settings["projection"]["projection"] == "none"
+        # projection default untouched (the server's default: cosine)
+        assert session.settings["projection"]["projection"] == "cosine"
 
 
 # ---------------------------------------------------------------------------
@@ -305,6 +305,7 @@ class TestSessionFetchDEM:
     def test_fetch_dem_dimensions_match_dim(self, session):
         session.select("TestRegion")
         session.settings["dem"]["dim"] = 50
+        session.settings["projection"]["projection"] = "none"   # cosine reshapes the grid
         session.fetch_dem()
         h, w = session.dem["dimensions"]
         assert h == 50
@@ -474,6 +475,7 @@ class TestSessionCityFlows:
             "waterways": empty,
         }
         session.settings["city"]["dim"] = 32
+        session.settings["projection"]["projection"] = "none"   # cosine reshapes the raster
         session.rasterize_city()
         assert session.city_raster["width"] == 32
         assert session.city_raster["vmax"] > 0
@@ -728,4 +730,5 @@ class TestSelectSettingsErrors:
     def test_region_without_saved_settings_gets_defaults(self, session):
         session.create_region("Fresh", north=2.0, south=1.0, east=2.0, west=1.0)
         session.select("Fresh")
-        assert session.settings == _ts_module.default_settings()
+        from app.server.core.defaults import region_defaults
+        assert session.settings == _ts_module.default_settings() == region_defaults()

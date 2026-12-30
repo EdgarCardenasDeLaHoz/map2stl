@@ -258,14 +258,14 @@ class TestCrossSection:
         mesh = self._slab(client, z_mode="fit")
         assert mesh.extents[0] == pytest.approx((_W - 1) * 2.0, abs=1e-3)
 
-    def test_default_base_is_5_mm(self, client):
+    def test_default_base_is_10_mm(self, client):
         body = {k: v for k, v in self._BODY.items() if k != "base_height"}
         r = client.post("/api/export/crosssection", json={**body, "z_mode": "fit"})
         import io
 
         import trimesh
         mesh = trimesh.load(io.BytesIO(r.content), file_type="stl")
-        assert mesh.bounds[1][2] == pytest.approx(self._model_row(z_mode="fit", base_height=5).max(),
+        assert mesh.bounds[1][2] == pytest.approx(self._model_row(z_mode="fit", base_height=10).max(),
                                                   abs=1e-3)
 
 
@@ -300,3 +300,13 @@ class TestExportByDemId:
             "dem_id": "0123456789abcdef", "model_height": 10.0, "base_height": 2.0,
             "exaggeration": 1.0, "name": "t"})
         assert r.status_code == 410
+
+
+def test_export_defaults_are_the_region_defaults():
+    """F-DEFAULTS: a request with no model_height / base_height builds a 30 / 10 mm model."""
+    from app.server.core.export_params import ExportContext
+    body = {"dem_values": [0.0, 1.0, 2.0, 3.0], "height": 2, "width": 2,
+            "bbox": {"north": 1, "south": 0, "east": 1, "west": 0}}
+    for p in (ExportContext.from_request(body),
+              ExportContext(dem_values=[0.0], height=1, width=1)):
+        assert (p.model_height, p.base_height) == (30.0, 10.0)

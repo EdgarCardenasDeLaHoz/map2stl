@@ -13,6 +13,10 @@ from typing import Any
 
 import numpy as np
 
+from app.server.core.defaults import REGION_DEFAULTS
+
+_EXPORT_DEFAULTS = REGION_DEFAULTS["export"]
+
 logger = logging.getLogger(__name__)
 
 
@@ -190,14 +194,14 @@ class ExportContext:
     dem_values: list[float]
     height: int
     width: int
-    model_height: float = 20.0
-    base_height: float = 5.0
-    exaggeration: float = 1.0
-    sea_level_cap: bool = False
+    model_height: float = _EXPORT_DEFAULTS["model_height"]
+    base_height: float = _EXPORT_DEFAULTS["base_height"]
+    exaggeration: float = _EXPORT_DEFAULTS["exaggeration"]
+    sea_level_cap: bool = _EXPORT_DEFAULTS["sea_level_cap"]
     name: str = "terrain"
     # Horizontal scale: 1 DEM pixel → mm_per_pixel mm in the printed model.
     # Default 1.0 means "1 px = 1 mm" — i.e. an N×M DEM produces an N×M mm STL.
-    mm_per_pixel: float = 1.0
+    mm_per_pixel: float = _EXPORT_DEFAULTS["mm_per_pixel"]
     # Optional composite layer spec — when present the server runs the merge
     # pipeline before scaling/extrusion so the 3D model matches what the user
     # configured in the Composite tab.
@@ -208,8 +212,8 @@ class ExportContext:
     # that silently lacks the configured layers looks like a correct one.
     composite_error: str | None = None
     # Vertical scale: "auto" (true scale under 20 km diagonal, fit above), "true", "fit".
-    z_mode: str = "auto"
-    median_size: int = 3
+    z_mode: str = _EXPORT_DEFAULTS["z_mode"]
+    median_size: int = _EXPORT_DEFAULTS["median_size"]
     # Terrain-relative carve (rivers, lakes; negative m, same grid as dem_values)
     # from the composite spec. Kept out of dem_values so the terrain stage can
     # add it after the median filter, which would erase a one-pixel channel.
@@ -319,8 +323,8 @@ class ExportContext:
         # region's (cut.cut_size); "auto" vertical scale is decided on the whole region.
         from app.server.core.cut import crop_grid, cut_filename, cut_size, parse_cut
         cut = parse_cut(data, bbox)
-        mm_per_pixel = float(data.get("mm_per_pixel", 1.0))
-        z_mode = str(data.get("z_mode", "auto"))
+        mm_per_pixel = float(data.get("mm_per_pixel", _EXPORT_DEFAULTS["mm_per_pixel"]))
+        z_mode = str(data.get("z_mode", _EXPORT_DEFAULTS["z_mode"]))
         region_bbox = region_shape = region_relief = None
         name = data.get("name", "terrain")
         if cut is not None:
@@ -351,17 +355,17 @@ class ExportContext:
             dem_values=dem_values,
             height=height,
             width=width,
-            model_height=float(data.get("model_height", 20)),
-            base_height=float(data.get("base_height", 5)),
-            exaggeration=float(data.get("exaggeration", 1.0)),
-            sea_level_cap=bool(data.get("sea_level_cap", False)),
+            model_height=float(data.get("model_height", _EXPORT_DEFAULTS["model_height"])),
+            base_height=float(data.get("base_height", _EXPORT_DEFAULTS["base_height"])),
+            exaggeration=float(data.get("exaggeration", _EXPORT_DEFAULTS["exaggeration"])),
+            sea_level_cap=bool(data.get("sea_level_cap", _EXPORT_DEFAULTS["sea_level_cap"])),
             name=name,
             mm_per_pixel=mm_per_pixel,
             composite_layers=composite_layers,
             bbox=bbox,
             composite_error=composite_error,
             z_mode=z_mode,
-            median_size=int(data.get("median_size", 3)),
+            median_size=int(data.get("median_size", _EXPORT_DEFAULTS["median_size"])),
             carve_m=carve_m,
             river_depth_mm=float(data["river_depth_mm"]) if data.get("river_depth_mm") else None,
             still_water=water.get("still"),

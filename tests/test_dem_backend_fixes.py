@@ -3,6 +3,7 @@ cache TTLs, 404-only sea, the tile-cap fallback and its note, failures that must
 dem_source defaulting and validation, degenerate and antimeridian boxes. No network."""
 import os
 import time
+from unittest import mock
 
 import numpy as np
 import pytest
@@ -267,10 +268,11 @@ def test_omitted_dem_source_uses_the_default(monkeypatch, client):
 
 def test_valid_source_set_matches_the_session_and_the_export_default():
     from app.server.core.dem_cache import default_source, normalize_dem_settings
-    from app.session._terrain_session._constants import _DEFAULT_SETTINGS, _VALID_DEM_SOURCES
+    from app.session._terrain_session._constants import _VALID_DEM_SOURCES, default_settings
     assert set(dem.DEM_SOURCE_INFO) == set(_VALID_DEM_SOURCES)
-    assert _DEFAULT_SETTINGS["dem"]["dem_source"] == dem.default_dem_source(False)
-    assert normalize_dem_settings({})["dem_source"] == default_source()
+    with mock.patch("geo2stl.opentopo.get_api_key", return_value=None):
+        assert default_settings()["dem"]["dem_source"] == dem.default_dem_source(False)
+        assert normalize_dem_settings({})["dem_source"] == default_source()
 
 
 # 9. degenerate box -------------------------------------------------------------------------------
@@ -360,3 +362,17 @@ def test_corrupt_cache_entry_is_refetched(fake):
     assert len(fake["reads"]) == 2
     np.testing.assert_array_equal(a, b)
     assert np.load(entry).shape == b.shape                 # rewritten, readable again
+
+
+def test_dem_setting_defaults_and_cache_key_are_pinned():
+    """F-DEFAULTS: DEM_SETTING_DEFAULTS is built from core/defaults.py; changing a value
+    orphans every cached DEM, so the values and two known keys are pinned."""
+    from app.server.core.dem_cache import DEM_SETTING_DEFAULTS, dem_cache_key
+    assert DEM_SETTING_DEFAULTS == {
+        "dim": 600, "dem_source": "COP_AWS", "depth_scale": 0.5, "water_scale": 0.05,
+        "subtract_water": True, "maintain_dimensions": False, "show_sat": False}
+    assert dem_cache_key(1, 0, 1, 0, {"dem_source": "COP_AWS"}) == \
+        "51385e8d6b552a47df1cfca0395e1e1b"
+    assert dem_cache_key(41.5, 41.3, 2.3, 2.1, {
+        "dem_source": "SRTMGL1", "dim": 800, "projection": "cosine", "depth_scale": 0.7,
+        "subtract_water": False}) == "094f9f08741ecb71af882a2a747bb60d"

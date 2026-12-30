@@ -14,6 +14,7 @@ from app.server.config import (
     TEST_MODE,
 )
 from app.server.core.cache import make_cache_key, read_array_cache, write_array_cache
+from app.server.core.defaults import region_defaults
 from app.server.core.responses import error_response
 from app.server.core.validation import (
     BboxQueryParams,
@@ -40,7 +41,6 @@ from app.server.core.validation import (
 from geo2stl import opentopo as _opentopo
 from geo2stl.dem import (
     DEM_SOURCE_INFO,
-    default_dem_source,
 )
 from geo2stl.geo import bbox_size_m
 from geo2stl.projections import (
@@ -514,7 +514,7 @@ async def get_terrain_sources():
     })
     return JSONResponse(content={
         "sources": sources,
-        "default_source": default_dem_source(has_key, _H5_SRTM_AVAILABLE),
+        "default_source": region_defaults()["dem"]["dem_source"],
         "opentopo_api_key_configured": has_key,
         "h5_srtm_available": _H5_SRTM_AVAILABLE,
         "local_tile_store": local_status,

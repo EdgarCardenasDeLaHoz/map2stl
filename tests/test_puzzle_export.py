@@ -186,7 +186,7 @@ class TestPrintability:
     def test_split_settings_defaults_match_the_cut(self):
         import inspect
 
-        from app.server.routers import settings as r
+        from app.server.core import defaults as r
         from app.session.terrain_session import TerrainSession  # noqa: F401
         src = inspect.getsource(r)
         assert '"knob_shape": "notched"' in src and '"chamfer_mm": 0.4' in src

@@ -300,7 +300,7 @@ class TestTwoStagePipeline:
         dem = _hill(40, 50) - 150            # mostly below sea level
         body = {"bbox": BBOX, "dem_values": dem.ravel().tolist(), "height": 40, "width": 50,
                 "layers": {"trails": {"enabled": False}}, "z_mode": "true",
-                "sea_level_cap": True, "median_size": 0}
+                "sea_level_cap": True, "median_size": 0, "base_height": 5}
         report, mesh = self._city(client, body)
         relief = dem.max() * report["scale"]["z_mm_per_m"]    # capped at 0 m
         assert mesh.extents[2] == pytest.approx(5 + relief, abs=0.5)
@@ -311,7 +311,7 @@ class TestTwoStagePipeline:
 
         dem = _hill()
         data = {"bbox": BBOX, "dem_values": dem.ravel().tolist(), "height": 120, "width": 150,
-                "z_mode": "true"}
+                "z_mode": "true", "base_height": 5}     # build_city_model's own default base
         mesh = _prepare_export_mesh(ExportContext.from_request(data), data)
         city = build_city_model(dem, BBOX, {})
         assert mesh.is_watertight

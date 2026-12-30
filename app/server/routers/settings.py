@@ -18,104 +18,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["settings"])
 
 
-def _default_dem_source(bbox=None, model_height: float | None = None) -> str:
-    """The best DEM source for *bbox*: a regional lidar ground model that covers it (Spain:
-    IDEE MDT), else SRTMGL1 with an OpenTopography key, else Copernicus DEM from AWS (no key)."""
-    from geo2stl import opentopo
-    from geo2stl.dem import default_dem_source
-
-    return default_dem_source(bool(opentopo.get_api_key()), bbox=bbox, model_height_mm=model_height)
-
-
 def _default_region_settings(bbox=None, model_height: float | None = None) -> dict:
-    """Return the browser client default grouped settings payload (for the region box
+    """Return the grouped region settings defaults (``core/defaults.py``; for the region box
     *bbox* ``(north, south, east, west)`` when given: its best DEM source)."""
-    return {
-        # F-CUT: named rectangles inside the region; active null = the whole region.
-        "cuts": {"active": None, "items": []},
-        "dem": {
-            "dim": 600,
-            "depth_scale": 0.5,
-            "water_scale": 0.05,
-            "subtract_water": True,
-            # The best source for the box: a regional lidar ground model, else SRTM 30 m
-            # with an OpenTopography key, else the best local store.
-            "dem_source": _default_dem_source(bbox, model_height),
-            "show_sat": False,
-        },
-        "projection": {
-            # Cosine: true east-west distances. "none" stretched every region without a
-            # saved projection by 1/cos(lat) (Banff 1.6x, Norway 2.3x; user 2026-10-05).
-            "projection": "cosine",
-            "clip_valid_region": True,
-        },
-        "view": {
-            "colormap": "terrain",
-            "rescale_min": None,
-            "rescale_max": None,
-            "gridlines_show": True,
-            "gridlines_count": 10,
-            # Every grid starts on (user 2026-10-14). Display only: they never print.
-            "pixel_grid_show": True,
-            "real_grid_show": True,
-            "elevation_curve": None,
-            "elevation_curve_points": [],
-            "elevation_curve_vmin": None,
-            "elevation_curve_vmax": None,
-        },
-        "water": {
-            "dim": 600,
-            "dataset": "esa",
-        },
-        "esa": {
-            "dim": 600,
-            "refine": True,   # satellite edges + OSM land use (core/landcover.py)
-        },
-        "satellite": {
-            "dim": 600,
-        },
-        "export": {
-            "model_height": 30.0,
-            "base_height": 10.0,
-            "exaggeration": 1.0,
-            "sea_level_cap": False,
-            "floor_val": 0.0,
-            "engrave_label": False,
-            "label_text": "",
-            "contours": False,
-            "contour_interval": 100.0,
-            "contour_style": "engraved",
-            "puzzle_z": None,
-        },
-        "split": {
-            "split_rows": 4,
-            "split_cols": 4,
-            "knob_width_mm": 20.0,
-            "knob_depth_mm": 8.0,
-            "clearance_mm": 0.45,
-            "corner_radius_mm": 0.5,
-            "knob_shape": "notched",
-            "chamfer_mm": 0.4,
-        },
-        "city": {
-            "layers": ["buildings", "roads", "waterways"],
-            "simplify_tolerance": 0.5,
-            "min_area": 5.0,
-            "roof_shapes": "auto",   # "auto" classifies untagged roofs, "off" leaves them flat
-            "reference_landmarks": False,   # the Alhambra reference model (F-DETAIL D4)
-            "building_scale": 1.0,
-            "road_depression_m": 0.0,
-            "water_depression_m": -2.0,
-            "simplify_terrain": True,
-        },
-        "hydrology": {
-            # Fetch > Hydrology: which rivers exist and how wide, for the preview and
-            # the print alike (depth: Composite "Depth x"); see decisions/frontend.md.
-            "source": "hydrorivers",
-            "min_order": 3,
-            "width_scale": 1.0,
-        },
-    }
+    from app.server.core.defaults import region_defaults
+
+    return region_defaults(bbox, model_height)
 
 
 def _default_projections() -> list[dict]:

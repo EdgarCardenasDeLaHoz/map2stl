@@ -60,3 +60,8 @@ def test_default_with_bbox_still_valid(client, no_key):
 
 def test_default_bad_param_is_422(client):
     assert client.get("/api/settings/default?north=abc").status_code == 422
+
+
+def test_default_route_equals_region_defaults(client, no_key):
+    from app.server.core.defaults import region_defaults
+    assert client.get("/api/settings/default").json()["settings"] == region_defaults()

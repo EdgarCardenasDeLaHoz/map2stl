@@ -78,7 +78,7 @@ class _RegionsMixin:
 
         self.region_name = name
         self.bbox = bbox
-        self.settings = default_settings()
+        self.settings = default_settings(self._base)
         # Overlay saved region settings.
         # Supports both the new grouped dict ({"dem": {...}, "view": {...}, ...})
         # and the legacy flat dict ({"dim": 800, "colormap": "terrain", ...}).

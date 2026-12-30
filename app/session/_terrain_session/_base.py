@@ -109,8 +109,8 @@ class _BaseMixin:
 
         Returns a deep copy of self.settings with None values stripped
         so the stored JSON stays clean.  The structure mirrors
-        _DEFAULT_SETTINGS exactly (dem, projection, view, water,
-        satellite, city, export, split, hydrology).
+        ``app.server.core.defaults.REGION_DEFAULTS`` (dem, projection, view, water,
+        satellite, city, export, split, hydrology, ...).
         """
         import copy
 

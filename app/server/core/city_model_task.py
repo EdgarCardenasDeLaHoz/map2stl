@@ -109,6 +109,7 @@ from app.server.core.city_data import (
     roof_shapes_for_scale,
     with_panorama_heights,
 )
+from app.server.core.defaults import REGION_DEFAULTS
 from app.server.core.export import mesh_terrain_stage
 from app.server.core.export_params import ExportContext
 from app.server.core.export_tasks import ExportTask, new_pieces_path
@@ -211,7 +212,8 @@ def _stl_bytes(mesh) -> bytes:
 
 def normalize_request(data: dict) -> dict:
     """The city defaults (fit height 30 mm) applied."""
-    data = {"model_height": 30.0, "level_ground": True, **data}
+    data = {"model_height": REGION_DEFAULTS["export"]["model_height"], "level_ground": True,
+            **data}
     return data
 
 
