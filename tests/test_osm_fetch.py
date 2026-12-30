@@ -161,7 +161,6 @@ class TestMirrorExhaustion:
 def test_status_probe_sends_the_osmnx_user_agent(monkeypatch):
     """overpass-api.de answers python-requests' default user agent with 406."""
     import osmnx as ox
-    import requests
 
     sent = []
 
@@ -173,7 +172,7 @@ def test_status_probe_sends_the_osmnx_user_agent(monkeypatch):
         sent.append((headers or {}).get("User-Agent"))
         return _Ok()
 
-    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr("geo2stl.net.get", fake_get)
     assert osm_fetch._healthy_overpass_endpoints() == osm_fetch._OVERPASS_ENDPOINTS
     assert sent and all(ua == ox.settings.http_user_agent for ua in sent)
 

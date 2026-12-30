@@ -127,8 +127,8 @@ def _tile_exists(lat0: int, lon0: int, bucket: str) -> bool:
     or throttled), not sea. An exception is never cached by ``lru_cache``, so a failed probe
     is retried on the next call.
     """
-    import requests
-    r = requests.head(tile_url(lat0, lon0, bucket), timeout=_TIMEOUT_S)
+    from geo2stl import net
+    r = net.head(tile_url(lat0, lon0, bucket), timeout=_TIMEOUT_S)
     if r.status_code == 404:
         return False
     r.raise_for_status()

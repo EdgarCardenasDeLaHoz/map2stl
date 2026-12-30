@@ -150,10 +150,21 @@ def choose_zoom(
 
 def new_session(user_agent: str = USER_AGENT):
     """A ``requests.Session`` with the project User-Agent (one per thread)."""
-    import requests  # noqa: PLC0415
-    s = requests.Session()
-    s.headers["User-Agent"] = user_agent
-    return s
+    from geo2stl import net  # noqa: PLC0415
+    return _UserAgentSession(net.session(""), user_agent)
+
+
+class _UserAgentSession:
+    """``net.session`` that sends *user_agent* unless the call gives its own headers."""
+
+    def __init__(self, inner, user_agent: str):
+        self._inner = inner
+        self._ua = user_agent
+
+    def get(self, url, **kw):
+        headers = dict(kw.pop("headers", None) or {})
+        headers.setdefault("User-Agent", self._ua)
+        return self._inner.get(url, headers=headers, **kw)
 
 
 def default_tile_cache_dir(provider: str = TILE_PROVIDER) -> Path:

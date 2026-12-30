@@ -114,7 +114,6 @@ class _Resp:
 
 
 def _head(monkeypatch, codes):
-    import requests
     seq = list(codes)
     calls = []
 
@@ -122,7 +121,7 @@ def _head(monkeypatch, codes):
         calls.append(url)
         return _Resp(seq.pop(0))
 
-    monkeypatch.setattr(requests, "head", head)
+    monkeypatch.setattr("geo2stl.net.head", head)
     cop._tile_exists.cache_clear()
     return calls
 

@@ -82,7 +82,7 @@ def test_mirror_that_failed_a_query_is_tried_last(monkeypatch):
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr("requests.get", lambda *a, **k: Ok())
+    monkeypatch.setattr("geo2stl.net.get", lambda *a, **k: Ok())
     monkeypatch.setattr(osm, "_FAILED_AT", {})
     first = osm.OVERPASS_ENDPOINTS[0]
     assert osm.healthy_overpass_endpoints()[0] == first
@@ -107,7 +107,7 @@ def test_probes_run_in_parallel_and_are_remembered(monkeypatch):
                 pass
         return Ok()
 
-    monkeypatch.setattr("requests.get", get)
+    monkeypatch.setattr("geo2stl.net.get", get)
     monkeypatch.setattr(osm, "_FAILED_AT", {})
     import osmnx  # noqa: F401  warm the probe's import: a cold one alone took 5 s (2026-10-17)
     t0 = time.time()

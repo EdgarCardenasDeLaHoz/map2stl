@@ -57,7 +57,7 @@ def healthy_overpass_endpoints() -> list[str]:
     overpass-api.de answers a bare ``python-requests`` user agent with 406, so
     the canonical instance was otherwise marked unhealthy on every fetch.
     """
-    import requests
+    from geo2stl import net
 
     try:
         import osmnx as ox
@@ -68,7 +68,7 @@ def healthy_overpass_endpoints() -> list[str]:
     def probe(endpoint: str) -> bool:
         _REACHED[endpoint] = False
         try:
-            resp = requests.get(f"{endpoint}/status", headers=headers, timeout=PROBE_TIMEOUT_S)
+            resp = net.get(f"{endpoint}/status", headers=headers, timeout=PROBE_TIMEOUT_S)
             _REACHED[endpoint] = True
             resp.raise_for_status()
             return True
@@ -469,7 +469,7 @@ def overpass_query(
     *total_timeout_s*, when set, is a wall-clock budget for the whole call: each attempt
     is capped to what is left and no new attempt starts once it is spent.
     """
-    import requests
+    from geo2stl import net
 
     headers = {"User-Agent": user_agent} if user_agent else {}
     attempts = max(1, int(attempts))
@@ -485,7 +485,7 @@ def overpass_query(
                 break
             timeout = (min(20, left), left)
         try:
-            response = requests.post(url, data={"data": query},
+            response = net.post(url, data={"data": query},
                                      timeout=timeout, headers=headers)
             response.raise_for_status()
             body = response.json()

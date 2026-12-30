@@ -57,8 +57,8 @@ def grid_shape(N, S, E, W, scale) -> tuple[int, int]:
 @functools.lru_cache(maxsize=512)
 def _tile_exists(name: str) -> bool:
     """True if the tile is published, False on 404 (ocean); anything else raises."""
-    import requests
-    r = requests.head(BASE_URL.format(name=name), timeout=_TIMEOUT_S)
+    from geo2stl import net
+    r = net.head(BASE_URL.format(name=name), timeout=_TIMEOUT_S)
     if r.status_code == 404 or r.status_code == 403:   # S3 answers 403 for a missing key
         return False
     r.raise_for_status()

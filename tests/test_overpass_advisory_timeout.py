@@ -19,7 +19,7 @@ def test_overpass_query_caps_each_request_to_remaining_budget():
         seen.append(timeout)
         raise RuntimeError("down")
 
-    with mock.patch("requests.post", side_effect=post), \
+    with mock.patch("geo2stl.net.post", side_effect=post), \
             mock.patch.object(osm, "overpass_wait"):
         try:
             osm.overpass_query("x", attempts=3, timeout_s=60, total_timeout_s=10)
@@ -35,7 +35,7 @@ def test_overpass_query_default_timeout_unchanged():
         seen.append(timeout)
         raise RuntimeError("down")
 
-    with mock.patch("requests.post", side_effect=post), \
+    with mock.patch("geo2stl.net.post", side_effect=post), \
             mock.patch.object(osm, "overpass_wait"):
         try:
             osm.overpass_query("x", attempts=1, timeout_s=60)
@@ -45,7 +45,7 @@ def test_overpass_query_default_timeout_unchanged():
 
 
 def test_overpass_query_stops_when_budget_spent():
-    with mock.patch("requests.post", side_effect=RuntimeError("down")) as post, \
+    with mock.patch("geo2stl.net.post", side_effect=RuntimeError("down")) as post, \
             mock.patch.object(osm, "overpass_wait"), \
             mock.patch.object(osm.time, "monotonic", side_effect=[0, 0, 11, 11]):
         try:

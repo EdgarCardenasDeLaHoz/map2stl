@@ -44,21 +44,19 @@ def test_check_remark_rules():
 
 
 def test_overpass_query_raises_on_remark_and_tries_next_url(monkeypatch):
-    import requests
     seen = []
 
     def post(url, **kw):
         seen.append(url)
         return _Resp(REMARK if url == "https://a" else {"elements": [{"id": 7}]})
 
-    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.setattr("geo2stl.net.post", post)
     assert osm.overpass_query("q", urls=("https://a", "https://b"), attempts=2) == [{"id": 7}]
     assert seen == ["https://a", "https://b"]
 
 
 def test_overpass_query_raises_when_every_mirror_remarks(monkeypatch):
-    import requests
-    monkeypatch.setattr(requests, "post", lambda url, **kw: _Resp(REMARK))
+    monkeypatch.setattr("geo2stl.net.post", lambda url, **kw: _Resp(REMARK))
     with pytest.raises(OverpassRemarkError):
         osm.overpass_query("q", urls=("https://a",), attempts=2)
 
