@@ -28,3 +28,26 @@ def test_switch_skips_pruning(monkeypatch):
 
 def test_zero_keeps_maintenance_on(monkeypatch):
     assert "prune" in _start(monkeypatch, "0")
+
+
+def _old_spill_dir(tmp_path, monkeypatch):
+    import geo2stl.cache as cache_mod
+    monkeypatch.setattr(cache_mod, "CACHE_ROOT", tmp_path)
+    old = tmp_path / "dem_handles"
+    old.mkdir()
+    (old / "deadbeef.npy").write_bytes(b"x")
+    return old
+
+
+def test_old_dem_spill_folder_is_kept_without_the_prune_switch(tmp_path, monkeypatch):
+    old = _old_spill_dir(tmp_path, monkeypatch)
+    monkeypatch.delenv("MAP2STL_CACHE_PRUNE", raising=False)
+    _start(monkeypatch, None)
+    assert old.exists()
+
+
+def test_old_dem_spill_folder_is_removed_with_the_prune_switch(tmp_path, monkeypatch):
+    old = _old_spill_dir(tmp_path, monkeypatch)
+    monkeypatch.setenv("MAP2STL_CACHE_PRUNE", "1")
+    _start(monkeypatch, None)
+    assert not old.exists()

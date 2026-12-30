@@ -49,3 +49,15 @@ def test_bad_batches_are_refused_and_the_switch_disables(usage_dir, monkeypatch)
     monkeypatch.setenv("MAP2STL_USAGE_LOG", "0")
     assert c.post("/api/usage", json={"events": [{"kind": "click"}]}).json()["written"] == 0
     assert not list(usage_dir.glob("*.jsonl"))
+
+
+def test_net_usage_lists_calls_and_budget_warnings(tmp_path, monkeypatch):
+    from geo2stl import net
+    monkeypatch.setenv("MAP2STL_NET_USAGE_FILE", str(tmp_path / "net_usage.json"))
+    host = "portal.opentopography.org"
+    for _ in range(net.POLICIES[host].daily_budget + 1):
+        net._count_and_check_budget(host, net.POLICIES[host], "https://" + host + "/x")
+    body = TestClient(app).get("/api/usage/net").json()
+    assert body["hosts"][host] == {"calls_24h": 51, "budget": 50}
+    assert [w["host"] for w in body["warnings"]] == [host]
+    assert body["offline"] is False

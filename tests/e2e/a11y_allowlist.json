@@ -9,7 +9,19 @@
   },
   {
     "rule": "color-contrast",
+    "target": "#puzzleControlsSection > div[data-v-f73fff8a=\"\"]:nth-child(4) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "#puzzleFitTestBtn"
+  },
+  {
+    "rule": "color-contrast",
     "target": ".bm-btn[data-v-b981529e=\"\"][type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": ".ls-btn"
   },
   {
     "rule": "color-contrast",
@@ -21,6 +33,10 @@
   },
   {
     "rule": "color-contrast",
+    "target": ".mgroup.mcard:nth-child(7) > div[data-v-f73fff8a=\"\"]:nth-child(4) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
     "target": ".mlink"
   },
   {
@@ -29,7 +45,119 @@
   },
   {
     "rule": "color-contrast",
+    "target": ".vm-btn"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "button[title=\"Back to equal pieces\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "button[title=\"Back to the default layers\"]"
+  },
+  {
+    "rule": "color-contrast",
     "target": "button[title=\"Colour by height\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"borders\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"landcover\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"mesh\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"satellite\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"trails\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-layer=\"water\"] > .el-head[data-v-4908f2f7=\"\"] > .el-grow[data-v-4908f2f7=\"\"] > .el-name[data-v-4908f2f7=\"\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(3) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(5) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(6) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(7) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(8) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "div[data-v-f73fff8a=\"\"]:nth-child(9) > .grow-back.grow[type=\"button\"]"
+  },
+  {
+    "rule": "color-contrast",
+    "target": "span > .alink[type=\"button\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"10\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"100\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"20\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"40\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"60\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"70\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[data-lc-elev=\"95\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[value=\"-0.02\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[value=\"-0.1\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[value=\"-0.15\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[value=\"0.02\"]"
+  },
+  {
+    "rule": "label",
+    "target": "input[value=\"0.15\"]"
   },
   {
     "rule": "label-content-name-mismatch",
@@ -70,6 +198,70 @@
   {
     "rule": "label-content-name-mismatch",
     "target": "div[data-layer=\"water\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "#gridLineColor"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "#pixelGridColor"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "#preflightFormat"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "#realGridColor"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#003296\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#006400\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#0064c8\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#0096a0\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#00cf75\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#b4b4b4\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#f096ff\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#f0f0f0\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#fa0000\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#fae6a0\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#ffbb22\"]"
+  },
+  {
+    "rule": "label-title-only",
+    "target": "input[value=\"#ffff4c\"]"
   },
   {
     "rule": "nested-interactive",
@@ -114,5 +306,9 @@
   {
     "rule": "nested-interactive",
     "target": "div[data-region-name=\"ZZ E2E Town\"]"
+  },
+  {
+    "rule": "scrollable-region-focusable",
+    "target": "#demControlsInner"
   }
 ]

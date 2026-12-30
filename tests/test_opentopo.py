@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pytest
 
-from geo2stl import dem, opentopo
+from geo2stl import dem, net, opentopo
 
 
 def test_set_api_key_is_used_by_requests(monkeypatch):
@@ -14,17 +14,23 @@ def test_set_api_key_is_used_by_requests(monkeypatch):
     opentopo.set_api_key("abc")
     assert opentopo.get_api_key() == "abc"
     resp = MagicMock(status_code=200, headers={"Content-Type": "image/tiff"}, content=b"TIF")
-    with patch.object(opentopo.requests, "get", return_value=resp) as get:
+    with patch.object(net, "get", return_value=resp) as get:
         assert opentopo.request_geotiff("COP30", 1, 0, 1, 0) == b"TIF"
     assert get.call_args.kwargs["params"]["API_Key"] == "abc"
     opentopo.set_api_key("")
     assert opentopo.get_api_key() is None
 
 
+def test_request_geotiff_offline_raises_before_any_socket(monkeypatch):
+    monkeypatch.setenv("MAP2STL_OFFLINE", "1")
+    with pytest.raises(net.NetworkDisabled, match="MAP2STL_OFFLINE"):
+        opentopo.request_geotiff("COP30", 1, 0, 1, 0, api_key="k")
+
+
 @pytest.mark.parametrize("status, ctype", [(401, "text/plain"), (200, "text/html")])
 def test_request_geotiff_errors(status, ctype):
     resp = MagicMock(status_code=status, headers={"Content-Type": ctype}, text="nope")
-    with patch.object(opentopo.requests, "get", return_value=resp), \
+    with patch.object(net, "get", return_value=resp), \
             pytest.raises(RuntimeError, match="OpenTopography API error"):
         opentopo.request_geotiff("COP30", 1, 0, 1, 0, api_key="k")
 

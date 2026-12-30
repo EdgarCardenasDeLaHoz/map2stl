@@ -5,6 +5,8 @@
   with ``session`` added. Nothing leaves the machine; ``output/`` is git-ignored.
 * ``GET /api/usage/google`` — this month's paid Google requests vs the free caps
   (``geo2stl.google_usage``).
+* ``GET /api/usage/net`` — calls per host in the last 24 h with budgets, and budget warnings
+  (``geo2stl.net``).
 * ``GET /api/usage/status`` — ``{enabled, dir, files: [{name, bytes}]}``.
 
 The browser already skips password / key / token controls; the server drops any ``value``
@@ -90,3 +92,10 @@ def usage_google():
     counts = google_usage.month_counts(month)
     return {"month": month,
             "kinds": {k: {**v, "label": google_usage.LABELS[k]} for k, v in counts.items()}}
+
+
+@router.get("/api/usage/net")
+def usage_net():
+    from geo2stl import net
+
+    return {"hosts": net.usage(), "warnings": net.budget_warnings(), "offline": net.is_offline()}

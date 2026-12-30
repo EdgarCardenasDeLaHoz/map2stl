@@ -1,4 +1,7 @@
-"""Visual regression: each tab and Settings screen against a committed baseline.
+"""Visual regression: each tab, settings section and dialog against a committed baseline.
+
+Settings sections are photographed as the settings panel element (see screens.screenshot_screen);
+`--update-baselines` also rewrites settings_inventory.json (the control labels of each section).
 
 Baselines live in tests/e2e/__screenshots__/. Refresh them on purpose with
 `--update-baselines` after a change that is meant to alter the look.
@@ -12,7 +15,23 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tests.e2e.screens import SCREEN_IDS, open_screen
+from tests.e2e.conftest import _run_uvicorn
+from tests.e2e.screens import (
+    SCREEN_IDS,
+    SETTINGS_IDS,
+    open_screen,
+    screenshot_screen,
+    section_controls,
+    update_inventory,
+)
+
+
+@pytest.fixture(scope="module")
+def live_server_url_testmode():
+    """A server of this module's own: every screen starts an export build, and one server that
+    serves the visual and the accessibility screens together stalls after about 85 of them."""
+    yield from _run_uvicorn(test_mode=True)
+
 
 BASELINE_DIR = Path(__file__).parent / "__screenshots__"
 CHANNEL_DELTA = 24      # a pixel "differs" when any channel moves by more than this
@@ -41,10 +60,12 @@ def test_screen_matches_baseline(page, live_server_url_testmode, request, screen
     baseline = BASELINE_DIR / f"{screen}.png"
     actual = BASELINE_DIR / f"{screen}.actual.png"
     diff = BASELINE_DIR / f"{screen}.diff.png"
-    shot = page.screenshot()
+    shot = screenshot_screen(page, screen)
 
     if request.config.getoption("--update-baselines"):
         baseline.write_bytes(shot)
+        if screen in SETTINGS_IDS:
+            update_inventory(screen, section_controls(page, screen))
         return
     if not baseline.exists():
         baseline.write_bytes(shot)

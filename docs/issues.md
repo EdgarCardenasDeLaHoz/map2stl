@@ -655,3 +655,7 @@ delete the entries.
 - **color-contrast** (serious, 6 targets): `.bm-btn`, `.mcap-link` and similar links/buttons are below 4.5:1.
 - **aria-prohibited-attr** (serious, 1 target): `.cc-map` carries an aria attribute its role forbids.
 - **aria-required-children** (critical, 1 target): the Reports `role="listbox"` (`.ht-card`) has no `option` children.
+- **color-contrast** (serious, +20 targets, settings panels): `.ls-btn`, `.vm-btn`, `#puzzleFitTestBtn`, the `.grow-back` rows of the Pieces and Layers drill-ins, "Back to ..." links, `.alink`, and the dimmed `.el-name` of layers that are off (`borders`, `landcover`, `mesh`, `satellite`, `trails`, `water`).
+- **label** (critical, 12 targets): the Land cover elevation and Water depth numbers (`input[data-lc-elev=...]`, `input[value="0.15"]` and similar) have no accessible name.
+- **label-title-only** (serious, 16 targets): only a `title` names them: the colour pickers (`#gridLineColor`, `#pixelGridColor`, `#realGridColor`, the land-use `input[type=color]` swatches) and `#preflightFormat`.
+- **scrollable-region-focusable** (serious, 1 target): the panel scroller `#demControlsInner` (Extrude, with More open) cannot be reached by keyboard.

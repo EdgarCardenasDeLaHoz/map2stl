@@ -12,7 +12,16 @@ from pathlib import Path
 
 import pytest
 
+from tests.e2e.conftest import _run_uvicorn
 from tests.e2e.screens import SCREEN_IDS, open_screen
+
+
+@pytest.fixture(scope="module")
+def live_server_url_testmode():
+    """A server of this module's own: every screen starts an export build, and one server that
+    serves the visual and the accessibility screens together stalls after about 85 of them."""
+    yield from _run_uvicorn(test_mode=True)
+
 
 AXE_JS = Path(__file__).resolve().parents[2] / "node_modules" / "axe-core" / "axe.min.js"
 ALLOWLIST = Path(__file__).parent / "a11y_allowlist.json"

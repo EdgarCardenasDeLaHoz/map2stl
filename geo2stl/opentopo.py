@@ -22,9 +22,9 @@ import os
 from pathlib import Path
 
 import numpy as np
-import requests
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 from geo2stl.raster import read_geotiff
 
 logger = logging.getLogger(__name__)
@@ -128,6 +128,7 @@ def request_geotiff(
         RuntimeError: ``"OpenTopography API error (<status>): <text>"`` on an
             HTTP error or a non-GeoTIFF (JSON / XML / HTML) response.
         requests.RequestException: the request itself failed.
+        geo2stl.net.NetworkDisabled: ``MAP2STL_OFFLINE`` is set.
     """
     params = {
         "demtype": demtype,
@@ -137,7 +138,8 @@ def request_geotiff(
     key = api_key or _api_key
     if key:
         params["API_Key"] = key
-    resp = requests.get(GLOBALDEM_URL, params=params, timeout=timeout)
+    # net applies the host policy: offline switch, 50/24 h budget (warn only, see /api/usage/net)
+    resp = net.get(GLOBALDEM_URL, params=params, timeout=timeout)
     content_type = resp.headers.get("Content-Type", "")
     if resp.status_code != 200 or any(t in content_type for t in ("json", "xml", "html")):
         try:

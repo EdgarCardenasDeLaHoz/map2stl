@@ -7,36 +7,42 @@ the mistake (it happened twice). With a handle the server keeps the grid the
 user is looking at, after projection and clipping, and export asks for it by
 id: nothing is re-derived, so nothing can disagree.
 
-Grids stay in memory up to MEMORY_LIMIT, then spill to .npy under the cache
-root (disk I/O happens outside the store lock); a spill file is deleted when its
-handle is dropped, and leftovers from earlier runs are removed at import;
-handles expire after TTL_SECONDS. Handles do not survive a restart; an
-unknown id raises DemGone, which the server maps to 410 "reload the DEM".
-See docs/plans/active/F-FE1-vue-consolidation.md.
+Each handle is written through to the disk array cache (namespace ``dem_handle``:
+an uncompressed ``.npz`` plus its ``.json`` sidecar holding the bbox and the
+settings that made the grid) and read back on a miss, so a handle survives a
+restart and is visible to other workers sharing the cache root. The in-memory
+layer is an LRU of MEMORY_LIMIT grids; eviction just drops the array, because the
+disk copy is the source of truth. Handles expire with the namespace TTL
+(``geo2stl.cache.NAMESPACE_TTL['dem_handle']``, pruned at startup). An unknown,
+expired or unreadable id raises DemGone, which the server maps to 410 "reload
+the DEM". See docs/plans/active/F-DEMSTORE-persistent-dem-handles.md.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 import uuid
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
-from app.server.core.cache import CACHE_ROOT
+from app.server.core.cache import NAMESPACE_TTL, read_array_cache, write_array_cache
 
 logger = logging.getLogger(__name__)
 
-TTL_SECONDS = 60 * 60
+NAMESPACE = "dem_handle"
+TTL_SECONDS = NAMESPACE_TTL[NAMESPACE]
 MEMORY_LIMIT = 8
-STORE_DIR = CACHE_ROOT / "dem_handles"
+FORMAT_VERSION = 1
+_ID_RE = re.compile(r"^[0-9a-f]{16}$")   # ids become file names: nothing else is looked up
 
 
 class DemGone(LookupError):
-    """A dem_id that never existed, expired, or was lost to a server restart."""
+    """A dem_id that never existed, expired, or whose cache entry is gone."""
 
     def __init__(self, dem_id: str):
         super().__init__(f"DEM {dem_id} is no longer available; reload the DEM and try again")
@@ -45,136 +51,80 @@ class DemGone(LookupError):
 
 @dataclass
 class _Entry:
-    dem_id: str
+    array: np.ndarray
     bbox: dict
-    created_at: float = field(default_factory=time.time)
-    array: np.ndarray | None = None   # None once spilled to disk
-    spilling: bool = False            # a thread is writing .npy right now (array still valid)
-    dropped: bool = False             # removed from the store; its file must not outlive it
-    # Serialises file I/O for this handle: a get() of a spilled grid waits for an
-    # in-flight spill to finish writing before it reads the file.
-    io_lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
-
-    @property
-    def path(self):
-        return STORE_DIR / f"{self.dem_id}.npy"
-
-
-def purge_spill_dir() -> None:
-    """Remove spill files left by earlier runs (handles do not survive a restart)."""
-    try:
-        for f in STORE_DIR.glob("*.npy"):
-            f.unlink(missing_ok=True)
-    except OSError as exc:
-        logger.warning("Could not clear stale DEM spill files in %s: %s", STORE_DIR, exc)
+    cached_at: float
 
 
 class DemStore:
-    """Thread-safe id -> grid store: LRU resident set, disk spill, TTL sweep.
+    """Thread-safe id -> grid store: write-through to disk, LRU memory, read-through.
 
-    The lock guards the table only; np.save / np.load run outside it.
+    The lock guards the table only; cache reads and writes run outside it.
     """
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._entries: OrderedDict[str, _Entry] = OrderedDict()
 
-    def put(self, grid: np.ndarray, bbox: dict) -> str:
-        """Store a grid. May write spill files: call from a thread in async code."""
-        entry = _Entry(uuid.uuid4().hex[:16], dict(bbox), array=np.asarray(grid, dtype=np.float32))
-        with self._lock:
-            self._entries[entry.dem_id] = entry
-            dead = self._sweep_locked()
-            victims = self._pick_victims_locked()
-        self._finish_drops(dead)
-        self._spill(victims)
-        return entry.dem_id
+    def put(self, grid: np.ndarray, bbox: dict, meta: dict | None = None) -> str:
+        """Store a grid and write it to the cache. Does disk I/O: call from a thread.
+
+        *meta* (source, projection, clip, dim, ... and ``dem_cache_key``) is kept in
+        the sidecar as provenance. A failed write is logged and the handle still
+        works from memory until it is evicted.
+        """
+        array = np.asarray(grid, dtype=np.float32)
+        box = {k: bbox[k] for k in ("north", "south", "east", "west")}
+        dem_id = uuid.uuid4().hex[:16]
+        entry = _Entry(array, box, time.time())
+        self._remember(dem_id, entry)
+        sidecar = dict(meta or {})
+        sidecar.update(bbox=box, shape=list(array.shape), format=FORMAT_VERSION)
+        write_array_cache(NAMESPACE, dem_id, {"dem": array}, sidecar,
+                          keep_dtype=True, compress=False)
+        return dem_id
 
     def get(self, dem_id: str) -> tuple[np.ndarray, dict]:
-        """Return (grid, bbox) for a handle, reloading a spilled grid. Raises DemGone."""
+        """Return (grid, bbox) for a handle, reading the cache on a miss. Raises DemGone."""
+        if not _ID_RE.match(dem_id or ""):
+            raise DemGone(dem_id)
         with self._lock:
             entry = self._entries.get(dem_id)
-            if entry is None or time.time() - entry.created_at > TTL_SECONDS:
-                dead = self._drop_locked(dem_id)
-                expired = True
-            else:
-                expired = False
-                dead = None
+            if entry is not None and time.time() - entry.cached_at > TTL_SECONDS:
+                del self._entries[dem_id]
+                entry = None
+            if entry is not None:
                 self._entries.move_to_end(dem_id)
-                array = entry.array
-        if expired:
-            self._finish_drops([dead] if dead else [])
-            raise DemGone(dem_id)
-        if array is not None:
-            return array, entry.bbox
-        # Spilled: read the file outside the store lock. io_lock makes us wait for a
-        # spill still writing it (array is only cleared after the write completes).
-        with entry.io_lock:
-            if entry.array is not None:       # another reader reloaded it first
                 return entry.array, entry.bbox
-            try:
-                array = np.load(entry.path)
-            except OSError:
-                logger.warning("DEM handle %s spilled but %s is unreadable", dem_id, entry.path)
-                with self._lock:
-                    dead = self._drop_locked(dem_id)
-                self._finish_drops([dead] if dead else [])
-                raise DemGone(dem_id) from None
+        entry = self._load(dem_id)
+        if entry is None:
+            raise DemGone(dem_id)
+        self._remember(dem_id, entry)
+        return entry.array, entry.bbox
+
+    def _load(self, dem_id: str) -> _Entry | None:
+        hit = read_array_cache(NAMESPACE, dem_id)      # None if missing, stale or unreadable
+        if hit is None:
+            return None
+        arrays, meta = hit
+        box = meta.get("bbox")
+        try:
+            bbox = {k: float(box[k]) for k in ("north", "south", "east", "west")}
+        except (KeyError, TypeError, ValueError):
+            logger.warning("DEM handle %s has no usable bbox in its sidecar", dem_id)
+            return None
+        array = arrays.get("dem")
+        if array is None or array.ndim != 2:
+            logger.warning("DEM handle %s has no 2-D 'dem' array", dem_id)
+            return None
+        return _Entry(np.asarray(array, dtype=np.float32), bbox, float(meta.get("_cached_at", 0)))
+
+    def _remember(self, dem_id: str, entry: _Entry) -> None:
         with self._lock:
-            if entry.dropped:
-                raise DemGone(dem_id)
-            entry.array = array
-            victims = self._pick_victims_locked()
-        self._spill(victims)
-        return array, entry.bbox
-
-    def _pick_victims_locked(self) -> list[_Entry]:
-        """Choose the least-recent resident entries beyond the limit and mark them."""
-        resident = [e for e in self._entries.values() if e.array is not None and not e.spilling]
-        victims = resident[: max(0, len(resident) - MEMORY_LIMIT)]
-        for e in victims:
-            e.spilling = True
-        return victims
-
-    def _spill(self, victims: list[_Entry]) -> None:
-        """Write victims to disk (no store lock held), then release their arrays."""
-        for entry in victims:
-            saved = False
-            with entry.io_lock:
-                try:
-                    STORE_DIR.mkdir(parents=True, exist_ok=True)
-                    np.save(entry.path, entry.array)
-                    saved = True
-                except OSError as exc:
-                    # Keeping it resident beats losing a DEM an export may be about to use.
-                    logger.warning("Could not spill DEM handle %s: %s", entry.dem_id, exc)
-                with self._lock:
-                    entry.spilling = False
-                    if saved and not entry.dropped:
-                        entry.array = None
-                    dropped = entry.dropped
-            if dropped:      # dropped while we were writing: do not leave the file behind
-                entry.path.unlink(missing_ok=True)
-
-    def _sweep_locked(self) -> list[_Entry]:
-        cutoff = time.time() - TTL_SECONDS
-        dead = [self._drop_locked(k) for k, e in list(self._entries.items()) if e.created_at < cutoff]
-        return [d for d in dead if d is not None]
-
-    def _drop_locked(self, dem_id: str) -> _Entry | None:
-        """Remove from the table; the caller deletes the file via _finish_drops."""
-        entry = self._entries.pop(dem_id, None)
-        if entry is not None:
-            entry.dropped = True
-        return entry
-
-    def _finish_drops(self, dead: list[_Entry]) -> None:
-        for entry in dead:
-            if not entry.spilling:           # an in-flight spill deletes its own file
-                try:
-                    entry.path.unlink(missing_ok=True)
-                except OSError as exc:
-                    logger.warning("Could not delete DEM spill file %s: %s", entry.path, exc)
+            self._entries[dem_id] = entry
+            self._entries.move_to_end(dem_id)
+            while len(self._entries) > MEMORY_LIMIT:
+                self._entries.popitem(last=False)      # the disk copy remains
 
 
 dem_store = DemStore()

@@ -310,6 +310,8 @@ class ExportContext:
             try:
                 bbox = dem_store.get(data["dem_id"])[1]
             except DemGone:
+                logger.warning("dem_id %s is gone and the request carries no bbox; "
+                               "continuing without a cut bbox", data["dem_id"])
                 bbox = None
 
         # F-CUT: crop the region's grid to the active cut (before the wings crop, which

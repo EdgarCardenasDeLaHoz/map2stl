@@ -94,6 +94,7 @@ NAMESPACE_TTL = {
     "city_models":   30 * 86400,  # finished models (merged + parts) for unchanged inputs
     "city_canopy":   30 * 86400,  # finished canopy layers (city2stl.canopy.canopy_layer)
     "city_onread":   30 * 86400,  # survey fill applied on read (app city_data.with_survey_heights)
+    "dem_handle":     7 * 86400,  # 7 days (grids behind a dem_id; app core/dem_store.py)
 }
 
 

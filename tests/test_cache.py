@@ -371,3 +371,51 @@ class TestFastArrayWrite:
         arrays, meta = read_array_cache("dem", "a")
         np.testing.assert_array_equal(arrays["v"], a)
         assert meta["n"] == 20
+
+
+class TestCompressFlag:
+    def _members(self, path):
+        with zipfile.ZipFile(path) as zf:
+            return {i.compress_type for i in zf.infolist()}
+
+    def test_default_compresses(self, patched_cache):
+        write_array_cache("dem", "c", {"dem": np.zeros((50, 50), dtype=np.float32)})
+        assert self._members(patched_cache / "dem" / "c.npz") == {zipfile.ZIP_DEFLATED}
+
+    def test_compress_false_stores_uncompressed_and_reads_back(self, patched_cache):
+        dem = np.random.default_rng(2).normal(0, 1, (30, 20)).astype(np.float32)
+        write_array_cache("dem_handle", "u", {"dem": dem}, keep_dtype=True, compress=False)
+        assert self._members(patched_cache / "dem_handle" / "u.npz") == {zipfile.ZIP_STORED}
+        np.testing.assert_array_equal(read_array_cache("dem_handle", "u")[0]["dem"], dem)
+
+
+class TestDemHandleNamespace:
+    def test_has_a_ttl_and_is_pruned_by_it(self, patched_cache):
+        assert "dem_handle" in NAMESPACE_TTL
+        npz, js = _pair(patched_cache / "dem_handle", "old", NAMESPACE_TTL["dem_handle"] + 1)
+        assert prune_cache("dem_handle") == 2
+        assert not npz.exists() and not js.exists()
+
+    def test_survives_the_entry_cap(self, patched_cache):
+        from app.server.core.cache import MAX_ENTRIES_PER_NAMESPACE
+        n = MAX_ENTRIES_PER_NAMESPACE + 5
+        for i in range(n):
+            _pair(patched_cache / "dem_handle", f"h{i}")
+        assert prune_cache("dem_handle") == 0
+        assert len(list((patched_cache / "dem_handle").glob("*.npz"))) == n
+        for i in range(n):                          # a regenerable namespace is still capped
+            _pair(patched_cache / "dem", f"d{i}")
+        assert prune_cache("dem") > 0
+
+    def test_survives_clear_bbox_cache(self, patched_cache):
+        from app.server.core.cache import clear_bbox_cache
+        for ns in ("dem", "dem_handle"):
+            d = patched_cache / ns
+            _pair(d, "k")
+            (d / "k.json").write_text(json.dumps(
+                {"bbox": {"north": 1, "south": 0, "east": 1, "west": 0},
+                 "_cached_at": time.time()}))
+        out = clear_bbox_cache(2, -1, 2, -1)
+        assert "dem_handle" not in out["deleted"] and "dem_handle" not in out["skipped_no_bbox"]
+        assert (patched_cache / "dem_handle" / "k.npz").exists()
+        assert not (patched_cache / "dem" / "k.npz").exists()

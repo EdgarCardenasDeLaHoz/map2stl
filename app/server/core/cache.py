@@ -45,6 +45,10 @@ logger = logging.getLogger(__name__)
 
 MAX_ENTRIES_PER_NAMESPACE = 200
 
+# Namespaces holding live handles, not regenerable cache: no entry cap (only the TTL
+# prunes them) and never deleted by clear_bbox_cache. See core/dem_store.py.
+UNCAPPED_NAMESPACES = frozenset({"dem_handle"})
+
 # zlib level for array cache writes. Level 1 on a 1360x1600 float32 DEM: 0.22 s and
 # 4.82 MB, against np.savez_compressed's level 6 at 1.14 s and 4.68 MB. ``None``
 # stores the members uncompressed (15 ms write, 14 ms read, but 1.9x the disk, and
@@ -84,8 +88,12 @@ def _savez_fast(f, arrays: dict[str, np.ndarray],
 def write_array_cache(namespace: str, key: str,
                       arrays: dict[str, np.ndarray],
                       metadata: dict[str, Any] | None = None,
-                      keep_dtype: bool = False) -> None:
+                      keep_dtype: bool = False,
+                      compress: bool = True) -> None:
     """``geo2stl.cache.write_array_cache`` with the fast zlib-level-1 writer.
+
+    ``compress=False`` stores the members uncompressed (``np.save`` speed; used by
+    the ``dem_handle`` namespace, written on the request path).
 
     Same files and layout (``{key}.npz`` then its ``{key}.json`` sidecar, both
     atomic, sidecar last), same float32 downcast unless ``keep_dtype``. Errors are
@@ -97,7 +105,8 @@ def write_array_cache(namespace: str, key: str,
     try:
         save_dict = {k: (np.asarray(v) if keep_dtype else np.asarray(v).astype(np.float32))
                      for k, v in arrays.items()}
-        _gc.atomic_write(npz_path, lambda f: _savez_fast(f, save_dict))
+        kw = {} if compress else {"level": None}
+        _gc.atomic_write(npz_path, lambda f: _savez_fast(f, save_dict, **kw))
         meta = dict(metadata or {})
         meta["_cached_at"] = time.time()
         _gc.atomic_write(json_path, lambda f: f.write(json.dumps(meta).encode()))
@@ -175,6 +184,8 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
 
     ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
         namespace, 7 * 86400)
+    if namespace in UNCAPPED_NAMESPACES:
+        max_entries = 1 << 60       # live handles: only the TTL (and a byte cap) apply
     now = time.time()
     deleted = 0
 
@@ -235,7 +246,7 @@ def prune_all_caches() -> dict[str, int]:
     """Prune all known namespaces. Returns {namespace: deleted_count}.
 
     Only the namespaces in ``NAMESPACE_TTL``: ``esa_lc``, ``ee``, ``ndsm``,
-    ``dem_handles`` and others have no TTL and are never pruned (giving every
+    and others have no TTL and are never pruned (giving every
     namespace a TTL and a byte ceiling is plan F-DATADIR's job).
     """
     results: dict[str, int] = {}
@@ -295,6 +306,8 @@ def clear_bbox_cache(north: float, south: float,
     skipped: dict[str, int] = {}
 
     for ns in list(NAMESPACE_TTL.keys()):
+        if ns in UNCAPPED_NAMESPACES:      # an open region's dem_id must keep working
+            continue
         d = _gc.CACHE_ROOT / ns
         if not d.is_dir():
             continue

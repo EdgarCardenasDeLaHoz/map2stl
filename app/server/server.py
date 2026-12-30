@@ -64,6 +64,23 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
+def _remove_old_dem_spill_dir() -> None:
+    """Delete the ``dem_handles`` spill folder of the pre-persistence DemStore.
+
+    Handles now live in the ``dem_handle`` cache namespace; the old folder is dead
+    weight. Like every startup deletion it runs only with ``MAP2STL_CACHE_PRUNE`` set.
+    """
+    if os.environ.get("MAP2STL_CACHE_PRUNE", "").strip() in ("", "0"):
+        return
+    import shutil
+
+    import geo2stl.cache as _gc
+    old = Path(_gc.CACHE_ROOT) / "dem_handles"
+    if old.is_dir():
+        shutil.rmtree(old, ignore_errors=True)
+        logger.info("Removed old DEM spill folder %s", old)
+
+
 @asynccontextmanager
 async def _lifespan(app):
     """FastAPI lifespan: run startup tasks, then yield control to the server."""
@@ -75,10 +92,7 @@ async def _lifespan(app):
             logger.info("Startup cache maintenance skipped (MAP2STL_NO_CACHE_MAINTENANCE)")
             return
         try:
-            # Spilled DEM handles cannot outlive the process that made them. Here, not at
-            # import: a test run importing the module must not delete a live server's files.
-            from app.server.core.dem_store import purge_spill_dir
-            purge_spill_dir()
+            _remove_old_dem_spill_dir()
             counts = prune_all_caches()
             if any(v > 0 for v in counts.values()):
                 logger.info(f"Startup cache prune: {counts}")

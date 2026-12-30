@@ -149,6 +149,12 @@ async def get_terrain_dem(
         "maintain_dimensions": maintain_dimensions,
         "show_sat": show_sat,
     })
+    # Provenance stored beside the persisted handle (core/dem_store.py).
+    _handle_meta = {
+        "dem_source": dem_source, "projection": projection,
+        "clip_valid_region": clip_valid_region, "dim": dim,
+        "maintain_dimensions": maintain_dimensions, "dem_cache_key": _dem_cache_key,
+    }
     # npz decompress is CPU work: off the event loop.
     _cached = await run_sync(read_array_cache, "dem", _dem_cache_key)
     im_raw = None
@@ -197,7 +203,8 @@ async def get_terrain_dem(
                                     east or 0.0, north or 0.0, show_sat=False)
         payload["sat_available"] = False
         payload["dem_id"] = await run_sync(
-            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west},
+            _handle_meta)
         payload["source_resolution"] = _source_resolution(
             dem_source, (north or 0.0, south or 0.0, east or 0.0, west or 0.0),
             payload["dimensions"])
@@ -234,7 +241,8 @@ async def get_terrain_dem(
         # Handle for the exact grid returned (projected + clipped): export asks for
         # it by id instead of re-deriving the cache key (core/dem_store.py).
         response_content["dem_id"] = await run_sync(
-            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west})
+            dem_store.put, im, {"north": north, "south": south, "east": east, "west": west},
+            _handle_meta)
 
         # Pre-projection grid size. Any other layer that must line up with this
         # DEM has to be rasterized at THIS size and then projected once — feeding
@@ -267,6 +275,10 @@ async def get_terrain_dem(
         if _water_notes:
             response_content["source_note"] = " ".join(
                 [n for n in (response_content.get("source_note"), *_water_notes) if n])
+        _budget_note = _opentopo_budget_note(dem_source)
+        if _budget_note:    # informational only: it does not stop the DEM being cached
+            response_content["source_note"] = " ".join(
+                [n for n in (response_content.get("source_note"), _budget_note) if n])
         _empty_warning = _dem_empty_warning(im)
         if _empty_warning:
             response_content["dem_empty"] = True
@@ -336,6 +348,26 @@ async def get_terrain_dem(
             )
             return error_response(f"{detail} (source said: {msg[:200]})", status=400)
         return error_response("DEM processing failed")
+
+
+_OPENTOPO_HOST = "portal.opentopography.org"
+
+
+def _opentopo_budget_note(dem_source: str) -> str | None:
+    """Say so when an OpenTopography DEM is asked for at or over the daily call budget.
+
+    The budget is warn-only (geo2stl/net.py): the request is still sent, but OpenTopography
+    answers 401 once its 50-calls-a-day limit is used up, so the user is told why.
+    """
+    from geo2stl import net
+    from geo2stl.opentopo import OPENTOPO_DATASETS
+    if dem_source not in OPENTOPO_DATASETS:
+        return None
+    entry = net.usage().get(_OPENTOPO_HOST)
+    if not entry or not entry.get("budget") or entry["calls_24h"] < entry["budget"]:
+        return None
+    return (f"OpenTopography daily limit reached ({entry['calls_24h']} of "
+            f"{entry['budget']} calls in 24 h); new requests may be refused until it resets.")
 
 
 def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:

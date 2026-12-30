@@ -267,3 +267,36 @@ class TestCrossSection:
         mesh = trimesh.load(io.BytesIO(r.content), file_type="stl")
         assert mesh.bounds[1][2] == pytest.approx(self._model_row(z_mode="fit", base_height=5).max(),
                                                   abs=1e-3)
+
+
+class TestExportByDemId:
+    """F-DEMSTORE: a dem_id from before a restart still resolves."""
+
+    def _load(self, client):
+        r = client.get("/api/terrain/dem", params={
+            "north": 40.01, "south": 40.0, "east": -75.0, "west": -75.01,
+            "dim": 40, "projection": "none"})
+        assert r.status_code == 200
+        return r.json()
+
+    def test_export_by_dem_id_after_a_restart(self, client, monkeypatch):
+        import app.server.core.dem_store as dem_store_mod
+        loaded = self._load(client)
+        body = {"dem_id": loaded["dem_id"], "model_height": 10.0, "base_height": 2.0,
+                "exaggeration": 1.0, "sea_level_cap": False, "name": "t"}
+        before = client.post("/api/export/stl", json=body)
+        assert before.status_code == 200
+        monkeypatch.setattr(dem_store_mod, "dem_store", dem_store_mod.DemStore())   # restart
+        import app.server.core.export_params as ep
+        grid, bbox = dem_store_mod.dem_store.get(loaded["dem_id"])
+        assert list(grid.shape) == loaded["dimensions"] and bbox["north"] == 40.01
+        after = client.post("/api/export/stl", json=body)
+        assert after.status_code == 200
+        assert len(after.content) == len(before.content)
+        assert ep.resolve_dem(body)[1:] == tuple(loaded["dimensions"])
+
+    def test_unknown_dem_id_is_410(self, client):
+        r = client.post("/api/export/stl", json={
+            "dem_id": "0123456789abcdef", "model_height": 10.0, "base_height": 2.0,
+            "exaggeration": 1.0, "name": "t"})
+        assert r.status_code == 410

@@ -4,14 +4,14 @@ Landmark search and edge-landmark warnings (F-UX batch 2).
 GET /api/geocode?q=               — geo2stl.geocode.search_places (Nominatim)
 GET /api/geocode/edge-landmarks   — geo2stl.landmarks.edge_landmarks (Overpass)
 
-Every network call is replaced: ``requests.get`` for Nominatim and
+Every network call is replaced: ``geo2stl.net.get`` for Nominatim and
 ``geo2stl.osm.overpass_query`` for Overpass.
 """
 from unittest.mock import patch
 
 import pytest
 
-from geo2stl import geocode, landmarks
+from geo2stl import geocode, landmarks, net
 
 NOMINATIM_HIT = {
     "place_id": 1, "osm_type": "way", "osm_id": 27000000,
@@ -41,9 +41,7 @@ def fake_nominatim(monkeypatch):
         calls.append({"url": url, "params": params, "headers": headers})
         return _Resp([NOMINATIM_HIT])
 
-    import requests
-    monkeypatch.setattr(requests, "get", fake_get)
-    monkeypatch.setattr(geocode, "MIN_INTERVAL_S", 0.0)
+    monkeypatch.setattr(net, "get", fake_get)
     return calls
 
 
@@ -74,15 +72,18 @@ class TestSearchPlaces:
         assert geocode.search_places("   ") == []
         assert fake_nominatim == []
 
-    def test_requests_are_spaced_at_least_the_minimum_interval(self, monkeypatch):
-        sleeps = []
-        clock = iter([100.0, 100.0, 100.2, 100.2])
-        monkeypatch.setattr(geocode.time, "monotonic", lambda: next(clock))
-        monkeypatch.setattr(geocode.time, "sleep", sleeps.append)
-        monkeypatch.setattr(geocode, "_last_request", [0.0])
-        geocode._wait_turn()
-        geocode._wait_turn()
-        assert sleeps == [pytest.approx(0.8)]
+    def test_nominatim_policy_spaces_requests_one_second(self):
+        assert net.policy_for(geocode.NOMINATIM_SEARCH_URL).min_interval_s == 1.0
+
+    def test_search_goes_through_net_request(self, tmp_data_dir, monkeypatch):
+        sent = []
+        monkeypatch.setattr(net, "_send", lambda m, u, **kw: sent.append((m, u, kw)) or _Resp([NOMINATIM_HIT]))
+        monkeypatch.setattr(net, "_count_and_check_budget", lambda *a: None)
+        monkeypatch.setattr(net, "_wait_turn", lambda *a: None)
+        geocode.search_places("Alhambra")
+        [(method, url, kw)] = sent
+        assert method == "GET" and url == geocode.NOMINATIM_SEARCH_URL
+        assert kw["headers"]["User-Agent"] == geocode.USER_AGENT
 
 
 class TestGeocodeEndpoint:
