@@ -91,14 +91,18 @@ async def _lifespan(app):
         if os.environ.get("MAP2STL_NO_CACHE_MAINTENANCE", "").strip() not in ("", "0"):
             logger.info("Startup cache maintenance skipped (MAP2STL_NO_CACHE_MAINTENANCE)")
             return
-        try:
-            _remove_old_dem_spill_dir()
-            counts = prune_all_caches()
-            if any(v > 0 for v in counts.values()):
-                logger.info(f"Startup cache prune: {counts}")
-        except Exception as e:
-            logger.warning(
-                f"Startup cache maintenance failed (non-fatal): {e}")
+        if os.environ.get("MAP2STL_CACHE_PRUNE", "").strip().lower() not in ("1", "true"):
+            logger.info("Startup cache prune skipped (set MAP2STL_CACHE_PRUNE=1 to enable)")
+        else:
+            logger.info("Startup cache prune enabled (MAP2STL_CACHE_PRUNE)")
+            try:
+                _remove_old_dem_spill_dir()
+                counts = prune_all_caches()
+                if any(v > 0 for v in counts.values()):
+                    logger.info(f"Startup cache prune: {counts}")
+            except Exception as e:
+                logger.warning(
+                    f"Startup cache maintenance failed (non-fatal): {e}")
         try:
             from app.server.core.onedrive_check import log_onedrive_problems
             log_onedrive_problems(Path(__file__).resolve().parents[2])

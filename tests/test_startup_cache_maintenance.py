@@ -1,4 +1,4 @@
-"""Server startup prunes the cache unless ``MAP2STL_NO_CACHE_MAINTENANCE`` is set."""
+"""Server startup prunes the cache only with ``MAP2STL_CACHE_PRUNE=1`` (and not with ``MAP2STL_NO_CACHE_MAINTENANCE``)."""
 import time
 
 from fastapi.testclient import TestClient
@@ -6,28 +6,33 @@ from fastapi.testclient import TestClient
 from app.server import server
 
 
-def _start(monkeypatch, env):
+def _start(monkeypatch, prune=None, no_maint=None):
     calls = []
     monkeypatch.setattr(server, "prune_all_caches", lambda: calls.append("prune") or {})
-    if env is None:
-        monkeypatch.delenv("MAP2STL_NO_CACHE_MAINTENANCE", raising=False)
-    else:
-        monkeypatch.setenv("MAP2STL_NO_CACHE_MAINTENANCE", env)
+    for name, val in (("MAP2STL_CACHE_PRUNE", prune), ("MAP2STL_NO_CACHE_MAINTENANCE", no_maint)):
+        if val is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, val)
     with TestClient(server.app):
         time.sleep(0.5)  # maintenance runs in an executor thread
     return calls
 
 
-def test_startup_prunes_by_default(monkeypatch):
-    assert "prune" in _start(monkeypatch, None)
+def test_startup_does_not_prune_by_default(monkeypatch):
+    assert _start(monkeypatch) == []
 
 
-def test_switch_skips_pruning(monkeypatch):
-    assert _start(monkeypatch, "1") == []
+def test_prune_switch_enables_pruning(monkeypatch):
+    assert "prune" in _start(monkeypatch, prune="1")
 
 
-def test_zero_keeps_maintenance_on(monkeypatch):
-    assert "prune" in _start(monkeypatch, "0")
+def test_no_maintenance_switch_wins_over_prune(monkeypatch):
+    assert _start(monkeypatch, prune="1", no_maint="1") == []
+
+
+def test_prune_zero_does_not_prune(monkeypatch):
+    assert _start(monkeypatch, prune="0") == []
 
 
 def _old_spill_dir(tmp_path, monkeypatch):
@@ -42,12 +47,12 @@ def _old_spill_dir(tmp_path, monkeypatch):
 def test_old_dem_spill_folder_is_kept_without_the_prune_switch(tmp_path, monkeypatch):
     old = _old_spill_dir(tmp_path, monkeypatch)
     monkeypatch.delenv("MAP2STL_CACHE_PRUNE", raising=False)
-    _start(monkeypatch, None)
+    _start(monkeypatch)
     assert old.exists()
 
 
 def test_old_dem_spill_folder_is_removed_with_the_prune_switch(tmp_path, monkeypatch):
     old = _old_spill_dir(tmp_path, monkeypatch)
     monkeypatch.setenv("MAP2STL_CACHE_PRUNE", "1")
-    _start(monkeypatch, None)
+    _start(monkeypatch, prune="1")
     assert not old.exists()

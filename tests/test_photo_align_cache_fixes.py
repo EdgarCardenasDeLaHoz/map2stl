@@ -164,19 +164,20 @@ def test_hydrology_failed_download_builds_nothing_and_leaves_no_temp(tmp_path, m
     import requests
 
     from geo2stl import hydrology as hy
+    from geo2stl import net
     monkeypatch.setattr(hy, "_cache_dir", lambda: tmp_path)
     monkeypatch.setitem(hy._REGION_URLS, "eu", "http://invalid.test/x.zip")
 
     def boom(*a, **k):
         raise requests.ConnectionError("blocked")
 
-    monkeypatch.setattr(requests, "get", boom)
+    monkeypatch.setattr(net, "get", boom)
     assert hy._ensure_region_parquet("eu") is None
     assert list(tmp_path.iterdir()) == []
 
     # A truncated / corrupt archive is also a clean failure.
     resp = SimpleNamespace(iter_content=lambda chunk_size=0: [b"not a zip"],
                            raise_for_status=lambda: None)
-    monkeypatch.setattr(requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(net, "get", lambda *a, **k: resp)
     assert hy._ensure_region_parquet("eu") is None
     assert list(tmp_path.iterdir()) == []

@@ -44,4 +44,6 @@ if ($Dev) {
 
 Write-Host "Starting 3D Maps on $url  (close this window to stop)" -ForegroundColor Green
 Set-Location $root
+# The user's own launcher is the one start that prunes the cache (see F-CACHEPRUNE).
+$env:MAP2STL_CACHE_PRUNE = '1'
 & $python @uvicornArgs

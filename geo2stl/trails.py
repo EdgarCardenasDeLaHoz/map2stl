@@ -22,6 +22,7 @@ import logging
 import numpy as np
 from numpy2stl.raster import burn_polygons
 
+from geo2stl import net
 from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
 from geo2stl.osm import use_overpass_endpoint
@@ -480,11 +481,6 @@ class UsfsTrailsLayer(TrailsLayerBase):
         if east < w or west > e or north < s or south > n:
             return {"hiking": _empty_fc()}
 
-        try:
-            import requests
-        except ImportError:
-            return {"hiking": _empty_fc()}
-
         params = {
             "f": "geojson",
             "geometry": f"{west},{south},{east},{north}",
@@ -497,7 +493,7 @@ class UsfsTrailsLayer(TrailsLayerBase):
             "where": "1=1",
         }
         try:
-            resp = requests.get(USFS_TRAILS_URL, params=params, timeout=60)
+            resp = net.get(USFS_TRAILS_URL, params=params, timeout=60)
             resp.raise_for_status()
             data = resp.json()
         except Exception as e:

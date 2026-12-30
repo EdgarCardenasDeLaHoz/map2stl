@@ -1,0 +1,35 @@
+"""POST /api/cache/prune: dry run by default, deletes only with dry_run=false."""
+from fastapi.testclient import TestClient
+
+import geo2stl.cache as cache_mod
+from app.server import server
+from app.server.core.cache import NAMESPACE_TTL
+
+
+def _expired(tmp_path, monkeypatch):
+    import os
+    import time
+    monkeypatch.setattr(cache_mod, "CACHE_ROOT", tmp_path)
+    f = tmp_path / "dem" / "old.tif"
+    f.parent.mkdir()
+    f.write_bytes(b"x")
+    past = time.time() - NAMESPACE_TTL["dem"] - 60
+    os.utime(f, (past, past))
+    return f
+
+
+def test_prune_defaults_to_dry_run(tmp_path, monkeypatch):
+    f = _expired(tmp_path, monkeypatch)
+    r = TestClient(server.app).post("/api/cache/prune")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["dry_run"] is True
+    assert body["by_namespace"]["dem"]["ttl"] == 1
+    assert f.exists()
+
+
+def test_prune_deletes_with_dry_run_false(tmp_path, monkeypatch):
+    f = _expired(tmp_path, monkeypatch)
+    r = TestClient(server.app).post("/api/cache/prune?dry_run=false")
+    assert r.json()["by_namespace"]["dem"] == 1
+    assert not f.exists()

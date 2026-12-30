@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ def _request(cov: str, north: float, south: float, east: float, west: float) -> 
               ("SUBSET", f"lat({south:.6f},{north:.6f})"),
               ("SUBSET", f"long({west:.6f},{east:.6f})")]
     try:
-        resp = requests.get(WCS_URL, params=params, timeout=180)
+        resp = net.get(WCS_URL, params=params, timeout=180)
     except requests.RequestException as exc:
         raise RuntimeError(f"IDEE MDT: {WCS_URL} unreachable ({exc})") from exc
     if resp.status_code != 200 or resp.content[:2] not in (b"II", b"MM"):

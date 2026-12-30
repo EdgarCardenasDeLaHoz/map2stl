@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from geo2stl import net
+
 logger = logging.getLogger(__name__)
 
 #: Natural Earth archives per border kind (``cultural`` theme, 10 m scale).
@@ -48,11 +50,10 @@ def border_lines(kind: str):
             name = NE_FILES[kind]
             path = _cache_dir() / name
             if not path.exists():
-                import requests
                 path.parent.mkdir(parents=True, exist_ok=True)
                 url = f"https://naciscdn.org/naturalearth/10m/cultural/{name}"
                 logger.info("Downloading Natural Earth borders: %s", url)
-                resp = requests.get(url, timeout=120)
+                resp = net.get(url, timeout=120)
                 resp.raise_for_status()
                 tmp = path.with_suffix(".part")
                 tmp.write_bytes(resp.content)
@@ -167,11 +168,10 @@ def country_polygons():
         if gdf is None:
             path = _cache_dir() / NE_COUNTRIES
             if not path.exists():
-                import requests
                 path.parent.mkdir(parents=True, exist_ok=True)
                 url = f"https://naciscdn.org/naturalearth/10m/cultural/{NE_COUNTRIES}"
                 logger.info("Downloading Natural Earth countries: %s", url)
-                resp = requests.get(url, timeout=120)
+                resp = net.get(url, timeout=120)
                 resp.raise_for_status()
                 tmp = path.with_suffix(".part")
                 tmp.write_bytes(resp.content)

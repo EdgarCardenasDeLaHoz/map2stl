@@ -157,8 +157,8 @@ def test_refused_session_is_reinitialised_once(monkeypatch, tmp_path):
         status_code = 200
         content = buf.getvalue()
 
-    import requests
-    monkeypatch.setattr(requests, "get", lambda url, timeout=30: _Resp())
+    from geo2stl import net
+    monkeypatch.setattr(net, "get", lambda url, timeout=30: _Resp())
     out = sat._ee_download(1, 0, 1, 0, 10, "esa", False,
                            tmp_path / "x.joblib", tmp_path / "x.meta")
     assert out.shape == (4, 4)

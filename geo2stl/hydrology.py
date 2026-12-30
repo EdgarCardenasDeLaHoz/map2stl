@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 from numpy2stl.raster import burn_polygons
 
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
 
 logger = logging.getLogger(__name__)
@@ -60,18 +61,17 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
         Dict with 'type'='FeatureCollection' and 'features' list, or None if failed
     """
     try:
-        import geopandas as gpd
-        import requests
+        import geopandas as gpd  # noqa: F401
     except ImportError:
         logger.warning(
-            "geopandas or requests not installed for hydrology fetch")
+            "geopandas not installed for hydrology fetch")
         return None
 
     url = f"https://naciscdn.org/naturalearth/{scale_m}m/physical/ne_{scale_m}m_rivers_lake_centerlines.zip"
 
     try:
         logger.info(f"Fetching Natural Earth {scale_m}m rivers from {url}")
-        resp = requests.get(url, timeout=30)
+        resp = net.get(url, timeout=30)
         resp.raise_for_status()
 
         with zipfile.ZipFile(io.BytesIO(resp.content)) as z:
@@ -521,14 +521,9 @@ def _download_zip(region: str, dest: Path) -> bool:
     if not url:
         logger.error("No HydroRIVERS URL for region '%s'", region)
         return False
-    try:
-        import requests
-    except ImportError:
-        logger.error("requests not installed; cannot download HydroRIVERS")
-        return False
     logger.info("Downloading HydroRIVERS region '%s' from %s ...", region, url)
     try:
-        resp = requests.get(url, timeout=120, stream=True)
+        resp = net.get(url, timeout=120, stream=True)
         resp.raise_for_status()
         with open(dest, "wb") as fh:
             for chunk in resp.iter_content(chunk_size=1 << 20):

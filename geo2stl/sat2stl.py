@@ -26,6 +26,7 @@ import time
 import numpy as np
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, bbox_size_m
 from geo2stl.geo import m_per_deg_lon as _m_per_deg_lon
 
@@ -546,7 +547,6 @@ def _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path):
     """fetch_bbox_image after a disk-cache miss: download from Earth Engine and cache it."""
     from io import BytesIO
 
-    import requests
     from PIL import Image
 
     initialize_earth_engine()
@@ -604,7 +604,7 @@ def _ee_download(N, S, E, W, scale, dataset, use_cache, cache_path, meta_path):
             _ee_status_cache.update(ok=False, error=str(e2), checked_at=time.time())
             raise
 
-    response = requests.get(url, timeout=30)
+    response = net.get(url, timeout=30)
     if response.status_code != 200:
         logger.error("Earth Engine request failed: status=%s", response.status_code)
         return None

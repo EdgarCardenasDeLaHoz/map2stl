@@ -49,6 +49,7 @@ from pathlib import Path
 
 import numpy as np
 
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_SPHERE, m_per_deg_lon
 
 logger = logging.getLogger(__name__)
@@ -740,11 +741,10 @@ def natural_earth_river_features(north: float, south: float, east: float, west: 
         name = f"ne_{scale_m}m_rivers_lake_centerlines.zip"
         path = Path(_gc.CACHE_ROOT) / "natural_earth" / name
         if not path.exists():
-            import requests
             path.parent.mkdir(parents=True, exist_ok=True)
             url = f"https://naciscdn.org/naturalearth/{scale_m}m/physical/{name}"
             logger.info("Downloading Natural Earth rivers: %s", url)
-            resp = requests.get(url, timeout=60)
+            resp = net.get(url, timeout=60)
             resp.raise_for_status()
             tmp = path.with_suffix(".part")
             tmp.write_bytes(resp.content)

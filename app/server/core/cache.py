@@ -162,7 +162,8 @@ def _is_orphan(stem: str, names: set[str]) -> bool:
 
 def prune_cache(namespace: str, ttl_seconds: int | None = None,
                 max_entries: int = MAX_ENTRIES_PER_NAMESPACE,
-                max_bytes: int | None = None) -> int:
+                max_bytes: int | None = None,
+                dry_run: bool = False) -> int | dict[str, int]:
     """Delete stale, orphaned or excess entries from ``CACHE_ROOT/namespace``.
 
     Files are grouped into entries by key (:func:`_entry_stem`), and an entry's
@@ -176,11 +177,13 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
        is given, their total size is at most *max_bytes*.
 
     Only plain files directly inside the namespace directory are touched.
-    Returns the number of files deleted.
+    Returns the number of files deleted. With *dry_run* nothing is deleted and
+    the return is instead ``{"orphan": n, "ttl": n, "count_cap": n, "bytes": b}``:
+    the files (and their total size) each reason would remove.
     """
     d = _gc.CACHE_ROOT / namespace
     if not d.is_dir():
-        return 0
+        return {"orphan": 0, "ttl": 0, "count_cap": 0, "bytes": 0} if dry_run else 0
 
     ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
         namespace, 7 * 86400)
@@ -188,10 +191,15 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
         max_entries = 1 << 60       # live handles: only the TTL (and a byte cap) apply
     now = time.time()
     deleted = 0
+    by_reason = {"orphan": 0, "ttl": 0, "count_cap": 0, "bytes": 0}
 
-    def _unlink(paths) -> None:
+    def _unlink(paths, reason: str, sizes: dict[Path, int]) -> None:
         nonlocal deleted
         for p in paths:
+            if dry_run:
+                by_reason[reason] += 1
+                by_reason["bytes"] += sizes.get(p, 0)
+                continue
             try:
                 p.unlink()
                 deleted += 1
@@ -211,7 +219,7 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
             continue
         if f.name.endswith(".tmp"):
             if now - st.st_mtime > ORPHAN_GRACE_SECONDS:
-                _unlink([f])
+                _unlink([f], "orphan", {f: st.st_size})
             continue
         groups.setdefault(_entry_stem(f.name), []).append((f, st.st_mtime, st.st_size))
 
@@ -220,11 +228,14 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
         paths = [p for p, _, _ in items]
         newest = max(m for _, m, _ in items)
         age = now - newest
-        if age > ttl or (age > ORPHAN_GRACE_SECONDS
-                         and _is_orphan(stem, {p.name for p in paths})):
-            _unlink(paths)
+        sizes = {p: s for p, _, s in items}
+        if age > ttl:
+            _unlink(paths, "ttl", sizes)
+        elif (age > ORPHAN_GRACE_SECONDS
+              and _is_orphan(stem, {p.name for p in paths})):
+            _unlink(paths, "orphan", sizes)
         else:
-            surviving.append((newest, sum(s for _, _, s in items), paths))
+            surviving.append((newest, sum(sizes.values()), paths))
 
     # Over a cap: evict whole entries, oldest first.
     surviving.sort(key=lambda e: e[0])
@@ -233,17 +244,25 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
     for _, size, paths in surviving:
         if n <= max_entries and (max_bytes is None or total <= max_bytes):
             break
-        _unlink(paths)
+        _unlink(paths, "count_cap", {})
+        if dry_run:
+            by_reason["bytes"] += size
         n -= 1
         total -= size
 
+    if dry_run:
+        return by_reason
     if deleted:
         logger.info(f"prune_cache({namespace}): deleted {deleted} files")
     return deleted
 
 
-def prune_all_caches() -> dict[str, int]:
+def prune_all_caches(dry_run: bool = False) -> dict[str, Any]:
     """Prune all known namespaces. Returns {namespace: deleted_count}.
+
+    With *dry_run* nothing is deleted and each value is the by-reason split from
+    :func:`prune_cache` (``orphan``, ``ttl``, ``count_cap``, ``bytes``); the upload
+    namespace reports ``{"ttl": n, "bytes": 0}``.
 
     Only the namespaces in ``NAMESPACE_TTL``: ``esa_lc``, ``ee``, ``ndsm``,
     and others have no TTL and are never pruned (giving every
@@ -251,8 +270,8 @@ def prune_all_caches() -> dict[str, int]:
     """
     results: dict[str, int] = {}
     for ns in list(NAMESPACE_TTL.keys()):
-        results[ns] = prune_cache(ns)
-    results[UPLOAD_NAMESPACE] = prune_upload_dirs()
+        results[ns] = prune_cache(ns, dry_run=dry_run)
+    results[UPLOAD_NAMESPACE] = prune_upload_dirs(dry_run=dry_run)
     return results
 
 
@@ -343,17 +362,19 @@ def clear_bbox_cache(north: float, south: float,
 UPLOAD_NAMESPACE = "mesh_imports"
 
 
-def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None) -> int:
+def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None,
+                      dry_run: bool = False) -> int | dict[str, int]:
     """Delete upload directories under *root* (default ``CACHE_ROOT/mesh_imports``)
     whose newest file is older than the TTL (``NAMESPACE_TTL['mesh_imports']``,
     else 7 days). Whole directories go, like entries in :func:`prune_cache`.
     ``library_sessions`` (keyed scratch, not uploads) is pruned by the same age rule.
-    Returns the number of directories removed.
+    Returns the number of directories removed; with *dry_run* it deletes nothing
+    and returns ``{"ttl": n, "bytes": 0}`` (the directories that would go).
     """
     import shutil
     base = root if root is not None else _gc.CACHE_ROOT / UPLOAD_NAMESPACE
     if not base.is_dir():
-        return 0
+        return {"ttl": 0, "bytes": 0} if dry_run else 0
     ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
         UPLOAD_NAMESPACE, 7 * 86400)
     now = time.time()
@@ -382,11 +403,16 @@ def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None) 
     removed = 0
     for d in dirs:
         if now - _newest(d) > ttl:
+            if dry_run:
+                removed += 1
+                continue
             try:
                 shutil.rmtree(d)
                 removed += 1
             except OSError:
                 logger.debug('Could not delete upload dir during prune', exc_info=True)
+    if dry_run:
+        return {"ttl": removed, "bytes": 0}
     if removed:
         logger.info(f"prune_upload_dirs: removed {removed} directories")
     return removed

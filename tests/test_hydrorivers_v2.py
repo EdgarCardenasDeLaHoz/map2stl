@@ -72,7 +72,7 @@ def test_v2_from_old_parquet_is_lean_sorted_and_row_grouped(cache, monkeypatch):
 
 
 def test_v2_from_zip_leaves_no_shapefile_or_temp_zip(cache, monkeypatch, tmp_path_factory):
-    import requests
+    from geo2stl import net
     src = tmp_path_factory.mktemp("shp")
     _reaches().to_file(src / "HydroRIVERS_v10_eu.shp")
     zbytes = tmp_path_factory.mktemp("zip") / "eu.zip"
@@ -84,7 +84,7 @@ def test_v2_from_zip_leaves_no_shapefile_or_temp_zip(cache, monkeypatch, tmp_pat
     resp = SimpleNamespace(
         iter_content=lambda chunk_size=0: [data[i:i + 1000] for i in range(0, len(data), 1000)],
         raise_for_status=lambda: None)
-    monkeypatch.setattr(requests, "get", lambda *a, **k: resp)
+    monkeypatch.setattr(net, "get", lambda *a, **k: resp)
 
     assert hy._ensure_region_parquet("eu", "o3") is not None
     names = sorted(p.name for p in cache.iterdir())

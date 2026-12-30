@@ -113,3 +113,21 @@ async def clear_region_cache(
         "by_namespace": results["deleted"],
         "skipped_no_bbox": results["skipped_no_bbox"],
     })
+
+
+@router.post("/api/cache/prune")
+async def prune_cache_endpoint(
+    dry_run: bool = Query(True, description="Report what would be deleted and delete "
+                                            "nothing (default). Pass false to delete."),
+):
+    """Prune expired, orphaned and over-cap cache entries, per namespace.
+
+    A dry run returns, per namespace, the files each reason (``orphan``, ``ttl``,
+    ``count_cap``) would remove and their ``bytes``. ``dry_run=false`` deletes and
+    returns the files deleted per namespace.
+    """
+    from app.server.core.cache import prune_all_caches
+
+    results = await asyncio.to_thread(prune_all_caches, dry_run)
+    return JSONResponse(content={"status": "success", "dry_run": dry_run,
+                                 "by_namespace": results})

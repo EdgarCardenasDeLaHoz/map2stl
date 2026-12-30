@@ -419,3 +419,28 @@ class TestDemHandleNamespace:
         assert "dem_handle" not in out["deleted"] and "dem_handle" not in out["skipped_no_bbox"]
         assert (patched_cache / "dem_handle" / "k.npz").exists()
         assert not (patched_cache / "dem" / "k.npz").exists()
+
+
+class TestPruneDryRun:
+    def _populate(self, root):
+        d = root / "dem"
+        ttl = NAMESPACE_TTL["dem"]
+        _touch(d / "expired.tif", ttl + 1)
+        _touch(d / "half.json", OLD)  # sidecar with no payload
+        for i in range(201):
+            _touch(d / f"fresh{i:03d}.tif", i)  # one over the 200 cap
+        return d
+
+    def test_dry_run_reports_by_reason_and_deletes_nothing(self, patched_cache):
+        d = self._populate(patched_cache)
+        before = sorted(p.name for p in d.iterdir())
+        r = prune_cache("dem", dry_run=True)
+        assert (r["ttl"], r["orphan"], r["count_cap"]) == (1, 1, 1)
+        assert r["bytes"] == 3
+        assert sorted(p.name for p in d.iterdir()) == before
+
+    def test_real_run_deletes_exactly_those(self, patched_cache):
+        d = self._populate(patched_cache)
+        assert prune_cache("dem") == 3
+        assert not (d / "expired.tif").exists() and not (d / "half.json").exists()
+        assert len(list(d.iterdir())) == 200
