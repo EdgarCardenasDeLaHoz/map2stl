@@ -31,7 +31,7 @@ from ._core.types import BuildingRecord
 from ._core.util import _polygon_area_m2
 from .region_types import RegionBBox
 
-#: The map2stl regions database (the app's ``core.db.DB_PATH``).
+#: The map2stl regions database (the app's ``core.storage.db.DB_PATH``).
 REGIONS_DB = Path(__file__).resolve().parents[2] / "data.db"
 
 

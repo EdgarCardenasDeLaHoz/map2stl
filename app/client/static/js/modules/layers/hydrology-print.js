@@ -21,7 +21,7 @@ import { selectedDemSource } from '../dem/dem-source.js';
 /**
  * Longest ground side (km) from which a region counts as large for rivers: smooth river
  * channels turn on ('auto'), and loading warns it is slow. Same value as
- * app/server/core/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM.
+ * app/server/core/export/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM.
  */
 export const LARGE_RIVER_REGION_KM = 200;
 

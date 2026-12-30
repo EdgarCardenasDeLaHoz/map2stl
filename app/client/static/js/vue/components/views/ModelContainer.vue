@@ -876,7 +876,7 @@ const FIELD_RANGE = {
   exaggeration: { min: 0.1, max: 10, step: 0.1 },
   fitHeight: { min: 1, max: 200, step: 1 },
 } as const;
-// Defaults shared with the server (app/server/core/export_params.py::ExportContext).
+// Defaults shared with the server (app/server/core/export/export_params.py::ExportContext).
 const DEFAULT_FIT_HEIGHT_MM = 20;
 const DEFAULT_BASE_MM = 5;
 

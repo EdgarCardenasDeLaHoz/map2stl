@@ -105,7 +105,7 @@ def test_laea_wings_nan_count():
 
 
 def test_none_terrain_stl_bytes():
-    from app.server.core.export import _parse_export_params, _prepare_export_mesh
+    from app.server.core.export.export import _parse_export_params, _prepare_export_mesh
 
     rng = np.random.default_rng(3)
     h, w = 24, 30

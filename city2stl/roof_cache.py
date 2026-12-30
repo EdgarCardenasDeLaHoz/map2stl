@@ -3,7 +3,7 @@
 Classifying a city's untagged roofs (``roof_classifier.classify_roof_shapes`` with the
 ``roof_shape_gbm`` checkpoint) costs about 11 ms a building, so Granada's 24k buildings
 took minutes on every server start: the result only lived in an in-memory memo
-(``app/server/core/city_data.py::with_roof_shapes``). This keeps each answer in
+(``app/server/core/city/city_data.py::with_roof_shapes``). This keeps each answer in
 ``<CACHE_ROOT>/roof_shapes.sqlite`` keyed by what the model reads, so a restart, a
 preview after an export, or a slightly moved box classifies only the footprints it has
 not seen.

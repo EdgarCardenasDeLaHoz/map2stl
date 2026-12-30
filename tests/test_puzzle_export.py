@@ -1,4 +1,4 @@
-"""Terrain jigsaw puzzle export (app/server/core/export.generate_puzzle + core/puzzle.py)."""
+"""Terrain jigsaw puzzle export (app/server/core/export/export.generate_puzzle + core/export/puzzle.py)."""
 
 import io
 import json
@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 import trimesh
 
-from app.server.core.export import generate_puzzle
-from app.server.core.export_tasks import ExportTask
-from app.server.core.puzzle import (
+from app.server.core.export.export import generate_puzzle
+from app.server.core.export.export_tasks import ExportTask
+from app.server.core.export.puzzle import (
     CHAMFER_MM,
     CORNER_RADIUS_MM,
     DEFAULT_CLEARANCE_MM,
@@ -105,8 +105,8 @@ class TestGeneratePuzzle:
 
     def test_pieces_conserve_the_model(self):
         """Pieces add up to the whole terrain apart from the clearance gaps."""
-        from app.server.core.export import _prepare_export_mesh
-        from app.server.core.export_params import _parse_export_params
+        from app.server.core.export.export import _prepare_export_mesh
+        from app.server.core.export.export_params import _parse_export_params
 
         data = _puzzle_request(cols=3, rows=2, height=60, width=90, clearance_mm=0.0,
                                corner_radius_mm=0.0, chamfer_mm=0.0, engrave_ids=False)
@@ -159,8 +159,8 @@ class TestPrintability:
     """FDM fit defaults: 0.45 mm clearance, 0.5 mm corner radius, 0.4 mm bottom chamfer."""
 
     def test_defaults_reach_the_cut(self):
-        from app.server.core.export import puzzle_spec
-        from app.server.core.puzzle import Heightfield
+        from app.server.core.export.export import puzzle_spec
+        from app.server.core.export.puzzle import Heightfield
 
         z = np.full((61, 91), 6.0)
         hf = Heightfield(z_mm=z, mm_per_px=1.0, max_error=0.05)
@@ -176,7 +176,7 @@ class TestPrintability:
 
     def test_april_recipe_reaches_the_spec(self):
         """Region split group (classic knob, 0.3 clearance, no radius, no bevel) maps through."""
-        from app.server.core.export import puzzle_spec
+        from app.server.core.export.export import puzzle_spec
 
         spec = puzzle_spec({"split_cols": 3, "split_rows": 2, "knob_shape": "classic",
                             "clearance_mm": 0.3, "corner_radius_mm": 0.0, "chamfer_mm": 0.0})
@@ -192,7 +192,7 @@ class TestPrintability:
         assert '"knob_shape": "notched"' in src and '"chamfer_mm": 0.4' in src
 
     def test_zero_turns_them_off(self):
-        from app.server.core.puzzle import Heightfield
+        from app.server.core.export.puzzle import Heightfield
 
         hf = Heightfield(z_mm=np.full((61, 91), 6.0), mm_per_px=1.0, max_error=0.05)
         pieces, _ = cut_pieces({"cols": 3, "rows": 2, "engrave": False, "clearance_mm": 0,
@@ -222,7 +222,7 @@ class TestPrintability:
         assert knob_size(small, small, {"knob_shape": "legacy"}) == (50.0, 10.0)
 
     def test_legacy_cut_leaves_only_the_tab_clearance(self):
-        from app.server.core.puzzle import Heightfield
+        from app.server.core.export.puzzle import Heightfield
 
         # columns 200 mm, rows 180 mm (z_mm rows are y)
         hf = Heightfield(z_mm=np.full((361, 401), 6.0), mm_per_px=1.0, max_error=0.05)
@@ -251,7 +251,7 @@ class TestPrintability:
 
 
 def test_volume_check_reports_kept_fraction_and_open_pieces():
-    from app.server.core.puzzle import Heightfield, volume_check
+    from app.server.core.export.puzzle import Heightfield, volume_check
 
     box = trimesh.creation.box(extents=(10.0, 10.0, 2.0))
     half = trimesh.creation.box(extents=(5.0, 10.0, 2.0))
@@ -288,7 +288,7 @@ class TestTabsPerEdge:
             assert tabs_per_edge(big, big, {"knob_shape": shape}) == 1
 
     def test_cut_conserves_volume_with_two_tabs(self):
-        from app.server.core.puzzle import Heightfield
+        from app.server.core.export.puzzle import Heightfield
 
         z = 5.0 + np.add.outer(np.sin(np.arange(161) / 17.0), np.cos(np.arange(161) / 13.0))
         hf = Heightfield(z_mm=z, mm_per_px=1.0, max_error=0.05)    # 160 x 160 mm
@@ -357,8 +357,8 @@ class TestTwoTabsBooleanPath:
 
 def test_recipe_keeps_tabs_per_edge():
     """The recipe stores the request's settings verbatim, nested puzzle spec included."""
-    from app.server.core.export_params import ExportContext
-    from app.server.core.recipe import build_recipe, recipe_bytes
+    from app.server.core.export.export_params import ExportContext
+    from app.server.core.export.recipe import build_recipe, recipe_bytes
 
     data = _puzzle_request(puzzle={"cols": 2, "rows": 2, "tabs_per_edge": 2}, tabs_per_edge=2)
     ctx = ExportContext.from_request(data)
@@ -368,14 +368,14 @@ def test_recipe_keeps_tabs_per_edge():
 
 
 def test_flat_tabs_per_edge_reaches_the_puzzle_spec():
-    from app.server.core.export import puzzle_spec
+    from app.server.core.export.export import puzzle_spec
     assert puzzle_spec({"knob_shape": "notched", "tabs_per_edge": 1})["tabs_per_edge"] == 1
 
 
 def test_uncut_axis_does_not_limit_the_tab_depth():
     import numpy as np
 
-    from app.server.core.puzzle import fit_depth
+    from app.server.core.export.puzzle import fit_depth
     spec = {"piece_mm": 215}
     # 210 mm uncut in x, two 200 mm cells in y: room comes from y only (15 mm)
     assert fit_depth(np.array([0.0, 210.0]), np.array([0.0, 200.0, 400.0]), spec) == 15.0

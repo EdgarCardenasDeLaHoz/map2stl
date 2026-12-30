@@ -1,7 +1,7 @@
 """Untagged ruins and fortress enclosures default to 3 m, not 10 m, and a
 ruin's levels tag is ignored (city2stl.heights.low_height_override /
 apply_low_default_heights, and the
-post-cache pass app.server.core.city_data.with_low_default_heights)."""
+post-cache pass app.server.core.city.city_data.with_low_default_heights)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import box
 
-from app.server.core.city_data import with_low_default_heights
+from app.server.core.city.city_data import with_low_default_heights
 from city2stl.heights import (
     LOW_DEFAULT_HEIGHT_M,
     _fill_heights,

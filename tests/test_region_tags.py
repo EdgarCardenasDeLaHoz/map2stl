@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from app.server.core import region_tags as rt
+from app.server.core.storage import region_tags as rt
 
 
 def _box(name, half=0.05, **extra):
@@ -42,7 +42,7 @@ def _tags(client, name):
 
 
 def test_migration_adds_columns_keeps_rows(tmp_path):
-    from app.server.core import db
+    from app.server.core.storage import db
     p = tmp_path / "old.db"
     c = sqlite3.connect(p)
     c.execute("CREATE TABLE regions (name TEXT PRIMARY KEY, label TEXT, description TEXT, "
@@ -102,7 +102,7 @@ def test_detection(client, no_net, monkeypatch):
         if row["name"] == "Boom":
             raise RuntimeError("overpass down")
         return no_net.counts.get(row["name"], 0)
-    import app.server.core.region_tags as m
+    import app.server.core.storage.region_tags as m
     monkeypatch.setattr(m, "_count_pistes", count)
     st = _run(client)
     assert st["status"] == "done" and st["error"] is None

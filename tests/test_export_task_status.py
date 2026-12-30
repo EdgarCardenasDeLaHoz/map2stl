@@ -1,4 +1,4 @@
-"""Export task status heartbeat (app/server/core/export_tasks.py).
+"""Export task status heartbeat (app/server/core/export/export_tasks.py).
 
 The client polls ``/api/export/status`` and gives up only after a stall (no
 status change and no heartbeat for 3 min), not after a fixed wall-clock time,
@@ -8,7 +8,7 @@ so the status must say whether the worker is still alive.
 import threading
 import time
 
-import app.server.core.export_tasks as et
+import app.server.core.export.export_tasks as et
 
 
 def _register(task):
@@ -80,7 +80,7 @@ def test_status_route_includes_heartbeat(client):
 def test_identical_city_build_joins_the_running_one(monkeypatch):
     """The viewer and the Download button can ask for the same city model a second
     apart; the second request must join the running build, not start another."""
-    import app.server.core.city_model_task as cmt
+    import app.server.core.export.city_model_task as cmt
     release = threading.Event()
     started = []
 

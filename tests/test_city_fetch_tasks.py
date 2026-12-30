@@ -32,7 +32,7 @@ def _wait(client, task_id, until=("done", "error", "cancelled"), timeout=30.0):
 
 @pytest.fixture(autouse=True)
 def _no_height_enhancement():
-    with patch("app.server.core.city_data.enhance_city_data", side_effect=lambda d, *a: d):
+    with patch("app.server.core.city.city_data.enhance_city_data", side_effect=lambda d, *a: d):
         yield
 
 
@@ -47,7 +47,7 @@ def test_start_reports_layers_then_result_matches_sync_payload(client, tmp_data_
             progress(name, "done")
         return out
 
-    with patch("app.server.core.city_data.fetch_osm_data", side_effect=fake_fetch):
+    with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=fake_fetch):
         start = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS})
         assert start.status_code == 200
         body = start.json()
@@ -70,10 +70,10 @@ def test_start_reports_layers_then_result_matches_sync_payload(client, tmp_data_
 
 
 def test_cached_layers_report_cached_without_fetching(client, tmp_data_dir):
-    with patch("app.server.core.city_data.fetch_osm_data",
+    with patch("app.server.core.city.city_data.fetch_osm_data",
                return_value={name: _fc() for name in LAYERS}):
         client.post("/api/cities", json={**BBOX, "layers": LAYERS})   # warm the cache
-    with patch("app.server.core.city_data.fetch_osm_data",
+    with patch("app.server.core.city.city_data.fetch_osm_data",
                side_effect=AssertionError("must not fetch")):
         task_id = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS}).json()["task_id"]
         final = _wait(client, task_id)
@@ -86,7 +86,7 @@ def test_upstream_failure_marks_unfinished_layers_failed(client, tmp_data_dir):
         progress("buildings", "fetching")
         raise RuntimeError("All 2 Overpass mirror(s) failed")
 
-    with patch("app.server.core.city_data.fetch_osm_data", side_effect=boom):
+    with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=boom):
         task_id = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS}).json()["task_id"]
         final = _wait(client, task_id)
     assert final["status"] == "error"
@@ -116,7 +116,7 @@ def test_cancel_stops_remaining_layers_and_discards_result(client, tmp_data_dir)
             progress(name, "done")
         return out
 
-    with patch("app.server.core.city_data.fetch_osm_data", side_effect=slow_fetch):
+    with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=slow_fetch):
         task_id = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS}).json()["task_id"]
         assert first_started.wait(2)
         cancelled = client.post(f"/api/cities/cancel/{task_id}").json()
@@ -141,7 +141,7 @@ def test_identical_running_request_joins_the_existing_task(client, tmp_data_dir)
         release.wait(2)
         return {name: _fc() for name in LAYERS}
 
-    with patch("app.server.core.city_data.fetch_osm_data", side_effect=slow_fetch):
+    with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=slow_fetch):
         a = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS}).json()
         b = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS}).json()
         release.set()

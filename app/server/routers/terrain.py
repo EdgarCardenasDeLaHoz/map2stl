@@ -1,7 +1,7 @@
 """
 Terrain / elevation routes: DEM preview, water mask, raw DEM, merge, sources.
 
-All heavy lifting is in core.dem and core.cache; this module is a thin
+All heavy lifting is in core.dem and core.storage.cache; this module is a thin
 HTTP adapter that parses requests, delegates, and formats responses.
 
 The routes live in the ``_terrain`` subpackage (F-UNIFY splits), one module per

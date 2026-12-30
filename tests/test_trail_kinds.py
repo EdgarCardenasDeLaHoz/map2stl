@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from app.server.core import city_model_task as cmt
+from app.server.core.export import city_model_task as cmt
 from city2stl import city_model as cm
 
 

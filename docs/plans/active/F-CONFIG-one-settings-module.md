@@ -25,7 +25,7 @@ Counted 2026-12-30 (`grep -rn "environ|getenv"` over `app geo2stl city2stl`, tes
 | `MAP2STL_DB_PATH` | `core/storage/db.py::DB_PATH` | import | app |
 | `MAP2STL_MICROPOLITAN_DIR` (alias `STRM2STL_…`) | `app/server/config.py::MICROPOLITAN_STL_DIR`; cited in `core/registration/mesh_import.py` | import | app |
 | `MAP2STL_BENCHMARK_SCORES_DIR` | `core/city/benchmark_scores.py` | call | app |
-| `MAP2STL_CURA_DIR` | `core/export/slicer.py`; cited in `routers/print.py` | call | app |
+| `MAP2STL_CURA_DIR` | `core/export/export/slicer.py`; cited in `routers/print.py` | call | app |
 | `MAP2STL_GCODE_DIRS`, `MAP2STL_PRINTED_DIRS` | `core/storage/printed_models.py` (path lists) | call | app |
 | `MAP2STL_REGISTRATION_REPORT_ROOTS` (alias `STRM2STL_…`) | `routers/reports.py` | call | app |
 | `MAP2STL_USAGE_DIR`, `MAP2STL_USAGE_LOG` | `routers/usage.py` | call | app |

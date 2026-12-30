@@ -122,7 +122,7 @@ async def diagnostics(request: Request):
     Optional query params ``north/south/east/west`` add a coverage probe for
     the currently-selected region.
     """
-    from app.server.core.cache import CACHE_ROOT
+    from app.server.core.storage.cache import CACHE_ROOT
     cache_path = Path(CACHE_ROOT)
 
     size_mb, size_complete = await asyncio.to_thread(_dir_size, cache_path)

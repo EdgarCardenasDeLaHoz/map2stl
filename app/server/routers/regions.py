@@ -2,7 +2,7 @@
 routers/regions.py — /api/regions/* CRUD endpoints.
 
 Extracted from location_picker.py (backend refactor, step 6).
-Step 12: reads/writes SQLite via core/db.py.
+Step 12: reads/writes SQLite via core/storage/db.py.
 """
 
 from __future__ import annotations
@@ -15,9 +15,9 @@ import sqlite3
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app.server.core.db import get_db, init_db
-from app.server.core.printed_models import printed_report
-from app.server.core.region_tags import (
+from app.server.core.storage.db import get_db, init_db
+from app.server.core.storage.printed_models import printed_report
+from app.server.core.storage.region_tags import (
     dump_tags,
     get_status,
     parse_tags,
@@ -170,7 +170,7 @@ async def list_regions():
 
 @router.get("/api/regions/printed")
 async def printed_regions():
-    """Regions that have a printed model file (``core/printed_models.py``); scans in a thread."""
+    """Regions that have a printed model file (``core/storage/printed_models.py``); scans in a thread."""
     try:
         _ensure_db()
         with get_db() as conn:
@@ -439,7 +439,7 @@ async def save_region_settings_route(name: str, request: Request):
 @router.get("/api/regions/{name}/landmarks")
 async def get_region_landmarks(name: str):
     """``{"name", "overrides": {osm_id: spec}}`` stored for the region."""
-    from app.server.core.landmarks import load_region_overrides
+    from app.server.core.city.landmarks import load_region_overrides
     try:
         return JSONResponse(content={"name": name, "overrides": load_region_overrides(name)})
     except sqlite3.Error as e:
@@ -453,7 +453,7 @@ async def get_region_landmark_parts(name: str):
     model applies (``data/landmarks/*_parts.json`` under the region's stored overrides, a stored
     spec winning its outline as in ``city2stl.landmarks.parts_file_overrides``), so the Extrude
     quick view can draw the same part heights."""
-    from app.server.core.landmarks import load_region_overrides
+    from app.server.core.city.landmarks import load_region_overrides
     from city2stl.landmarks import LandmarkError, load_parts_files
     try:
         specs = {**load_parts_files(), **load_region_overrides(name)}
@@ -470,7 +470,7 @@ async def get_region_landmark_parts(name: str):
 @router.put("/api/regions/{name}/landmarks/{osm_id:path}")
 async def save_region_landmark(name: str, osm_id: str, request: Request):
     """Store one override: body ``{"kind": "osm"|"mesh"|"ndsm"|"height", ...}`` (city2stl.landmarks)."""
-    from app.server.core.landmarks import save_region_override
+    from app.server.core.city.landmarks import save_region_override
     from city2stl.landmarks import LandmarkError
     try:
         spec = await request.json()
@@ -487,7 +487,7 @@ async def save_region_landmark(name: str, osm_id: str, request: Request):
 @router.delete("/api/regions/{name}/landmarks/{osm_id:path}")
 async def delete_region_landmark(name: str, osm_id: str):
     """Remove one stored override (the building goes back to its OSM tags)."""
-    from app.server.core.landmarks import delete_region_override
+    from app.server.core.city.landmarks import delete_region_override
     if not delete_region_override(name, osm_id):
         return JSONResponse(content={"error": f"No override for {osm_id} in '{name}'"}, status_code=404)
     return JSONResponse(content={"status": "deleted", "name": name, "osm_id": osm_id})

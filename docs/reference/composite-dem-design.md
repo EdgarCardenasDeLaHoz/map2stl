@@ -12,7 +12,7 @@ _Last updated: 2026-09-28 (banner and paths; body as written 2026-04-19)_
 >   (buildings, roads, waterways, walls) are 2D preview and never reach the mesh terrain — the city
 >   model builds them as vector features. Filtered client-side by
 >   `app/client/static/js/modules/layers/composite-spec.js::FEATURE_SOURCES` and server-side by
->   `app/server/core/export_params.py::mesh_composite_layers`. Why:
+>   `app/server/core/export/export_params.py::mesh_composite_layers`. Why:
 >   [decisions/mesh-pipeline.md](../decisions/mesh-pipeline.md).
 > - The browser merge module (dem-merge.js) was removed; `/api/composite/dem-merge` remains as a
 >   server route.

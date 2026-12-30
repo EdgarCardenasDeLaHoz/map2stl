@@ -3,7 +3,7 @@
 _Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
 
 Scope: split `model-viewer.js`, `ModelContainer.vue`, `city2stl/city_model.py`,
-`geo2stl/projections.py`, `geo2stl/dem.py` and `app/server/core/city_data.py` into modules by
+`geo2stl/projections.py`, `geo2stl/dem.py` and `app/server/core/city/city_data.py` into modules by
 concern. No behaviour, signature, cache key or route changes; the old file stays as the entry.
 
 ## Evidence
@@ -17,7 +17,7 @@ Line counts and symbols from `grep '^def |^class |^function |^export '` on 2026-
 | `city2stl/city_model.py` | 2195 | 29 (19) | `cm.tin_solid`, `feature_polygons`, `build_layer`, `TILED_UNION_MIN` |
 | `geo2stl/projections.py` | 1503 | 34 (16) | `"geo2stl.projections.project_grid"`, `projections._sample_grid` |
 | `geo2stl/dem.py` | 1159 | 32 (13) | `fetch_opentopo_dem`, `fetch_layer_data`, `fetch_bbox_image`, `_H5_*`, `fetch_h5_dem`, `water_fraction_for_dem`, `fetch_local_dem`, `apply_water_and_depth`, `stitch_tiles_no_rasterio`, `_FALLBACK_FAILED` (6 files, incl. `tests/test_dem_sources.py`) |
-| `app/server/core/city_data.py` | 1081 | 30 (16) | `"…city_data.fetch_osm_data"` ×21, `enhance_city_data`, `with_survey_heights`, `lookup_city_layers`, `fill_layer_heights`, `read_osm_cache`, `with_roof_shapes`, `_candidates`, `with_low_default_heights` (10 files incl. `tests/conftest.py`) |
+| `app/server/core/city/city_data.py` | 1081 | 30 (16) | `"…city_data.fetch_osm_data"` ×21, `enhance_city_data`, `with_survey_heights`, `lookup_city_layers`, `fill_layer_heights`, `read_osm_cache`, `with_roof_shapes`, `_candidates`, `with_low_default_heights` (10 files incl. `tests/conftest.py`) |
 
 - **All four Python modules are monkeypatched by tests, so each keeps its path as the public
   entry** with explicit re-exports (`from .x import a, b  # noqa: F401`, no `*`).

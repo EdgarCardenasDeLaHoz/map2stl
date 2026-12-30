@@ -1,5 +1,5 @@
 """Landmark endpoints (routers/cities.py, routers/regions.py) and the city task's
-``landmark_overrides`` (core/landmarks.py, core/city_model_task.py)."""
+``landmark_overrides`` (core/city/landmarks.py, core/export/city_model_task.py)."""
 
 import io
 import json
@@ -123,7 +123,7 @@ class TestPreview:
 
 class TestCityTask:
     def _run(self, client, monkeypatch, overrides):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         monkeypatch.setattr(task_mod, "get_city_layers", lambda *a, **k: {"buildings": _fc(CATHEDRAL)})
         dem = np.full((60, 60), 500.0)

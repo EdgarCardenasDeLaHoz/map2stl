@@ -1,4 +1,4 @@
-"""Tests for core/height/train.py — U-Net height model training pipeline.
+"""Tests for core/city/height/train.py — U-Net height model training pipeline.
 
 Uses synthetic small datasets and mocks to avoid GPU or real provider calls.
 All torch-dependent tests are auto-skipped when torch is not installed.
@@ -293,10 +293,10 @@ class TestCheckpointRoundtrip:
 
 class TestCollectTiles:
     def test_unknown_city_is_skipped(self, tmp_path, caplog):
-        from app.server.core.height.train import collect_tiles
+        from app.server.core.city.height.train import collect_tiles
 
         tile_dir = tmp_path / "tiles"
-        with caplog.at_level("WARNING", logger="app.server.core.height.train"):
+        with caplog.at_level("WARNING", logger="app.server.core.city.height.train"):
             result = collect_tiles(["UnknownCityXYZ"], tile_dir=tile_dir)
         assert result == []
         assert tile_dir.is_dir()            # created even when nothing is collected
@@ -306,7 +306,7 @@ class TestCollectTiles:
     @pytest.mark.integration  # fetches Copernicus / DLR tiles (~40 s)
     def test_returns_list(self, tmp_path):
         """At minimum, the function returns a list (may be empty without network)."""
-        from app.server.core.height.train import collect_tiles
+        from app.server.core.city.height.train import collect_tiles
 
         result = collect_tiles(["Barcelona"], tile_dir=tmp_path, tiles_per_city=1)
         assert isinstance(result, list)

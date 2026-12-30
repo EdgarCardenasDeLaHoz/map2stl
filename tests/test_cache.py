@@ -1,5 +1,5 @@
 """
-Unit tests for core/cache.py.
+Unit tests for core/storage/cache.py.
 
 Tests cache key generation, array cache read/write/TTL, OSM cache read/write/TTL,
 and cache pruning.
@@ -15,7 +15,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from app.server.core.cache import (
+from app.server.core.storage.cache import (
     NAMESPACE_TTL,
     ORPHAN_GRACE_SECONDS,
     make_cache_key,
@@ -27,7 +27,7 @@ from app.server.core.cache import (
     write_array_cache_async,
     write_osm_cache,
 )
-from app.server.core.cache import _savez_fast as _savez_fast_orig
+from app.server.core.storage.cache import _savez_fast as _savez_fast_orig
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -145,7 +145,7 @@ class TestArrayCache:
 
     def test_write_failure_leaves_no_partial_files(self, patched_cache):
         """If the npz writer raises, no partial files remain."""
-        with patch("app.server.core.cache._savez_fast", side_effect=OSError("disk full")):
+        with patch("app.server.core.storage.cache._savez_fast", side_effect=OSError("disk full")):
             write_array_cache("dem", "broken", {"v": np.zeros(4)})
         assert not (patched_cache / "dem" / "broken.npz").exists()
         assert not (patched_cache / "dem" / "broken.json").exists()
@@ -154,7 +154,7 @@ class TestArrayCache:
     def test_failed_rewrite_keeps_no_temp_file(self, patched_cache):
         """A write that dies mid-way never truncates the file readers see."""
         write_array_cache("dem", "k", {"v": np.ones(4)})
-        with patch("app.server.core.cache._savez_fast", side_effect=OSError("disk full")):
+        with patch("app.server.core.storage.cache._savez_fast", side_effect=OSError("disk full")):
             write_array_cache("dem", "k", {"v": np.zeros(4)})
         assert not list((patched_cache / "dem").glob("*.tmp"))
 
@@ -342,7 +342,7 @@ class TestFastArrayWrite:
         assert info.compress_size < info.file_size
 
     def test_stored_level_also_loads(self, patched_cache, monkeypatch):
-        import app.server.core.cache as app_cache
+        import app.server.core.storage.cache as app_cache
         monkeypatch.setattr(app_cache, "_savez_fast",
                             lambda f, a: _savez_fast_orig(f, a, level=None))
         a = np.arange(6, dtype=np.float32)
@@ -352,7 +352,7 @@ class TestFastArrayWrite:
     def test_async_save_runs_off_the_loop_and_round_trips(self, patched_cache):
         import threading
         seen = {}
-        import app.server.core.cache as app_cache
+        import app.server.core.storage.cache as app_cache
         real = app_cache.write_array_cache
 
         def spy(*args, **kw):
@@ -397,7 +397,7 @@ class TestDemHandleNamespace:
         assert not npz.exists() and not js.exists()
 
     def test_survives_the_entry_cap(self, patched_cache):
-        from app.server.core.cache import MAX_ENTRIES_PER_NAMESPACE
+        from app.server.core.storage.cache import MAX_ENTRIES_PER_NAMESPACE
         n = MAX_ENTRIES_PER_NAMESPACE + 5
         for i in range(n):
             _pair(patched_cache / "dem_handle", f"h{i}")
@@ -408,7 +408,7 @@ class TestDemHandleNamespace:
         assert prune_cache("dem") > 0
 
     def test_survives_clear_bbox_cache(self, patched_cache):
-        from app.server.core.cache import clear_bbox_cache
+        from app.server.core.storage.cache import clear_bbox_cache
         for ns in ("dem", "dem_handle"):
             d = patched_cache / ns
             _pair(d, "k")

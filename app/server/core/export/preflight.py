@@ -110,8 +110,8 @@ def _cached_layers(bbox: dict, names: list[str], data: dict) -> tuple[dict, list
     Reads the entry the build would (``city_model_task.city_osm_params``), or
     derives it from a finer / enclosing one exactly as the build would
     (``city_data.lookup_city_layers``)."""
-    from app.server.core import city_data
-    from app.server.core.city_model_task import city_osm_params
+    from app.server.core.city import city_data
+    from app.server.core.export.city_model_task import city_osm_params
     from city2stl.panorama_heights import heights_mode as panorama_mode
 
     tol, min_area = city_osm_params(data)
@@ -141,11 +141,11 @@ def _fits(w: float, d: float, bed: tuple[float, float]) -> bool:
 
 def preflight(data: dict) -> dict:
     """The pre-flight report for an export request (see the module docstring)."""
-    from app.server.core.city_data import merge_layer_data
-    from app.server.core.city_model_task import OSM_LAYERS, normalize_request
-    from app.server.core.export import puzzle_spec, terrain_stage
-    from app.server.core.export_params import ExportContext
-    from app.server.core.puzzle import (
+    from app.server.core.city.city_data import merge_layer_data
+    from app.server.core.export.city_model_task import OSM_LAYERS, normalize_request
+    from app.server.core.export.export import puzzle_spec, terrain_stage
+    from app.server.core.export.export_params import ExportContext
+    from app.server.core.export.puzzle import (
         DEFAULT_KNOB_SHAPE,
         MAX_PIECES,
         choose_method,
@@ -214,7 +214,7 @@ def preflight(data: dict) -> dict:
         if "trails" in enabled and "trails" not in layers:
             # Counted only when already cached (never fetched here), filtered as the
             # build filters them (city_model.filter_trails).
-            from app.server.core.city_model_task import _trails
+            from app.server.core.export.city_model_task import _trails
 
             got = _trails(p.bbox, cached_only=True)
             if got is None:

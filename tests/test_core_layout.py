@@ -14,12 +14,7 @@ ROOT_MODULES = {"jobs", "inflight", "validation", "responses", "onedrive_check",
 
 #: Flat modules still waiting to move into a subpackage. Each F-CORESPLIT step removes its
 #: modules from this set; the test fails if a module appears or leaves without the set changing.
-PENDING_MOVE = {
-    "city_data", "city_fetch_tasks", "landmarks", "skyline_runs", "benchmark_scores",  # city/
-    "export", "export_params", "export_tasks", "preflight", "puzzle", "cut", "recipe",
-    "slicer", "cura_settings", "frame_params", "city_model_task", "terrain_height",    # export/
-    "db", "cache", "region_tags", "printed_models",                                    # storage/
-}
+PENDING_MOVE: set[str] = set()
 
 
 def test_every_core_module_imports():

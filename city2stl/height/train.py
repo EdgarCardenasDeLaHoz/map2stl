@@ -17,7 +17,7 @@ Data:
     height: (1, 256, 256) float32  (NaN-free -- tiles with >50% NaN dropped)
 
 This module contains the pure training pipeline (no server dependencies).
-Tile collection (collect_tiles) lives in app.server.core.height.train
+Tile collection (collect_tiles) lives in app.server.core.city.height.train
 because it depends on the server's cache-backed height data providers.
 
 Usage (session):

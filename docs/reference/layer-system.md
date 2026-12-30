@@ -195,7 +195,7 @@ outside HydroRIVERS coverage (e.g. Antarctica).
 dim, source, depression and the order parameters, with a 30-day TTL (`geo2stl/cache.py`).
 Projection is re-applied on every request, including cache hits. Primitives:
 `geo2stl/cache.py::make_cache_key`, `geo2stl/cache.py::read_array_cache`,
-`geo2stl/cache.py::write_array_cache`; pruning in `app/server/core/cache.py::prune_cache`.
+`geo2stl/cache.py::write_array_cache`; pruning in `app/server/core/storage/cache.py::prune_cache`.
 A first HydroRIVERS call over a large bbox can take minutes; repeats are milliseconds.
 
 ### Trails Layer

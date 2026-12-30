@@ -141,7 +141,7 @@ def test_routes_share_the_dem_grid(client, projection):
 
 def test_export_cache_fallback_matches_route(client):
     """resolve_dem's settings-only path rebuilds the route's exact grid."""
-    from app.server.core.export_params import resolve_dem
+    from app.server.core.export.export_params import resolve_dem
     dem = client.get("/api/terrain/dem", params=_q("cosine")).json()
     n, s, e, w = SF
     got = resolve_dem({"bbox": {"north": n, "south": s, "east": e, "west": w},

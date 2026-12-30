@@ -25,7 +25,7 @@ the *highest* ground point, so every building on a slope prints too tall on its 
   building 20 m deep on a 20 % slope drops 4 m, so a 10 m building prints 1.6 mm, or 40 %, too
   tall on its downhill side.
 - The landmark preview already shows a building "on a plinth"
-  (`app/server/core/landmarks.py::preview`), but that is a display stand, not this feature.
+  (`app/server/core/city/landmarks.py::preview`), but that is a display stand, not this feature.
 
 ## Approach
 
@@ -57,7 +57,7 @@ the *highest* ground point, so every building on a slope prints too tall on its 
   `city2stl/city_model.py::merge_flat_roofs`, `city2stl/city_model.py::LayerStyle`.
 - `city2stl/model_cache.py::terrain_key` (the terrain now depends on the building footprints;
   bump `MODEL_CACHE_VERSION`).
-- `app/server/core/city_model_task.py::normalize_request` (the seating option);
+- `app/server/core/export/city_model_task.py::normalize_request` (the seating option);
   `app/client/static/js/vue/components/dem/LayerDisplaySections.vue` (one switch).
 
 ## Success criteria

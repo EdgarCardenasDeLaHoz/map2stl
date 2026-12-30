@@ -95,7 +95,7 @@ Granada (23,937 buildings, trails on, cached DEM + OSM): build 138 s -> 101 s co
 puzzle 39 s -> 17 s; OSM at other panel settings 979 s (refetch) -> 2 s (derived);
 trails 40 s per build (Overpass) -> 0 s (cached).
 
-- **OSM reuse** (`app/server/core/city_data.lookup_city_layers`): a missing
+- **OSM reuse** (`app/server/core/city/city_data.lookup_city_layers`): a missing
   (tolerance, min_area) entry is derived from a finer entry for the same or an
   enclosing bbox (features intersecting the bbox kept whole; buildings under min_area
   dropped; buildings / waterways re-simplified). Entries now carry a `{key}.params.json`

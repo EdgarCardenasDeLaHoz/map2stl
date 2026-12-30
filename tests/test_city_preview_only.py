@@ -1,14 +1,14 @@
 """Extrude viewer builds: ``preview_only``, per-layer progress and cancel
-(app/server/core/city_model_task.py::run_city_model, city2stl/city_model.py::build_on_terrain)."""
+(app/server/core/export/city_model_task.py::run_city_model, city2stl/city_model.py::build_on_terrain)."""
 
 import os
 
 import pytest
 from test_city_model_reduce_cache import BBOX, FLAT, ROAD, _b, _fc
 
-import app.server.core.city_model_task as task_mod
+import app.server.core.export.city_model_task as task_mod
 import city2stl.city_model as cm
-from app.server.core.export_tasks import ExportTask
+from app.server.core.export.export_tasks import ExportTask
 from city2stl.fetch import FetchCancelled
 
 
@@ -84,7 +84,7 @@ def test_preview_only_writes_the_parts_file_and_no_zip_or_puzzle(city_body, monk
 
 
 def test_preview_only_task_has_no_download(city_body):
-    from app.server.core import export_tasks as et
+    from app.server.core.export import export_tasks as et
     task = ExportTask("p2")
     task_mod.run_city_model({**city_body, "preview_only": True}, task)
     et._registry.add(task)

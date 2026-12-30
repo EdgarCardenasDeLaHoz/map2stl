@@ -1,7 +1,7 @@
 """Benchmark router edge cases (routers/benchmark.py) beyond test_benchmark_router.py."""
 import pytest
 
-from app.server.core import benchmark_scores as bs
+from app.server.core.city import benchmark_scores as bs
 from city2stl.skyline import benchmark_geometry as bm_geo
 
 

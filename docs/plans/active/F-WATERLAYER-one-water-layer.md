@@ -61,7 +61,7 @@ separation of concerns and layers there based on the source, not what the materi
 `modules/layers/city-overlay.js`, `modules/layers/city-render.js`,
 `modules/layers/hydrology-print.js`, `modules/export/city-fullmodel.js`,
 `modules/ui/presets.js`, `app/server/routers/settings.py`, `app/server/routers/composite.py`,
-`app/server/core/city_model_task.py`, `app/server/core/export.py`, `export_params.py`,
+`app/server/core/export/city_model_task.py`, `app/server/core/export/export.py`, `export_params.py`,
 `city2stl/city_model.py`, `city2stl/fetch.py`, `geo2stl/water_layers.py`, plus their tests and
 `docs/reference/layer-system.md`.
 

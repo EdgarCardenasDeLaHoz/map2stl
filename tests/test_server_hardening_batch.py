@@ -6,9 +6,9 @@ import time
 
 import pytest
 
-from app.server.core import cache as app_cache
 from app.server.core.dem import tile_store
 from app.server.core.registration import mesh_import
+from app.server.core.storage import cache as app_cache
 
 
 @pytest.fixture

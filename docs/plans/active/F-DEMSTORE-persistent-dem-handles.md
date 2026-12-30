@@ -16,7 +16,7 @@ not used (user decision 2026-12-30).
   `app/server/server.py`) deletes old spill files.
 - `app/server/core/dem/dem_store.py::DemGone` is mapped to **410** "reload the DEM" by
   `app/server/server.py::_dem_gone`.
-- `app/server/core/export_params.py::resolve_dem`: on `DemGone` it falls back to rebuilding
+- `app/server/core/export/export_params.py::resolve_dem`: on `DemGone` it falls back to rebuilding
   the settings-derived key (`dem_cache.py::dem_cache_key`), reads the `dem` namespace and
   re-projects (`geo2stl.projections.project_grid`); it re-raises `DemGone` only when there
   is no bbox or the cache misses. A second lookup in `ExportContext` construction
@@ -27,11 +27,11 @@ not used (user decision 2026-12-30).
 - `geo2stl/cache.py::write_array_cache` writes `.npz` (always `savez_compressed`) then the
   `.json` sidecar, both atomically; `read_array_cache` enforces `NAMESPACE_TTL`, drops
   OneDrive placeholders, and returns `None` on any read error. `_array_dir` is
-  `CACHE_ROOT/<namespace>`. `app/server/core/cache.py::prune_all_caches` prunes only
+  `CACHE_ROOT/<namespace>`. `app/server/core/storage/cache.py::prune_all_caches` prunes only
   namespaces in `NAMESPACE_TTL`, and its docstring names `dem_handles` as never pruned.
   `::prune_cache` also caps each namespace at `MAX_ENTRIES_PER_NAMESPACE` (200) by deleting
   the oldest, which would delete live handles.
-- Write cost: the server already writes through `app/server/core/cache.py::write_array_cache`,
+- Write cost: the server already writes through `app/server/core/storage/cache.py::write_array_cache`,
   which uses `::_savez_fast` (zlib level 1; about 0.22 s for 1360x1600 now). `_savez_fast`
   takes `level=None` to store members uncompressed (about `np.save` speed), but
   `write_array_cache` does not pass it through yet.
@@ -57,7 +57,7 @@ not used (user decision 2026-12-30).
   the `dem_handle` namespace is skipped there, since an open region's `dem_id` must keep
   working. A test pins this.
 - **What is stored:** array `dem` (float32, shape as returned, NaN preserved) via
-  the existing `app/server/core/cache.py::write_array_cache(..., keep_dtype=True, compress=False)`; sidecar metadata `bbox`
+  the existing `app/server/core/storage/cache.py::write_array_cache(..., keep_dtype=True, compress=False)`; sidecar metadata `bbox`
   (`north/south/east/west`, read by `_entry_bbox`), `shape`, `dem_source`, `projection`,
   `clip_valid_region`, `dim`, `maintain_dimensions`, `dem_cache_key` (provenance, lets a
   reader rebuild if needed) and `format: 1`. `_cached_at` is added by the writer.
@@ -66,7 +66,7 @@ not used (user decision 2026-12-30).
   repeats dominate.
 - **Write-through on `put`:** the entry goes into memory, then the `.npy`-speed write runs in
   the caller's thread (`put` is already called through `run_sync`). Add a `compress` flag to
-  `app/server/core/cache.py::write_array_cache` (default `True`, unchanged for other callers);
+  `app/server/core/storage/cache.py::write_array_cache` (default `True`, unchanged for other callers);
   `False` passes `level=None` to the existing `_savez_fast`. No new writer in `geo2stl/`.
 - **Read-through on `get`:** memory hit as today; on a miss, `read_array_cache("dem_handle",
   id)`, put the result in the LRU, return it. Missing, stale or unreadable means `DemGone`
@@ -84,10 +84,10 @@ not used (user decision 2026-12-30).
 ## Steps
 
 1. **`compress` flag on the array cache.** Add `compress: bool = True` to
-   `app/server/core/cache.py::write_array_cache` (passes `level=None` to `_savez_fast` when
+   `app/server/core/storage/cache.py::write_array_cache` (passes `level=None` to `_savez_fast` when
    false); add `"dem_handle"` to `geo2stl/cache.py::NAMESPACE_TTL`; exempt it from
    `MAX_ENTRIES_PER_NAMESPACE` in `prune_cache`, and skip it in `clear_bbox_cache`.
-   Files: `app/server/core/cache.py`, `geo2stl/cache.py`, `tests/test_cache.py` (one test per
+   Files: `app/server/core/storage/cache.py`, `geo2stl/cache.py`, `tests/test_cache.py` (one test per
    flag value; handles survive the entry cap; handles survive `clear_bbox_cache`).
 2. **Persist in `DemStore`.** `put(grid, bbox, meta=None)` writes through; `get` reads
    through; replace spill with drop-on-evict; remove `STORE_DIR`, `purge_spill_dir`,
@@ -95,14 +95,14 @@ not used (user decision 2026-12-30).
    Files: `app/server/core/dem/dem_store.py`, `app/server/server.py` (drop the startup purge;
    replace with a one-time `shutil.rmtree` of the old `dem_handles` folder if present, behind
    `MAP2STL_CACHE_PRUNE` like every other startup deletion, see F-CACHEPRUNE),
-   `app/server/core/cache.py::prune_all_caches` docstring,
+   `app/server/core/storage/cache.py::prune_all_caches` docstring,
    `tests/test_startup_cache_maintenance.py` (the rmtree runs only with the switch).
 3. **Pass metadata from the route.** Both `dem_store.put` calls send the source, projection,
    clip, dim, maintain_dimensions and the `dem_cache_key` already computed in the handler.
    Files: `app/server/routers/_terrain/dem.py`.
 4. **Keep the bbox after a restart.** The `ExportContext` bbox lookup in
    `export_params.py` now succeeds via read-through; leave the `DemGone` branch but log it.
-   Files: `app/server/core/export_params.py`.
+   Files: `app/server/core/export/export_params.py`.
 5. **Tests.** Rewrite `tests/test_dem_store.py`: put then get; restart simulation (new
    `DemStore()` instance, same cache root) returns an equal grid and bbox; stale sidecar
    (`_cached_at` old) raises `DemGone`; truncated `.npz` raises `DemGone`; LRU eviction then

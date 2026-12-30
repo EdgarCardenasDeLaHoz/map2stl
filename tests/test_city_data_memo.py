@@ -3,7 +3,7 @@ footprint set, and concurrent readers share one computation."""
 import threading
 import time
 
-from app.server.core import city_data
+from app.server.core.city import city_data
 
 
 def test_concurrent_callers_compute_once():

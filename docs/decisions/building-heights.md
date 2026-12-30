@@ -89,7 +89,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Tests:** `tests/test_cadastre_towers.py`.
 
 ### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
-- **Decision:** `app/server/core/city_data.py::with_survey_heights` keeps its last three results
+- **Decision:** `app/server/core/city/city_data.py::with_survey_heights` keeps its last three results
   in memory, keyed on the bbox and every fill-layer footprint (as the roof-shape memo), and both
   memos go through `city_data.py::_memoised`, so two readers of the same city wait for one
   computation. A failed fill is not kept.
@@ -291,7 +291,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Source:** `docs/research/ml-blind-2026-10-05/T38-results.md`; `tests/test_skyline_untagged_prior.py`.
 
 ### 2026-10-21 — Cached floor-count heights are re-derived on read with the pitched-roof rule
-- **Decision:** `city2stl/heights.py::apply_levels_heights` re-runs `height_from_tags` on every `"osm_levels"` building of a cached payload (clip 3–300 m, as `fetch.py` does), first thing in `app/server/core/city_data.py::with_low_default_heights`, so every read path gets it. No OSM cache version bump and no refetch; the model cache follows by itself because its keys hash the features.
+- **Decision:** `city2stl/heights.py::apply_levels_heights` re-runs `height_from_tags` on every `"osm_levels"` building of a cached payload (clip 3–300 m, as `fetch.py` does), first thing in `app/server/core/city/city_data.py::with_low_default_heights`, so every read path gets it. No OSM cache version bump and no refetch; the model cache follows by itself because its keys hash the features.
 - **Why:** the 2026-10-20 rule (a roof floor only for a pitched `roof:shape` or a `roof:levels` tag) reached only fresh fetches. Both cached Granada payloads (pipeline v5) had 22,992 of 23,538 floor-count buildings exactly 3.2 m above the rule, which was the whole `osm_levels` bias. Granada rebuilt against the CNIG truth (`runs/panoview/granada/score_after.json` -> `score_levels_fix.json`): intended, all rows, MAE 3.57 -> 2.31 m, bias +2.80 -> +0.74 m, within 25 % 59.9 -> 74.3 %; `osm_levels` bias +3.19 -> +0.91 m; mesh reading MAE 6.81 -> 5.87 m, within 25 % 36.5 -> 46.6 %, bias -0.94 -> -2.45 m (the mesh was already reading about 3 m under intended; the old roof floor hid it).
 - **Rejected:** bumping the OSM cache version (a full Overpass refetch of every cached city for a rule the cached tags already decide).
 - **Supersedes / superseded by:** —; —.
@@ -351,7 +351,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   A feature is fillable (`fillable`) on `height_source` `"default"`, or on an `osm_tag` of exactly
   10.0 m unless a raw `height` / `building:height` of 10 is kept on it. The fill stats go into the
   payload as `survey_fill`, and into `report.json`. Client `layer_data` (height overrides, roof
-  edits) is merged onto the server's layers (`app/server/core/city_data.py::merge_layer_data`):
+  edits) is merged onto the server's layers (`app/server/core/city/city_data.py::merge_layer_data`):
   the client wins, except a feature still fillable takes the server's survey height. The fill
   also runs in `read_city_layers_any_tolerance` (composite, raster) and the pre-flight. Still on
   read, so no `CITY_PIPELINE_VERSION` bump.
@@ -382,7 +382,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   left out of the fill until validated the same way; the US keeps its 3DEP pass. Code:
   `city2stl/height/survey_fill.py::fill_default_heights` (`FILL_SOURCES`, `footprint_stats`),
   run by `city2stl/height/service.py::_enhance_from_survey` on a fresh fetch and by
-  `app/server/core/city_data.py::with_survey_heights` on every cached read in `get_city_layers`
+  `app/server/core/city/city_data.py::with_survey_heights` on every cached read in `get_city_layers`
   (before this, `enhance_city_data` ran only when buildings were fetched, so a cached city never
   got any enhancement; it is not behind a setting). No UI default changed.
 - **Why:** Granada, 1 m grid, p90 after a 1 px buffer, scored against OSM levels heights less one
@@ -425,7 +425,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   providers and the lidar fill can override them. New fetches apply it in
   `city2stl/heights.py::_fill_heights` (`low_height_override`, `default_height_for`; `ruins` and
   `castle_type` are now kept in `LANDMARK_TAG_COLS`); cached payloads get it on read
-  (`app/server/core/city_data.py::with_low_default_heights`, idempotent, never raises a height),
+  (`app/server/core/city/city_data.py::with_low_default_heights`, idempotent, never raises a height),
   with no cache-version bump, so nothing is refetched while Overpass is down.
 - **Why:** Granada Alhambra study: lidar reads the Alcazaba at about 0.2 m and tagged ruins at
   0.1-2.5 m, while the 10 m default (and 6-22 m from the ruins' levels tags) stood them up as tall

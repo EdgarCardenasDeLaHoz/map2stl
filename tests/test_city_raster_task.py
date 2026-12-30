@@ -9,7 +9,7 @@ import copy
 import numpy as np
 import pytest
 
-from app.server.core import city_fetch_tasks
+from app.server.core.city import city_fetch_tasks
 from app.server.routers import cities as cities_router
 
 BBOX = {"north": 39.960, "south": 39.950, "east": -75.140, "west": -75.170}

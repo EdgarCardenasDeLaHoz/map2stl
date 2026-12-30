@@ -1,5 +1,5 @@
 """
-core/region_tags.py — region tags (stored as JSON arrays) and ski-area detection.
+core/storage/region_tags.py — region tags (stored as JSON arrays) and ski-area detection.
 
 Tags live in the ``regions`` table (``tags``, ``tags_auto``, ``tags_removed``).
 ``detect_ski`` walks every saved region of at most ``SKI_DETECT_MAX_DIAGONAL_KM``,
@@ -17,7 +17,7 @@ import math
 import threading
 import uuid
 
-from app.server.core import db as _db
+from app.server.core.storage import db as _db
 
 logger = logging.getLogger(__name__)
 

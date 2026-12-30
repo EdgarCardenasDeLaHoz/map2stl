@@ -1,4 +1,4 @@
-"""Cancelling export/puzzle jobs and temp-file cleanup (core/export.py, city_model_task.py)."""
+"""Cancelling export/puzzle jobs and temp-file cleanup (core/export/export.py, city_model_task.py)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import os
 import numpy as np
 import pytest
 
-import app.server.core.export as export_mod
-from app.server.core.export_tasks import ExportTask
+import app.server.core.export.export as export_mod
+from app.server.core.export.export_tasks import ExportTask
 from app.server.core.jobs import JobCancelled
 
 
@@ -75,7 +75,7 @@ def test_puzzle_unexpected_error_removes_temp_zip(monkeypatch, tmp_path):
     def boom(*a, **kw):
         raise RuntimeError("cut exploded")
 
-    monkeypatch.setattr("app.server.core.puzzle.cut_to_zip", boom)
+    monkeypatch.setattr("app.server.core.export.puzzle.cut_to_zip", boom)
     with pytest.raises(RuntimeError):
         export_mod.generate_puzzle(_puzzle_request(), ExportTask(task_id="c3"))
     zips = [p for p in made if p.endswith('.zip')]   # .parts is task-owned, swept with it
@@ -83,7 +83,7 @@ def test_puzzle_unexpected_error_removes_temp_zip(monkeypatch, tmp_path):
 
 
 def test_cancelled_puzzle_job_ends_cancelled_via_registry():
-    from app.server.core import export_tasks as et
+    from app.server.core.export import export_tasks as et
 
     task = ExportTask(task_id="c4")
     task.cancel()

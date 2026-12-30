@@ -453,7 +453,7 @@ class TestParts:
             lm.load_parts_files(tmp_path)
 
     def test_validate_spec_server(self):
-        from app.server.core.landmarks import validate_spec
+        from app.server.core.city.landmarks import validate_spec
         ok = validate_spec({"kind": "parts", "parts": {"way/2": {"height_m": "30"}}})
         assert ok["parts"]["way/2"]["height_m"] == 30.0 and ok["kind"] == "parts"
         for bad in ({"kind": "parts"}, {"kind": "parts", "parts": {}},

@@ -4,7 +4,7 @@ gcode, open it in the Cura app (F-VIEWMODES Phase C, Print view).
 
 The mesh comes from a finished export task: ``pieces_path`` (puzzle pieces, keys ``r0c0``) or
 ``viewer_path`` (city model parts). Slicing is a job in its own ``JobRegistry`` ("print");
-the work itself is ``app/server/core/slicer.py``.
+the work itself is ``app/server/core/export/slicer.py``.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from app.server.core import export_tasks, slicer
+from app.server.core.export import export_tasks, slicer
 from app.server.core.jobs import Job, JobRegistry
 
 logger = logging.getLogger(__name__)

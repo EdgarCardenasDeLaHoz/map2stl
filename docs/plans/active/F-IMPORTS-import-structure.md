@@ -15,15 +15,15 @@ moves (F-CORESPLIT, F-SKYLINEPKG, F-PHOTOLABEL, F-SPLITFILES, F-TESTLAYOUT) so i
 - Tools keep importing `app.paths::REPO_ROOT` (small, dependency-free).
 - Contract 6 (tools must not import `app.server`) falls back to the AST test if import-linter
   cannot see `tools/` (no `__init__.py`).
-- **Contract 6 is met by cutting the indirect chain, not by allowing it** (decided 2026-12-30). Tools import `app.session.terrain_session`, and two session modules reach `app.server`: `app/session/_terrain_session/_heights.py:10` imports `app.server.config` (`OPENTOPO_API_KEY`) at top level, and `_roof_ml.py:302` lazily imports `app.server.core.height.train` (`collect_tiles`). Step 0b fixes both before contract 6 lands; no `allow_indirect_imports`.
+- **Contract 6 is met by cutting the indirect chain, not by allowing it** (decided 2026-12-30). Tools import `app.session.terrain_session`, and two session modules reach `app.server`: `app/session/_terrain_session/_heights.py:10` imports `app.server.config` (`OPENTOPO_API_KEY`) at top level, and `_roof_ml.py:302` lazily imports `app.server.core.city.height.train` (`collect_tiles`). Step 0b fixes both before contract 6 lands; no `allow_indirect_imports`.
 ## Evidence
 
 AST scan of every first-party `.py` outside `tests/` on 2026-12-30 (paths are pre-move; the
 steps use the post-move names, e.g. `city2stl.skyline` becomes `skyline`).
 
 - **Upward edges (5), all scheduled for removal elsewhere:**
-  `app/server/core/export_params.py:281` imports `app.server.routers.composite`
-  (`compute_composite_dem`); `app/server/core/skyline_runs.py:64` imports `app.server.routers`
+  `app/server/core/export/export_params.py:281` imports `app.server.routers.composite`
+  (`compute_composite_dem`); `app/server/core/city/skyline_runs.py:64` imports `app.server.routers`
   (`reports`) — both fixed by F-CORESPLIT step 7. `city2stl/cadastre_towers.py:76`,
   `city2stl/height/satellite/readings.py:94` (`skyline._core.tiers`) and
   `city2stl/panorama_heights.py:197` import skyline — fixed by F-PHOTOLABEL step 4.
@@ -61,8 +61,8 @@ steps use the post-move names, e.g. `city2stl.skyline` becomes `skyline`).
   Of the 452: **315 target a module already loaded by `import app.server.server`** (no startup
   saving: a cycle breaker or habit), 93 target a module not loaded at startup, 44 sit inside
   `try` (optional dependency). Top files: `city2stl/canopy.py` 18, `city_model.py` 16,
-  `app/server/core/export.py` 16, `routers/composite.py` 15, `geo2stl/dem.py` 14,
-  `core/export_params.py` 13, `routers/cities.py` 13.
+  `app/server/core/export/export.py` 16, `routers/composite.py` 15, `geo2stl/dem.py` 14,
+  `core/export/export_params.py` 13, `routers/cities.py` 13.
 - **Startup baseline:** `python -X importtime -c "import app.server.server"` = 5.9 s cumulative
   on this PC. torch, osmnx, ee, geopandas, sklearn, matplotlib are not loaded at startup; the
   heaviest loaded are numpy2stl 0.86 s, trimesh 0.83 s, fastapi 0.63 s, pandas 0.58 s.

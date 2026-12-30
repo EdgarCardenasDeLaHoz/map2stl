@@ -109,7 +109,7 @@ class TestCopernicusFetch:
 
     def test_cache_key_deterministic(self):
         """Same bbox → same cache key."""
-        from app.server.core.cache import make_cache_key
+        from app.server.core.storage.cache import make_cache_key
         k1 = make_cache_key("copernicus_bh", 41.5, 41.3, 2.3, 2.1, {"dim": [50, 50]})
         k2 = make_cache_key("copernicus_bh", 41.5, 41.3, 2.3, 2.1, {"dim": [50, 50]})
         assert k1 == k2

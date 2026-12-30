@@ -14,8 +14,8 @@ from numpy2stl.raster import burn_polygons
 from pydantic import BaseModel, Field
 
 from app.server.config import MAX_DIM
-from app.server.core.cache import make_cache_key, read_array_cache, write_array_cache
-from app.server.core.city_data import read_city_layers_any_tolerance
+from app.server.core.city.city_data import read_city_layers_any_tolerance
+from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import model_to_dict
 from city2stl.panorama_heights import signature as panorama_signature
 from geo2stl.geo import m_per_deg_lon
@@ -337,7 +337,7 @@ def _composite_cache_key(north: float, south: float, east: float, west: float,
     each layer before blending, so two projections of the same layer stack
     are different grids.
     """
-    from app.server.core.cache import make_cache_key
+    from app.server.core.storage.cache import make_cache_key
     # Render each spec to a JSON-serializable form for stable hashing
     spec_dicts = [model_to_dict(spec) for spec in layers]
     return make_cache_key("composite", north, south, east, west,
@@ -487,7 +487,7 @@ def _composite_for_key(cache_key, specs, north, south, east, west, dim, projecti
     import cv2 as _cv2
 
     from app.server.config import TEST_MODE
-    from app.server.core.cache import read_array_cache, write_array_cache
+    from app.server.core.storage.cache import read_array_cache, write_array_cache
     from geo2stl.dem import (
         apply_layer_processing,
         blend_layers,

@@ -12,7 +12,7 @@
 import './modules/core/storage-migrate.js';   // first: renamed localStorage keys
 import './modules/core/events.js';
 import './modules/core/api.js';
-import './modules/core/cache.js';
+import './modules/core/storage/cache.js';
 import './modules/core/ui-helpers.js';
 import './modules/core/usage-log.js';        // after ui-helpers (wraps showToast); local usage log (F-USAGE)
 import './modules/core/state.js';

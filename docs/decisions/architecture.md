@@ -85,7 +85,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - The env vars still override. `config.py::ENV` maps each one to a field and a parser that keeps the old parse, and it is the inventory of the env reads.
   - The active config is a ContextVar (`config.use`, `config.current`), so concurrent jobs do not share switches; `geo2stl/google_usage.py::bind` carries it into thread pools.
   - `city2stl/skyline/service.py::run_region` -> `RegionResult` (summary, heights rows, report paths, cost = paid / cached counts from `google_usage.tally`, skipped paid fetches).
-    - `region_pdf.py::run_region_pdf_report`, `scripts/08_region_skyline_pdf.py` and `app/server/core/skyline_runs.py::run_region` are wrappers over it.
+    - `region_pdf.py::run_region_pdf_report`, `scripts/08_region_skyline_pdf.py` and `app/server/core/city/skyline_runs.py::run_region` are wrappers over it.
   - Each report writes `report_summary.json` (`report_index.py::write_sidecar`, `SCHEMA` 1). `report_index.py::read_sidecar` is read by `app/server/routers/reports.py::_region_entry`, `skyline_runs.py::_header` and `scripts/build_landing_page.py`. A missing, invalid or stale sidecar falls back to the `index.html` parse.
 - **Why:**
   - The env vars were read at import time in a dozen modules, so the app could not set them per request, and two jobs in one process would share them.
@@ -141,7 +141,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 - **Decision:**
   - `map2stl/geo2stl/cache.py` holds `atomic_write` (a temp file beside the target, then `os.replace`, retried while Windows holds the target open), `atomic_write_json`, `file_lock` (a blocking lock on `<path>.lock`) and `try_lock_fd` / `unlock_fd`.
   - Their users:
-    - the geo2stl caches and `app/server/core/cache.py`;
+    - the geo2stl caches and `app/server/core/storage/cache.py`;
     - the skyline benchmark: `bm.file_lock` and `bm.write_json_atomic` are now names for these helpers;
     - satellite readings and the imagery tile cache;
     - `city2stl/resources.py`'s GPU lock;
@@ -215,7 +215,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 
 ### 2026-09-30 — One-release shims were removed and library progress goes through logging
 - **Decision:**
-  - Removed with their last callers re-pointed: `city2stl/skyline/pipeline.py` (star-import façade), `city2stl/skyline/height/` shim, `app/server/core/height/service.py` (re-export plus an uncalled cached fetch), `tools/align_tool/{osm_model,street_place}.py` `sys.modules` aliases, numpy2stl `applications/{cities,lidar}.py` tombstones and `registration/align/segmentation.py`, `geo2stl/__init__.py` re-exports (import the submodule).
+  - Removed with their last callers re-pointed: `city2stl/skyline/pipeline.py` (star-import façade), `city2stl/skyline/height/` shim, `app/server/core/city/height/service.py` (re-export plus an uncalled cached fetch), `tools/align_tool/{osm_model,street_place}.py` `sys.modules` aliases, numpy2stl `applications/{cities,lidar}.py` tombstones and `registration/align/segmentation.py`, `geo2stl/__init__.py` re-exports (import the submodule).
   - Library code logs (`logger = logging.getLogger(__name__)`; info for progress, warning for problems) instead of printing: skyline, `geo2stl/tiles.py`, `numpy2stl/src/numpy2stl/core/solid.py::validate_object`, and the SDK `app/session/terrain_session.py` (report methods such as `settings_table`, `check_alignment`, `verify` still print). CLIs under `tools/` and `scripts/` keep `print` and call `logging.basicConfig` where they drive library code.
   - Remaining inline metres-per-degree copies in app / registration code call `geo2stl.geo` (shifts ≤ 0.7 %: the old code used a 6371 km sphere, 111 000 or 111 320 m for latitude where `M_PER_DEG_LAT` is 110 574 m).
 - **Why:** the shims had outlived their one release with no callers; the `tools/align_tool/street_place.py` alias could not be imported under `python -m`, and a broad `except` in `export_align_data.py` turned that into street placement silently off.

@@ -203,7 +203,7 @@ DEFAULT_LAYERS: dict[str, LayerStyle] = {
     # Vector rivers (HydroRIVERS / Natural Earth reaches from the mesh export's
     # river_features, not from OSM): each reach cut to its own print depth
     # (``depth_mm``) along the terrain, in 0.05 mm classes; 0.5 mm wide at least,
-    # as the raster carve (app.server.core.export.RIVER_MIN_WIDTH_MM).
+    # as the raster carve (app.server.core.export.export.RIVER_MIN_WIDTH_MM).
     "rivers":         LayerStyle("engraved", offset_mm=0.5, line_width_m=20.0,
                                  min_width_mm=0.5, round_lines=True, depth_step_mm=0.05),
     # Lidar tree canopy (city2stl.canopy): built only when the caller passes a canopy layer

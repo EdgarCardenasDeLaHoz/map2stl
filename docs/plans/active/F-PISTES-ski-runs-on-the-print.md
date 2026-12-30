@@ -28,7 +28,7 @@ the mountain.
    when it is a downhill piste (`piste:type=downhill`, or `route=piste`/`ski`), and keep 3 m for
    hiking paths, nordic and skitour lines. Areas keep their outline. Follow the existing per-class
    width pattern (`_WATERWAY_WIDTH_M`, the waterway branch of `build_layer`).
-2. **On where pistes exist.** In `app/server/core/city_model_task.py`, or on the client where the
+2. **On where pistes exist.** In `app/server/core/export/city_model_task.py`, or on the client where the
    finished-model request is built (`window.cityExportBody` / `cityDetailFields`), turn the trails
    layer on by default when the box contains OSM downhill pistes. An explicit Off from the user
    still wins. Decide where to place it from how the trees default (`wants_trees`) is done, and do
@@ -38,7 +38,7 @@ the mountain.
 
 ## Target files
 
-`city2stl/city_model.py`, `app/server/core/city_model_task.py` (or the client request builder),
+`city2stl/city_model.py`, `app/server/core/export/city_model_task.py` (or the client request builder),
 `tests/test_city_model.py`, possibly `tests/js/cityDetail.test.js`.
 
 ## Success criteria

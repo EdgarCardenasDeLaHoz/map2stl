@@ -1,4 +1,4 @@
-"""OSM layer cache reuse (app/server/core/city_data.lookup_city_layers).
+"""OSM layer cache reuse (app/server/core/city/city_data.lookup_city_layers).
 
 A request whose exact (tolerance, min_area) entry is missing is served from a
 finer entry for the same or an enclosing bbox - filtered, re-simplified and
@@ -11,8 +11,8 @@ from unittest.mock import patch
 import shapely
 from shapely.geometry import shape
 
-from app.server.core import city_data
-from app.server.core.cache import osm_cache_key, read_osm_cache, write_osm_cache
+from app.server.core.city import city_data
+from app.server.core.storage.cache import osm_cache_key, read_osm_cache, write_osm_cache
 from city2stl.cache_policy import CITY_PIPELINE_VERSION
 from geo2stl.cache import list_osm_cache_params
 from geo2stl.geo import M_PER_DEG_LAT
@@ -50,7 +50,7 @@ def _seed(payload, tol, min_area, bbox=BBOX, params=True):
 
 
 def _get(tol, min_area, bbox=BBOX, layers=("buildings", "roads", "waterways"), fetched=None):
-    with patch("app.server.core.city_data.fetch_osm_data",
+    with patch("app.server.core.city.city_data.fetch_osm_data",
                return_value=fetched or {}) as fetch:
         out = city_data.get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
                                         list(layers), tol, min_area)
@@ -238,7 +238,7 @@ class TestAnyToleranceRead:
 class TestStaleFallbackWhenOverpassIsDown:
     def _down(self, exc=None):
         from city2stl.fetch import OverpassUpstreamError
-        return patch("app.server.core.city_data.fetch_osm_data",
+        return patch("app.server.core.city.city_data.fetch_osm_data",
                      side_effect=exc or OverpassUpstreamError("All 2 Overpass mirror(s) failed"))
 
     def _call(self, tol=0.5, min_area=5.0):
@@ -292,8 +292,8 @@ class TestRefresh:
     """``refresh=True`` re-fetches from Overpass even with an exact cache entry."""
 
     def _get_refresh(self, fetched):
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=fetched) as fetch, \
-                patch("app.server.core.city_data.enhance_city_data", side_effect=lambda d, *a: d):
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=fetched) as fetch, \
+                patch("app.server.core.city.city_data.enhance_city_data", side_effect=lambda d, *a: d):
             out = city_data.get_city_layers(BBOX["north"], BBOX["south"], BBOX["east"],
                                             BBOX["west"], ["buildings", "roads", "waterways"],
                                             0.5, 5.0, refresh=True)
@@ -341,9 +341,9 @@ class TestRefresh:
         coarse = _seed(_payload([_building(100, 100, 20, 10)], roads=_fc(road)),
                        tol=3.0, min_area=5.0)
         new = _payload([_building(100, 100, 20, 10), _building(300, 300, 20, 10)])
-        with patch("app.server.core.city_data.fetch_osm_data",
+        with patch("app.server.core.city.city_data.fetch_osm_data",
                    return_value={"buildings": new["buildings"]}), \
-                patch("app.server.core.city_data.enhance_city_data", side_effect=lambda d, *a: d):
+                patch("app.server.core.city.city_data.enhance_city_data", side_effect=lambda d, *a: d):
             city_data.get_city_layers(BBOX["north"], BBOX["south"], BBOX["east"], BBOX["west"],
                                       ["buildings"], 0.5, 5.0, refresh=True)
         entry = read_osm_cache(coarse)

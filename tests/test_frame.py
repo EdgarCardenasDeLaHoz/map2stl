@@ -1,4 +1,4 @@
-"""Tests for geo2stl.frame and app.server.core.frame_params (F-FRAME P1). Offline and fast."""
+"""Tests for geo2stl.frame and app.server.core.export.frame_params (F-FRAME P1). Offline and fast."""
 
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from app.server.core import frame_params as fp
+from app.server.core.export import frame_params as fp
 from geo2stl import frame as fr
 from geo2stl.projections import (
     _conic_azimuthal_model,

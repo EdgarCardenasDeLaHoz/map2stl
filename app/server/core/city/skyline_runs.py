@@ -1,4 +1,4 @@
-"""core/skyline_runs.py — the Street View heights page (F-UNIFY Phase 4): the reports of a
+"""core/city/skyline_runs.py — the Street View heights page (F-UNIFY Phase 4): the reports of a
 region, the map of one report, the cost estimate of a run, and the run itself.
 
 * **Reports**: every folder under the region-reports root whose name starts with the region

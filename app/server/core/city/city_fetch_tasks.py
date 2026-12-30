@@ -1,9 +1,9 @@
 """
-core/city_fetch_tasks.py — OSM city-layer fetches as cancellable background jobs.
+core/city/city_fetch_tasks.py — OSM city-layer fetches as cancellable background jobs.
 
 ``POST /api/cities`` blocks for the whole Overpass round trip (tens of seconds to
 minutes for a 9-layer city), with no way to see which layer is slow, which mirror
-is in use, or to stop it. This registry runs the same ``core/city_data.get_city_layers``
+is in use, or to stop it. This registry runs the same ``core/city/city_data.get_city_layers``
 in a thread and records per-layer state from its progress hooks, so the client can
 poll ``GET /api/cities/status/{id}`` and cancel with ``POST /api/cities/cancel/{id}``.
 
@@ -75,8 +75,8 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
     A request identical to one still running joins it instead of starting a
     second Overpass fetch for the same data (the client asks from several places).
     """
-    # Late import: tests patch app.server.core.city_data.fetch_osm_data.
-    from app.server.core import city_data
+    # Late import: tests patch app.server.core.city.city_data.fetch_osm_data.
+    from app.server.core.city import city_data
 
     params = {"north": north, "south": south, "east": east, "west": west,
               "layers": list(layers), "simplify_tolerance": simplify_tolerance,

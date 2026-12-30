@@ -6,7 +6,7 @@ Scope: cache policy is scattered over `geo2stl/cache.py::NAMESPACE_TTL`, about 1
 
 ## Evidence
 
-Inventory of 2026-12-30, working tree including the batch-2 `dem_store`/`cache.py` changes. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) (`app/server/core/cache.py` → `app/server/core/storage/cache.py`, `dem_store` → `core/dem/dem_store.py`, `city_data` → `core/city/city_data.py`). Line numbers drift; resolve by symbol.
+Inventory of 2026-12-30, working tree including the batch-2 `dem_store`/`cache.py` changes. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) (`app/server/core/storage/cache.py` → `app/server/core/storage/cache.py`, `dem_store` → `core/dem/dem_store.py`, `city_data` → `core/city/city_data.py`). Line numbers drift; resolve by symbol.
 
 **Policy machinery today**
 - `geo2stl/cache.py::NAMESPACE_TTL`: 21 static entries; `_is_stale` falls back to 7 days for anything missing. Providers add theirs with `NAMESPACE_TTL.setdefault` directly or via `city2stl/height/providers/_cache.py::register_ttl(ns, days)`.
@@ -34,7 +34,7 @@ Inventory of 2026-12-30, working tree including the batch-2 `dem_store`/`cache.p
 | `align_terrain` | `city2stl/registration/street_place.py::_TERRAIN_CACHE_NS` (lazy) | 365 d | 200 | **only after first fetch** | no (list bbox) | npz+json |
 | `esa_lc`, `hydro_orders`, `borders`, `river_carve`, `mesh_import` | `routers/_terrain/layers.py`, `hydrology.py`, `vector.py`, `geo2stl/water_layers.py`, `core/registration/mesh_import.py` | none (reads assume 7 d) | — | **never** | no | npz+json |
 | `mesh_imports/` uploads, `library_sessions`, `reports/` | `core/registration/mesh_import.py`; `cache.py::UPLOAD_NAMESPACE` | 7 d | — | `prune_upload_dirs` | no | folders |
-| `terrain_height` | `core/export/terrain_height.py::_CACHE_NS` | none | newest 60 (`MAX_CACHE_ENTRIES`) | on write | no | json.gz |
+| `terrain_height` | `core/export/export/terrain_height.py::_CACHE_NS` | none | newest 60 (`MAX_CACHE_ENTRIES`) | on write | no | json.gz |
 | `ee` | `geo2stl/sat2stl.py::CACHE_DIR`, `config.py::EE_CACHE_DIR` | none | 100 reported, never enforced | `DELETE /api/cache` | no | jbl+meta |
 | `osm_raster`, `ndsm_ept` | `city2stl/osm_raster.py::_osm_cache_dir`, `providers/lidar_3dep_ept.py` | none | none | never | no | npz |
 | `usgs_ept/resources.geojson`, `net_usage.json` | `providers/lidar_3dep_ept_laspy.py`, `geo2stl/net.py` | refresh 30 d / — | — | overwrite | — | json |

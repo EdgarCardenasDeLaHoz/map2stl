@@ -9,8 +9,8 @@ and the self-heal of an entry that was already poisoned.
 import pytest
 from test_city_data_cache import _building, _fc, _get, _seed
 
-from app.server.core import city_data
-from app.server.core.cache import osm_cache_key, read_osm_cache
+from app.server.core.city import city_data
+from app.server.core.storage.cache import osm_cache_key, read_osm_cache
 from city2stl import fetch
 from city2stl.cache_policy import CITY_PIPELINE_VERSION
 from geo2stl import osm

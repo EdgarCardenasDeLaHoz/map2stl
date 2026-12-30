@@ -21,7 +21,7 @@ from geo2stl.landcover_refine import overlay_osm, rasterize_osm_landcover, refin
 logger = logging.getLogger(__name__)
 
 #: OSM polygons are drawn only on boxes up to this diagonal (km), the same limit as the
-#: city layers (``app.server.core.city_data.CITY_LAYERS_MAX_DIAGONAL_KM``): beyond it the
+#: city layers (``app.server.core.city.city_data.CITY_LAYERS_MAX_DIAGONAL_KM``): beyond it the
 #: Overpass query takes minutes and the polygons are finer than the grid anyway.
 OSM_LANDCOVER_MAX_DIAGONAL_KM = 25.0
 

@@ -88,7 +88,7 @@ def test_diagnostics_lists_copernicus_and_idee(client):
 
 @pytest.mark.parametrize("ns", ["copernicus_aws", "idee_mdt", "shared_base"])
 def test_dem_namespaces_have_a_ttl_and_are_pruned(ns, tmp_data_dir):
-    from app.server.core import cache as app_cache
+    from app.server.core.storage import cache as app_cache
     assert ns in geo_cache.NAMESPACE_TTL
     d = geo_cache.CACHE_ROOT / ns
     d.mkdir(parents=True)

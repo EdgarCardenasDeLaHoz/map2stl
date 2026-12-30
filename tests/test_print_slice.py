@@ -1,4 +1,4 @@
-"""Print view server half: app/server/core/slicer.py and app/server/routers/print.py.
+"""Print view server half: app/server/core/export/slicer.py and app/server/routers/print.py.
 
 Everything but ``test_real_cube_slice`` runs without Cura (``cura_paths`` and ``Popen`` are
 patched); the real slice is skipped when no Cura install is found.
@@ -11,8 +11,8 @@ import trimesh
 from fastapi.testclient import TestClient
 from numpy2stl.io import write_parts_file
 
-import app.server.core.export_tasks as et
-from app.server.core import slicer
+import app.server.core.export.export_tasks as et
+from app.server.core.export import slicer
 from app.server.routers import print as print_router
 from app.server.server import app
 
@@ -79,7 +79,7 @@ def test_fit_to_bed_centres_and_refuses_oversize():
 
 
 def _fake_profile():
-    from app.server.core.cura_settings import Resolved
+    from app.server.core.export.cura_settings import Resolved
     return Resolved(
         {"layer_height": 0.12, "machine_start_gcode": "G28\nM420 S1\nM109 S{temp}", "temp": 200.0},
         {"line_width": 0.45, "gap": 5}, {"layer_height": None, "line_width": 0.4, "temp": None, "gap": 5})
@@ -231,7 +231,7 @@ def test_real_cube_slice(tmp_path):
 
 
 def test_print_profiles_and_unknown_profile():
-    from app.server.core import slicer
+    from app.server.core.export import slicer
     assert slicer.DEFAULT_PRINT_PROFILE in slicer.PRINT_PROFILES
     lightning = slicer.profile_overrides("map_open")
     assert lightning["infill_pattern"] == "lightning" and lightning["bottom_layers"] == 0
@@ -241,10 +241,10 @@ def test_print_profiles_and_unknown_profile():
         slicer.profile_overrides("nope")
 
 
-@pytest.mark.skipif(__import__("app.server.core.slicer", fromlist=["x"]).cura_paths() is None,
+@pytest.mark.skipif(__import__("app.server.core.export.slicer", fromlist=["x"]).cura_paths() is None,
                     reason="Cura not installed")
 def test_every_profile_key_is_a_cura_setting():
-    from app.server.core import slicer
+    from app.server.core.export import slicer
     known = slicer.resolve_profile(slicer.cura_paths()).all_values
     for name, prof in slicer.PRINT_PROFILES.items():
         missing = [k for k in prof["overrides"] if k not in known]

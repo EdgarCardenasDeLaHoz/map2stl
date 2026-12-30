@@ -11,7 +11,7 @@ city2stl/height/service.py — Height-provider registry, selection and per-build
                                         lidar (``survey_fill``: Spain), then the
                                         fine raster providers
 
-Synchronous and app-free; the app imports it directly (``app/server/core/city_data.py``,
+Synchronous and app-free; the app imports it directly (``app/server/core/city/city_data.py``,
 ``app/server/routers/height.py``, ``app/server/routers/auth.py``). The OpenTopography
 providers start without a key and fall back to ``geo2stl.opentopo.get_api_key()``
 ($OPENTOPO_API_KEY / config.json); the key route rebinds them through

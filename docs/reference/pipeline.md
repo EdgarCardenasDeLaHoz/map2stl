@@ -9,7 +9,7 @@ internals ([frontend.md](frontend.md)). The architecture summary is in [overview
 
 ## Two facts to know first
 
-- **Every mesh export is two stages** — `app/server/core/export.py::terrain_stage` (raster) →
+- **Every mesh export is two stages** — `app/server/core/export/export.py::terrain_stage` (raster) →
   `city2stl/city_model.py::build_on_terrain` (vector). A terrain-only export is the city model
   with no layers. Why: [mesh-pipeline](../decisions/mesh-pipeline.md).
 - **The pipeline is client-orchestrated.** There is no server-side "render this region" call:
@@ -28,7 +28,7 @@ browser: ───────────────> GET  /api/export/downloa
 
 ## Where a saved location lives
 
-- SQLite `data.db`, created by `app/server/core/db.py::init_db`:
+- SQLite `data.db`, created by `app/server/core/storage/db.py::init_db`:
 
 | Table | Holds |
 |---|---|
@@ -89,7 +89,7 @@ browser: ───────────────> GET  /api/export/downloa
   `app/client/static/js/modules/layers/composite-spec.js::buildCompositeLayerSpec`.
 - **OSM channels never reach the mesh terrain.** Client filter:
   `app/client/static/js/modules/layers/composite-spec.js::FEATURE_SOURCES`; server filter:
-  `app/server/core/export_params.py::mesh_composite_layers`. The city model builds those
+  `app/server/core/export/export_params.py::mesh_composite_layers`. The city model builds those
   features as vectors. Why: rasterised buildings in both stages print twice
   ([mesh-pipeline](../decisions/mesh-pipeline.md)).
 - Server arithmetic: `app/server/core/dem/composite.py::compute_composite_dem` (rivers/lakes returned
@@ -103,28 +103,28 @@ browser: ───────────────> GET  /api/export/downloa
 - Terrain-only exports (`downloadSTL`, `downloadModel`), `exportPuzzle` and `exportCityModel` all
   go through `_asyncExport` → `POST /api/export/start`.
 - `runPreflight` → `POST /api/export/preflight` first reports size vs bed, faces, thin features,
-  filament and print time (`app/server/core/preflight.py::preflight`; nothing is built).
+  filament and print time (`app/server/core/export/preflight.py::preflight`; nothing is built).
 
 ### 5. Server: resolve the DEM
 
-- `app/server/core/export_params.py::ExportContext.from_request` picks the DEM in priority order:
+- `app/server/core/export/export_params.py::ExportContext.from_request` picks the DEM in priority order:
   1. composite spec (`composite_layers`, feature channels dropped) → `compute_composite_dem`
   2. inline `dem_values` (an edited grid)
-  3. `app/server/core/export_params.py::resolve_dem`: `dem_id`, else the rebuilt cache key
+  3. `app/server/core/export/export_params.py::resolve_dem`: `dem_id`, else the rebuilt cache key
 - A composite that fails to build falls back to the plain DEM and sets `composite_error`, which
   is returned as the `X-Composite-Error` header — a model silently missing its layers looks correct.
 
 ### 6. Terrain stage (raster)
 
-`app/server/core/export.py::terrain_stage` → `TerrainField` (heightfield in mm, row 0 north).
+`app/server/core/export/export.py::terrain_stage` → `TerrainField` (heightfield in mm, row 0 north).
 
 | Step | Anchor |
 |---|---|
 | NaN fill (lowest real elevation) + 3×3 median | `city2stl/city_model.py::prepare_dem` |
-| River / lake carve, **after** the median (a 1 px channel would not survive it) | `app/server/core/export.py::_prepare_dem_array` |
-| Sea-level cap (raise below-zero to 0) | `app/server/core/export.py::_prepare_dem_array` |
+| River / lake carve, **after** the median (a 1 px channel would not survive it) | `app/server/core/export/export.py::_prepare_dem_array` |
+| Sea-level cap (raise below-zero to 0) | `app/server/core/export/export.py::_prepare_dem_array` |
 | Vertical scale: `auto` = true scale × exaggeration under 20 km diagonal, fit above | `city2stl/city_model.py::choose_scale` → `ModelScale` |
-| Label engraving, contour lines | `app/server/core/export.py::_apply_label_engraving`, `::_apply_contour_lines` |
+| Label engraving, contour lines | `app/server/core/export/export.py::_apply_label_engraving`, `::_apply_contour_lines` |
 
 - 1 DEM px = 1 mm by default (`mm_per_pixel`). Why: [mesh-pipeline](../decisions/mesh-pipeline.md)
   ("The city model is 1 px per mm, true vertical scale…").
@@ -147,12 +147,12 @@ browser: ───────────────> GET  /api/export/downloa
 
 | Format | Path | Result |
 |---|---|---|
-| `stl` / `obj` / `3mf` | `app/server/core/export.py::_run_export_pipeline` → `_prepare_export_mesh` | one watertight solid; `X-Watertight` / `X-Face-Count` headers |
-| `puzzle` | `app/server/core/export.py::generate_puzzle` → `app/server/core/puzzle.py::cut_to_zip` | zip: OBJ per piece, 3MF in place, optional per-bed 3MFs |
-| `city` | `app/server/core/city_model_task.py::run_city_model` | zip: STL, 3MF, optional puzzle, `report.json` (build report + preflight `check`) |
-| preview | `app/server/core/export.py::generate_mesh_preview` | JSON vertices/faces for the Three.js viewer |
+| `stl` / `obj` / `3mf` | `app/server/core/export/export.py::_run_export_pipeline` → `_prepare_export_mesh` | one watertight solid; `X-Watertight` / `X-Face-Count` headers |
+| `puzzle` | `app/server/core/export/export.py::generate_puzzle` → `app/server/core/export/puzzle.py::cut_to_zip` | zip: OBJ per piece, 3MF in place, optional per-bed 3MFs |
+| `city` | `app/server/core/export/city_model_task.py::run_city_model` | zip: STL, 3MF, optional puzzle, `report.json` (build report + preflight `check`) |
+| preview | `app/server/core/export/export.py::generate_mesh_preview` | JSON vertices/faces for the Three.js viewer |
 
-- Tasks: `app/server/core/export_tasks.py::start_export_task` (daemon thread, 12-char id); files go
+- Tasks: `app/server/core/export/export_tasks.py::start_export_task` (daemon thread, 12-char id); files go
   to the OS temp directory and are deleted after download — no output directory.
 - Sync routes `/api/export/stl`, `/obj`, `/3mf` (`generate_stl` / `generate_obj` / `generate_3mf`)
   share `_prepare_export_mesh`; the browser uses only `/api/export/start`. Why they share one

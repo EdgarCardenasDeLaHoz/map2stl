@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 import geo2stl.cache as geo_cache
-from app.server.core import city_data
+from app.server.core.city import city_data
 from city2stl import roof_cache, roof_classifier, roof_model
 from city2stl.city_model import build_on_terrain, choose_scale
 

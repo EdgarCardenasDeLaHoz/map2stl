@@ -3,7 +3,7 @@
  * (app/client/static/js/modules/export/print-scale.js).
  *
  * modelScale() must agree with city2stl/city_model.py:choose_scale and
- * piecesNeeded() with app/server/core/puzzle.py:plan_grid.
+ * piecesNeeded() with app/server/core/export/puzzle.py:plan_grid.
  */
 import { describe, it, expect } from 'vitest';
 import {

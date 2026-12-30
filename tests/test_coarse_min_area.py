@@ -6,10 +6,10 @@ import pytest
 from test_city_data_cache import BBOX, _building, _get, _payload, _seed
 
 from app.server.config import COARSE_MIN_BUILDING_AREA_M2
-from app.server.core import city_data
-from app.server.core.cache import osm_cache_key, read_osm_cache
-from app.server.core.city_data import CITY_MIN_AREA_M2, coarse_min_area
-from app.server.core.city_model_task import city_osm_params
+from app.server.core.city import city_data
+from app.server.core.city.city_data import CITY_MIN_AREA_M2, coarse_min_area
+from app.server.core.export.city_model_task import city_osm_params
+from app.server.core.storage.cache import osm_cache_key, read_osm_cache
 from app.server.routers.cities import _resolve_city_request
 from app.server.schemas import CityRequest
 

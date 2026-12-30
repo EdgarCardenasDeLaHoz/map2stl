@@ -1,5 +1,5 @@
 """benchmark.py — the Benchmark page (Tools menu, F-UNIFY Phase 4). Thin: the data and the
-scoring live in ``core/benchmark_scores.py``.
+scoring live in ``core/city/benchmark_scores.py``.
 
 * ``GET  /api/benchmark/regions`` — every region with truth source, building count, last MAE
   and scored date. Read from the saved summaries; no network.
@@ -19,7 +19,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.server.core import benchmark_scores as scores
+from app.server.core.city import benchmark_scores as scores
 from app.server.core.jobs import Job, JobRegistry
 
 router = APIRouter()

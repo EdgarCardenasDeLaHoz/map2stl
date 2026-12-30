@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.server.core.cache import NAMESPACE_TTL, read_array_cache, write_array_cache
+from app.server.core.storage.cache import NAMESPACE_TTL, read_array_cache, write_array_cache
 
 logger = logging.getLogger(__name__)
 

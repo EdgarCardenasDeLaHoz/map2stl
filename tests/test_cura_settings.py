@@ -1,11 +1,11 @@
-"""app/server/core/cura_settings.py: definition chain, formulas, quality/material layers."""
+"""app/server/core/export/cura_settings.py: definition chain, formulas, quality/material layers."""
 
 import json
 
 import pytest
 
-from app.server.core import cura_settings as cs
-from app.server.core import slicer
+from app.server.core.export import cura_settings as cs
+from app.server.core.export import slicer
 
 
 def _write(tmp_path):

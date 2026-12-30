@@ -63,15 +63,23 @@ flowchart LR
 
 ### Core modules (`app/server/core/`)
 
-- **Export:** `export.py` (both mesh stages, formats, preview, puzzle), `export_params.py`
+Grouped into subpackages (F-CORESPLIT); the root keeps `jobs`, `inflight`, `validation`,
+`responses`, `onedrive_check`, `defaults`. Core never imports `app.server.routers`.
+
+- **`export/`:** `export.py` (both mesh stages, formats, preview, puzzle), `export_params.py`
   (request → `ExportContext`, DEM resolution), `export_tasks.py` (background tasks),
-  `city_model_task.py` (city export), `puzzle.py` (jigsaw cutting), `preflight.py` (what a build
+  `city_model_task.py` (city export), `terrain_height.py`, `puzzle.py` (jigsaw cutting), `cut.py`,
+  `recipe.py`, `slicer.py`, `cura_settings.py`, `frame_params.py`, `preflight.py` (what a build
   will produce, before building it).
-- **DEM handoff:** `dem_store.py` (`dem_id` handles), `dem_cache.py` (the one DEM cache key).
-- **Data:** `city_data.py` (cached OSM layers, local derivation), `landmarks.py` (override specs),
-  `mesh_import.py`, `plate_registration.py`, `height/` (async glue over `city2stl.height`).
-- **Storage:** `db.py` (SQLite), `cache.py` (pruning, inspector glue over `geo2stl.cache`),
-  `tile_store.py` (local DEM tile folder).
+- **`dem/`:** `dem_store.py` (`dem_id` handles), `dem_cache.py` (the one DEM cache key),
+  `composite.py` (the composite DEM pipeline and the `osm_*` layer sources), `tile_store.py`
+  (local DEM tile folder), `landcover.py`, `river_lines.py`.
+- **`city/`:** `city_data.py` (cached OSM layers, local derivation), `city_fetch_tasks.py`,
+  `landmarks.py` (override specs), `skyline_runs.py`, `benchmark_scores.py`, `height/` (async glue
+  over `city2stl.height`).
+- **`registration/`:** `mesh_import.py`, `plate_registration.py`, `plate_align.py`, `photo_solve.py`.
+- **`storage/`:** `db.py` (SQLite), `cache.py` (pruning, inspector glue over `geo2stl.cache`),
+  `region_tags.py`, `printed_models.py`.
 
 ## The two-stage mesh pipeline
 
@@ -85,10 +93,10 @@ flowchart LR
     F --> OUT["STL / OBJ / 3MF / puzzle zip / city zip"]
 ```
 
-1. **Terrain stage (raster):** `app/server/core/export.py::terrain_stage`
-   - DEM source, in priority order (`app/server/core/export_params.py::ExportContext`):
+1. **Terrain stage (raster):** `app/server/core/export/export.py::terrain_stage`
+   - DEM source, in priority order (`app/server/core/export/export_params.py::ExportContext`):
      composite spec → inline `dem_values` (edited grids) → `dem_id` handle → rebuilt cache key.
-   - `app/server/core/export.py::_prepare_dem_array`: NaN fill + 3×3 median
+   - `app/server/core/export/export.py::_prepare_dem_array`: NaN fill + 3×3 median
      (`city2stl/city_model.py::prepare_dem`), river/lake carve *after* the median, sea-level cap,
      vertical scale (`city2stl/city_model.py::choose_scale`).
    - Then label engraving and contour lines. Output: `TerrainField` (heightfield in mm, row 0 north).
@@ -98,9 +106,9 @@ flowchart LR
    - OSM layers extruded / draped / cut and merged in 3D with manifold3d; landmark overrides
      swap in uploaded meshes or survey solids.
    - A terrain-only export is this stage with no layers
-     (`app/server/core/export.py::_prepare_export_mesh`).
+     (`app/server/core/export/export.py::_prepare_export_mesh`).
 - **The composite feeds the terrain stage only.** Its OSM channels (buildings, roads, waterways,
-  walls) are 2D preview; `app/server/core/export_params.py::mesh_composite_layers` drops them and the
+  walls) are 2D preview; `app/server/core/export/export_params.py::mesh_composite_layers` drops them and the
   client filters them again (`app/client/static/js/modules/layers/composite-spec.js::FEATURE_SOURCES`).
 - **Where new work goes:** terrain modifiers → terrain stage; new features → city model.
 - **Why:** one route keeps scale, watertightness and simplification consistent; rasterised
@@ -112,13 +120,13 @@ flowchart LR
 
 | Output | Entry | Notes |
 |---|---|---|
-| STL / OBJ / 3MF | `app/server/core/export.py::_run_export_pipeline` | async; sync twins `generate_stl` / `generate_obj` / `generate_3mf` share `_prepare_export_mesh` |
-| 3D preview | `app/server/core/export.py::generate_mesh_preview` | terrain stage, meshed as a capped grid for speed |
-| Puzzle | `app/server/core/export.py::generate_puzzle` | mask path cuts the heightfield directly; boolean path cuts the built model (`app/server/core/puzzle.py::cut_to_zip`) |
-| City model | `app/server/core/city_model_task.py::run_city_model` | terrain stage + OSM layers + landmarks → zip with STL, 3MF, optional puzzle, `report.json` |
-| Preflight | `app/server/core/preflight.py::preflight` | runs the terrain stage and `city2stl/city_model.py::layer_preflight` only; OSM from cache only |
+| STL / OBJ / 3MF | `app/server/core/export/export.py::_run_export_pipeline` | async; sync twins `generate_stl` / `generate_obj` / `generate_3mf` share `_prepare_export_mesh` |
+| 3D preview | `app/server/core/export/export.py::generate_mesh_preview` | terrain stage, meshed as a capped grid for speed |
+| Puzzle | `app/server/core/export/export.py::generate_puzzle` | mask path cuts the heightfield directly; boolean path cuts the built model (`app/server/core/export/puzzle.py::cut_to_zip`) |
+| City model | `app/server/core/export/city_model_task.py::run_city_model` | terrain stage + OSM layers + landmarks → zip with STL, 3MF, optional puzzle, `report.json` |
+| Preflight | `app/server/core/export/preflight.py::preflight` | runs the terrain stage and `city2stl/city_model.py::layer_preflight` only; OSM from cache only |
 
-- Async tasks: `POST /api/export/start {format}` → `app/server/core/export_tasks.py::start_export_task`
+- Async tasks: `POST /api/export/start {format}` → `app/server/core/export/export_tasks.py::start_export_task`
   (daemon thread; formats `stl | obj | 3mf | puzzle | city`) → poll `status` → `download`
   (temp file deleted after send). Output files are not kept.
 
@@ -129,7 +137,7 @@ flowchart LR
      caches, and returns a `dem_id` from `app/server/core/dem/dem_store.py::DemStore`.
   2. The client stores it in `appState.lastDemRequest`; export sends it back
      (`app/client/static/js/modules/export/export-handlers.js::_demSettings`).
-  3. `app/server/core/export_params.py::resolve_dem` reads the grid by id; an expired id raises
+  3. `app/server/core/export/export_params.py::resolve_dem` reads the grid by id; an expired id raises
      `DemGone` (HTTP 410, "reload the DEM"), after trying the disk cache.
 - Fallback: rebuild the key with `app/server/core/dem/dem_cache.py::dem_cache_key` — the only
   definition, shared with the terrain router. Never copy the key.
@@ -187,15 +195,15 @@ flowchart LR
     OSM shorthand `geo2stl/cache.py::osm_cache_key`.
   - TTL per namespace: `geo2stl/cache.py::NAMESPACE_TTL`. Root: `geo2stl/cache.py::CACHE_ROOT`
     (`map2stl/cache/` or `$MAP2STL_CACHE`).
-- **App-side:** `app/server/core/cache.py::prune_all_caches` at startup; per-bbox clearing.
+- **App-side:** `app/server/core/storage/cache.py::prune_all_caches` at startup; per-bbox clearing.
 - **City model caches:** `city2stl/model_cache.py` — layer polygons, layer solids, terrain TIN,
   keyed by content digests plus `city2stl/model_cache.py::MODEL_CACHE_VERSION` (bump on any
   geometry change). Disabled with `MAP2STL_CITY_CACHE=0`.
   - Why the library owns them: [mesh-pipeline](../decisions/mesh-pipeline.md) ("City builds are fast…").
 - **OSM layers at other panel settings** are derived locally from a finer cached entry
-  (`app/server/core/city_data.py::lookup_city_layers`).
+  (`app/server/core/city/city_data.py::lookup_city_layers`).
 - **SQLite (`data.db`):** tables `regions`, `region_settings` (settings JSON blob, cascade delete),
-  `region_landmarks` (per-building overrides) — `app/server/core/db.py::init_db`, WAL mode.
+  `region_landmarks` (per-building overrides) — `app/server/core/storage/db.py::init_db`, WAL mode.
 
 ## Frontend (summary)
 
@@ -235,7 +243,7 @@ stateDiagram-v2
 ## Features that cross layers
 
 - **Landmark overrides:** replace one OSM building with an uploaded mesh or a surveyed nDSM solid.
-  - Stored per region (`/api/regions/{name}/landmarks/…`, `app/server/core/landmarks.py`).
+  - Stored per region (`/api/regions/{name}/landmarks/…`, `app/server/core/city/landmarks.py`).
   - Client: `app/client/static/js/modules/layers/landmark-overrides.js::overridesForBuild`.
   - Build: `city2stl/landmarks.py::resolve_overrides` → `build_on_terrain(landmark_overrides=…)`.
   - Why: [roofs-landmarks](../decisions/roofs-landmarks.md).

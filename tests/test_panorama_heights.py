@@ -110,7 +110,7 @@ def test_precedence_through_the_export_merge_order():
 
     A survey height, a user's typed height and a tag keep theirs; only the fallback takes the row.
     """
-    from app.server.core.city_data import merge_layer_data
+    from app.server.core.city.city_data import merge_layer_data
 
     server = _fc(_feature(0, 0, 10.0, "survey"), _feature(1, 1, 10.0, "default"),
                  _feature(2, 2, 10.0, "default"), _feature(3, 3, 14.0, "osm_tag"))
@@ -267,8 +267,8 @@ def test_city_data_applies_heights_on_read(tmp_data_dir):
     """get_city_layers (preview, overlay and export all read through it) applies the reports."""
     from unittest.mock import patch
 
-    from app.server.core import city_data
-    from app.server.core.cache import osm_cache_key, write_osm_cache
+    from app.server.core.city import city_data
+    from app.server.core.storage.cache import osm_cache_key, write_osm_cache
     from city2stl.cache_policy import CITY_PIPELINE_VERSION
 
     root, _ = _roots()
@@ -279,7 +279,7 @@ def test_city_data_applies_heights_on_read(tmp_data_dir):
     write_osm_cache(osm_cache_key(*BOX, 0.5, 5.0), payload, {**bbox, "tol": 0.5, "min_area": 5.0})
 
     def get(mode):
-        with patch("app.server.core.city_data.fetch_osm_data", return_value={}):
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value={}):
             return city_data.get_city_layers(*BOX, ["buildings", "roads"], 0.5, 5.0,
                                              roof_shapes="off", panorama_heights=mode)
 
@@ -299,8 +299,8 @@ def test_city_data_applies_heights_on_read(tmp_data_dir):
 def test_city_model_task_uses_the_same_function(client, monkeypatch):
     """The export applies heights after merging the client copy, through
     with_panorama_heights, and the report records it."""
-    import app.server.core.city_model_task as task_mod
-    from app.server.core.export_tasks import ExportTask
+    import app.server.core.export.city_model_task as task_mod
+    from app.server.core.export.export_tasks import ExportTask
 
     root, _ = _roots()
     bbox = dict(north=37.19, south=37.172, east=-3.578, west=-3.605)
@@ -351,7 +351,7 @@ def test_height_reports_endpoint(client):
 # ---------------------------------------------------------------- Phase 5 wiring: preflight, composite, session
 
 def _seed_cache(tmp_data_dir):
-    from app.server.core.cache import osm_cache_key, write_osm_cache
+    from app.server.core.storage.cache import osm_cache_key, write_osm_cache
     from city2stl.cache_policy import CITY_PIPELINE_VERSION
 
     bbox = dict(north=BOX[0], south=BOX[1], east=BOX[2], west=BOX[3])
@@ -361,7 +361,7 @@ def _seed_cache(tmp_data_dir):
 
 
 def test_preflight_cached_layers_honour_the_mode(tmp_data_dir):
-    from app.server.core import preflight
+    from app.server.core.export import preflight
 
     root, _ = _roots()
     _report(root, "Demo_v1", [_row(0, 0, "corroborated", 41.0)])

@@ -1,5 +1,5 @@
 """
-core/db.py — SQLite database initialisation and connection helpers.
+core/storage/db.py — SQLite database initialisation and connection helpers.
 
 Extracted from location_picker.py (backend refactor, step 10).
 Replaces the dual-JSON storage (coordinates.json + region_settings.json)

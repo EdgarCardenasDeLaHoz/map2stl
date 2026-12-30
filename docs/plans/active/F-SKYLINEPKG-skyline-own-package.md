@@ -25,7 +25,7 @@ outputs and on-disk run layout stay the same; only the import path and the code'
   `city2stl/height/satellite/readings.py` import `_core.tiers`. All city2stl-side imports of
   skyline are module-level in photo_label and lazy elsewhere; `city2stl/__init__.py` imports
   nothing from skyline, so there is no import-time cycle.
-- **Dynamic import by string:** `app/server/core/benchmark_scores.py` calls
+- **Dynamic import by string:** `app/server/core/city/benchmark_scores.py` calls
   `importlib.import_module("city2stl.skyline.scripts.10_benchmark")`;
   `scripts/10_benchmark.py` spawns `-m city2stl.skyline.scripts.08_region_skyline_pdf`.
 - **Path math that changes with depth** (`city2stl/skyline/x.py` to `skyline/x.py` is one

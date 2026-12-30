@@ -38,7 +38,7 @@ Survey: this session's read-only audit (roofs, parts, sources) — findings belo
 3. **Landmark overrides** (per OSM id): (a) a mesh (STL/OBJ/glTF) placed by footprint
    alignment and scaled to the model, or (b) an nDSM patch (lidar DSM − DTM) turned into a
    roof solid clipped to the footprint. Stored per region; applied by `build_on_terrain`.
-   **Done 2026-09-27** (`city2stl/landmarks.py`, `app/server/core/landmarks.py`):
+   **Done 2026-09-27** (`city2stl/landmarks.py`, `app/server/core/city/landmarks.py`):
    - ids: `fetch.py` keeps `osm_id` (`way/123`) plus `name`, `building`, `amenity`, `historic`,
      `tourism`; a dissolved group keeps its largest member's (so overriding that id replaces the
      merged footprint). `CITY_PIPELINE_VERSION` 4; a v3 cache re-fetches only its buildings.
@@ -109,7 +109,7 @@ published dimensions plus the CNIG nDSM.
   "parts": {"way/<id>": {"height_m": .., "min_height": .., "roof:shape": .., "roof:height": ..}}}`,
   keyed by the outline's osm_id. `LandmarkPlan.take` merges each patch into the matching member's
   props (members only; ids not found are reported as missing). Registered in `OVERRIDE_KINDS`,
-  `resolve_overrides`, `coerce_overrides` and `app/server/core/landmarks.py::validate_spec`.
+  `resolve_overrides`, `coerce_overrides` and `app/server/core/city/landmarks.py::validate_spec`.
 - **Implemented 2026-11-15:** `landmarks.py::validate_parts`, `apply_parts_patch`, `load_parts_files`, `parts_file_overrides`. A patched `min_height` is read by `city_model.build_layer` through `heights.min_height_from_tags` (props key `min_height`, parsed with `parse_length_m`); the slenderness cap applies to height minus base, so a spire lifted onto a tower is judged by its own extent. Parts whose height came from a landmark override skip the cap altogether (`city_model.py::_slender_cap`), because the first Granada build cut 18 of 42 patched parts short. `data/landmarks/granada_cathedral_parts.json` was written 2026-11-15: 41 parts plus the tower.
 - **Version-controlled patch** `data/landmarks/granada_cathedral_parts.json`, loaded beside the
   region's stored overrides (the way `reference_landmarks` reads the Alhambra rule).

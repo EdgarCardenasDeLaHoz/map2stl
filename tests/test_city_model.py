@@ -134,7 +134,7 @@ class TestBuild:
 
 class TestCityExportTask:
     def test_zip_contains_stl_3mf_and_report(self, client, monkeypatch):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         monkeypatch.setattr(task_mod, "get_city_layers", lambda *a, **k: dict(LAYERS))
         r = client.get("/api/terrain/dem", params={**BBOX, "dim": 60, "projection": "none"})
@@ -190,7 +190,7 @@ class TestSkiRuns:
         assert not is_downhill_piste({"piste:type": float("nan")})
 
     def test_default_on_only_where_pistes_exist(self, monkeypatch):
-        import app.server.core.city_model_task as tm
+        import app.server.core.export.city_model_task as tm
         run, path = _fc(_line({"piste:type": "downhill"})), _fc(_line({"highway": "path"}))
         mountain, flat = [0.0, 900.0] * 8, [100.0, 120.0] * 8
         calls = []
@@ -209,7 +209,7 @@ class TestSkiRuns:
         assert not tm.wants_ski_trails({}, BBOX, mountain)   # paths alone do not count
 
     def test_explicit_choice_wins(self, monkeypatch):
-        import app.server.core.city_model_task as tm
+        import app.server.core.export.city_model_task as tm
         monkeypatch.setattr(tm, "_trails", lambda bbox, cached_only=False: _fc(
             _line({"piste:type": "downhill"})))
         mountain = [0.0, 900.0] * 8
@@ -222,18 +222,18 @@ class TestCityOsmParams:
     """The build reads the OSM cache entry the Cities panel loaded (tolerance/min area)."""
 
     def test_defaults_are_the_cities_panel_defaults(self):
-        from app.server.core.city_model_task import city_osm_params
+        from app.server.core.export.city_model_task import city_osm_params
         assert city_osm_params({}) == (3.0, 5.0)
 
     def test_request_values_win_and_bad_values_fall_back(self):
-        from app.server.core.city_model_task import city_osm_params
+        from app.server.core.export.city_model_task import city_osm_params
         assert city_osm_params({"simplify_tolerance": 0.5, "min_area": 20}) == (0.5, 20.0)
         assert city_osm_params({"simplify_tolerance": "x", "min_area": -1}) == (3.0, 5.0)
         assert city_osm_params({"simplify_tolerance": float("nan")}) == (3.0, 5.0)
 
     def test_coarse_detail_raises_min_area_like_the_cities_route(self):
         from app.server.config import COARSE_MIN_BUILDING_AREA_M2
-        from app.server.core.city_model_task import city_osm_params
+        from app.server.core.export.city_model_task import city_osm_params
         assert city_osm_params({"min_area": 5, "detail": "coarse"}) == (
             3.0, COARSE_MIN_BUILDING_AREA_M2)
 
@@ -242,7 +242,7 @@ class TestCityOsmParams:
         ({"simplify_tolerance": 2.0, "min_area": 12.0}, (2.0, 12.0)),
     ])
     def test_build_passes_them_to_the_osm_cache(self, client, monkeypatch, extra, expected):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         seen = []
 
@@ -282,7 +282,7 @@ class TestTwoStagePipeline:
             io.BytesIO(z.read("t.stl")), file_type="stl")
 
     def test_city_build_uses_edited_dem_values(self, client, monkeypatch):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         monkeypatch.setattr(task_mod, "get_city_layers", lambda *a, **k: {})
         dem = _hill(40, 50)
@@ -294,7 +294,7 @@ class TestTwoStagePipeline:
         assert mesh.extents[2] == pytest.approx(5 + relief, abs=0.5)
 
     def test_city_build_applies_the_terrain_stage(self, client, monkeypatch):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         monkeypatch.setattr(task_mod, "get_city_layers", lambda *a, **k: {})
         dem = _hill(40, 50) - 150            # mostly below sea level
@@ -306,8 +306,8 @@ class TestTwoStagePipeline:
         assert mesh.extents[2] == pytest.approx(5 + relief, abs=0.5)
 
     def test_terrain_export_is_the_city_model_without_layers(self):
-        from app.server.core.export import _prepare_export_mesh
-        from app.server.core.export_params import ExportContext
+        from app.server.core.export.export import _prepare_export_mesh
+        from app.server.core.export.export_params import ExportContext
 
         dem = _hill()
         data = {"bbox": BBOX, "dem_values": dem.ravel().tolist(), "height": 120, "width": 150,
@@ -319,7 +319,7 @@ class TestTwoStagePipeline:
         assert len(mesh.faces) < 2 * 119 * 149      # adaptive, not one quad per pixel
 
     def test_feature_channels_never_reach_the_terrain(self):
-        from app.server.core.export_params import mesh_composite_layers
+        from app.server.core.export.export_params import mesh_composite_layers
 
         spec = [{"source": "SRTMGL1"}, {"source": "water_esa"}, {"source": "osm_buildings"},
                 {"source": "osm_roads"}, {"source": "osm_walls"}, {"source": "osm_waterways"}]

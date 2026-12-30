@@ -30,7 +30,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 - **Source:** mockups `claude/mockups/2026-12-06-printed-flag/`.
 
 ### 2026-12-06 — Regions carry tags; Explore filters by category, and ski areas are found from OSM pistes
-- **Decision:** regions get `tags`, `tags_auto` and `tags_removed` (JSON columns in data.db's `regions` table, added by `app/server/core/db.py::_migrate_regions`). Explore has a Category select beside the continent select (All / Ski areas / Untagged) that filters the list, the map boxes and the "In view" count; search matches name, description and tags. "Find ski areas" (header "?" menu > Region tags) checks regions with a diagonal up to 50 km: a cached trails answer first, else an Overpass `out count` of `piste:type` ways and relations, ski at 3 or more (`app/server/core/region_tags.py`). A tag the user removes goes to `tags_removed` and is never re-added.
+- **Decision:** regions get `tags`, `tags_auto` and `tags_removed` (JSON columns in data.db's `regions` table, added by `app/server/core/storage/db.py::_migrate_regions`). Explore has a Category select beside the continent select (All / Ski areas / Untagged) that filters the list, the map boxes and the "In view" count; search matches name, description and tags. "Find ski areas" (header "?" menu > Region tags) checks regions with a diagonal up to 50 km: a cached trails answer first, else an Overpass `out count` of `piste:type` ways and relations, ski at 3 or more (`app/server/core/storage/region_tags.py`). A tag the user removes goes to `tags_removed` and is never re-added.
 - **Why:** user asked to filter the Explore page for ski areas; form answers "Auto + editable", "Category select", search on descriptions and tags, tags in a data.db column, detection on demand under 50 km. The app has no Settings screen, so the tool sits in the header menu beside Keys and Diagnostics.
 - **Rejected:** a sidecar JSON for tags — tags would not travel with region export/import. Detection at startup — dozens of Overpass queries for every new region set. Checking regions over 50 km — a country-sized box always has pistes somewhere and one count query can time out.
 - **Supersedes / superseded by:** —
@@ -62,7 +62,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
 ### 2026-12-01 — The Edit tab shows the printed terrain height as a view-only "Final height" layer from the server
 - **Decision:** the "Final height" row draws the float32 mm grid the printed terrain is built
-  from, computed by the server (`app/server/core/terrain_height.py::terrain_height`, `POST
+  from, computed by the server (`app/server/core/export/terrain_height.py::terrain_height`, `POST
   /api/export/terrain-height`) from the same body as the city export: water subtraction, raster
   river carve, sea cap, plus the tree canopy when Trees is on. Buildings and roads are not drawn.
   It is off by default, never autoloaded, and switching it on by hand raises it to the top of the
@@ -207,7 +207,7 @@ rules. Related: [composite.md](composite.md), [trails.md](trails.md).
 
 ### 2026-10-13 — Extrude defaults are the server's; view modes cover every part
 - **Decision:** markup, JS fallbacks and Reset buttons use the server's defaults
-  (`app/server/core/export_params.py`): base 5 mm, 1.0 mm/px, model height 20 mm, puzzle grid
+  (`app/server/core/export/export_params.py`): base 5 mm, 1.0 mm/px, model height 20 mm, puzzle grid
   3 × 3, city piece 200 mm. Auto-rotate orbits the camera (`model-viewer.js::_orbitBy`) instead of
   turning the terrain mesh. Wireframe and Normals apply to every displayed mesh
   (`_applyViewMode`). City layer edits refresh the quick view at once and rebuild the finished

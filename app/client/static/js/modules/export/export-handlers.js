@@ -317,7 +317,7 @@ function _puzzleOptions() {
     const shape = document.getElementById('splitKnobShape')?.value || 'notched';
     return {
         // 0 is valid for all three: a 0 knob size means "scale to the piece"
-        // (app/server/core/puzzle.py), a 0 clearance a press fit.
+        // (app/server/core/export/puzzle.py), a 0 clearance a press fit.
         knob_width_mm: num('splitKnobWidth', 0),
         knob_depth_mm: num('splitKnobDepth', 0),
         knob_shape: shape,
@@ -329,7 +329,7 @@ function _puzzleOptions() {
     };
 }
 
-/** Request fields of the terrain puzzle (flat names, app/server/core/export.py:puzzle_spec). */
+/** Request fields of the terrain puzzle (flat names, app/server/core/export/export.py:puzzle_spec). */
 function _puzzleExtra() {
     // A 0 x N grid is not a puzzle, so 0 falls back here too.
     const cols = parseInt(document.getElementById('splitCols')?.value, 10) || 3;
@@ -407,7 +407,7 @@ function _cityExtra() {
     return extra;
 }
 
-/** Terrain jigsaw puzzle: a .zip of OBJ pieces + 3MFs (app/server/core/puzzle.py). */
+/** Terrain jigsaw puzzle: a .zip of OBJ pieces + 3MFs (app/server/core/export/puzzle.py). */
 function exportPuzzle() {
     const extra = _puzzleExtra();
     if (extra.split_cols * extra.split_rows > 64) {

@@ -1,8 +1,8 @@
 """
-core/cut.py - F-CUT: export one rectangle of a region, at the region's scale.
+core/export/cut.py - F-CUT: export one rectangle of a region, at the region's scale.
 
 A cut is a named rectangle inside the region's bbox. ``ExportContext.from_request``
-(core/export_params.py) crops the region's grid to it, so every terrain, puzzle,
+(core/export/export_params.py) crops the region's grid to it, so every terrain, puzzle,
 preview and city export builds only that piece. Wire format (request body, top level)::
 
     "cut": {"id": str, "name": str,

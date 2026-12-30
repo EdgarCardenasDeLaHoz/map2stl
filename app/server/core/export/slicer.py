@@ -1,10 +1,10 @@
 """
-core/slicer.py — slice a mesh with CuraEngine and open meshes in the Cura app (F-VIEWMODES Phase C).
+core/export/slicer.py — slice a mesh with CuraEngine and open meshes in the Cura app (F-VIEWMODES Phase C).
 
 Finds an UltiMaker Cura install (``MAP2STL_CURA_DIR`` overrides the default folder) and runs its
 ``CuraEngine.exe`` on one mesh with the Creality Ender-3 V3 SE profile: Cura's own definition chain,
 its default quality (Standard, 0.4 mm nozzle) and generic PLA, with every ``value`` formula
-evaluated by ``core/cura_settings.py`` (the engine CLI does not evaluate them). Returns the print
+evaluated by ``core/export/cura_settings.py`` (the engine CLI does not evaluate them). Returns the print
 time, filament and layer count. Decisions: docs/decisions/mesh-pipeline.md (2026-12-05). The
 gcode's own ``;TIME:`` header is a placeholder; the time comes from the engine's "Print time (s)".
 
@@ -150,7 +150,7 @@ def resolve_profile(paths: dict, overrides: dict | None = None):
     """The resolved Ender-3 V3 SE / Standard / generic PLA profile (``cura_settings.Resolved``),
     with ``MACHINE_OVERRIDES`` then *overrides* (``{key: value}``, e.g. ``layer_height``) applied;
     cached per override set."""
-    from app.server.core import cura_settings as cs
+    from app.server.core.export import cura_settings as cs
     res = Path(paths["resources"])
     overrides = {**MACHINE_OVERRIDES, **(overrides or {})}
     cache_key = (paths["resources"], tuple(sorted((overrides or {}).items())))
@@ -242,7 +242,7 @@ def profile_args(profile, level_every_print: bool = True) -> tuple[list[str], li
     engine reads mesh-group keys such as layer height from the global one), the rest to global.
     Start/end gcode have their ``{setting}`` tokens expanded here, as Cura's front end does.
     """
-    from app.server.core import cura_settings as cs
+    from app.server.core.export import cura_settings as cs
     values = profile.all_values
     for key in ("machine_start_gcode", "machine_end_gcode"):
         if key in values:

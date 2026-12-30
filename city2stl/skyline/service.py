@@ -2,7 +2,7 @@
 
 ``run_region(region_or_bbox, config, progress_cb)`` is the one entry point. The script
 (``scripts/08_region_skyline_pdf.py``), ``region_pdf.run_region_pdf_report`` and the app's Heights
-page job (``app/server/core/skyline_runs.py::run_region``) are thin wrappers over it.
+page job (``app/server/core/city/skyline_runs.py::run_region``) are thin wrappers over it.
 
 One run:
 - builds its :class:`~city2stl.skyline.config.SkylineConfig` (site file, then env, then the

@@ -1,5 +1,5 @@
 """
-Tests for /api/export/* endpoints (export.py + core/export.py).
+Tests for /api/export/* endpoints (export.py + core/export/export.py).
 
 Uses a small 5×5 synthetic DEM to avoid heavy computation.
 """
@@ -175,7 +175,7 @@ class TestExportGridCheck:
     def test_check_dem_grid(self):
         import pytest
 
-        from app.server.core.export_params import check_dem_grid
+        from app.server.core.export.export_params import check_dem_grid
         check_dem_grid(_DEM_VALUES, _H, _W)                     # fine
         check_dem_grid([], 0, 0)                                # empty: caller's "missing"
         for vals, h, w in ([1.0] * 24, 5, 5),               \
@@ -234,8 +234,8 @@ class TestCrossSection:
         return trimesh.load(io.BytesIO(r.content), file_type="stl")
 
     def _model_row(self, **over):
-        from app.server.core.export import _prepare_dem_array
-        from app.server.core.export_params import ExportContext
+        from app.server.core.export.export import _prepare_dem_array
+        from app.server.core.export.export_params import ExportContext
         body = {**self._BODY, **over}
         body["bbox"] = {k: body[k] for k in ("north", "south", "east", "west")}
         im, *_ = _prepare_dem_array(ExportContext.from_request(body))
@@ -287,7 +287,7 @@ class TestExportByDemId:
         before = client.post("/api/export/stl", json=body)
         assert before.status_code == 200
         monkeypatch.setattr(dem_store_mod, "dem_store", dem_store_mod.DemStore())   # restart
-        import app.server.core.export_params as ep
+        import app.server.core.export.export_params as ep
         grid, bbox = dem_store_mod.dem_store.get(loaded["dem_id"])
         assert list(grid.shape) == loaded["dimensions"] and bbox["north"] == 40.01
         after = client.post("/api/export/stl", json=body)
@@ -304,7 +304,7 @@ class TestExportByDemId:
 
 def test_export_defaults_are_the_region_defaults():
     """F-DEFAULTS: a request with no model_height / base_height builds a 30 / 10 mm model."""
-    from app.server.core.export_params import ExportContext
+    from app.server.core.export.export_params import ExportContext
     body = {"dem_values": [0.0, 1.0, 2.0, 3.0], "height": 2, "width": 2,
             "bbox": {"north": 1, "south": 0, "east": 1, "west": 0}}
     for p in (ExportContext.from_request(body),

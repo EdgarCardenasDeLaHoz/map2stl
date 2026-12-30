@@ -39,7 +39,7 @@ All are effort S. None changes cached values or the client contract.
 | 3 | `terrain.py:450-472` water, `:583-600` ESA, `~1305` borders, `~1180` hydrology hit | Cache-hit paths run inline on the event loop | Wrap them in `run_sync` | 0.3–0.9 s per layer during a region open |
 | 6 | `hydrology.py:~780` per-order burn | Nine burn passes: 4.0 s for Colombia order 3+ (126k reaches) | One pass, sorted by order. Output is pixel-identical | 4.0 → 2.67 s |
 | 7 | `borders.py:79` `burn_polygons` | Converting to GeoJSON takes 0.47 of the 0.55 s on each Europe miss | Keep per-feature GeoJSON in the `border_lines` memo | 0.45 → ~0.08 s per miss |
-| 9 | `app/server/core/cache.py:31,49` `prune_cache` | The cap of 200 counts files, not entries, so pruning splits npz/json pairs. 17 DEM npz files have no sidecar and are read as stale forever. `esa_lc`, `ee`, `ndsm` and `dem_handles` have no TTL. 2.76 GB of Overpass JSON is never pruned | Prune pairs together; cap by entries or bytes; give every namespace a TTL | No recompute after a restart |
+| 9 | `app/server/core/storage/cache.py:31,49` `prune_cache` | The cap of 200 counts files, not entries, so pruning splits npz/json pairs. 17 DEM npz files have no sidecar and are read as stale forever. `esa_lc`, `ee`, `ndsm` and `dem_handles` have no TTL. 2.76 GB of Overpass JSON is never pruned | Prune pairs together; cap by entries or bytes; give every namespace a TTL | No recompute after a restart |
 | 10 | `water-mask.js:195` (client) | The water-mask response already carries the ESA values, yet the client also calls `esa-land-cover` (164 + 134 calls in the usage log) | Reuse the water-mask ESA when the size matches | One request less per view |
 | 11 | `routers/terrain.py` trails route | `source=all` on country-size boxes ran 504–6,611 s before the client gave up, five times | Area guard, like the one on city layers | No 10-minute-plus hangs |
 
@@ -103,12 +103,12 @@ Phases 1 and 2, implemented 2026-10-14. Numbers are measured on this PC unless m
 | # | Done in | Measured |
 |---|---|---|
 | 1 | `geo2stl/imagery.py::fetch_rgb` (tile cache `default_tile_cache_dir`, `TILE_WORKERS` = 8) | repeats read tiles from disk |
-| 2 | `app/server/core/cache.py::write_array_cache` (`_savez_fast`, zlib level 1; `write_array_cache_async`) | DEM write 1188 → 246 ms |
+| 2 | `app/server/core/storage/cache.py::write_array_cache` (`_savez_fast`, zlib level 1; `write_array_cache_async`) | DEM write 1188 → 246 ms |
 | 3 | `routers/terrain.py`: water, ESA, hydrology and borders cache hits run through `run_sync` | see the load test below |
 | 6 | `geo2stl/hydrology.py::_burn_orders` (one pass, pixel-identical) | Granada-size burn 1.85 → 1.65 s |
 | 7 | `geo2stl/borders.py` (`_GEOJSON` memo, `_burn_lines`) | 0.10–0.19 → 0.04–0.10 s; 0.03–0.04 s on a memo hit |
-| 9 | `app/server/core/cache.py::prune_cache` (pairs pruned together, `ORPHAN_GRACE_SECONDS`, `MAX_ENTRIES_PER_NAMESPACE`) | 39 tests in `tests/test_cache.py` |
-| 10 | `core/cache.js::waterMaskCache.findEsa`, `water-mask.js::loadEsaLandCover` | no `esa-land-cover` request when the water mask for the same view is cached. The client key now includes `dim`, `maintain_dimensions` and `clip_valid_region` (a size change used to return the old grid) |
+| 9 | `app/server/core/storage/cache.py::prune_cache` (pairs pruned together, `ORPHAN_GRACE_SECONDS`, `MAX_ENTRIES_PER_NAMESPACE`) | 39 tests in `tests/test_cache.py` |
+| 10 | `core/storage/cache.js::waterMaskCache.findEsa`, `water-mask.js::loadEsaLandCover` | no `esa-land-cover` request when the water mask for the same view is cached. The client key now includes `dim`, `maintain_dimensions` and `clip_valid_region` (a size change used to return the old grid) |
 | 11 | already in commit 8ea974e | — |
 | 4 | `routers/terrain.py::_layer_source_dim`, `hydrology.py::water_surface_mask` `fetch_dim` | one Earth Engine image per box. On Granada a fresh server's first water and ESA requests were cache misses at the new size and answered in 0.24 s from the cached finer image |
 | 5A | `geo2stl/raster.py::read_geotiff` (`GDAL_NUM_THREADS=ALL_CPUS`) | 5.27 → 3.05 s, bitwise identical |

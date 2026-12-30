@@ -343,6 +343,6 @@ def test_a_holed_gabled_footprint_is_a_manifold_solid():
 
 
 def test_roof_shapes_off_returns_the_payload_itself():
-    from app.server.core import city_data
+    from app.server.core.city import city_data
     payload = {"buildings": {"type": "FeatureCollection", "features": [_feat(0)]}}
     assert city_data.with_roof_shapes(payload, 1, 0, 1, 0, mode="off") is payload

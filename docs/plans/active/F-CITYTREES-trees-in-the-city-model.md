@@ -66,7 +66,7 @@ denser than lawns. The layer report says which rule applied.
   `city2stl/city_model.py::build_layer` (a `trees` mode: points and lines to crowns; woods
   scattered), `city2stl/city_model.py::assemble_model` (trees into the `green` part).
 - `city2stl/roofs.py::_revolved` (shared crown solid).
-- `app/server/core/city_model_task.py` (`OSM_LAYERS`, `normalize_request`),
+- `app/server/core/export/city_model_task.py` (`OSM_LAYERS`, `normalize_request`),
   `app/client/static/js/vue/components/dem/LayerDisplaySections.vue` (switch and size),
   `app/client/static/js/modules/export/city-fullmodel.js::partColor`.
 

@@ -181,8 +181,8 @@ def composite_env(monkeypatch):
     from geo2stl import hydrology
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
-    monkeypatch.setattr("app.server.core.cache.read_array_cache", lambda *a, **k: None)
-    monkeypatch.setattr("app.server.core.cache.write_array_cache", lambda *a, **k: None)
+    monkeypatch.setattr("app.server.core.storage.cache.read_array_cache", lambda *a, **k: None)
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache", lambda *a, **k: None)
     monkeypatch.setattr(hydrology, "fetch_hydrorivers",
                         # Centred on row 31 of 64, so the channel is exactly one pixel wide.
                         lambda n, s, e, w, min_order=3, px_m=None: _river(order=4, lat=N - (N - S) * 31.5 / 64))
@@ -209,8 +209,8 @@ def test_composite_splits_the_carve(composite_env):
 def test_river_survives_the_median_filter(composite_env):
     """Carving after prepare_dem keeps a 1-px river; baking it into dem_values
     first (what a plain composite would do) lets the 3x3 median erase it."""
-    from app.server.core.export import _prepare_dem_array
-    from app.server.core.export_params import ExportContext
+    from app.server.core.export.export import _prepare_dem_array
+    from app.server.core.export.export_params import ExportContext
 
     data = {"bbox": BBOX, "composite_layers": LAYERS, "composite_dim": 64,
             "z_mode": "true", "median_size": 3}
@@ -230,8 +230,8 @@ def test_river_survives_the_median_filter(composite_env):
 def test_river_depth_in_print_mm(composite_env):
     """river_depth_mm: the deepest carve is that many mm on the print whatever the
     vertical scale, and the scale comes from the uncarved terrain."""
-    from app.server.core.export import _prepare_dem_array
-    from app.server.core.export_params import ExportContext
+    from app.server.core.export.export import _prepare_dem_array
+    from app.server.core.export.export_params import ExportContext
 
     hill = (np.arange(64)[None, :] * 50.0 + np.zeros((64, 1))).ravel().tolist()   # 0-3150 m
     carve = np.zeros((64, 64))
@@ -255,8 +255,8 @@ def test_river_depth_in_print_mm(composite_env):
 
 def test_river_width_floor_in_print_mm(composite_env):
     """A 1-px river is widened to RIVER_MIN_WIDTH_MM on the print (2 px at 0.26 mm/px)."""
-    from app.server.core.export import RIVER_MIN_WIDTH_MM, _prepare_dem_array
-    from app.server.core.export_params import ExportContext
+    from app.server.core.export.export import RIVER_MIN_WIDTH_MM, _prepare_dem_array
+    from app.server.core.export.export_params import ExportContext
 
     hill = (np.arange(32)[None, :] * 50.0 + np.zeros((32, 1))).ravel().tolist()
     carve = np.zeros((32, 32))
@@ -303,7 +303,7 @@ def test_preview_marks_the_river_vertices(composite_env):
     like the Edit map (2026-10-02: the Amazon's rivers were invisible in 3D)."""
     import json
 
-    from app.server.core.export import generate_mesh_preview
+    from app.server.core.export.export import generate_mesh_preview
 
     register_layer_source("unit_slope", lambda n, s, e, w, dim, o:
                           np.tile(np.linspace(200.0, 400.0, dim), (dim, 1)))
@@ -326,7 +326,7 @@ def test_preview_marks_the_river_vertices(composite_env):
 # ---------------------------------------------------------------------------
 
 def test_city_layers_refused_beyond_25_km(monkeypatch):
-    from app.server.core import city_data
+    from app.server.core.city import city_data
 
     def boom(*a, **k):
         raise AssertionError("must not fetch")
@@ -342,7 +342,7 @@ def test_city_layers_refused_beyond_25_km(monkeypatch):
 
 
 def test_city_task_fails_with_the_guard_message(monkeypatch):
-    from app.server.core import city_model_task as task_mod
+    from app.server.core.export import city_model_task as task_mod
 
     class Task:
         failed = None
@@ -374,7 +374,7 @@ def test_failing_optional_layer_is_skipped_not_fatal(composite_env, monkeypatch)
         raise RuntimeError("No module named 'ee'")
 
     written = []
-    monkeypatch.setattr("app.server.core.cache.write_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache",
                         lambda *a, **k: written.append(a))
     register_layer_source("unit_needs_ee", no_ee)
     try:
@@ -392,12 +392,12 @@ def test_failing_optional_layer_is_skipped_not_fatal(composite_env, monkeypatch)
         import time as _time
         arrays = {k: v for k, v in written[0][2].items()}
         hit = (arrays, {"skipped": warnings, "_cached_at": _time.time()})
-        monkeypatch.setattr("app.server.core.cache.read_array_cache", lambda *a, **k: hit)
+        monkeypatch.setattr("app.server.core.storage.cache.read_array_cache", lambda *a, **k: hit)
         again = []
         composite_mod.compute_composite_dem(BBOX, 64, LAYERS, warnings=again)
         assert again == warnings                       # the hit repeats the skip
         stale = (arrays, {"skipped": warnings, "_cached_at": 0.0})
-        monkeypatch.setattr("app.server.core.cache.read_array_cache", lambda *a, **k: stale)
+        monkeypatch.setattr("app.server.core.storage.cache.read_array_cache", lambda *a, **k: stale)
         fresh = []
         composite_mod.compute_composite_dem(BBOX, 64, LAYERS, warnings=fresh)
         assert fresh == []                              # old skip: rebuilt, retried
@@ -588,8 +588,8 @@ def _lakes_fixture(monkeypatch, fetch):
     import app.server.config as config_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
-    monkeypatch.setattr("app.server.core.cache.read_array_cache", lambda *a, **k: None)
-    monkeypatch.setattr("app.server.core.cache.write_array_cache", lambda *a, **k: None)
+    monkeypatch.setattr("app.server.core.storage.cache.read_array_cache", lambda *a, **k: None)
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache", lambda *a, **k: None)
     saved = {k: _LAYER_SOURCES.get(k) for k in ("unit_bowl", "unit_water", "lakes")}
     register_layer_source("unit_bowl", lambda n, s, e, w, dim, o: _bowl((dim, dim)))
     register_layer_source("unit_water", lambda n, s, e, w, dim, o: np.zeros((dim, dim)))

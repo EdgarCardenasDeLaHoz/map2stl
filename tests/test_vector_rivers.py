@@ -13,8 +13,8 @@ import pytest
 import shapely
 from shapely.geometry import LineString
 
-from app.server.core import export as export_mod
-from app.server.core.export_params import (
+from app.server.core.export import export as export_mod
+from app.server.core.export.export_params import (
     VECTOR_RIVERS_AUTO_MIN_SIDE_KM,
     ExportContext,
     resolve_vector_rivers,
@@ -273,7 +273,7 @@ class TestVectorExport:
     def test_puzzle_takes_the_boolean_path(self, synthetic_rivers, monkeypatch, tmp_path):
         import zipfile
 
-        from app.server.core.export_tasks import ExportTask
+        from app.server.core.export.export_tasks import ExportTask
 
         p = _context(True)
         monkeypatch.setattr(export_mod, "_parse_export_params", lambda data: p)

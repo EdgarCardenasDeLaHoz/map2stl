@@ -4,7 +4,7 @@ _Approved 2026-12-11 (user: "allow me to cut out a region from this region in th
 these cuts will be saved with the exports so regions can be recreated, regions with no cut ...
 should assume the cut is the entire region"). Status: planned; mockup round first._
 
-**Done (server half, 2026-12-11):** `core/cut.py` (parse, crop, `cut_size`), `ExportContext` hook, city task, `core/recipe.py` (build / load / embed in 3MF / zip json / `X-Recipe` header), `POST /api/recipes/import`, default `cuts` setting, tests `tests/test_cut.py` + `tests/test_recipe.py`, docs. **Done (client half, 2026-12-11):** `CutCard.vue` + `cut-map.js` + `cut-state.js` (Cut card under Printed size, viewer chip, size note), every builder sends `cut`/`region_name` (`withCut`; `region_settings` on exports and pre-flight only, not on the preview, so view-only edits do not rebuild), `.json` sidecar from `X-Recipe`, `RecipeImport.vue` + `recipe-import.js`, `cuts` in `collectAllSettings`; tests `tests/js/cutState.test.js`. Not click-tested in a browser. Open: 3MFs inside puzzle zips carry no recipe.
+**Done (server half, 2026-12-11):** `core/export/cut.py` (parse, crop, `cut_size`), `ExportContext` hook, city task, `core/export/recipe.py` (build / load / embed in 3MF / zip json / `X-Recipe` header), `POST /api/recipes/import`, default `cuts` setting, tests `tests/test_cut.py` + `tests/test_recipe.py`, docs. **Done (client half, 2026-12-11):** `CutCard.vue` + `cut-map.js` + `cut-state.js` (Cut card under Printed size, viewer chip, size note), every builder sends `cut`/`region_name` (`withCut`; `region_settings` on exports and pre-flight only, not on the preview, so view-only edits do not rebuild), `.json` sidecar from `X-Recipe`, `RecipeImport.vue` + `recipe-import.js`, `cuts` in `collectAllSettings`; tests `tests/js/cutState.test.js`. Not click-tested in a browser. Open: 3MFs inside puzzle zips carry no recipe.
 
 ## Goal
 
@@ -26,18 +26,18 @@ always first and is what every region and export without a cut means. Every expo
 
 ## What exists today (survey 2026-12-11)
 
-- No user sub-area feature. F-FRAME (`geo2stl/frame.py`, `app/server/core/frame_params.py`) is
+- No user sub-area feature. F-FRAME (`geo2stl/frame.py`, `app/server/core/export/frame_params.py`) is
   server-only and about projection wings; its Custom frame may extend outside the bbox. A cut
   stays inside the region and needs no new fetch.
-- Crop precedent: `app/server/core/export_params.py::_crop_wings` crops the DEM grid and updates
+- Crop precedent: `app/server/core/export/export_params.py::_crop_wings` crops the DEM grid and updates
   `bbox`, so GeoGrid and vector layers stay aligned.
-- Pieces (`app/server/core/puzzle.py`) split the whole model into bed pieces. A cut is applied
+- Pieces (`app/server/core/export/puzzle.py`) split the whole model into bed pieces. A cut is applied
   before the split.
-- Region settings blob: `region_settings.settings_json` (`app/server/core/db.py`), written
+- Region settings blob: `region_settings.settings_json` (`app/server/core/storage/db.py`), written
   wholesale by `modules/ui/presets.js::collectAllSettings`. Defaults in
   `app/server/routers/settings.py::_default_region_settings`.
 - Exports: `app/server/routers/export.py` (sync stl/obj/3mf and async `/api/export/start`);
-  city exports through `app/server/core/city_model_task.py::run_city_model` (zip with stl, 3mf,
+  city exports through `app/server/core/export/city_model_task.py::run_city_model` (zip with stl, 3mf,
   report.json). No export records region or settings; there is no import path.
 - Leaflet rectangle code to reuse: `modules/map/bbox-panel.js::initBboxMiniMap`,
   `modules/map/new-region.js`, `region-geometry.js::formatBboxDims`.
@@ -51,9 +51,9 @@ always first and is what every region and export without a cut means. Every expo
    `ExportContext.from_request` crops the region's grid to the cut bbox the way `_crop_wings`
    does and scales the model size by the cut's share of the region's long side (measured in the
    projected grid), so mm per metre equals the whole-region print. City builds get the cut bbox and
-   the same scale. One helper, `app/server/core/cut.py`, owns validation (inside the region, at
+   the same scale. One helper, `app/server/core/export/cut.py`, owns validation (inside the region, at
    least a few cells) and the scale arithmetic, so terrain and city use one rule.
-3. **Recipe.** `app/server/core/recipe.py::build_recipe(region, bbox, cut, settings, export)` →
+3. **Recipe.** `app/server/core/export/recipe.py::build_recipe(region, bbox, cut, settings, export)` →
    `{schema: 1, app_version, created, region: {name, bbox}, cut, settings, export: {format,
    size_mm, mm_per_m}}`. Every async export writes `<name>.json` into its zip/download; the
    city zip already bundles files. Sync terrain downloads become a zip (`.3mf` + `.json`) only if
@@ -71,8 +71,8 @@ always first and is what every region and export without a cut means. Every expo
 
 ## Target files
 
-`app/server/core/cut.py` (new), `app/server/core/recipe.py` (new), `app/server/core/export_params.py`,
-`app/server/core/export.py`, `app/server/core/export_tasks.py`, `app/server/core/city_model_task.py`,
+`app/server/core/export/cut.py` (new), `app/server/core/export/recipe.py` (new), `app/server/core/export/export_params.py`,
+`app/server/core/export/export.py`, `app/server/core/export/export_tasks.py`, `app/server/core/export/city_model_task.py`,
 `app/server/routers/export.py` (import route), `app/server/routers/settings.py` (default `cuts`),
 `modules/ui/presets.js`, `modules/export/export-handlers.js`, a new `vue/components/views/CutCard.vue`
 plus `modules/export/cut-map.js`, `ModelContainer.vue`, tests in `tests/` and `tests/js/`.

@@ -2,7 +2,7 @@
 routers/cities.py — /api/cities/* endpoints.
 
 Extracted from location_picker.py (backend refactor, step 6).
-Delegates OSM fetching and caching to core/city_data.py.
+Delegates OSM fetching and caching to core/city/city_data.py.
 """
 
 from __future__ import annotations
@@ -14,14 +14,14 @@ import numpy as np
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from app.server.core import city_fetch_tasks
-from app.server.core.cache import CACHE_ROOT
-from app.server.core.city_data import (
+from app.server.core.city import city_fetch_tasks
+from app.server.core.city.city_data import (
     city_cache_state,
     get_city_layers,
     read_city_layers_any_tolerance,
 )
 from app.server.core.responses import error_response
+from app.server.core.storage.cache import CACHE_ROOT
 from app.server.core.validation import b64_encode, run_sync, validate_bbox_diagonal
 from app.server.schemas import (
     CityRasterRequest,
@@ -63,7 +63,7 @@ def _resolve_city_request(city_req: CityRequest):
     Returns ``(layers, min_area, diag_km, None)`` or ``(None, None, None, error_response)``.
     """
     from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
-    from app.server.core.city_data import coarse_min_area
+    from app.server.core.city.city_data import coarse_min_area
 
     north, south, east, west = city_req.north, city_req.south, city_req.east, city_req.west
     layers = city_req.layers or ["buildings", "roads", "waterways"]
@@ -125,7 +125,7 @@ async def get_city_data(city_req: CityRequest):
 def _roof_mode(city_req) -> str:
     """The request's roof_shapes, turned off when the model's scale (``mm_per_m``, sent by
     the Edit panel) is too fine for a roof to print (city_data.roof_shapes_for_scale)."""
-    from app.server.core.city_data import roof_shapes_for_scale
+    from app.server.core.city.city_data import roof_shapes_for_scale
     return roof_shapes_for_scale(city_req.roof_shapes, city_req.mm_per_m or 0.0)[0]
 
 
@@ -520,7 +520,7 @@ async def enhance_heights(req: EnhanceHeightsRequest):
 async def list_city_landmarks(req: LandmarksRequest):
     """Notable buildings in the posted buildings layer (``city2stl.landmarks.list_landmarks``),
     the nDSM survey sources covering them, and the region's stored overrides."""
-    from app.server.core import landmarks as lm_core
+    from app.server.core.city import landmarks as lm_core
     from city2stl.height.providers.survey import available_for_bbox
     from city2stl.landmarks import list_landmarks
 
@@ -551,7 +551,7 @@ async def survey_sources(north: float, south: float, east: float, west: float):
 async def preview_city_landmark(req: LandmarkPreviewRequest):
     """One landmark alone as the City Model would build it with ``override`` applied:
     ``{vertices, faces, size_mm, mm_per_m, report}`` (flat lists for three.js)."""
-    from app.server.core import landmarks as lm_core
+    from app.server.core.city import landmarks as lm_core
     from city2stl.landmarks import LandmarkError
 
     try:

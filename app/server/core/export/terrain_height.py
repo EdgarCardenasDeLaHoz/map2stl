@@ -21,10 +21,10 @@ import logging
 import numpy as np
 
 import geo2stl.cache as _gc
-from app.server.core.city_data import CityAreaTooLarge, get_city_layers
-from app.server.core.city_model_task import city_osm_params, normalize_request, wants_trees
-from app.server.core.export import terrain_stage
-from app.server.core.export_params import ExportContext
+from app.server.core.city.city_data import CityAreaTooLarge, get_city_layers
+from app.server.core.export.city_model_task import city_osm_params, normalize_request, wants_trees
+from app.server.core.export.export import terrain_stage
+from app.server.core.export.export_params import ExportContext
 from city2stl.canopy import canopy_layer
 
 logger = logging.getLogger(__name__)

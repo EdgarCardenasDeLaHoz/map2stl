@@ -63,7 +63,7 @@ Paths in this part are relative to `map2stl/`.
 |---|---|
 | Route shape, request payloads, validation | [reference/api.md](reference/api.md), then `app/server/routers/<family>.py` |
 | Processing, caching, export generation, data fetching | `app/server/core/`, or the library below it (`geo2stl/`, `city2stl/`, numpy2stl) |
-| The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export.py::terrain_stage` → `city2stl/city_model.py::build_on_terrain` |
+| The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export/export.py::terrain_stage` → `city2stl/city_model.py::build_on_terrain` |
 | Notebook / Python SDK | [reference/sdk.md](reference/sdk.md), `app/session/terrain_session.py` (facade), `app/session/_terrain_session/` (mixins) |
 | Browser UI | [design-guidelines.md](design-guidelines.md) (how pages look and behave; read first), [reference/frontend.md](reference/frontend.md), [reference/frontend-modules.md](reference/frontend-modules.md) |
 | Building heights | [reference/height-providers.md](reference/height-providers.md), `city2stl/height/` |
@@ -87,8 +87,8 @@ Paths in this part are relative to `map2stl/`.
 | OSM city layers, fetch tasks, city raster, height enhancement, landmarks | `cities.py` |
 | Server composite (city raster, DEM merge, hydrology merge) | `composite.py` |
 | Saved regions, settings blob, landmark overrides | `regions.py` |
-| Region tags, ski-area detection | `core/region_tags.py` |
-| Printed flag (files in Final3mf matched to regions, 3MF dims) | `core/printed_models.py::printed_report`, `match_name`, `read_3mf_size`; route `routers/regions.py::printed_regions` |
+| Region tags, ski-area detection | `core/storage/region_tags.py` |
+| Printed flag (files in Final3mf matched to regions, 3MF dims) | `core/storage/printed_models.py::printed_report`, `match_name`, `read_3mf_size`; route `routers/regions.py::printed_regions` |
 | Mesh import (upload / library) → heightmap → registration | `layers.py` |
 | Plate registration packs + tasks, model critic | `registration.py` |
 | Height sources | `height.py` |
@@ -116,8 +116,8 @@ Paths in this part are relative to `map2stl/`.
 | Keyless global DEM (Copernicus 30/90 m from AWS, `COP_AWS`), the no-key default | `geo2stl/copernicus_aws.py::fetch_copernicus_aws` (tiles, bucket choice, cache); routing and huge-box fallback in `geo2stl/dem.py::_fetch_copernicus_aws`; default in `geo2stl/dem.py::default_dem_source`; client source choice `app/client/static/js/modules/dem/dem-source.js::selectedDemSource` (no hard-coded fallback; the server defaults and validates `dem_source`) |
 | Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
 | Change a city layer's geometry in the print | `city2stl/city_model.py` (`feature_polygons`, `build_layer`) |
-| Add an export format | `app/server/core/export.py`, `app/server/routers/export.py`, then `modules/export/` |
-| Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
+| Add an export format | `app/server/core/export/export.py`, `app/server/routers/export.py`, then `modules/export/` |
+| Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/export/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
 | Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
@@ -146,10 +146,10 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 | Entry points, scripts, tests, tooling | [index/entry-points.md](index/entry-points.md) |
 
 Most-used direct pointers
-- Stage 1, DEM to terrain: `map2stl/app/server/core/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/city_model.py::build_on_terrain`.
-- Export entry points: `map2stl/app/server/core/export.py::generate_stl`; request context `map2stl/app/server/core/export_params.py::ExportContext`.
+- Stage 1, DEM to terrain: `map2stl/app/server/core/export/export.py::terrain_stage`; stage 2, city layers on it: `map2stl/city2stl/city_model.py::build_on_terrain`.
+- Export entry points: `map2stl/app/server/core/export/export.py::generate_stl`; request context `map2stl/app/server/core/export/export_params.py::ExportContext`.
 - Region cuts client (F-CUT): Cut card `app/client/static/js/vue/components/views/CutCard.vue` (map `modules/export/cut-map.js`), state, geometry, `withCut` request fields, `X-Recipe` decode `modules/export/cut-state.js`, "Recreate from export…" `vue/components/views/RecipeImport.vue` + `modules/export/recipe-import.js::planImport`/`openRecipe`; tests `tests/js/cutState.test.js`
-- Region cuts (F-CUT): validation, grid crop, scale rule `map2stl/app/server/core/cut.py::parse_cut`, `crop_grid`, `cut_size`, `cut_filename`; hook `map2stl/app/server/core/export_params.py::ExportContext.from_request`; city OSM bbox `map2stl/app/server/core/city_model_task.py::osm_bbox_for_cut`; tests `tests/test_cut.py`; [why](decisions/mesh-pipeline.md)
-- Recipes (saved with every export): `map2stl/app/server/core/recipe.py::build_recipe`, `embed_in_3mf`, `load_recipe`, `recipe_header`; route `map2stl/app/server/routers/recipes.py::import_recipe`; wiring `map2stl/app/server/core/export.py::_recipe_for`; tests `tests/test_recipe.py`
+- Region cuts (F-CUT): validation, grid crop, scale rule `map2stl/app/server/core/export/cut.py::parse_cut`, `crop_grid`, `cut_size`, `cut_filename`; hook `map2stl/app/server/core/export/export_params.py::ExportContext.from_request`; city OSM bbox `map2stl/app/server/core/export/city_model_task.py::osm_bbox_for_cut`; tests `tests/test_cut.py`; [why](decisions/mesh-pipeline.md)
+- Recipes (saved with every export): `map2stl/app/server/core/export/recipe.py::build_recipe`, `embed_in_3mf`, `load_recipe`, `recipe_header`; route `map2stl/app/server/routers/recipes.py::import_recipe`; wiring `map2stl/app/server/core/export/export.py::_recipe_for`; tests `tests/test_recipe.py`
 - DEM cache key: `map2stl/app/server/core/dem/dem_cache.py::dem_cache_key`.
 - Height service: `map2stl/city2stl/height/service.py`; providers `map2stl/city2stl/height/providers/`.

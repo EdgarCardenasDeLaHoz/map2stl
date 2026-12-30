@@ -302,7 +302,7 @@ export function bboxEqual(a, b, eps = 1e-6) {
 
 // ── Names and recipes ────────────────────────────────────────────────────────
 
-/** `<Region>_<Cut>` like the server (app/server/core/cut.py::cut_filename); `base` is the safe region name. */
+/** `<Region>_<Cut>` like the server (app/server/core/export/cut.py::cut_filename); `base` is the safe region name. */
 export function cutFilename(base, cut) {
     if (!cut) return base;
     const part = String(cut.name ?? '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');

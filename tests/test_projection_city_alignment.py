@@ -32,7 +32,7 @@ EMPTY_OSM = {
 def _write_osm_cache(cache_root: Path, bbox: dict, data: dict,
                      tol: float = 0.5, min_area: float = 5.0):
     """Helper: write OSM data as .json.gz where the composite route expects it."""
-    from app.server.core.cache import osm_cache_key
+    from app.server.core.storage.cache import osm_cache_key
     key = osm_cache_key(
         bbox["north"], bbox["south"], bbox["east"], bbox["west"], tol, min_area
     )

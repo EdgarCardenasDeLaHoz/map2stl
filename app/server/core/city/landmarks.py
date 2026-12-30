@@ -1,6 +1,6 @@
-"""core/landmarks.py — server glue for landmark overrides (F-LANDMARK §3, §5).
+"""core/city/landmarks.py — server glue for landmark overrides (F-LANDMARK §3, §5).
 
-* storage: one row per (region, OSM id) in ``region_landmarks`` (``core/db.py``);
+* storage: one row per (region, OSM id) in ``region_landmarks`` (``core/storage/db.py``);
 * ``resolve``: request specs -> ``city2stl.landmarks.LandmarkOverride`` (uploaded
   meshes found through ``core/registration/mesh_import``, nDSM through the survey providers, a
   height override checked: 0 < height_m < 1000, a parts
@@ -21,8 +21,8 @@ import time
 
 import numpy as np
 
-from app.server.core.db import get_db, init_db
 from app.server.core.registration import mesh_import
+from app.server.core.storage.db import get_db, init_db
 from city2stl import landmarks as lm
 from geo2stl.geo import bbox_size_m
 

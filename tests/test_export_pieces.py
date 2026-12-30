@@ -1,4 +1,4 @@
-"""Pieces parts file of a puzzle job (core/puzzle.cut_to_zip ``pieces_path``) and
+"""Pieces parts file of a puzzle job (core/export/puzzle.cut_to_zip ``pieces_path``) and
 ``GET /api/export/pieces/{task_id}``."""
 
 import os
@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from test_puzzle_export import _puzzle_request
 
-from app.server.core.export import _prepare_export_mesh, generate_puzzle
-from app.server.core.export_params import _parse_export_params
-from app.server.core.export_tasks import ExportTask, _export_tasks, _unlink_files
+from app.server.core.export.export import _prepare_export_mesh, generate_puzzle
+from app.server.core.export.export_params import _parse_export_params
+from app.server.core.export.export_tasks import ExportTask, _export_tasks, _unlink_files
 
 
 def _job(**overrides):
@@ -100,7 +100,7 @@ def test_city_pieces_frame_matches_parts_frame(tmp_path):
     from numpy2stl.io import read_parts_file
     from test_city_model import BBOX, LAYERS, _hill
 
-    from app.server.core.puzzle import cut_to_zip
+    from app.server.core.export.puzzle import cut_to_zip
     from city2stl.city_model import build_city_model
 
     model = build_city_model(_hill(), BBOX, LAYERS)

@@ -1,4 +1,4 @@
-"""The Street View heights page API (routers/skyline.py, core/skyline_runs.py).
+"""The Street View heights page API (routers/skyline.py, core/city/skyline_runs.py).
 
 The library is monkeypatched: reports live in a temp folder, the pipeline is a stub, and nothing
 reaches the network, the GPU or a real run.
@@ -12,7 +12,7 @@ import time
 
 import pytest
 
-from app.server.core import skyline_runs as sr
+from app.server.core.city import skyline_runs as sr
 from app.server.routers import reports as reports_router
 from geo2stl import google_usage as gu
 

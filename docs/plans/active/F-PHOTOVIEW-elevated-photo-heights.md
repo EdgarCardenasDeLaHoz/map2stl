@@ -306,7 +306,7 @@ Footprint is flag-only. Mesh comes from lidar, not from the photo.
 
 ### G4 Export wiring
 
-- New step `app/server/core/city_data.py::with_photo_geometry` after `with_roof_shapes`. It reads
+- New step `app/server/core/city/city_data.py::with_photo_geometry` after `with_roof_shapes`. It reads
   `geometry.json` and sets `height_source` "photo" and `roof_source` "photo".
 - Precedence (user decision 2026-11-15): a photo height overrides the CNIG survey only where 2+
   photos agree and differ from the survey (e.g. buildings built after the 2008-15 flight);
@@ -315,7 +315,7 @@ Footprint is flag-only. Mesh comes from lidar, not from the photo.
   (`city2stl/landmarks.py::OVERRIDE_KINDS`); missing buildings as reference-style `ref:` entries.
 - `merge_layer_data` must preserve the photo source. Step off = byte-identical export. Bump
   `CITY_PIPELINE_VERSION` only if cached payloads change.
-- Files: `app/server/core/city_data.py`, `city2stl/landmarks.py`, `city2stl/height/survey_fill.py`, tests.
+- Files: `app/server/core/city/city_data.py`, `city2stl/landmarks.py`, `city2stl/height/survey_fill.py`, tests.
 - Note: `photo_mask` readings are not in `readings.py::METHODS`, so they never reached the export before.
 
 ### G5 Mesh

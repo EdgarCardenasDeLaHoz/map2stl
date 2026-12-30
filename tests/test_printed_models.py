@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from app.server.core import printed_models as pm
+from app.server.core.storage import printed_models as pm
 
 
 @pytest.mark.parametrize("stem,region,ok", [

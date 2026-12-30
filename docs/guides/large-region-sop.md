@@ -189,7 +189,7 @@ separate colour (§6).
    a 400–2,000 m corridor by Strahler order) → buffered by half its width → burnt.
 3. **Lakes**: OSM `natural=water` / reservoirs → flat at shore minimum − depth, levelled
    against the 3×3-median DEM (what the export prints).
-4. **Export** (`app/server/core/export.py`): median → + carve → fit scale → adaptive TIN
+4. **Export** (`app/server/core/export/export.py`): median → + carve → fit scale → adaptive TIN
    (≤ 0.05 mm) → watertight solid; puzzle via the mask path.
 
 ## 5. Known limits

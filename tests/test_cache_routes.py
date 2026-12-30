@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 import geo2stl.cache as cache_mod
 from app.server import server
-from app.server.core.cache import NAMESPACE_TTL
+from app.server.core.storage.cache import NAMESPACE_TTL
 
 
 def _expired(tmp_path, monkeypatch):

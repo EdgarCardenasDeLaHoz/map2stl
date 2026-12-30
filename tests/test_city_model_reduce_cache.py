@@ -267,7 +267,7 @@ class TestTrails:
         assert "trails" not in m.report["layers"]
 
     def test_city_task_does_not_fetch_trails_unless_enabled(self, client, monkeypatch):
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
 
         fetched = []
         monkeypatch.setattr(task_mod, "get_city_layers", lambda *a, **k: {"buildings": _fc(_b(0))})
@@ -276,7 +276,7 @@ class TestTrails:
                             None if cached_only else (fetched.append(1) or _fc()))
         r = client.get("/api/terrain/dem", params={**BBOX, "dim": 60, "projection": "none"})
         body = {"format": "city", "dem_id": r.json()["dem_id"], "name": "t"}
-        from app.server.core.export_tasks import ExportTask
+        from app.server.core.export.export_tasks import ExportTask
 
         task_mod.run_city_model(dict(body), ExportTask("t1"))
         assert fetched == []
@@ -285,7 +285,7 @@ class TestTrails:
 
     def test_city_task_builds_the_canopy_only_when_trees_are_enabled(self, client, monkeypatch):
         """F-DETAIL D3: the lidar canopy is opt-in; its mask gets buildings and green."""
-        import app.server.core.city_model_task as task_mod
+        import app.server.core.export.city_model_task as task_mod
         from city2stl.canopy import CanopyLayer
 
         asked, calls = [], []
@@ -297,7 +297,7 @@ class TestTrails:
                             or CanopyLayer(reason="test: no survey"))
         r = client.get("/api/terrain/dem", params={**BBOX, "dim": 60, "projection": "none"})
         body = {"format": "city", "dem_id": r.json()["dem_id"], "name": "t"}
-        from app.server.core.export_tasks import ExportTask
+        from app.server.core.export.export_tasks import ExportTask
 
         task_mod.run_city_model(dict(body), ExportTask("c1"))
         assert calls == []

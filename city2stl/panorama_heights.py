@@ -13,7 +13,7 @@ a building layer:
     strip_applied(buildings_fc)                      -> (the collection without them, count)
     load_rows(path_or_name)                          -> one report's building rows
 
-``app/server/core/city_data.py::with_panorama_heights`` calls :func:`apply_heights` on every
+``app/server/core/city/city_data.py::with_panorama_heights`` calls :func:`apply_heights` on every
 read of a cached city payload (preview, city overlay, export), so the preview and the export
 show the same heights.
 

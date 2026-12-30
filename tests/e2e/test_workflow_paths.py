@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from app.server.core.recipe import SCHEMA
+from app.server.core.export.recipe import SCHEMA
 
 from .test_export_pipeline import _open_extrude_export_subtab, _select_region_and_load_dem
 

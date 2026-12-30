@@ -34,7 +34,7 @@ import shapely
 
 import geo2stl.cache as _gc
 from app.server.config import COARSE_MIN_BUILDING_AREA_M2
-from app.server.core.cache import osm_cache_key, read_osm_cache, write_osm_cache
+from app.server.core.storage.cache import osm_cache_key, read_osm_cache, write_osm_cache
 from city2stl.cache_policy import (
     CITY_PIPELINE_VERSION,
     city_cache_missing_building_parts,
@@ -98,7 +98,7 @@ def get_city_layers(north: float, south: float, east: float, west: float,
     derived from finer / enclosing entries); only layers none has are fetched, at the
     raw settings, stored under :func:`raw_cache_key`, and derived for this request.
 
-    Optional hooks, for the background fetch (``core/city_fetch_tasks.py``):
+    Optional hooks, for the background fetch (``core/city/city_fetch_tasks.py``):
     ``progress(layer, state)`` gets "cached" for layers served from disk, then
     "fetching" / "done" / "failed" from ``city2stl.fetch.fetch_osm_data``, and
     ``("heights", "fetching" | "done")`` around building-height enhancement;

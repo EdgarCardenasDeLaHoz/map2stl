@@ -6,7 +6,7 @@
  *
  * modelScale() mirrors city2stl/city_model.py:choose_scale (the preview does
  * not report its scale, so the client recomputes it from the same inputs).
- * piecesNeeded() mirrors app/server/core/puzzle.py:plan_grid.
+ * piecesNeeded() mirrors app/server/core/export/puzzle.py:plan_grid.
  */
 
 // Same constants as city2stl/city_model.py (_M_PER_DEG_LAT/_LON, AUTO_TRUE_SCALE_MAX_KM)
@@ -21,7 +21,7 @@ export const AUTO_TRUE_SCALE_MAX_KM = 20;
 const MIN_FIT_RELIEF_M = 0.01;
 /** Margin taken off the bed when it sets the default puzzle piece size. */
 const BED_MARGIN_MM = 10;
-// Puzzle fit rule (app/server/core/puzzle.py PIECE_MARGIN_MM / MIN_TAB_MM): a piece is its
+// Puzzle fit rule (app/server/core/export/puzzle.py PIECE_MARGIN_MM / MIN_TAB_MM): a piece is its
 // cell plus one tab per axis, and must stay PIECE_MARGIN_MM inside the bed.
 export const PIECE_MARGIN_MM = 5;
 export const MIN_TAB_MM = 10;

@@ -239,7 +239,7 @@ class TestRegionNotes:
     def test_old_database_gets_notes_column(self, tmp_path):
         import sqlite3
 
-        from app.server.core import db as db_module
+        from app.server.core.storage import db as db_module
         p = tmp_path / "old.db"
         con = sqlite3.connect(p)
         con.execute("CREATE TABLE regions (name TEXT PRIMARY KEY, label TEXT, description TEXT, "

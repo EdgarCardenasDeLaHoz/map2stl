@@ -1,4 +1,4 @@
-"""Tests for core/height/predict.py — CNN building height prediction.
+"""Tests for core/city/height/predict.py — CNN building height prediction.
 
 Tests mock all heavy ML dependencies (torch, transformers, timm) so they run
 without GPU or model downloads.

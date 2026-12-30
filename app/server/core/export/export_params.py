@@ -1,5 +1,5 @@
 """
-core/export_params.py — Export parameter parsing and DEM cache resolution.
+core/export/export_params.py — Export parameter parsing and DEM cache resolution.
 
 Extracts, validates, and type-casts export parameters from client requests.
 Supports both inline DEM arrays and cache-based DEM resolution.
@@ -30,9 +30,9 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
 
     Returns ``(dem_values_list, height, width)``, or ``None`` on a cache miss.
     """
-    from app.server.core.cache import read_array_cache
     from app.server.core.dem.dem_cache import dem_cache_key
     from app.server.core.dem.dem_store import DemGone, dem_store
+    from app.server.core.storage.cache import read_array_cache
 
     gone = None
     if data.get("dem_id"):
@@ -238,7 +238,7 @@ class ExportContext:
     # after the export, what the feature stage cut (see export.mesh_terrain_stage).
     vector_rivers_note: str | None = None
     vector_rivers_report: dict | None = None
-    # F-CUT (core/cut.py): the active cut (None = whole region), the whole region's bbox and
+    # F-CUT (core/export/cut.py): the active cut (None = whole region), the whole region's bbox and
     # grid shape before the crop, and its elevation relief (m) so "fit" keeps the region's
     # vertical scale.
     cut: Any = None
@@ -320,7 +320,7 @@ class ExportContext:
         # F-CUT: crop the region's grid to the active cut (before the wings crop, which
         # then works on the cut piece). mm_per_pixel is corrected so mm per metre stays the
         # region's (cut.cut_size); "auto" vertical scale is decided on the whole region.
-        from app.server.core.cut import crop_grid, cut_filename, cut_size, parse_cut
+        from app.server.core.export.cut import crop_grid, cut_filename, cut_size, parse_cut
         cut = parse_cut(data, bbox)
         mm_per_pixel = float(data.get("mm_per_pixel", _EXPORT_DEFAULTS["mm_per_pixel"]))
         z_mode = str(data.get("z_mode", _EXPORT_DEFAULTS["z_mode"]))

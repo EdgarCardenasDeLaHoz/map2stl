@@ -2,7 +2,7 @@
 routers/export.py — /api/export/* endpoints.
 
 Extracted from location_picker.py (backend refactor, step 6).
-Delegates all generation logic to core/export.py.
+Delegates all generation logic to core/export/export.py.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["export"])
 
-from app.server.core.export import (  # noqa: E402
+from app.server.core.export.export import (  # noqa: E402
     generate_3mf,
     generate_crosssection,
     generate_fit_test,
@@ -23,16 +23,16 @@ from app.server.core.export import (  # noqa: E402
     generate_obj,
     generate_stl,
 )
-from app.server.core.export_params import check_dem_grid  # noqa: E402
-from app.server.core.export_tasks import (  # noqa: E402
+from app.server.core.export.export_params import check_dem_grid  # noqa: E402
+from app.server.core.export.export_tasks import (  # noqa: E402
     get_task_file,
     get_task_pieces_file,
     get_task_status,
     get_task_viewer_file,
     start_export_task,
 )
-from app.server.core.preflight import preflight  # noqa: E402
-from app.server.core.terrain_height import terrain_height  # noqa: E402
+from app.server.core.export.preflight import preflight  # noqa: E402
+from app.server.core.export.terrain_height import terrain_height  # noqa: E402
 
 
 async def _off_loop(fn, data):

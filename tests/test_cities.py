@@ -19,7 +19,7 @@ from city2stl.cache_policy import CITY_PIPELINE_VERSION
 
 def _osm_key(bbox, tol=2.0, min_area=20.0):
     """Return the expected cache key for the given bbox and defaults."""
-    from app.server.core.cache import osm_cache_key
+    from app.server.core.storage.cache import osm_cache_key
     return osm_cache_key(
         bbox["north"], bbox["south"], bbox["east"], bbox["west"], tol, min_area
     )
@@ -56,7 +56,7 @@ class TestCitiesCached:
         assert resp.json()["cache_key"] == key
 
     def test_true_for_other_settings_when_a_finer_entry_exists(self, client, tmp_data_dir):
-        from app.server.core.cache import write_osm_cache
+        from app.server.core.storage.cache import write_osm_cache
         b = self.BBOX
         raw_key = _osm_key(b, 0.0, 0.0)
         write_osm_cache(raw_key, {"buildings": {"type": "FeatureCollection", "features": []}},
@@ -69,7 +69,7 @@ class TestCitiesCached:
         assert resp.json()["cache_key"] == _osm_key(b, 3.0, 1200.0)
 
     def test_false_when_only_a_coarser_entry_exists(self, client, tmp_data_dir):
-        from app.server.core.cache import write_osm_cache
+        from app.server.core.storage.cache import write_osm_cache
         b = self.BBOX
         write_osm_cache(_osm_key(b, 3.0, 1200.0),
                         {"buildings": {"type": "FeatureCollection", "features": []}},
@@ -97,7 +97,7 @@ class TestCitiesPostSizeGuard:
         mock_result = {"buildings": empty_fc,
                        "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result):
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result):
             resp = client.post("/api/cities", json={
                 "north": 39.960, "south": 39.950, "east": -75.140, "west": -75.170,
                 "layers": ["buildings", "roads", "waterways"]
@@ -129,7 +129,7 @@ class TestCitiesCoarseDetailTier:
         empty_fc = {"type": "FeatureCollection", "features": []}
         mock_result = {"buildings": empty_fc, "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             resp = client.post("/api/cities", json={**self.MID_BBOX, "detail": "coarse"})
         assert resp.status_code == 200
         assert mock_fn.call_count == 1
@@ -144,7 +144,7 @@ class TestCitiesCoarseDetailTier:
         empty_fc = {"type": "FeatureCollection", "features": []}
         mock_result = {"buildings": empty_fc, "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             client.post("/api/cities", json={
                 **self.MID_BBOX, "detail": "coarse",
                 "layers": ["buildings", "walls", "roads", "waterways"],
@@ -156,11 +156,11 @@ class TestCitiesCoarseDetailTier:
         """Coarse tier keeps large buildings only (min_area floor), applied on read:
         Overpass is asked for the raw layers, the response is filtered."""
         from app.server.config import COARSE_MIN_BUILDING_AREA_M2
-        from app.server.core.city_data import RAW_MIN_AREA
+        from app.server.core.city.city_data import RAW_MIN_AREA
         empty_fc = {"type": "FeatureCollection", "features": []}
         mock_result = {"buildings": empty_fc, "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             resp = client.post("/api/cities", json={
                 **self.MID_BBOX, "detail": "coarse", "min_area": 5.0,
             })
@@ -178,7 +178,7 @@ class TestCitiesCoarseDetailTier:
             "geometry": {"type": "LineString", "coordinates": [[-75.16, 39.955], [-75.15, 39.955]]}}]}
         mock_result = {"buildings": empty_fc, "roads": road_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             coarse_resp = client.post("/api/cities", json={**small_bbox, "detail": "coarse"})
             full_resp = client.post("/api/cities", json={**small_bbox, "detail": "full"})
             coarse_again = client.post("/api/cities", json={**small_bbox, "detail": "coarse"})
@@ -207,7 +207,7 @@ class TestCitiesPostCaching:
         mock_result = {"buildings": empty_fc,
                        "roads": road_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result) as mock_fn:
             client.post("/api/cities",
                         json={**self.SMALL_BBOX, "layers": self.LAYERS})
             assert mock_fn.call_count == 1
@@ -222,7 +222,7 @@ class TestCitiesPostCaching:
         mock_result = {"buildings": empty_fc,
                        "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result):
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result):
             resp = client.post(
                 "/api/cities", json={**self.SMALL_BBOX, "layers": self.LAYERS})
 
@@ -236,7 +236,7 @@ class TestCitiesPostCaching:
         mock_result = {"buildings": empty_fc,
                        "roads": empty_fc, "waterways": empty_fc}
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=mock_result):
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=mock_result):
             resp = client.post(
                 "/api/cities", json={**self.SMALL_BBOX, "layers": self.LAYERS})
 
@@ -249,7 +249,7 @@ class TestCitiesPostCaching:
         def raise_runtime(*args, **kwargs):
             raise RuntimeError("osmnx is not installed")
 
-        with patch("app.server.core.city_data.fetch_osm_data", side_effect=raise_runtime):
+        with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=raise_runtime):
             resp = client.post(
                 "/api/cities", json={**self.SMALL_BBOX, "layers": self.LAYERS})
         assert resp.status_code == 500
@@ -313,7 +313,7 @@ class TestCitiesPostCaching:
             "city_pipeline_version": CITY_PIPELINE_VERSION,
         }
 
-        with patch("app.server.core.city_data.fetch_osm_data", return_value=fresh_payload) as mock_fn:
+        with patch("app.server.core.city.city_data.fetch_osm_data", return_value=fresh_payload) as mock_fn:
             resp = client.post("/api/cities", json={**self.SMALL_BBOX, "layers": self.LAYERS})
 
         assert resp.status_code == 200

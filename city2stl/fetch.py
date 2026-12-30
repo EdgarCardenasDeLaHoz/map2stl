@@ -5,7 +5,7 @@ Provides pure osmnx wrappers that fetch building, road, waterway, and POI
 data from the OpenStreetMap Overpass API. No HTTP cache or server deps --
 caching is handled at the router layer (app.server.routers.cities).
 
-Server callers (``app.server.core.city_data`` and the city routers) import this module directly.
+Server callers (``app.server.core.city.city_data`` and the city routers) import this module directly.
 
 -- Legacy note --
 city2stl/osm2stl.py had get_roads_osmnx() and get_rivers() which fetched
@@ -403,7 +403,7 @@ def fetch_osm_data(
     requested layer (buildings / roads / waterways / pois / walls / towers /
     churches / fortifications / green / builtup / railways), each value being a GeoJSON FeatureCollection.
 
-    Optional hooks (the background city fetch, ``app/server/core/city_fetch_tasks.py``):
+    Optional hooks (the background city fetch, ``app/server/core/city/city_fetch_tasks.py``):
       progress(layer, state)  state is "fetching", "done" or "failed"; a layer that
                               failed on one mirror goes back to "fetching" on the next.
       on_mirror(endpoint)     called before each pass with the Overpass mirror in use.

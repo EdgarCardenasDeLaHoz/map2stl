@@ -32,7 +32,7 @@ Photo solve page do not change.
 - **city2stl modules that import skyline** (all lazy): `cadastre_towers.py` and
   `height/satellite/readings.py` import `skyline._core.tiers` (`SAT_MIN_M`, `agree`; `tiers.py`
   is stdlib-only); `panorama_heights.py` imports `skyline.report_index.read_sidecar`.
-  `panorama_heights` is on the export path (`core/city_data.py`, `city_model_task.py`,
+  `panorama_heights` is on the export path (`core/city/city_data.py`, `city_model_task.py`,
   `preflight.py`, `routers/cities.py`, `composite.py`). These read skyline's published
   outputs (report JSON, tier rules); they are a real city2stl -> skyline edge.
 - **Gap in F-SKYLINEPKG's rewrite.** Seven sites reach the skyline folder by path joins,
@@ -89,7 +89,7 @@ Photo solve page do not change.
    `panorama_heights.py`, `skyline/_core/tiers.py`, `skyline/report_index.py`. If
    `read_sidecar` leaves `report_index`, keep a re-export there (its other callers keep
    working); if it does not stay importable from there, also update its callers
-   `app/server/core/skyline_runs.py`, `app/server/routers/reports.py` and
+   `app/server/core/city/skyline_runs.py`, `app/server/routers/reports.py` and
    `skyline/scripts/build_landing_page.py`. Files: those.
 5. **Docs.** `docs/reference/packages.md` (new entry; edges: photo_label -> skyline ->
    city2stl, none back), `docs/index/photo-label.md`, `docs/INDEX.md`, the live docs listed in

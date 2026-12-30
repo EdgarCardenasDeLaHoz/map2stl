@@ -263,7 +263,7 @@ def reach_print_depth_mm(depth_m, *, ref_m: float | None = None,
                          z_mm_per_m: float = 1.0) -> np.ndarray:
     """Print depth (mm) of reaches carved *depth_m* (positive m, weight applied).
 
-    The raster carve's rule (``app.server.core.export._prepare_dem_array``): with
+    The raster carve's rule (``app.server.core.export.export._prepare_dem_array``): with
     ``river_depth_mm`` and the reference depth ``ref_m`` (the 99.5th-percentile
     carve), a reach is ``min(depth / ref, 1) * river_depth_mm`` deep; otherwise
     its depth in metres goes through the vertical scale.

@@ -1,5 +1,5 @@
 """skyline.py — the Street View heights page (Tools menu, F-UNIFY Phase 4). Thin: the data,
-the estimate and the run live in ``core/skyline_runs.py``.
+the estimate and the run live in ``core/city/skyline_runs.py``.
 
 * ``GET  /api/skyline/regions/{region}/reports`` — the region's reports (newest first) with
   tier counts, and the name the next run will get.
@@ -19,7 +19,8 @@ import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.server.core import jobs, skyline_runs
+from app.server.core import jobs
+from app.server.core.city import skyline_runs
 from app.server.core.jobs import JobRegistry
 
 router = APIRouter()

@@ -69,7 +69,7 @@ Request (``POST /api/export/start`` with ``format="city"``)::
                     report.json "panorama_heights" counts reports, rows, applied, skipped
     puzzle          {piece_mm | cols+rows | col_edges_mm+row_edges_mm, knob_width_mm,
                      knob_depth_mm, knob_shape, clearance_mm, corner_radius_mm, method, engrave,
-                     layout, bed_mm}   (app/server/core/puzzle.py)
+                     layout, bed_mm}   (app/server/core/export/puzzle.py)
     bed_mm          [w, h] print bed, for the report's ``check`` block
     preview_only    bool, default false: the Extrude viewer's background build. Builds the model
                     and writes only the viewer's ``.parts`` file (``GET /api/export/model-parts``):
@@ -81,7 +81,7 @@ Request (``POST /api/export/start`` with ``format="city"``)::
 
 report.json carries the build report plus ``puzzle`` (grid, method, timings) and
 ``check`` (size vs bed, faces, watertight, widened/clamped, filament and print
-time estimates - app/server/core/preflight.py).
+time estimates - app/server/core/export/preflight.py).
 
 See city2stl/city_model.py and docs/plans/active/F-CITYMODEL-vector-city-model.md.
 """
@@ -98,7 +98,7 @@ import zipfile
 import numpy as np
 from numpy2stl import write3MF
 
-from app.server.core.city_data import (
+from app.server.core.city.city_data import (
     CITY_MIN_AREA_M2,
     CityAreaTooLarge,
     builtup_for_scale,
@@ -109,14 +109,14 @@ from app.server.core.city_data import (
     roof_shapes_for_scale,
     with_panorama_heights,
 )
+from app.server.core.city.landmarks import resolve as resolve_landmarks
 from app.server.core.defaults import REGION_DEFAULTS
-from app.server.core.export import mesh_terrain_stage
-from app.server.core.export_params import ExportContext
-from app.server.core.export_tasks import ExportTask, new_pieces_path
-from app.server.core.landmarks import resolve as resolve_landmarks
-from app.server.core.preflight import build_check
-from app.server.core.puzzle import Heightfield, cut_to_zip
-from app.server.core.recipe import build_recipe, embed_in_3mf, recipe_bytes
+from app.server.core.export.export import mesh_terrain_stage
+from app.server.core.export.export_params import ExportContext
+from app.server.core.export.export_tasks import ExportTask, new_pieces_path
+from app.server.core.export.preflight import build_check
+from app.server.core.export.puzzle import Heightfield, cut_to_zip
+from app.server.core.export.recipe import build_recipe, embed_in_3mf, recipe_bytes
 from city2stl.canopy import canopy_layer
 from city2stl.city_model import (
     build_on_terrain,
@@ -177,7 +177,7 @@ def osm_bbox_for_cut(p: ExportContext, names: list[str], tol: float, min_area: f
     no cache entry can serve - the whole region's (features are clipped to the terrain)."""
     if p.cut is None or not p.region_bbox:
         return p.bbox
-    from app.server.core.city_data import lookup_city_layers
+    from app.server.core.city.city_data import lookup_city_layers
     b = p.bbox
     try:
         got, status = lookup_city_layers(b["north"], b["south"], b["east"], b["west"],

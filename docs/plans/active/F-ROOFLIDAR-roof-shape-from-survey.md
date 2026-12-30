@@ -16,7 +16,7 @@ instead: flat vs pitched, gabled vs hipped, and `roof:height` from the survey he
 ## What exists today
 
 - **Survey rasters are already fetched and cached during a city build.**
-  `app/server/core/city_data.py::with_survey_heights` → `city2stl/height/survey_fill.py::fill_layer_heights`
+  `app/server/core/city/city_data.py::with_survey_heights` → `city2stl/height/survey_fill.py::fill_layer_heights`
   reads one raster per source (`FILL_SOURCES`: `cnig_mdsn`, fallback `rediam_mdhn`) through
   `city2stl/height/providers/survey.py::ndsm_for_bbox`, cached per (provider, bbox, resolution) by
   `providers/_survey.py::cached_ndsm`. `with_roof_shapes` runs after it, on read.
@@ -98,7 +98,7 @@ plan differs on each count, and is gated on a measurement before it ships:
   `providers/survey.py::PROVIDERS`
 - `city2stl/roof_survey.py` (new): features, thresholds, shape + height per footprint
 - `city2stl/height/survey_fill.py::footprint_stats` (expose the label grid; no behaviour change)
-- `app/server/core/city_data.py::with_roof_shapes` / `_classify_buildings` (survey pass first,
+- `app/server/core/city/city_data.py::with_roof_shapes` / `_classify_buildings` (survey pass first,
   stats `by_source`)
 - `city2stl/roof_cache.py` (`VERSION` bump; survey provider + raster year in the key, or a separate
   table for survey rows)

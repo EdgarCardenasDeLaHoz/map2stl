@@ -6,7 +6,7 @@ import numpy as np
 # map2stl/tests is on sys.path (no __init__.py); "tests." would resolve to numpy2stl's package.
 from test_terrain_height import _body, _grid
 
-from app.server.core import terrain_height as th
+from app.server.core.export import terrain_height as th
 
 
 def _count_stage(monkeypatch):
@@ -41,7 +41,7 @@ def test_different_body_is_a_different_key(client, monkeypatch):
 def test_cache_key_ignores_dem_id_but_not_dem_values():
     import numpy as np
 
-    from app.server.core import terrain_height as th
+    from app.server.core.export import terrain_height as th
     z = np.arange(6, dtype=np.float32).reshape(2, 3)
     assert th.cache_key({"a": 1, "dem_id": "x1"}, z) == th.cache_key({"a": 1, "dem_id": "y2"}, z)
     assert th.cache_key({"a": 1}, z) != th.cache_key({"a": 1}, z + 1)
@@ -71,8 +71,8 @@ def test_corrupt_cache_file_is_recomputed(client):
 def test_region_too_large_for_trees_is_a_short_cached_note(monkeypatch, tmp_path):
     import numpy as np
 
-    from app.server.core import terrain_height as th
-    from app.server.core.city_data import CityAreaTooLarge
+    from app.server.core.city.city_data import CityAreaTooLarge
+    from app.server.core.export import terrain_height as th
 
     def too_large(*a, **k):
         raise CityAreaTooLarge("long message")

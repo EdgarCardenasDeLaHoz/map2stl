@@ -8,7 +8,7 @@ infill_idw/infill_nearest) and numpy2stl.registration.align.transform
 throughout city2stl/mesh.py.
 
 Uploaded mesh files are stored under CACHE_ROOT/mesh_imports/<upload_id>/ —
-not bbox-keyed like the DEM/water/satellite array caches (core/cache.py),
+not bbox-keyed like the DEM/water/satellite array caches (core/storage/cache.py),
 since an upload has no bbox until the user picks one for the heightmap step.
 
 Mesh library (config.MICROPOLITAN_STL_DIR)
@@ -46,7 +46,7 @@ import numpy as np
 from numpy2stl.registration.align.transform import apply_transform as _apply_transform
 
 from app.server.config import MAX_DIM, MICROPOLITAN_STL_DIR
-from app.server.core.cache import CACHE_ROOT, make_cache_key
+from app.server.core.storage.cache import CACHE_ROOT, make_cache_key
 from city2stl.height.infill import infill_idw as _infill_idw
 from city2stl.height.infill import infill_nearest as _infill_nearest
 from city2stl.height.stl_import import stl_to_heightmap as _stl_to_heightmap
@@ -471,7 +471,7 @@ def compute_library_heightmap(
     Cache key covers the file's relative path (not upload_id, which doesn't
     apply here) plus all parameters that affect the output.
     """
-    from app.server.core.cache import read_array_cache, write_array_cache
+    from app.server.core.storage.cache import read_array_cache, write_array_cache
 
     _check_grid_size(bbox, resolution_m)
 

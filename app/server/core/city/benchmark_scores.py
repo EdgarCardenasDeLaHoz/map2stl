@@ -1,5 +1,5 @@
 """
-core/benchmark_scores.py — the Benchmark page's data (F-UNIFY Phase 4).
+core/city/benchmark_scores.py — the Benchmark page's data (F-UNIFY Phase 4).
 
 Reads what the benchmark already wrote and scores again on request; the router
 (``routers/benchmark.py``) only calls these functions.

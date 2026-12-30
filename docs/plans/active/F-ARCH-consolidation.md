@@ -25,8 +25,8 @@ never import `app.*`.
 | Satellite tiles | `geo2stl/sat2stl` (base64 JPEG), `city2stl/roof_tiles`, `skyline/satellite_image` (tile math ×3) | `geo2stl.imagery.fetch_rgb` + tile math |
 | DEM fetch / OpenTopography | `geo2stl/dem`, routing/fallback inside `app/server/routers/terrain.py`, provider copies, align tool | `geo2stl.dem.fetch_dem` + `opentopo` |
 | GeoTIFF bytes → array | 6 copies | `geo2stl.raster.read_geotiff` |
-| Height providers, registry, merge | `city2stl/skyline/height/*`, `app/server/core/height/service.py` | `city2stl.height/` (out of skyline); app keeps async glue |
-| Caches | `app/server/core/cache.py` (imported by libraries), numpy2stl `_paths`, 8 hand-rolled npz caches | `geo2stl.cache`; `numpy2stl.utils.cache` |
+| Height providers, registry, merge | `city2stl/skyline/height/*`, `app/server/core/city/height/service.py` | `city2stl.height/` (out of skyline); app keeps async glue |
+| Caches | `app/server/core/storage/cache.py` (imported by libraries), numpy2stl `_paths`, 8 hand-rolled npz caches | `geo2stl.cache`; `numpy2stl.utils.cache` |
 | Booleans | `processing/boolean` (float64), `city_model` (float32) | public `processing.boolean.{to_manifold,from_manifold,union}` |
 | Mesh I/O | numpy2stl `io`, raw `trimesh.load`/`export` in app, tools | `numpy2stl.io.load_trimesh` (public) + `write_mesh` |
 | Label engraving, NaN fill, roof-crop harvest | app vs v2; 5 fill variants; tools/data vs tools/ml | `numpy2stl.utils.image.engrave_text`; `numpy2stl.raster.fill_nan`; tools/data |
@@ -36,7 +36,7 @@ never import `app.*`.
 1. numpy2stl `processing/building_simplify` → `registration.align.segmentation`.
 2. numpy2stl `applications/cities` ↔ `registration` (cycle, incl. a private import).
 3. `_paths.py` assumes a sibling `map2stl/`; cache root inside `registration/runs`.
-4. Libraries importing `app.*`: skyline height providers (`_cache`, `google_3d`, `ndsm`, `wsf3d`), `skyline/region_data` (`app.server.core.db`), `geo2stl/processing` (type-only).
+4. Libraries importing `app.*`: skyline height providers (`_cache`, `google_3d`, `ndsm`, `wsf3d`), `skyline/region_data` (`app.server.core.storage.db`), `geo2stl/processing` (type-only).
 5. `geo2stl/trails` → private `city2stl.fetch` function.
 6. App → privates/scripts (`reports.py` → skyline scripts; `_get_api_key`; `geodem._OPENTOPO_API_KEY`).
 7. Tools reimplementing library code (Overpass, rasterisers, DEM caches, affine decompose).
@@ -85,7 +85,7 @@ edited values first, DEM handle otherwise) instead of the raw handle.
 
 ### Progress
 
-- 2026-09-27 — server side of the two-stage pipeline done: `app/server/core/export.py`
+- 2026-09-27 — server side of the two-stage pipeline done: `app/server/core/export/export.py`
   `terrain_stage()` (composite / edited values / `dem_id`, median, sea-level cap, scale,
   label, contours) feeds `city2stl.city_model.build_on_terrain()` for every mesh export;
   the city task resolves its DEM through `ExportContext`; composite `osm_*` feature
@@ -105,7 +105,7 @@ edited values first, DEM handle otherwise) instead of the raw handle.
 - Step 5 started: `geo2stl/osm.py` holds the Overpass mirrors, health probe and osmnx
   settings for both city layers and trails (removes violation 5, trails -> city2stl private).
 - 2026-09-27 — steps 2–4 done. (2) `geo2stl/cache.py` holds `CACHE_ROOT`, TTLs, key helpers
-  and the array/OSM cache; `app/server/core/cache.py` keeps pruning/clear/migration and
+  and the array/OSM cache; `app/server/core/storage/cache.py` keeps pruning/clear/migration and
   re-exports the rest (`CACHE_ROOT` forwarded live). Tests patch `geo2stl.cache.CACHE_ROOT`.
   (3) `city2stl/skyline/height/` → `city2stl/height/`; `city2stl/skyline/height/__init__.py` is a
   one-release re-export shim. (4) registry, selection and `enhance_city_data` in
@@ -155,7 +155,7 @@ edited values first, DEM handle otherwise) instead of the raw handle.
   two `.claude/launch.json` configurations, the eslint ignore and the `.svelte-kit/` ignore are
   gone; nothing outside it imported it. city2stl/buildings.py deleted (no importer; the notebook
   path that named `get_polygons` already failed on the missing `city2stl.create`).
-- 2026-09-27 — label engraving / NaN fill (app side): `app/server/core/export.py`
+- 2026-09-27 — label engraving / NaN fill (app side): `app/server/core/export/export.py`
   `_apply_label_engraving` has no twin left in map2stl (the other copy was in `v2/`), so it
   stays until `numpy2stl.utils.image.engrave_text` exists. `city2stl.height.infill.infill_nearest`
   (used by the app's mesh import and the session) now delegates to `numpy2stl.raster.fill_nan`

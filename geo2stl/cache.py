@@ -27,7 +27,7 @@ Directory layout (under map2stl/cache/, or $MAP2STL_CACHE)
 Every function reads the module-global ``CACHE_ROOT`` at call time, so tests
 redirect the whole cache by patching ``geo2stl.cache.CACHE_ROOT``. Pruning,
 the cache inspector and the startup migration are app concerns and live in
-``app/server/core/cache.py``.
+``app/server/core/storage/cache.py``.
 """
 
 from __future__ import annotations

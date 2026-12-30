@@ -3,7 +3,7 @@
  *
  * Edges are mm from the model's west (columns) or south (rows) edge, the way
  * the server's puzzle spec takes them (`col_edges_mm` / `row_edges_mm`,
- * app/server/core/puzzle.py): `[0, e1, ..., size]`, strictly increasing.
+ * app/server/core/export/puzzle.py): `[0, e1, ..., size]`, strictly increasing.
  * The Extrude preview lets the user drag the interior ones
  * (model-viewer.js); this module holds the arithmetic so it is unit-tested.
  */
@@ -107,7 +107,7 @@ export function tonguePath(shape, halfWidth, depth, segments = 16) {
 }
 
 /**
- * The knob the server cuts (app/server/core/puzzle.py::knob_size): the
+ * The knob the server cuts (app/server/core/export/puzzle.py::knob_size): the
  * requested width and depth capped at 0.3x and 0.15x the smallest piece side;
  * 0 (or unset) means the cap itself, so the knob scales with the piece. A
  * `notched` tab's width cap is the widest the fit rule allows less a 5 %
@@ -148,15 +148,15 @@ export function knobSize(colEdges, rowEdges, knobWidth = 0, knobDepth = 0,
         tabsPerEdge: n };
 }
 
-/** `legacy` defaults (app/server/core/puzzle.py LEGACY_MARGIN_MM / LEGACY_DEPTH_MM). */
+/** `legacy` defaults (app/server/core/export/puzzle.py LEGACY_MARGIN_MM / LEGACY_DEPTH_MM). */
 export const LEGACY_MARGIN_MM = 50;
 export const LEGACY_DEPTH_MM = 10;
-/** Shallowest tab the fit rule cuts (app/server/core/puzzle.py MIN_TAB_MM). */
+/** Shallowest tab the fit rule cuts (app/server/core/export/puzzle.py MIN_TAB_MM). */
 export const MIN_TAB_MM = 10;
-/** Deepest automatic tab (app/server/core/puzzle.py MAX_TAB_DEPTH_MM). */
+/** Deepest automatic tab (app/server/core/export/puzzle.py MAX_TAB_DEPTH_MM). */
 export const MAX_TAB_DEPTH_MM = 15;
 /** Widest tab of any shape but legacy; n tabs on an edge get 1/n each
- * (app/server/core/puzzle.py MAX_TAB_WIDTH_MM). */
+ * (app/server/core/export/puzzle.py MAX_TAB_WIDTH_MM). */
 export const MAX_TAB_WIDTH_MM = 100;
 /** Smallest cell that gets two notched tabs per shared edge (server TWO_TABS_MIN_MM). */
 export const TWO_TABS_MIN_MM = 120;

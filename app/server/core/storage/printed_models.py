@@ -1,5 +1,5 @@
 """
-core/printed_models.py — which saved regions already have a printed model file.
+core/storage/printed_models.py — which saved regions already have a printed model file.
 
 Scans the folders in ``PRINTED_DIRS`` (default: ``3D Maps/Final3mf`` beside the Code folder,
 override with ``MAP2STL_PRINTED_DIRS``, os.pathsep-separated) for ``.3mf`` / ``.stl`` / ``.gcode``
@@ -27,9 +27,9 @@ logger = logging.getLogger(__name__)
 
 KINDS = {".3mf": "3mf", ".stl": "stl", ".gcode": "gcode"}
 
-# map2stl/app/server/core/printed_models.py -> parents[3] is the map2stl package folder;
+# map2stl/app/server/core/storage/printed_models.py -> parents[4] is the map2stl package folder;
 # its parent is ``Code``, whose parent is ``3D Maps``.
-_MAP2STL_DIR = Path(__file__).resolve().parents[3]
+_MAP2STL_DIR = Path(__file__).resolve().parents[4]
 
 
 def _default_dirs() -> list[Path]:

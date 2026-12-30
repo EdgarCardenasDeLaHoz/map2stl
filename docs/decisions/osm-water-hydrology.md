@@ -28,7 +28,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   Most for every region (`app/server/routers/settings.py::_default_region_settings`). A region's
   saved `hydrology.min_order` is kept as it is. On a region whose longest ground side is 200 km or
   more, the client constant `app/client/static/js/modules/layers/hydrology-print.js::LARGE_RIVER_REGION_KM`
-  (the same value as `app/server/core/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM`) makes the
+  (the same value as `app/server/core/export/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM`) makes the
   Rivers hint warn when All or size 2 is picked (`layerGroups.ts::riversHint`) and makes the
   loading line say "large region" (`riverLoadingMessage`).
 - **Why:** user report 2026-10-17: the Amazon loaded every stream and took about a minute. Most
@@ -43,7 +43,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 ### 2026-10-17 — Vector rivers on by default for regions ≥ 200 km
 - **Decision:** exports cut rivers as vector solids (HydroRIVERS reaches extruded and
   boolean-cut into the terrain) by default when the bbox's longest ground side is 200 km or
-  more (`app/server/core/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM`); smaller regions keep
+  more (`app/server/core/export/export_params.py::VECTOR_RIVERS_AUTO_MIN_SIDE_KM`); smaller regions keep
   the raster carve. The request's `vector_rivers` is `"auto"` (default), `true` or `false`
   (`resolve_vector_rivers`). Each reach is cut to its raster print depth (same depth reference)
   in 0.05 mm classes, and reaches under `vector_rivers_min_depth_mm` (0.1 mm) are left out.
@@ -85,7 +85,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   (`DEFAULT_LAYERS`, `feature_polygons` with round caps and joins, `build_on_terrain` taking a
   per-feature depth); per-reach print depth from `geo2stl/water_layers.py::river_depth_by_order`;
   a minimum-depth filter and per-tile fetch/union in `geo2stl/hydrology.py::fetch_hydrorivers`;
-  an `ExportContext` flag in `app/server/core/export_params.py`. Known faults: no valley
+  an `ExportContext` flag in `app/server/core/export/export_params.py`. Known faults: no valley
   snapping (channels can cross canyon walls), 0.05 mm steps where depth classes meet.
 - **Supersedes / superseded by:** superseded by [2026-10-17 — Vector rivers on by default for
   regions ≥ 200 km](#2026-10-17--vector-rivers-on-by-default-for-regions--200-km).
@@ -114,7 +114,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 ### 2026-10-02 — Rivers and lakes are carved in print millimetres, at least 0.5 mm wide, and coloured in 3D
 - **Decision:**
   - With `river_depth_mm` (Edit → Rivers & lakes → *River depth*, `#compositeRiverDepthMm`,
-    default 0.5, saved per region) `app/server/core/export.py::_prepare_dem_array` scales the
+    default 0.5, saved per region) `app/server/core/export/export.py::_prepare_dem_array` scales the
     terrain from the uncarved DEM, then adds the carve in mm.
   - The main river (99.5th-percentile carve depth, `method="lower"`) gets that depth;
     shallower carve keeps its ratios, deeper carve is capped.
@@ -250,7 +250,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 - **Why:** a 1-px river is 3 of 9 cells in a 3x3 window, so the median erased it (tested).
 - **Rejected:** carving before the median.
 - **Supersedes / superseded by:** —
-- **Source:** [F-REGION](../plans/done/F-REGION-large-areas-hydrology.md) Progress; `app/server/core/export.py::_prepare_dem_array`
+- **Source:** [F-REGION](../plans/done/F-REGION-large-areas-hydrology.md) Progress; `app/server/core/export/export.py::_prepare_dem_array`
 
 ### 2026-09-27 — Rivers and lakes are terrain-relative layers sized from discharge
 - **Decision:**

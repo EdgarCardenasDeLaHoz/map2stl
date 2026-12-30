@@ -6,7 +6,7 @@ Scope: 54 `print(` calls sit in `geo2stl`, `city2stl` and `app` (outside `skylin
 
 ## Evidence
 
-Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app`, excluding `city2stl/skyline/` and `city2stl/photo_label/` (moving to their own packages under [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](F-PHOTOLABEL-out-of-city2stl.md), out of scope) and tests. `geo2stl` has none. Paths are pre-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md): `app/server/core/height/train.py` becomes `app/server/core/city/height/train.py`. **Symbol names are post-[F-IMPORTS](F-IMPORTS-import-structure.md) 2a**, which renames private helpers that `align_edit`, `consensus` and `osm_water` export (`osm_water._layer` is `layer`); this plan runs after it, so resolve by the new names or by the file. Line numbers drift; resolve by symbol.
+Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app`, excluding `city2stl/skyline/` and `city2stl/photo_label/` (moving to their own packages under [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](F-PHOTOLABEL-out-of-city2stl.md), out of scope) and tests. `geo2stl` has none. Paths are pre-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md): `app/server/core/city/height/train.py` becomes `app/server/core/city/height/train.py`. **Symbol names are post-[F-IMPORTS](F-IMPORTS-import-structure.md) 2a**, which renames private helpers that `align_edit`, `consensus` and `osm_water` export (`osm_water._layer` is `layer`); this plan runs after it, so resolve by the new names or by the file. Line numbers drift; resolve by symbol.
 
 **Stay (CLI output to stdout, 44 calls)**
 
@@ -16,7 +16,7 @@ Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app
 | `city2stl/registration/scripts/benchmark_micropolitan.py` | 10 | script, result table |
 | `city2stl/registration/scripts/robustness_test.py` | 7 | script, result table |
 | `city2stl/registration/street_place.py::main` | 3 | `python -m` entry point (argparse), result table |
-| `app/server/core/height/train.py` `__main__` block | 3 | CLI block in a library module; step 2 moves it into `main()`, per-file ignore |
+| `app/server/core/city/height/train.py` `__main__` block | 3 | CLI block in a library module; step 2 moves it into `main()`, per-file ignore |
 
 **Become logging (library / server, 5 calls; plus `_regions.py` below)**
 

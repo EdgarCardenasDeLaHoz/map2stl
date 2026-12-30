@@ -6,7 +6,7 @@ import base64
 import numpy as np
 from affine import Affine
 
-from app.server.core import terrain_height as th
+from app.server.core.export import terrain_height as th
 from city2stl.canopy import CanopyLayer
 
 BBOX = dict(north=37.19, south=37.172, east=-3.578, west=-3.605)

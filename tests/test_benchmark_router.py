@@ -1,4 +1,4 @@
-"""The Benchmark page's API (routers/benchmark.py, core/benchmark_scores.py).
+"""The Benchmark page's API (routers/benchmark.py, core/city/benchmark_scores.py).
 
 The library is monkeypatched: summaries come from a temp folder, scoring is a stub, and nothing
 reaches the network or a real run.
@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from app.server.core import benchmark_scores as bs
+from app.server.core.city import benchmark_scores as bs
 from app.server.routers import benchmark as router_mod
 from city2stl.skyline import benchmark_geometry as bm_geo
 

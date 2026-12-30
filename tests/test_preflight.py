@@ -1,4 +1,4 @@
-"""Pre-flight report (app/server/core/preflight.py, POST /api/export/preflight) and the
+"""Pre-flight report (app/server/core/export/preflight.py, POST /api/export/preflight) and the
 puzzle upgrades: explicit edges, mask vs boolean cutting, engraved ids, plate layout."""
 
 import io
@@ -68,7 +68,7 @@ class TestPreflight:
         est = pf["estimate"]
         assert est["filament_g"] > 0 and est["print_hours"] > 0 and "1.24" in est["formula"]
         # The estimate from the heightfield and outlines is close to the real mesh's.
-        from app.server.core.preflight import print_estimate
+        from app.server.core.export.preflight import print_estimate
         real = print_estimate(model.merged.volume, model.merged.area)
         assert est["filament_g"] == pytest.approx(real["filament_g"], rel=0.15)
         assert 0.3 * len(model.merged.faces) < pf["faces_est"] < 3 * len(model.merged.faces)
@@ -93,9 +93,9 @@ class TestPreflight:
 
 
 def _field():
-    from app.server.core.export import terrain_stage
-    from app.server.core.export_params import ExportContext
-    from app.server.core.puzzle import Heightfield
+    from app.server.core.export.export import terrain_stage
+    from app.server.core.export.export_params import ExportContext
+    from app.server.core.export.puzzle import Heightfield
     from city2stl.city_model import build_on_terrain, terrain_tolerance
 
     data = _body()
@@ -106,7 +106,7 @@ def _field():
 
 class TestPuzzleUpgrades:
     def test_mask_and_boolean_paths_agree(self):
-        from app.server.core.puzzle import cut_pieces
+        from app.server.core.export.puzzle import cut_pieces
 
         hf, mesh = _field()
         spec = {"cols": 3, "rows": 2, "engrave": False, "knob_shape": "dovetail"}
@@ -119,14 +119,14 @@ class TestPuzzleUpgrades:
         assert all(trimesh.Trimesh(*vf).is_watertight for vf in mask.values())
 
     def test_mask_needs_a_heightfield(self):
-        from app.server.core.puzzle import cut_pieces
+        from app.server.core.export.puzzle import cut_pieces
 
         _, mesh = _field()
         with pytest.raises(ValueError, match="terrain-only"):
             cut_pieces({"cols": 2, "rows": 1, "method": "mask"}, mesh=mesh)
 
     def test_explicit_edges_place_the_cuts(self):
-        from app.server.core.puzzle import cut_pieces
+        from app.server.core.export.puzzle import cut_pieces
 
         hf, _ = _field()
         spec = {"col_edges_mm": [0, 40, 149], "row_edges_mm": [0, 119], "engrave": False,
@@ -141,7 +141,7 @@ class TestPuzzleUpgrades:
     def test_engraving_removes_about_the_text_volume(self):
         from numpy2stl.applications.puzzle import jigsaw_outlines, underside_marks
 
-        from app.server.core.puzzle import cut_pieces
+        from app.server.core.export.puzzle import cut_pieces
 
         hf, _ = _field()
         spec = {"cols": 2, "rows": 2}
@@ -158,8 +158,8 @@ class TestPuzzleUpgrades:
             assert trimesh.Trimesh(*marked[key]).is_watertight
 
     def test_zip_has_plates_when_laid_out(self):
-        from app.server.core.export import generate_puzzle
-        from app.server.core.export_tasks import ExportTask
+        from app.server.core.export.export import generate_puzzle
+        from app.server.core.export.export_tasks import ExportTask
 
         task = ExportTask(task_id="t")
         generate_puzzle({**_body(), "name": "t", "split_cols": 2, "split_rows": 2,
@@ -180,7 +180,7 @@ class TestPuzzleUpgrades:
 
 class TestDecimatedPreview:
     def test_preview_is_adaptive_closed_and_capped(self, client, monkeypatch):
-        import app.server.core.export as export
+        import app.server.core.export.export as export
 
         monkeypatch.setattr(export, "PREVIEW_MAX_FACES", 4000)
         r = client.post("/api/export/preview", json=_body())

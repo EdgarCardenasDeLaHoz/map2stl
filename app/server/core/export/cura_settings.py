@@ -1,5 +1,5 @@
 """
-core/cura_settings.py — resolve a Cura printer profile into the flat setting list CuraEngine needs.
+core/export/cura_settings.py — resolve a Cura printer profile into the flat setting list CuraEngine needs.
 
 The CuraEngine CLI loads definition files but never evaluates their ``value`` formulas (Python
 expressions over other settings), so a bare ``-j printer.def.json`` slices with the literal

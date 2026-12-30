@@ -25,7 +25,7 @@ of the terrain.
 - Coastlines are lines. A buffered `natural=coastline` line is not flowing water, so it is cut
   as a 6 m-wide flat trench along the shore rather than as the sea.
 - The sea in a City Model comes from the terrain stage: with `sea_level_cap`,
-  `app/server/core/export.py::_prepare_dem_array` raises everything below 0 to 0, so the sea
+  `app/server/core/export/export.py::_prepare_dem_array` raises everything below 0 to 0, so the sea
   prints flat at the same level as the beach, not below it.
 - The terrain-stage river carve (`river_depth_mm`, `RIVER_MIN_WIDTH_MM`) is a separate
   mechanism, used mainly for large regions; why it works the way it does is in

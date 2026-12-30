@@ -250,7 +250,7 @@ def test_reports_router_reads_the_sidecar_else_index_html(tmp_path):
 
 
 def test_heights_header_reads_the_sidecar_else_heights_json(tmp_path):
-    from app.server.core import skyline_runs as sr
+    from app.server.core.city import skyline_runs as sr
     old = sr._header(_report(tmp_path, "a", sidecar=False) / "heights.json")
     assert old["n_buildings"] == 1 and old["tier_counts"]["tag"] == 1
     new = sr._header(_report(tmp_path, "b", sidecar=True) / "heights.json")

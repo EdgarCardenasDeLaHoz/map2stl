@@ -9,9 +9,9 @@ from fastapi.responses import JSONResponse
 from app.server.config import (
     TEST_MODE,
 )
-from app.server.core.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.inflight import dedupe
 from app.server.core.responses import error_response
+from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import (
     BboxQueryParams,
     run_sync,

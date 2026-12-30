@@ -25,7 +25,7 @@ Decision: standardise on **Vue** (not Svelte/v2); why: [decisions/frontend.md](.
   (`app/client/static/js/vue/main-vue.ts:92-170`); ordering-sensitive, and `off()` drops every watcher on a key.
 - Export re-derives the DEM cache key from settings sent a second time
   (`export-handlers.js:95` `_demSettings`, DOM fallback `:104-114`); any float or
-  default mismatch → "Missing DEM data" (raised at 8 sites in `app/server/core/export.py`).
+  default mismatch → "Missing DEM data" (raised at 8 sites in `app/server/core/export/export.py`).
 - `main.js` is served raw from source while vue-main.js comes from `dist/`: two module
   graphs, no shared imports (`server.py:264`).
 

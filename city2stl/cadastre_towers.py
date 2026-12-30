@@ -11,7 +11,7 @@ nothing changes.
     point_readings(bbox)                             -> the stored per-footprint readings in bbox
 
 ``city2stl/panorama_heights.py::apply_heights`` calls it after the report rows, so the preview,
-the raster readers and the export all see it (``app/server/core/city_data.with_panorama_heights``).
+the raster readers and the export all see it (``app/server/core/city/city_data.with_panorama_heights``).
 
 Image readings of a footprint, whatever the chain holds:
 

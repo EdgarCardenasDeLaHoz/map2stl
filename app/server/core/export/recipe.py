@@ -1,5 +1,5 @@
 """
-core/recipe.py - F-CUT: the recipe saved with every export, and its loader.
+core/export/recipe.py - F-CUT: the recipe saved with every export, and its loader.
 
 A recipe is the JSON that recreates a model: the region, the cut, the settings and what was
 exported. Exports carry it as ``<name>.json`` (city and puzzle zips), as

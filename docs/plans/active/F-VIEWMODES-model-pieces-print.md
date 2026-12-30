@@ -50,9 +50,9 @@ individual objects … see how the model would be printed, a gcode viewer … op
 `vue/components/views/ModelContainer.vue` (switch, toolbar, overlays),
 `modules/export/model-viewer.js` (colour bar data, piece meshes, explode, isolate),
 `modules/export/gcode-view.js` (new: parser and layer drawing),
-`app/server/core/export_tasks.py`, `app/server/core/city_model_task.py`,
-`app/server/core/export.py`, `app/server/core/puzzle.py` (pieces `.parts`),
-`app/server/core/slicer.py` (new: CuraEngine and Cura launch), `app/server/routers/export.py`
+`app/server/core/export/export_tasks.py`, `app/server/core/export/city_model_task.py`,
+`app/server/core/export/export.py`, `app/server/core/export/puzzle.py` (pieces `.parts`),
+`app/server/core/export/slicer.py` (new: CuraEngine and Cura launch), `app/server/routers/export.py`
 or a new `routers/print.py`, with tests for each.
 
 ## Success
@@ -87,7 +87,7 @@ or a new `routers/print.py`, with tests for each.
   `exports/cura/Breckenridge_city_r1c2.3mf` and started the Cura app. Not done: the 5% time
   match against the Cura GUI; G-code parsing runs on the main thread (no worker).
 - 2026-12-05 C: the slicer now uses Cura's own Ender-3 V3 SE profile, resolved from the
-  definition chain (`core/cura_settings.py`, 728 settings, 339 formulas) instead of the Ender-3
+  definition chain (`core/export/cura_settings.py`, 728 settings, 339 formulas) instead of the Ender-3
   Pro hand list (f5a687b). r1c2: 20 h 04 min, 97.8 m / 292 g. Every print probes first (G29).
   Open: acceleration stays at Cura's 500 mm/s² (the printer does 2500); the Cura app itself has
   only a stock Ender-3 Pro machine, so Open in Cura fails until a V3 SE is added there.

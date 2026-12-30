@@ -9,11 +9,11 @@ from test_city_data_cache import _building, _fc, _get, _payload, _seed
 from test_city_model_reduce_cache import BBOX, FLAT, _b, _rect
 from test_city_preview_only import _cleanup, city_body  # noqa: F401  (fixture)
 
-import app.server.core.city_model_task as task_mod
+import app.server.core.export.city_model_task as task_mod
 import city2stl.city_model as cm
-from app.server.core import city_data
-from app.server.core.city_data import ROOF_MIN_MM_PER_M, builtup_for_scale
-from app.server.core.export_tasks import ExportTask
+from app.server.core.city import city_data
+from app.server.core.city.city_data import ROOF_MIN_MM_PER_M, builtup_for_scale
+from app.server.core.export.export_tasks import ExportTask
 from city2stl import fetch
 
 

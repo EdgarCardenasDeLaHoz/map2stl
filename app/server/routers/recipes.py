@@ -3,7 +3,7 @@ routers/recipes.py - POST /api/recipes/import (F-CUT).
 
 Takes a recipe ``.json`` or a ``.3mf`` that embeds one (multipart ``file``) and returns
 ``{"recipe": {...}}``, or 400 ``{"error": message}``. The client then recreates the region,
-cut and settings. See core/recipe.py.
+cut and settings. See core/export/recipe.py.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.server.core.recipe import load_recipe
+from app.server.core.export.recipe import load_recipe
 
 router = APIRouter(tags=["recipes"])
 

@@ -1,11 +1,11 @@
 """
-core/height/train -- Server-side training orchestration.
+core/city/height/train -- Server-side training orchestration.
 
 Pure training code lives in city2stl.height.train.  This module holds
 collect_tiles(), which requires the server's height data providers (cache-backed).
 
 Usage (standalone):
-  python -m app.server.core.height.train \
+  python -m app.server.core.city.height.train \
       --cities Barcelona Granada \
       --epochs 50 \
       --output models/height_unet.pt
@@ -177,7 +177,7 @@ if __name__ == "__main__":
     ap.add_argument("--tile-dir", type=Path, default=Path("cache/height_tiles"))
     ap.add_argument(
         "--output", type=Path,
-        default=Path(__file__).resolve().parents[5] / "models" / "height_unet.pt"
+        default=Path(__file__).resolve().parents[6] / "models" / "height_unet.pt"
     )
     ap.add_argument("--tiles-per-city", type=int, default=100)
     args = ap.parse_args()

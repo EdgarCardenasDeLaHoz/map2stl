@@ -115,7 +115,7 @@ def test_jobs_endpoint_finds_any_kind(client, reg):
 
 
 def test_city_fetch_cancel_marks_pending_layers():
-    from app.server.core.city_fetch_tasks import CityFetchTask
+    from app.server.core.city.city_fetch_tasks import CityFetchTask
     task = CityFetchTask(task_id="c", layers=["a", "b", "c"],
                          layer_states={"a": "done", "b": "fetching", "c": "pending"})
     task.cancel()

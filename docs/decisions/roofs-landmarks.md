@@ -191,7 +191,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   footprint is registered like a replaced one, so `towers` / `churches` / `fortifications` copies
   inside it are dropped (those layers carry no `osm_id`, so they cannot be matched by id; the
   2026-10-13 copy rule below already drops most of them). `height_m` must be > 0 and < 1000 m
-  (`override_height_m`), checked on save (`app/server/core/landmarks.py::validate_spec`), in
+  (`override_height_m`), checked on save (`app/server/core/city/landmarks.py::validate_spec`), in
   `resolve_overrides` and in `coerce_overrides`. The Landmarks panel offers it as "Height" with a
   metres field and an optional source note.
 - **Why:** OSM tags most Alhambra towers `height=10` (Torre de Comares is ~45 m from its outer
@@ -249,7 +249,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
     (`CITY_PIPELINE_VERSION` 4 in `city2stl/cache_policy.py`; a v3 OSM cache re-fetches only its
     buildings layer). A dissolved group keeps its largest member's id, so overriding that id replaces
     the merged footprint;
-  - overrides live in table `region_landmarks` (`app/server/core/landmarks.py`), not in `region_settings`;
+  - overrides live in table `region_landmarks` (`app/server/core/city/landmarks.py`), not in `region_settings`;
   - all I/O (mesh load + manifold check, nDSM fetch for footprint + 5 m) happens in
     `city2stl/landmarks.py::resolve_overrides` before geometry; a bad file or survey outage fails the
     export naming the landmark. A geometry-time failure (e.g. < 30 % nDSM coverage) keeps the OSM

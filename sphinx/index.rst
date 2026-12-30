@@ -13,7 +13,7 @@ Where each topic lives, and why the code is the way it is, is in the project doc
 Export pipeline (terrain stage)
 -------------------------------
 
-.. automodule:: app.server.core.export
+.. automodule:: app.server.core.export.export
    :members:
 
 
@@ -62,7 +62,7 @@ Cities router
 Cache system
 ------------
 
-.. automodule:: app.server.core.cache
+.. automodule:: app.server.core.storage.cache
    :members:
 
 

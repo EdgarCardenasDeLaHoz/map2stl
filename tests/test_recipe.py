@@ -1,4 +1,4 @@
-"""F-CUT: recipe build / load / embed (core/recipe.py) and POST /api/recipes/import."""
+"""F-CUT: recipe build / load / embed (core/export/recipe.py) and POST /api/recipes/import."""
 
 import base64
 import json
@@ -7,8 +7,8 @@ import zipfile
 import numpy as np
 import pytest
 
-from app.server.core.export_params import ExportContext
-from app.server.core.recipe import (
+from app.server.core.export.export_params import ExportContext
+from app.server.core.export.recipe import (
     RECIPE_PATH_IN_3MF,
     build_recipe,
     embed_in_3mf,

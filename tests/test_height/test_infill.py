@@ -1,4 +1,4 @@
-"""Tests for app.server.core.height.infill.
+"""Tests for app.server.core.city.height.infill.
 
 All tests use synthetic numpy arrays — no external files or network needed.
 scipy is required (it's declared in pyproject.toml).

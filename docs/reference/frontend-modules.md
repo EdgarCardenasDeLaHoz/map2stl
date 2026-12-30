@@ -231,7 +231,7 @@ Under `app/client/static/js/vue/components/`. Store and bridge: [frontend.md](fr
 Foundation before dependents; keep it:
 
 ```
-core/storage-migrate → core/events → core/api → core/cache → core/ui-helpers → core/usage-log → core/state
+core/storage-migrate → core/events → core/api → core/storage/cache → core/ui-helpers → core/usage-log → core/state
 dem/dem-loader → dem/dem-gridlines → ui/presets → ui/curve-editor-state → ui/curve-editor
 layers/city-overlay → layers/city-render → layers/stacked-layers → layers/composite-dem
 layers/mesh-layer → layers/mesh-registration

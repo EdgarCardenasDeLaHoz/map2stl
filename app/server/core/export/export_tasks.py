@@ -1,5 +1,5 @@
 """
-core/export_tasks.py — Async export task tracking (status, download, viewer and pieces files) and lifecycle.
+core/export/export_tasks.py — Async export task tracking (status, download, viewer and pieces files) and lifecycle.
 
 Manages the state of long-running export jobs (STL/OBJ/3MF generation).
 Tracks progress, stores results in temp files, handles cleanup.
@@ -147,13 +147,13 @@ def new_pieces_path(task: ExportTask) -> str:
 def start_export_task(data: dict, fmt: str) -> str:
     """Start an export in a background thread. Returns task_id."""
     # Lazy imports to avoid circular dependency with export.py
-    from app.server.core.export import _run_export_pipeline, generate_puzzle
+    from app.server.core.export.export import _run_export_pipeline, generate_puzzle
 
     def work(task: ExportTask) -> None:
         if fmt == "puzzle":
             generate_puzzle(data, task)
         elif fmt == "city":
-            from app.server.core.city_model_task import run_city_model
+            from app.server.core.export.city_model_task import run_city_model
             run_city_model(data, task)
         else:
             _run_export_pipeline(data, fmt, task)

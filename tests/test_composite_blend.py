@@ -194,9 +194,9 @@ def test_composite_adds_and_subtracts_registered_layers(monkeypatch, tmp_path):
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
     # Both cache calls resolve at call time inside compute_composite_dem, so
     # they are patched on the cache module, not on the router.
-    monkeypatch.setattr("app.server.core.cache.read_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.read_array_cache",
                         lambda *a, **k: None)
-    monkeypatch.setattr("app.server.core.cache.write_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache",
                         lambda *a, **k: None)
 
     def flat(value):
@@ -245,9 +245,9 @@ def test_composite_projects_every_layer(monkeypatch):
     from app.server.core.dem import composite as composite_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
-    monkeypatch.setattr("app.server.core.cache.read_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.read_array_cache",
                         lambda *a, **k: None)
-    monkeypatch.setattr("app.server.core.cache.write_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache",
                         lambda *a, **k: None)
 
     def provider(north, south, east, west, dim, options):
@@ -287,9 +287,9 @@ def test_base_layer_weight_scales_the_grid(monkeypatch):
     from app.server.core.dem import composite as composite_mod
 
     monkeypatch.setattr(config_mod, "TEST_MODE", False, raising=False)
-    monkeypatch.setattr("app.server.core.cache.read_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.read_array_cache",
                         lambda *a, **k: None)
-    monkeypatch.setattr("app.server.core.cache.write_array_cache",
+    monkeypatch.setattr("app.server.core.storage.cache.write_array_cache",
                         lambda *a, **k: None)
 
     register_layer_source(

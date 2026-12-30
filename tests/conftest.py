@@ -29,7 +29,7 @@ os.environ["MAP2STL_SKIP_RESOURCE_WAIT"] = "1"
 
 def _seed_db(db_path: Path) -> None:
     """Initialise a fresh SQLite DB and insert the pre-existing TestRegion."""
-    import app.server.core.db as db_module
+    import app.server.core.storage.db as db_module
     db_module.init_db(db_path)
     import sqlite3
     conn = sqlite3.connect(str(db_path))
@@ -53,7 +53,7 @@ def tmp_data_dir(tmp_path, monkeypatch):
     Redirect storage paths to a temporary directory so tests never touch
     real data files or the production SQLite database.
 
-    - Points core.db.DB_PATH to a fresh tmp SQLite file with TestRegion seeded.
+    - Points core.storage.db.DB_PATH to a fresh tmp SQLite file with TestRegion seeded.
     - Redirects CACHE_ROOT so cache reads/writes go to tmp/.
 
     IMPORTANT: imports use the same short paths that server.py uses
@@ -62,7 +62,7 @@ def tmp_data_dir(tmp_path, monkeypatch):
     """
     # Trigger the server import first so all modules are in sys.modules
     import app.server  # noqa: F401 — ensures routers are imported
-    import app.server.core.db as db_module
+    import app.server.core.storage.db as db_module
     import app.server.routers.cities as cities_router
     import geo2stl.cache as cache_module
 
@@ -180,7 +180,7 @@ def _isolate_export_tasks():
     import threading
     import time
 
-    mod = sys.modules.get("app.server.core.export_tasks")
+    mod = sys.modules.get("app.server.core.export.export_tasks")
     before_threads = set(threading.enumerate())
     before_tasks = dict(getattr(mod, "_export_tasks", {}) or {}) if mod else None
 
@@ -194,7 +194,7 @@ def _isolate_export_tasks():
     for t in new_exports:
         t.join(timeout=max(0.0, deadline - time.monotonic()))
 
-    mod = sys.modules.get("app.server.core.export_tasks")
+    mod = sys.modules.get("app.server.core.export.export_tasks")
     tasks = getattr(mod, "_export_tasks", None) if mod else None
     if tasks is None:
         return
@@ -256,7 +256,7 @@ def _no_live_height_enhancement(request, monkeypatch):
     if ("test_city_height_enhance" in nodeid or "test_survey_fill" in nodeid
             or request.node.get_closest_marker("integration")):
         return
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
     monkeypatch.setattr(city_data, "enhance_city_data", lambda result, *a, **k: result)
     monkeypatch.setattr(city_data, "with_survey_heights", lambda payload, *a, **k: payload)
 

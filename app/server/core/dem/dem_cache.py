@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 DEM_CACHE_SCHEMA_VERSION = 5
 
 # The canonical default for every field in the key. Both the writer
-# (routers/terrain.py) and the reader (core/export_params.py) resolve missing
+# (routers/terrain.py) and the reader (core/export/export_params.py) resolve missing
 # fields through here, so "absent" means the same thing on both sides.
 def _dem_setting_defaults() -> dict[str, Any]:
     from app.server.core.defaults import REGION_DEFAULTS
@@ -138,7 +138,7 @@ def dem_cache_key(north: float, south: float, east: float, west: float,
     passed through :func:`normalize_dem_settings` first. ``settings["projection"]``
     (default ``"none"``) is read only to work out the sampling size ``sd``.
     """
-    from app.server.core.cache import make_cache_key
+    from app.server.core.storage.cache import make_cache_key
     from geo2stl.projections import source_dim
 
     norm = normalize_dem_settings(settings)

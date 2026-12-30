@@ -14,7 +14,7 @@ heightmap, and the 3D model and every export are built from it.
 
 The transport for this already exists and is not being invented here.
 `compute_composite_dem` (`app/server/routers/composite.py:352`) is already called
-inline by the export pipeline (`app/server/core/export_params.py:99-107`) at the
+inline by the export pipeline (`app/server/core/export/export_params.py:99-107`) at the
 highest priority, and `generate_mesh_preview` plus every export format share
 `_parse_export_params`. What is missing is the arithmetic and the layer sources,
 not the wiring.

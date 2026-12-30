@@ -1,5 +1,5 @@
 """
-core/export.py — STL / OBJ / 3MF / puzzle / preview / cross-section generation.
+core/export/export.py — STL / OBJ / 3MF / puzzle / preview / cross-section generation.
 
 Every mesh export runs the same two stages:
 
@@ -29,12 +29,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 from starlette.background import BackgroundTask
 
-from app.server.core.export_params import (
+from app.server.core.export.export_params import (
     ExportContext,
     _parse_export_params,
 )
-from app.server.core.export_tasks import ExportTask
-from app.server.core.recipe import build_recipe, embed_in_3mf, recipe_bytes, recipe_header
+from app.server.core.export.export_tasks import ExportTask
+from app.server.core.export.recipe import build_recipe, embed_in_3mf, recipe_bytes, recipe_header
 
 if TYPE_CHECKING:
     from city2stl.city_model import ModelScale
@@ -473,7 +473,7 @@ def _vector_rivers_headers(p: ExportContext) -> dict:
 
 
 def _recipe_for(data: dict, p: ExportContext, fmt: str, vertices) -> dict:
-    """The export's recipe (core/recipe.py); the model height is the mesh's top."""
+    """The export's recipe (core/export/recipe.py); the model height is the mesh's top."""
     z = float(np.max(vertices[:, 2])) if len(vertices) else None
     return build_recipe(data, p, fmt, z_mm=z)
 
@@ -803,7 +803,7 @@ def _preview_mesh(im: np.ndarray, scale: ModelScale, solid: bool = True) -> tupl
     return np.vstack([top, bottom]), faces, info
 
 
-# Flat request field -> puzzle spec key (app/server/core/puzzle.py). A nested
+# Flat request field -> puzzle spec key (app/server/core/export/puzzle.py). A nested
 # ``puzzle`` dict, as the city export sends, is accepted too and wins.
 _PUZZLE_FIELDS = {
     "split_cols": "cols", "split_rows": "rows", "piece_mm": "piece_mm",
@@ -819,7 +819,7 @@ _PUZZLE_FIELDS = {
 
 def puzzle_spec(data: dict) -> dict:
     """The puzzle spec of a ``puzzle`` export request (flat fields or ``puzzle``)."""
-    spec = {}   # unset fields take core/puzzle.py's defaults (clearance 0.45 mm)
+    spec = {}   # unset fields take core/export/puzzle.py's defaults (clearance 0.45 mm)
     spec.update({key: data[f] for f, key in _PUZZLE_FIELDS.items() if data.get(f) is not None})
     if isinstance(data.get("puzzle"), dict):
         spec.update(data["puzzle"])
@@ -827,11 +827,11 @@ def puzzle_spec(data: dict) -> dict:
 
 
 def generate_fit_test(data: dict):
-    """The puzzle fit-test coupon as an STL (``core/puzzle.py::fit_test_mesh``),
+    """The puzzle fit-test coupon as an STL (``core/export/puzzle.py::fit_test_mesh``),
     built with the request's knob shape, corner radius and chamfer."""
     from fastapi.responses import FileResponse
 
-    from app.server.core.puzzle import fit_test_mesh
+    from app.server.core.export.puzzle import fit_test_mesh
 
     temp_path = _write_mesh(fit_test_mesh(puzzle_spec(data)), ".stl")
     return FileResponse(
@@ -853,7 +853,7 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     """The terrain model cut into jigsaw pieces.
 
     Result: a zip with one OBJ per piece, a 3MF of all pieces in place and,
-    with ``layout``, one 3MF per print bed (app/server/core/puzzle.py).
+    with ``layout``, one 3MF per print bed (app/server/core/export/puzzle.py).
     Request: the usual export fields plus the puzzle spec (:func:`puzzle_spec`):
     ``split_cols``/``split_rows`` (or ``piece_mm``, or ``col_edges_mm`` /
     ``row_edges_mm``), ``knob_width_mm``, ``knob_depth_mm``, ``knob_shape``,
@@ -867,8 +867,8 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     """
     import zipfile
 
-    from app.server.core.export_tasks import new_pieces_path
-    from app.server.core.puzzle import Heightfield, choose_method, cut_to_zip
+    from app.server.core.export.export_tasks import new_pieces_path
+    from app.server.core.export.puzzle import Heightfield, choose_method, cut_to_zip
     from city2stl.city_model import build_on_terrain, terrain_tolerance
 
     p = _parse_export_params(data)

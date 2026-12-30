@@ -272,7 +272,7 @@ def test_enhance_city_data_measures_survey_before_rasters(monkeypatch):
 
 
 def test_read_path_fills_low_default_rows(monkeypatch):
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
 
     t, rasters = _rasters()
     _patch_fetch(monkeypatch, rasters)
@@ -289,7 +289,7 @@ def test_read_path_fills_low_default_rows(monkeypatch):
 
 
 def test_read_path_passes_through_when_nothing_filled(monkeypatch):
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
 
     _patch_fetch(monkeypatch, {})
     payload = {"buildings": {"type": "FeatureCollection", "features": [
@@ -360,7 +360,7 @@ def test_fill_layer_heights_covers_landmark_layers_and_lines():
 
 
 def test_with_survey_heights_reports_stats_and_failures(monkeypatch):
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
 
     t, rasters = _rasters()
     _patch_fetch(monkeypatch, rasters)
@@ -382,7 +382,7 @@ def test_with_survey_heights_reports_stats_and_failures(monkeypatch):
 
 
 def test_merge_layer_data_keeps_survey_heights_under_an_override():
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
 
     t, _ = _rasters()
     geoms = [_cells(t, 10, 40, 10, 40), _cells(t, 60, 80, 10, 40), _cells(t, 10, 40, 60, 90)]
@@ -410,7 +410,7 @@ def test_merge_layer_data_keeps_survey_heights_under_an_override():
 
 
 def test_any_tolerance_read_applies_the_survey_fill(monkeypatch):
-    import app.server.core.city_data as city_data
+    import app.server.core.city.city_data as city_data
 
     t, rasters = _rasters()
     _patch_fetch(monkeypatch, rasters)
@@ -427,8 +427,8 @@ def test_any_tolerance_read_applies_the_survey_fill(monkeypatch):
 
 
 def test_preflight_cached_layers_apply_the_survey_fill(monkeypatch):
-    import app.server.core.city_data as city_data
-    from app.server.core import preflight
+    import app.server.core.city.city_data as city_data
+    from app.server.core.export import preflight
 
     t, rasters = _rasters()
     _patch_fetch(monkeypatch, rasters)

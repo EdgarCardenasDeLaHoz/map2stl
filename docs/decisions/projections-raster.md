@@ -76,7 +76,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - ESA and water are fetched once per box at the shared source size
     (`routers/_terrain/_common.py::_layer_source_dim`, `hydrology.py::water_surface_mask` `fetch_dim`), so a
     projection switch reads the cached Earth Engine image. The client reuses a cached water-mask
-    response's ESA grid for the land-cover layer (`core/cache.js::waterMaskCache.findEsa`).
+    response's ESA grid for the land-cover layer (`core/storage/cache.js::waterMaskCache.findEsa`).
 - **Why:** F-SPEED. `map_coordinates` in float64 cost 0.2–0.45 s per request, cache hits
   included; the separable sampler is about 3× faster (mercator 190 → 65 ms at dim 2000). The
   float32 transport of class grids was 4× larger than needed.
@@ -98,7 +98,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   (`app/server/routers/_terrain/dem.py::get_terrain_dem`), every aligned layer route (water mask, ESA,
   satellite, hydrology, trails, borders), `app/server/routers/cities.py::get_city_raster`,
   `app/server/routers/composite.py::compute_composite_dem` and the export fallback
-  `app/server/core/export_params.py::resolve_dem` sample at `source_dim` and project with
+  `app/server/core/export/export_params.py::resolve_dem` sample at `source_dim` and project with
   `target_dim`, `none` included. Caches: `app/server/core/dem/dem_cache.py::DEM_CACHE_SCHEMA_VERSION`
   4 with the sampling size `sd` in the key; layer caches key on the sampling size;
   `COMPOSITE_CACHE_VERSION` 7; hydrology print cache v2.

@@ -236,7 +236,7 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
   under laea it kept 452 x 478 of 800 x 622 cells (43% of the area) and shrank the print to
   452 mm, so the user chose the frame instead (2026-10-17).
 - **Opt-in crop:** with `dem.crop_wings` true, `ExportContext.from_request`
-  (`app/server/core/export_params.py::_crop_wings`) crops the grid, `carve_m`, `lake_carve_m` and
+  (`app/server/core/export/export_params.py::_crop_wings`) crops the grid, `carve_m`, `lake_carve_m` and
   `still_water` to the largest wing-free rectangle (`geo2stl/projections.py::largest_valid_rect`) and
   shrinks `bbox` by the kept fraction of columns / rows so the mm-per-m scale holds. Interior NaN voids
   still get the fill. Composite keeps wings NaN (`COMPOSITE_CACHE_VERSION` 10).
@@ -285,7 +285,7 @@ the rest below.
 
 - **PA-9 Region create resets parameters** (update fixed): `create_region` uses the
   `RegionParameters()` defaults (dim 200 / height 10 / base 2). The DB defaults are
-  600 / 25 / 5 (`app/server/schemas.py::RegionParameters` vs `app/server/core/db.py`).
+  600 / 25 / 5 (`app/server/schemas.py::RegionParameters` vs `app/server/core/storage/db.py`).
 - **PA-10 Settings are not validated or versioned**: `save_region_settings_route` stores the
   raw dict; there is no settings model (the unused `RegionSettings` was deleted 2026-09-30) and no
   `schema_version`. See F-FE1 step 3.
@@ -308,8 +308,8 @@ the rest below.
   `geo2stl.cache.CACHE_ROOT` (so `$MAP2STL_CACHE` moves them); `EE_CACHE_DIR` had pointed at
   `Code/cache/ee`, which sat2stl no longer wrote. The unused `OPENTOPO_CACHE_PATH` was removed.
 - **PA-M Medium, still open**:
-  - `app/server/core/db.py`: `_CREATE_REGIONS` lacks continent / source / city / tags.
-  - `app/server/core/db.py::get_db` connections are never closed.
+  - `app/server/core/storage/db.py`: `_CREATE_REGIONS` lacks continent / source / city / tags.
+  - `app/server/core/storage/db.py::get_db` connections are never closed.
   - Region routes: no validators, `_ensure_db()` on every request, and blocking sqlite in
     `async def` routes.
   - Export temp files leak on failure or restart (`export._write_mesh`; nothing after `yield`
@@ -422,7 +422,7 @@ the rest below.
 
 ## Vector rivers — known faults (2026-10-17)
 
-Rivers cut as vector solids (`app/server/core/export.py::river_features`, request
+Rivers cut as vector solids (`app/server/core/export/export.py::river_features`, request
 `vector_rivers`; on by default for regions ≥ 200 km):
 - **No valley snapping:** reaches follow HydroRIVERS lines, not the DEM valley floor the
   raster carve snaps to, so a channel can cross a canyon wall where the two disagree.
@@ -625,7 +625,7 @@ last measured.
   which is `Code/models/`, not `map2stl/models/`. The default `height_unet.pt` is also absent
   from both, so the U-Net default checkpoint never loads.
 - **Cache sweep reaches ~1 % of the cache** (measured 2026-09-04; deferred by decision):
-  - `prune_all_caches` (`app/server/core/cache.py`) walks only the `NAMESPACE_TTL` keys, once
+  - `prune_all_caches` (`app/server/core/storage/cache.py`) walks only the `NAMESPACE_TTL` keys, once
     at startup, and is non-recursive.
   - Never swept: hydrorivers (4.8 GB), ndsm (1.1 GB), roof_tiles (392 MB), ee, google3d, the
     loose root-level Overpass `.json` files.

@@ -1,4 +1,4 @@
-"""Tests for app.server.core.height.stl_import.
+"""Tests for app.server.core.city.height.stl_import.
 
 All tests use synthetic numpy-generated meshes; no external files needed.
 trimesh is required.  Tests are skipped if not installed.

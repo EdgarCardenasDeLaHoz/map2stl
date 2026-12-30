@@ -15,10 +15,10 @@ outputs in `output/detail_study/`.
   - Not filled: the `towers`, `churches`, `fortifications` and `walls` layers.
   - Not filled: footprints whose height is an `osm_tag` of exactly the fallback 10.0 m (Torre de
     la Vela, Torre del Homenaje, Torre de Comares). Check the raw tags first.
-  - Height overrides replace the server's filled payload (`app/server/core/city_model_task.py`,
+  - Height overrides replace the server's filled payload (`app/server/core/export/city_model_task.py`,
     the `layer_data.buildings` branch) instead of merging onto it.
-  - `app/server/core/city_data.py::read_city_layers_any_tolerance` (composite, raster,
-    enhance-heights) and `app/server/core/preflight.py` skip the fill.
+  - `app/server/core/city/city_data.py::read_city_layers_any_tolerance` (composite, raster,
+    enhance-heights) and `app/server/core/export/preflight.py` skip the fill.
   - Fill stats are discarded, so a failed fill is invisible.
 - **Roof shapes:** only from OSM `roof:shape` (`city2stl/city_model.py::_roof`). The classifier
   `city2stl/roof_classifier.py::classify_roof_shapes` is never called by the server. The quick
@@ -46,8 +46,8 @@ Sonnet agents execute; at most two at once, on disjoint files. Each phase follow
 documentation checklist in `map2stl/CLAUDE.md` and bumps the cache version it invalidates.
 
 ### D1. Survey heights everywhere
-- **Files:** `city2stl/height/survey_fill.py`, `app/server/core/city_data.py`,
-  `app/server/core/city_model_task.py`, `app/server/core/preflight.py`, tests.
+- **Files:** `city2stl/height/survey_fill.py`, `app/server/core/city/city_data.py`,
+  `app/server/core/export/city_model_task.py`, `app/server/core/export/preflight.py`, tests.
 - Fill the landmark layers too (towers, churches, fortifications, walls); treat a bare 10.0 m
   `osm_tag` as default only when the raw tag is not an explicit `height=10`.
 - Merge client height overrides onto the filled payload.
@@ -62,7 +62,7 @@ documentation checklist in `map2stl/CLAUDE.md` and bumps the cache version it in
   `height`. Decision: [building-heights.md](../../decisions/building-heights.md) 2026-10-17.
 
 ### D2. Roof shapes (after D1: shares `city_model_task.py`)
-- **Files:** `app/server/core/city_model_task.py` (or `city_data.py`), `city2stl/roof_classifier.py`
+- **Files:** `app/server/core/export/city_model_task.py` (or `city_data.py`), `city2stl/roof_classifier.py`
   call site, region settings default `roof_shapes: "auto"`, `city-quickview.js::buildingPrisms`
   (simple gable / hip prisms from `roof:shape` and `roof:height`), tests.
 - **Acceptance:** untagged Granada buildings get classified roofs in the finished model; the quick

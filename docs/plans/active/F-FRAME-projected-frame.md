@@ -83,7 +83,7 @@ Stored in region settings as `settings.frame`.
 **Wire format**
 - Parameters: `frame_mode`, `frame_clat`, `frame_clon`, `frame_w_km`, `frame_h_km`,
   `frame_aspect`.
-- New `app/server/core/frame_params.py::parse_frame` parses them.
+- New `app/server/core/export/frame_params.py::parse_frame` parses them.
 - `resolve_frame(bbox, projection, md, raw)` returns `None` when the legacy path should run.
 
 ## Phases
@@ -99,7 +99,7 @@ Add `tests/test_frame_baseline.py`, with golden sha256 values taken from the cur
 
 ### P1. Python core
 - **Files:** new `geo2stl/frame.py`, model hooks in `geo2stl/projections.py`, new
-  `app/server/core/frame_params.py`, `tests/test_frame.py`, `tests/fixtures/frame_cases.json`.
+  `app/server/core/export/frame_params.py`, `tests/test_frame.py`, `tests/fixtures/frame_cases.json`.
 - **Acceptance:**
   - The forward/inverse round trip is under 1e-9 for every projection.
   - Cover equals today's extents.
@@ -130,12 +130,12 @@ Add `tests/test_frame_baseline.py`, with golden sha256 values taken from the cur
 
 ### P4. Export and city model (after P2 and P3)
 - **Files:**
-  - `app/server/core/export_params.py`: the frame comes from the `dem_store` metadata or the
+  - `app/server/core/export/export_params.py`: the frame comes from the `dem_store` metadata or the
     request;
-  - `app/server/core/export.py::terrain_stage`;
+  - `app/server/core/export/export.py::terrain_stage`;
   - `city2stl/city_model.py`: `Terrain(frame=...)` places points through the model and the affine,
     and `choose_scale` uses the frame's km;
-  - `app/server/core/city_model_task.py`: the OSM fetch uses the fetch bbox.
+  - `app/server/core/export/city_model_task.py`: the OSM fetch uses the fetch bbox.
 - **Acceptance:**
   - A Europe laea Cover export has no flat slab and keeps the full bbox.
   - Under miller, a vector river lands within 0.5 px of the raster carve.
@@ -209,7 +209,7 @@ User approval comes before P7.
 
 ## Interim
 
-- `app/server/core/export_params.py::_crop_wings` (flag `dem.crop_wings`, off by default) crops the
+- `app/server/core/export/export_params.py::_crop_wings` (flag `dem.crop_wings`, off by default) crops the
   export to the largest wing-free rectangle.
 - The user turned it down as the default on 2026-10-17. It kept 43% of Europe and shrank the print
   to 452 mm.

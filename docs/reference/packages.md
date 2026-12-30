@@ -27,6 +27,18 @@ app/ (server, client, session SDK)
 - **Both repos install editable** (`pip install -e`), so `import numpy2stl` resolves to the
   sibling checkout; the old `core/*` re-export shims are removed. Routers import library code
   directly; `app/server/core/` keeps only server concerns (tasks, caches, DB, responses).
+- **`app/server/core/` subpackages** (empty `__init__.py`; import the module, e.g.
+  `app.server.core.export.export_tasks`). Dependency order: `storage <- registration <- city <- export`
+  and `storage <- dem <- export`; the root modules are shared by all.
+
+  | Subpackage | Modules |
+  |---|---|
+  | root | `jobs`, `inflight`, `validation`, `responses`, `onedrive_check`, `defaults` |
+  | `storage/` | `db`, `cache`, `region_tags`, `printed_models` |
+  | `dem/` | `dem_store`, `dem_cache`, `tile_store`, `landcover`, `river_lines`, `composite` |
+  | `registration/` | `mesh_import`, `plate_registration`, `plate_align`, `photo_solve` |
+  | `city/` | `city_data`, `city_fetch_tasks`, `landmarks`, `skyline_runs`, `benchmark_scores`, `height/` |
+  | `export/` | `export`, `export_params`, `export_tasks`, `preflight`, `puzzle`, `cut`, `recipe`, `slicer`, `cura_settings`, `frame_params`, `city_model_task`, `terrain_height` |
 - **Metres per degree are defined once**, in `geo2stl/geo.py::M_PER_DEG_LAT` and
   `geo2stl/geo.py::m_per_deg_lon`.
   - Why → [architecture.md](../decisions/architecture.md), "Metres per degree are defined once,
@@ -148,27 +160,27 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
 | DEM fetch | `app/server/routers/terrain.py` | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::make_dem_payload`, `geo2stl/processing.py::upsample_dem` |
 | DEM sources list | `app/server/routers/terrain.py`, `app/server/routers/settings.py` | `geo2stl/dem.py::DEM_SOURCE_INFO`, `geo2stl/dem.py::default_dem_source` |
 | Composite DEM | `app/server/routers/composite.py` | `geo2stl/dem.py::fetch_layer_data`, `geo2stl/water_layers.py::register_water_layer_sources`, `city2stl/fetch.py::fetch_osm_lakes`, `numpy2stl/src/numpy2stl/raster/burn.py::burn_polygons` |
-| Projection | `app/server/routers/terrain.py`, `app/server/core/export_params.py` | `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image` |
+| Projection | `app/server/routers/terrain.py`, `app/server/core/export/export_params.py` | `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image` |
 | Projection metadata | `app/server/routers/settings.py` | `geo2stl/projections.py::get_projection_info` |
 | Satellite / water mask | `app/server/routers/terrain.py` | `geo2stl/sat2stl.py::fetch_satellite_tiles`, `geo2stl/sat2stl.py::fetch_water_mask`, `geo2stl/sat2stl.py::fetch_sat_overlay` |
 | Earth Engine auth | `app/server/routers/auth.py` | `geo2stl/sat2stl.py::initialize_earth_engine`, `geo2stl/sat2stl.py::reset_earth_engine_status_cache` |
 | OpenTopography key | `app/server/config.py`, `app/server/routers/settings.py` | `geo2stl/opentopo.py::set_api_key` |
 | Hydrology / trails | `app/server/routers/terrain.py` | `geo2stl/hydrology.py::fetch_and_rasterize_hydrology`, `geo2stl/trails.py::fetch_and_rasterize_trails` |
 | Place search, edge landmarks | `app/server/routers/geocode.py` | `geo2stl/geocode.py::search_places`, `geo2stl/landmarks.py::edge_landmarks` |
-| City OSM fetch | `app/server/core/city_data.py` | `city2stl/fetch.py::fetch_osm_data`, `city2stl/cache_policy.py::city_cache_missing_height_source` |
+| City OSM fetch | `app/server/core/city/city_data.py` | `city2stl/fetch.py::fetch_osm_data`, `city2stl/cache_policy.py::city_cache_missing_height_source` |
 | City raster overlay | `app/server/routers/cities.py` | `city2stl/rasterize.py::rasterize_city_data` |
 | Height fetch / sources | `app/server/routers/height.py` | `city2stl/height/service.py::provider_infos`, `city2stl/height/__init__.py::merge_height_rasters` |
-| City height enhancement | `app/server/core/city_data.py`, `app/server/routers/cities.py` | `city2stl/height/service.py::enhance_city_data`, `city2stl/heights.py::enhance_buildings_with_raster` (Google 3D) |
-| Mesh export (terrain + city) | `app/server/core/export.py`, `app/server/core/city_model_task.py` | `city2stl/city_model.py::build_on_terrain`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin_budget`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF`, `numpy2stl/src/numpy2stl/io/writers.py::writeOBJ` |
-| Export pre-flight | `app/server/core/preflight.py` | `city2stl/city_model.py::layer_preflight`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` |
-| Landmarks | `app/server/core/landmarks.py` | `city2stl/landmarks.py::resolve_overrides`, `city2stl/height/providers/survey.py::PROVIDERS` |
+| City height enhancement | `app/server/core/city/city_data.py`, `app/server/routers/cities.py` | `city2stl/height/service.py::enhance_city_data`, `city2stl/heights.py::enhance_buildings_with_raster` (Google 3D) |
+| Mesh export (terrain + city) | `app/server/core/export/export.py`, `app/server/core/export/city_model_task.py` | `city2stl/city_model.py::build_on_terrain`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin_budget`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF`, `numpy2stl/src/numpy2stl/io/writers.py::writeOBJ` |
+| Export pre-flight | `app/server/core/export/preflight.py` | `city2stl/city_model.py::layer_preflight`, `numpy2stl/src/numpy2stl/processing/decimate.py::heightfield_tin` |
+| Landmarks | `app/server/core/city/landmarks.py` | `city2stl/landmarks.py::resolve_overrides`, `city2stl/height/providers/survey.py::PROVIDERS` |
 | STL import / registration | `app/server/core/registration/mesh_import.py` | `city2stl/height/stl_import.py::stl_to_heightmap`, `city2stl/height/infill.py::infill_idw`, `city2stl/registration/__init__.py::register_city_stl` |
 | Plate registration | `app/server/core/registration/plate_registration.py`, `app/server/routers/registration.py` | `city2stl/registration/street_place.py::place_plate`, `city2stl/registration/consensus.py::score_export`, `city2stl/registration/critic.py::score_model` |
-| Puzzle | `app/server/core/puzzle.py` | `numpy2stl/src/numpy2stl/processing/boolean.py::cut_jigsaw`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF` |
-| Height model training (offline) | — (`app/server/core/height/train.py` deleted 2026-10-05) | `city2stl/height/train.py::train` |
+| Puzzle | `app/server/core/export/puzzle.py` | `numpy2stl/src/numpy2stl/processing/boolean.py::cut_jigsaw`, `numpy2stl/src/numpy2stl/io/writers.py::write3MF` |
+| Height model training (offline) | — (`app/server/core/city/height/train.py` deleted 2026-10-05) | `city2stl/height/train.py::train` |
 
 - The provider registry, selection and `enhance_city_data` live in `city2stl/height/service.py`;
-  the app imports it directly. `app/server/core/height/service.py` (an unused async fetch with a
+  the app imports it directly. `app/server/core/city/height/service.py` (an unused async fetch with a
   per-provider cache, plus a re-export) was deleted 2026-09-30; `/api/height/fetch` fetches
   uncached in `app/server/routers/height.py::height_fetch`.
 
@@ -194,8 +206,8 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
   `MAP2STL_CITY_CACHE=0` disables it.
   - Why → [mesh-pipeline.md](../decisions/mesh-pipeline.md), "City builds are fast through
     print-layer merging, content-keyed caches and no Triangle in draped slabs".
-- **`app/server/core/cache.py`** — app-side policy only: `app/server/core/cache.py::prune_cache`,
-  `app/server/core/cache.py::prune_all_caches`, `app/server/core/cache.py::clear_bbox_cache`.
+- **`app/server/core/storage/cache.py`** — app-side policy only: `app/server/core/storage/cache.py::prune_cache`,
+  `app/server/core/storage/cache.py::prune_all_caches`, `app/server/core/storage/cache.py::clear_bbox_cache`.
 - **DEM key and handles** — `app/server/core/dem/dem_cache.py::dem_cache_key` is the single
   definition of the DEM key (projection excluded; projected per request);
   `app/server/core/dem/dem_store.py::DemStore` hands export the exact grid the client saw, by id.

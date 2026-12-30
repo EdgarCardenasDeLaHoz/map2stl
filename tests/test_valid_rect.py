@@ -1,8 +1,8 @@
 """Projection wings: largest_valid_rect and the export-side crop (ExportContext)."""
 import numpy as np
 
-from app.server.core.export import _prepare_dem_array
-from app.server.core.export_params import ExportContext
+from app.server.core.export.export import _prepare_dem_array
+from app.server.core.export.export_params import ExportContext
 from geo2stl.projections import largest_valid_rect, wing_mask
 
 

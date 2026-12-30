@@ -39,7 +39,7 @@ a separate break. Writers and their sizes here:
 | `output/usage/<date>.jsonl` | `app/server/routers/usage.py::usage_dir` — already env-overridable | small |
 | `output/height_reports/` | `app/server/routers/reports.py::_ROOTS` | small |
 | `output/<name>_puzzle.zip` | `app/session/_terrain_session/_export.py::_ExportMixin.export_puzzle` (`TerrainSession.export_puzzle`) | per build |
-| `data.db` | `app/server/core/db.py::DB_PATH` — already honours `MAP2STL_DB_PATH` | 86 KB |
+| `data.db` | `app/server/core/storage/db.py::DB_PATH` — already honours `MAP2STL_DB_PATH` | 86 KB |
 | `server.log` | `app/server/server.py`, module scope | small |
 | `coordinates.json`, `region_settings.json` | `app/server/config.py::COORDINATES_PATH`, `::REGION_SETTINGS_PATH` | small |
 
@@ -117,7 +117,7 @@ for as long as it is used, and does it inside a synced folder.
    (`MAP2STL_CACHE_MAX_BYTES`, default around 8 GB) enforced least-recently-used across namespaces,
    and run the prune on a timer, not only at startup. Give `output/` a policy too: exports older
    than a configurable age are removed, and the deterministic `output/<name>_puzzle.zip` becomes a
-   per-request temporary file, as the rest of `app/server/core/export.py` already does with
+   per-request temporary file, as the rest of `app/server/core/export/export.py` already does with
    `NamedTemporaryFile`.
 6. **Report it.** `/api/diagnostics` already sums the cache tree; have it report the budget, the
    per-namespace split and when the last prune ran, so the user can see the policy working. (Its
@@ -144,7 +144,7 @@ machine, F-DATADIR first.
   properties; `_MAP2STL_DIR` goes away
 - `geo2stl/cache.py` — root from `DATA_DIR`; `NAMESPACE_TTL` completed; byte ceiling; loose-digest
   sweep; placeholder checks deleted
-- `app/server/core/db.py`, `app/server/server.py`, `app/server/routers/usage.py`,
+- `app/server/core/storage/db.py`, `app/server/server.py`, `app/server/routers/usage.py`,
   `app/server/routers/reports.py`, `app/server/routers/diagnostics.py`
 - `app/session/terrain_session.py` — `TerrainSession.export_puzzle` writes a temporary file
 - `scripts/start.ps1`, `scripts/setup-venv.ps1`, `readme.md`, `CLAUDE.md` — document the new
