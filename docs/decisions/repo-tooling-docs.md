@@ -8,7 +8,7 @@ Repo names and layout, venvs, test markers, agent scripts, where docs and plans 
   (`geo2stl/borders.py::_cache_dir`, `geo2stl/water_layers.py`), roof tiles
   (`city2stl/roof_tiles.py::CACHE`, still overridden by `MAP2STL_IMAGES`), height tiles
   (`app/session/terrain_session.py`) and the photo-label default OSM/DEM
-  (`city2stl/photo_label/regions.py`, `tools/photo_label/paths.py`). Guarded by
+  (`photo_label/regions.py`, `tools/photo_label/paths.py`). Guarded by
   `tests/test_cache_root_everywhere.py`.
 - **Why:** these paths were built from the module's own location. A worktree of master pointed
   at the shared cache re-downloaded about 1.6 GB of HydroRIVERS into `<worktree>/cache` during a
@@ -20,7 +20,7 @@ Repo names and layout, venvs, test markers, agent scripts, where docs and plans 
 ### 2026-11-01 — The pre-push hook tests a clean checkout of the pushed commit
 - **Decision:** `.githooks/pre-push` runs pytest, vitest and eslint in a temporary detached
   worktree of each pushed commit (`~/worktrees/prepush-<sha>/map2stl`, junctions to
-  `node_modules`, `cache`, `runs`, `city2stl/skyline/runs` and `../numpy2stl`), not in the
+  `node_modules`, `cache`, `runs`, `skyline/runs` and `../numpy2stl`), not in the
   working folder.
 - **Why:** several agent sessions share one working folder, so the hook was testing other
   sessions' uncommitted work. On 2026-11-01 an untracked skyline test from the panoramic

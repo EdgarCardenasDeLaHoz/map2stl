@@ -6,8 +6,8 @@ import json
 
 import pytest
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def script(monkeypatch, tmp_path):
 
     monkeypatch.setattr(res, "scratch_guard", lambda *a, **k: 1)   # no RAM wait in a test
     monkeypatch.setattr(bm_geo, "BENCHMARK_ROOT", tmp_path / "benchmark")
-    return importlib.import_module("city2stl.skyline.scripts.19_refresh_survey_truth")
+    return importlib.import_module("skyline.scripts.19_refresh_survey_truth")
 
 
 def test_truth_record_is_single_source_with_roof_stats_and_age(script):

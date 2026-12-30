@@ -2,7 +2,7 @@
 
 **Status:** proposal (task T20; no code changed). **Inputs:**
 [results bundle](../../research/skyline-results-2026-10-05/README.md),
-[skyline STATUS](../../../city2stl/skyline/docs/STATUS.md),
+[skyline STATUS](../../../skyline/docs/STATUS.md),
 [F-SKYBENCH](../active/F-SKYBENCH-height-benchmark.md),
 [F-WEB2](../active/F-WEB2-commons-skyline-photos.md),
 [F-DET](../active/F-DET-detection-quality-and-early-out.md) (F-DET6).

@@ -18,7 +18,7 @@ if str(_REPO_ROOT) not in sys.path:
 from geo2stl.cache import atomic_write  # noqa: E402
 
 if TYPE_CHECKING:
-    from city2stl.photo_label.regions import Config
+    from photo_label.regions import Config
 
 TILES_HOST = "https://tile.googleapis.com"
 TILES_PREFIX = "v1/3dtiles/"

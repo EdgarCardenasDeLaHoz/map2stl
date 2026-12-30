@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from city2stl.skyline import web_image_seed as wis
+from skyline import web_image_seed as wis
 
 # Cartagena's region box (sites/cartagena.json), north, south, east, west
 BOX = (10.4295, 10.3845, -75.5221, -75.5679)

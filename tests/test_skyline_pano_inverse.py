@@ -13,11 +13,11 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline.coastline_registration import (
+from geo2stl.geo import m_per_deg_lon
+from skyline.coastline_registration import (
     pano_water_top_to_lonlat,
     project_lonlat_to_view,
 )
-from geo2stl.geo import m_per_deg_lon
 
 
 def _make_pano_mask(height: int, width: int, water_top_y: int) -> np.ndarray:

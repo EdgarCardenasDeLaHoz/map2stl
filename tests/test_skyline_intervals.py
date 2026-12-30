@@ -8,8 +8,8 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import intervals as iv
+from skyline import benchmark as bm
+from skyline import intervals as iv
 
 
 def _res(tier, band, pred, truth):

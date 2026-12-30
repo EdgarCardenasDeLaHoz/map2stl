@@ -2,7 +2,7 @@
 when its footprint has no measured row (review 2026-10-09, item 2: 27 tagged towers, Palmetto
 among them, showed only "no published row")."""
 
-from city2stl.skyline.html_report import _reading_status
+from skyline.html_report import _reading_status
 
 
 def test_reason_is_shown_when_the_footprint_has_no_measured_row():

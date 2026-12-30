@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from city2stl.skyline import camera_solver as cs
+from skyline import camera_solver as cs
 
 SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
 LAT0, LON0 = 37.17, -3.60
@@ -27,8 +27,8 @@ def _png(path, size=(40, 30)):
 
 
 def _tool(name):
-    """A photo-label library module by its short name (city2stl.photo_label, pano_camera in city2stl.skyline)."""
-    pkg = "city2stl.skyline" if name == "pano_camera" else "city2stl.photo_label"
+    """A photo-label library module by its short name (photo_label, pano_camera in skyline)."""
+    pkg = "skyline" if name == "pano_camera" else "photo_label"
     return importlib.import_module(f"{pkg}.{name}")
 
 
@@ -143,7 +143,7 @@ def test_region_free_routes_ignore_unknown_region(world):
 # --- S1: off-DEM labels -------------------------------------------------------------------------
 
 def test_off_dem_labels_are_excluded_not_fatal(mod):
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     ts = mod.ts
 
     def dem(lat, lon):

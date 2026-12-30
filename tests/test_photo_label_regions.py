@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from city2stl.skyline import camera_solver as cs
+from skyline import camera_solver as cs
 
 SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
 LAT0, LON0 = 37.17, -3.60
@@ -194,7 +194,7 @@ def test_cli_overrides_replace_the_default_regions_entry(mod, tmp_path, monkeypa
     osm.write_text(json.dumps(_overpass("Only")), encoding="utf-8")
     photos = tmp_path / "ph"
     _png(photos / "p.png")
-    monkeypatch.setattr(sys.modules["city2stl.photo_label.regions"], "load_regions", lambda: {"alpha": {"label": "A", "osm": str(osm), "dem": "",
+    monkeypatch.setattr(sys.modules["photo_label.regions"], "load_regions", lambda: {"alpha": {"label": "A", "osm": str(osm), "dem": "",
                                                                    "photos": {"": str(tmp_path / "other")}}})
     reg = mod.build_regions("alpha", osm=str(osm), dem="", photos=str(photos))
     cfg = reg.get("alpha")

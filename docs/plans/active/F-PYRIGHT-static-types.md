@@ -6,7 +6,7 @@ Scope: the repo has no type checker (no `pyrightconfig.json`, no `[tool.pyright]
 
 ## Evidence
 
-Counted 2026-12-30 on the working tree (single-line `def` grep, so multi-line signatures undercount hints; excludes `city2stl/skyline/`, `city2stl/photo_label/`, tests).
+Counted 2026-12-30 on the working tree (single-line `def` grep, so multi-line signatures undercount hints; excludes `skyline/`, `photo_label/`, tests).
 
 | Package | Files | Lines | `def`s | with `->` |
 |---|---|---|---|---|

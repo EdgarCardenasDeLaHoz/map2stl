@@ -18,7 +18,7 @@ Serves three things under ``/reports``:
 Everything here is read-only: nothing under any root is written, moved or deleted.
 
 The per-seed statistics come from each report's sidecar ``report_summary.json``
-(``city2stl.skyline.report_index.read_sidecar``, written by ``city2stl.skyline.run_region`` since
+(``skyline.report_index.read_sidecar``, written by ``skyline.run_region`` since
 2026-10-31). A report without one (older runs) is parsed from its rendered ``index.html`` by the
 same module, which ``build_landing_page`` uses too: one definition of the row format.
 """
@@ -38,8 +38,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from app.server.core.city.skyline_runs import REPORT_ROOTS as _ROOTS
-from city2stl.skyline.report_index import parse_pano_rows, read_sidecar, seed_source, stat
-from city2stl.skyline.tier_display import (
+from skyline.report_index import parse_pano_rows, read_sidecar, seed_source, stat
+from skyline.tier_display import (
     TIER_COLORS,
     TIER_HINTS,
     TIER_LABELS,

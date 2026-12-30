@@ -1,4 +1,4 @@
-# Packages: app, geo2stl, city2stl, numpy2stl
+# Packages: app, geo2stl, city2stl, skyline, photo_label, numpy2stl
 
 _Last updated: 2026-09-28_
 
@@ -121,8 +121,26 @@ app/ (server, client, session SDK)
   - `city2stl/registration/__init__.py::OSMReference`, `city2stl/registration/__init__.py::register_city_stl`.
   - `city2stl/registration/street_place.py::place_plate`, `city2stl/registration/consensus.py::verdict`,
     `city2stl/registration/critic.py::score_model`.
-- **Skyline** — `city2stl/skyline/`: street-view / panorama height pipeline; see
-  [skyline README](../../city2stl/skyline/README.md).
+- **Skyline** — moved out to the top-level `skyline/` package (below).
+
+---
+
+## skyline and photo_label — street-view height pipeline and photo labelling
+
+Top-level package `skyline/` (moved out of `city2stl/` by F-SKYLINEPKG, 2026-12-30), a peer of
+`city2stl/` and `geo2stl/`. The app reaches it through `app/server/core/city/skyline_runs.py` and
+`app/server/routers/reports.py`; see the [skyline README](../../skyline/README.md).
+
+- **Edges.** `skyline` imports `city2stl.height`, `city2stl.resources`, `city2stl.heights`,
+  `city2stl.fetch` and `geo2stl`; `city2stl` imports nothing from `skyline` (the agreement rule
+  lives in `city2stl/height/agreement.py`, the report sidecar reader in
+  `city2stl/report_sidecar.py`; `skyline._core.tiers` and `skyline.report_index` re-export them).
+  `photo_label -> skyline -> city2stl`, none back.
+- **photo_label** — top-level `photo_label/` (moved out of `city2stl/` by F-PHOTOLABEL): the
+  photo-labelling library behind `tools/photo_label/server.py` and the app's Photo solve page
+  (`app/server/core/registration/photo_solve.py`). The `tools/photo_label/auto_pose.py` shim is gone.
+- **No shim** for the old `city2stl.skyline` / `city2stl.photo_label` paths. Runs and sites live in `skyline/runs/` and
+  `skyline/sites/` (git-ignored); `geo2stl/repo_paths.py::skyline_dir` finds them.
 
 ---
 

@@ -11,10 +11,10 @@ from city2stl.height.satellite import measure as sm
 from city2stl.height.satellite import readings as sr
 from city2stl.height.satellite import scene as ss
 from city2stl.height.satellite import weights as sw
-from city2stl.skyline import footprint_detect as fd
-from city2stl.skyline import satellite_fusion as sf
-from city2stl.skyline._core.height import withhold_untagged_street_view
-from city2stl.skyline._core.types import BuildingRecord
+from skyline import footprint_detect as fd
+from skyline import satellite_fusion as sf
+from skyline._core.height import withhold_untagged_street_view
+from skyline._core.types import BuildingRecord
 
 
 # ------------------------------------------------------------------------------ weights
@@ -176,8 +176,8 @@ def test_tiers_with_satellite(monkeypatch):
 
 
 def test_elevated_estimates_skip_satellite_keys_and_satellite_can_dispute():
-    from city2stl.skyline._pano import elevated as el
-    from city2stl.skyline.region_types import SkylinePoint
+    from skyline._pano import elevated as el
+    from skyline.region_types import SkylinePoint
 
     H, W = 100, 360
     frame = np.arange(W) * 1.0
@@ -224,7 +224,7 @@ def test_calibrate_caps_a_low_lean_and_drops_stereo_under_a_confident_tall_lean(
 
 
 def test_calibrated_low_lean_no_longer_says_low_for_the_tower_behind_test():
-    from city2stl.skyline._pano.elevated import _sat_max
+    from skyline._pano.elevated import _sat_max
 
     rs = sr.footprint_readings(lean={"height_m": 22.0, "conf": 1.0})
     assert _sat_max(sr.footprint_readings(lean={"height_m": 22.0, "conf": 1.0}, calibrate=False)) == 22.0
@@ -235,7 +235,7 @@ def test_calibrated_low_lean_no_longer_says_low_for_the_tower_behind_test():
 def _script():
     import importlib
 
-    return importlib.import_module("city2stl.skyline.scripts.20_satellite_heights")
+    return importlib.import_module("skyline.scripts.20_satellite_heights")
 
 
 def test_scene_outline_rings_are_even_odd_and_select_footprints():
@@ -391,7 +391,7 @@ def test_load_calibrates_a_stored_file_and_load_region_never_uses_it_raw(tmp_pat
             for r, lat in zip(recs, (10.4, 10.41), strict=True)]
     sat = sf.load_region("nowhere", recs, path=p)
     assert sat["b1"][0].conf == sr.LOW_LEAN_MAX_CONF and sat["b1"][0].extra["conf_peak"] == 1.0
-    from city2stl.skyline._pano.elevated import _sat_max
+    from skyline._pano.elevated import _sat_max
     assert _sat_max(sat["b1"]) is None                    # no longer "satellite low"
     # --recalibrate rewrites the file; it then loads unchanged
     assert _script().recalibrate(p) == 0

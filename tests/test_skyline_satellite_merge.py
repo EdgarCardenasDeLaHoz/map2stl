@@ -3,7 +3,7 @@
 import pytest
 from shapely.geometry import MultiPolygon, box
 
-from city2stl.skyline.satellite_footprints import merge_satellite_into_osm
+from skyline.satellite_footprints import merge_satellite_into_osm
 
 # ~40 m x 30 m at 25.77 N: 0.0004 deg lon x 0.00027 deg lat.
 _SQUARE = box(-80.1900, 25.7700, -80.1896, 25.77027)
@@ -26,7 +26,7 @@ def test_multipolygon_area_sums_parts():
 
 
 def test_parse_size_reads_unit_suffixes():
-    from city2stl.skyline.satellite_footprints import _parse_size
+    from skyline.satellite_footprints import _parse_size
 
     assert _parse_size("37.2MB") == int(37.2 * 1024 ** 2)
     assert _parse_size("70.1KB") == int(70.1 * 1024)
@@ -35,7 +35,7 @@ def test_parse_size_reads_unit_suffixes():
 
 
 def test_cached_stub_tile_is_refetched(tmp_path, monkeypatch):
-    from city2stl.skyline import satellite_footprints as sf
+    from skyline import satellite_footprints as sf
 
     monkeypatch.setattr(sf, "_CACHE_DIR", tmp_path)
     (tmp_path / "qk_1.geojsonl").write_text("{}\n")

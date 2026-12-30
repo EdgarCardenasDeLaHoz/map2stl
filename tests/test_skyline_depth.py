@@ -1,4 +1,4 @@
-"""Unit tests for city2stl.skyline.depth_estimation (F-SKY12 Phase A).
+"""Unit tests for skyline.depth_estimation (F-SKY12 Phase A).
 
 These tests cover the three pure functions and the disagreement helper.
 Tests do NOT load Depth Anything V2 — that's an integration concern. We
@@ -13,7 +13,7 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline.depth_estimation import (
+from skyline.depth_estimation import (
     DEPTH_DISAGREEMENT_THRESHOLD,
     calibrate_pano_depth,
     compare_heights,

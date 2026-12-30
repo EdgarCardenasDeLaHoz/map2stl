@@ -50,6 +50,8 @@ import shapely
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 
+from geo2stl.repo_paths import skyline_dir
+
 logger = logging.getLogger(__name__)
 
 SOURCE = "cadastre"
@@ -59,7 +61,7 @@ WRITTEN = ("height_confirmed_by", "height_confirm_m", "height_conf", "cadastre_f
 #: Satellite methods stored on a report row or in a readings file that read a roof height.
 HEIGHT_METHODS = ("lean", "stereo", "multiview", "ls", "geopose", "photo_mask")
 #: Readings files, relative to the repository root, globbed per region.
-_SKYLINE_RUNS = Path(__file__).resolve().parent / "skyline" / "runs"
+_SKYLINE_RUNS = skyline_dir() / "runs"
 _REPO_RUNS = Path(__file__).resolve().parents[1] / "runs"
 SAT_GLOB = (_SKYLINE_RUNS, "satellite/*/readings.json")
 PHOTO_MASK_GLOB = (_REPO_RUNS, "*/03_seeds/photo_mask_readings.json")
@@ -73,7 +75,7 @@ def _stamp(path: Path) -> tuple:
 
 
 def _stereo_ok(method: str, h: float) -> bool:
-    from city2stl.skyline._core.tiers import SAT_MIN_M  # noqa: PLC0415
+    from city2stl.height.agreement import SAT_MIN_M  # noqa: PLC0415
     return method != "stereo" or h >= SAT_MIN_M
 
 

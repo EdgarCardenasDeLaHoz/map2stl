@@ -1,7 +1,7 @@
 # F-SKYBENCH — Skyline height benchmark on surveyed truth
 
 **Status**: in progress (user-requested 2026-10-03; truth and scorer built, eight cities run)
-**Owner module**: `city2stl/skyline/` (reads `city2stl/height/providers/`, writes nothing back)
+**Owner module**: `skyline/` (reads `city2stl/height/providers/`, writes nothing back)
 
 ## Goal
 
@@ -45,7 +45,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
 
 ## Approach
 
-1. **Truth per footprint** (`city2stl/skyline/benchmark.py::footprint_truth`)
+1. **Truth per footprint** (`skyline/benchmark.py::footprint_truth`)
    - Read the footprint polygons a run actually scored (`heights.json` → `footprint_lonlat`),
      plus every OSM footprint in the bbox, for coverage.
    - Survey: `survey.ndsm_for_bbox(name, bbox)` (US: `lidar_3dep_copc.footprint_heights`);
@@ -55,7 +55,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
    - Cross-check: `confirmed` when the two agree within max(3 m, 10 %); otherwise `disputed`
      with both values (new construction, demolition, vegetation, ground estimate). The headline
      uses confirmed buildings only; disputed counts are reported.
-   - Cache per region at `city2stl/skyline/runs/benchmark/truth/<region>.json` with the source
+   - Cache per region at `skyline/runs/benchmark/truth/<region>.json` with the source
      vintages.
 2. **Scorer** (`benchmark.py::score_region`)
    - Join on footprint geometry (`feature_id` is not stable across OSM fetches).
@@ -72,7 +72,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
      result.
 4. **New sites**: La Défense, Madrid Cuatro Torres, Prague Pankrác: bbox + seeds via
    `scripts/discover_city_seeds.py`, `max_plausible_height_m` from the tallest tower.
-5. **Command**: `python -m city2stl.skyline.scripts.10_benchmark [--regions …] [--score-only]`
+5. **Command**: `python -m skyline.scripts.10_benchmark [--regions …] [--score-only]`
    writes `runs/benchmark/<date>/summary.json` + one table; `--score-only` re-scores existing
    reports without Street View calls.
 6. **Baseline**: run all eight with today's code, record the table in `docs/STATUS.md`
@@ -80,7 +80,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
 
 ## Target files
 
-- New: `city2stl/skyline/benchmark.py`, `city2stl/skyline/scripts/10_benchmark.py`,
+- New: `skyline/benchmark.py`, `skyline/scripts/10_benchmark.py`,
   `sites/la_defense.json`, `sites/madrid_cuatro_torres.json`, `sites/prague_pankrac.json`,
   `tests/test_skyline_benchmark.py` (synthetic nDSM + footprints, no network).
 - Edited: `seed_selection.py` (persisted proposals), `docs/STATUS.md`, skyline `README.md`
@@ -118,7 +118,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
     choice): Planetary Computer's COPC has no tiles over central Miami or Seattle.
   - Deviation: no "coverage over all OSM buildings in the bbox"; truth is measured only on
     scored footprints (a 10 km bbox of 3D Tiles is hours per city).
-  - Baseline (step 6) for six cities is in `city2stl/skyline/docs/STATUS.md`. Benidorm and Madrid
+  - Baseline (step 6) for six cities is in `skyline/docs/STATUS.md`. Benidorm and Madrid
     failed on an Overpass outage; skyline now needs only the buildings layer (`7ff7ba5`).
   - Finding: untagged buildings read 65–113 m too tall in every city; the tag filter hides it on
     tagged ones (scorer now reports both groups).

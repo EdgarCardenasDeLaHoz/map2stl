@@ -28,9 +28,9 @@ import threading
 import time
 from pathlib import Path
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
-from city2stl.skyline import tier_display as td
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
+from skyline import tier_display as td
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ TILES_ROOT_CAP = 1000
 TIER_ORDER = ("survey", "corroborated", "tag", "single", "prior", "unlabelled")
 #: Regions with a truth cache that are not in ``bm_geo.REGIONS`` (no survey; weak truth).
 EXTRA_REGIONS = {"cartagena": "3D Tiles (flat) · weak truth"}
-_RUNS = bm_geo.BENCHMARK_ROOT.parent  # city2stl/skyline/runs
+_RUNS = bm_geo.BENCHMARK_ROOT.parent  # skyline/runs
 
 _lock = threading.Lock()
 
@@ -342,7 +342,7 @@ def truth_gap(region: str, heights: Path) -> dict:
 
 
 def _score_report(*args, **kwargs) -> dict:
-    mod = importlib.import_module("city2stl.skyline.scripts.10_benchmark")
+    mod = importlib.import_module("skyline.scripts.10_benchmark")
     return mod.score_report(*args, **kwargs)
 
 

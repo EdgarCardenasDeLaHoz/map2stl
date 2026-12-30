@@ -7,7 +7,7 @@ the Chicago wickerSKY drone sphere.
 import cv2
 import numpy as np
 
-from city2stl.skyline.streetview_io import _is_no_imagery_placeholder as is_ph
+from skyline.streetview_io import _is_no_imagery_placeholder as is_ph
 
 
 def _placeholder():

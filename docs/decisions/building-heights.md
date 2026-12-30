@@ -111,7 +111,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
 
 ### 2026-11-17 — Photo mask heights match footprints to blobs; the depth stop is opt-in
-- **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` (now `city2stl/photo_label/mask_heights.py`) shifts each tower-class footprint
+- **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` (now `photo_label/mask_heights.py`) shifts each tower-class footprint
   (visible box at least 40 px tall) by up to 6 deg onto one SegFormer building blob, solved with
   `linear_sum_assignment`; blobs are cut at depth jumps and at valleys of the top profile. An
   unclaimed tall blob is reported as `missing_tower`, never written as a reading. The depth stop in
@@ -157,7 +157,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   - UI mockups: `Code/claude/mockups/2026-11-02-pano-heights/png/`.
 
 ### 2026-10-31 — Commons photo pipeline is a library; script 17 has no rival rule of its own
-- **Decision:** scripts 13-17 are thin wrappers over `city2stl/skyline/commons_pipeline/`. The search route's accept gate is `skyline_match.gate_margin`, nothing else.
+- **Decision:** scripts 13-17 are thin wrappers over `skyline/commons_pipeline/`. The search route's accept gate is `skyline_match.gate_margin`, nothing else.
 - **Why:** the plan (F-UNIFY Phase 2) listed "17's own 500 m rival rule" as work. Checking showed it was already replaced by `gate_margin` (T18); the 500 m is the `refine(radius_m=500)` search radius, which is not a gate. So no photo's outcome changes and no old-rule switch was kept.
 - **Rejected:** keeping the old rule behind a flag (there is no such rule in the code to keep).
 
@@ -268,7 +268,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Source:** [F-PHOTOVIEW](../plans/active/F-PHOTOVIEW-elevated-photo-heights.md)
 
 ### 2026-10-23 — T41: the untagged-building fallback is the geometry prior, with a 12 m constant behind it; scored leave-one-city-out on cached truth
-- **Decision:** `city2stl/skyline/_core/height.py::untagged_fallback` hands `withhold_untagged_street_view` the T38 geometry model (`city2stl/skyline/untagged_prior.py::fallback_for`, trained on `city2stl/skyline/data/untagged_prior_train.csv`, 872 confirmed untagged buildings in 8 cities). `SKYLINE_UNTAGGED_FALLBACK=constant`, a missing training file or no scikit-learn gives `UNTAGGED_FALLBACK_M` (12 m, was 10 m). One switch, the existing T28 path.
+- **Decision:** `skyline/_core/height.py::untagged_fallback` hands `withhold_untagged_street_view` the T38 geometry model (`skyline/untagged_prior.py::fallback_for`, trained on `skyline/data/untagged_prior_train.csv`, 872 confirmed untagged buildings in 8 cities). `SKYLINE_UNTAGGED_FALLBACK=constant`, a missing training file or no scikit-learn gives `UNTAGGED_FALLBACK_M` (12 m, was 10 m). One switch, the existing T28 path.
 - **Why:** measured 2026-10-23 with `10_benchmark --score-only --cached-truth` and a re-score of each newest report (Street View put back, then withheld three ways). The model is fitted without the scored city (`exclude_city`), so every number is out-of-sample. MAE in m on confirmed untagged buildings (all confirmed buildings in brackets; tagged rows keep their tag):
 
   | City | n untagged | 10 m | 12 m | model |
@@ -574,7 +574,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
     are not corrected** (the user keeps tags until they decide). `survey` rows get no interval; tiers
     with no truth-city rows (`single`, `corroborated`) get none yet. `heights.json` gets an `intervals`
     block (level, fit cities, cells, note). Written by `intervals.annotate_report` (`python -m
-    city2stl.skyline.intervals apply <heights.json>`); applied to the four `_survey_` reports and to
+    skyline.intervals apply <heights.json>`); applied to the four `_survey_` reports and to
     `Cartagena_v15_band` (911 of 1,019 rows: 775 prior, 136 tag) and `Cartagena_v16` (873: 737 prior,
     136 tag), each with the note: no truth, pooled fit, not validated.
   - **Tag bias, tag tier, by published band** (n / median ln(pub/truth) / mean bias m / MAE m):
@@ -1737,7 +1737,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 ### 2026-10-07 — Satellite heights go live in the skyline run, opt-in per site
 - **Decision:** the region run reads offline satellite readings when the site sets
   `use_satellite_heights` (on for Cartagena). It never measures or fetches imagery itself.
-  - Producer: `city2stl/skyline/scripts/20_satellite_heights.py` (library
+  - Producer: `skyline/scripts/20_satellite_heights.py` (library
     `city2stl/height/satellite/`) writes `runs/satellite/<region>/readings.json`, cached by scene
     names and dates. Free Esri Wayback / World Imagery only, 4 concurrent requests.
   - One reading per footprint and method: lean (reference scene), shadow (all scenes merged to
@@ -1807,16 +1807,16 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   near-nadir orthos, and Chicago's scenes are not fetched yet.
 
 ### 2026-10-06 — Drone fusion and trust rules for elevated seeds
-- **Decision:** `city2stl/skyline/footprint_detect.py::fuse_heights` overrules by a factor `overrule=3`.
+- **Decision:** `skyline/footprint_detect.py::fuse_heights` overrules by a factor `overrule=3`.
   - A reading 3x off the other seeds' agreeing value is dropped.
-- **Decision:** `city2stl/skyline/_pano/elevated.py::trusted` accepts a roof reading only with confidence >= 0.5 and distance <= 1000 m.
+- **Decision:** `skyline/_pano/elevated.py::trusted` accepts a roof reading only with confidence >= 0.5 and distance <= 1000 m.
 - **Decision:** the overhead camera fit (`_pano/elevated.py::overhead_pose`) is used when the waterline camera height is < 15 m, the waterline fit fails, or the height is > 130 m.
 - **Why:**
   - Gran Bay: seed_4 read 20 m at a depth edge, seed_6 read 170 m from a confident roof fit; the tag agrees with 170.
   - Untrusted readings are wrong (median 200-400 % against tags), so the gates are not relaxed.
 - **Rejected:** looser trust gates — coverage has to come from more images, not weaker gates (see Rejected hypotheses, 2026-10-06).
 - **Supersedes / superseded by:** —
-- **Source:** T43 in [TASKS](../agents/TASKS.md); `city2stl/skyline/_pano/roof_fit.py::fit_roof_heights`.
+- **Source:** T43 in [TASKS](../agents/TASKS.md); `skyline/_pano/roof_fit.py::fit_roof_heights`.
 
 ### 2026-10-03 — Skyline height accuracy is judged on surveyed truth, not on Cartagena
 - **Decision:** skyline (street-view) height changes are scored on eight cities with per-footprint
@@ -2053,7 +2053,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 
 ### 2026-08-28 — An unmeasured building ground means the camera's ground, not sea level
 - **Decision:** skyline heights default a building's unknown ground to the camera's ground plane,
-  flagged by `city2stl/skyline/_core/types.py::BuildingRecord` `terrain_known`; elevation lookups
+  flagged by `skyline/_core/types.py::BuildingRecord` `terrain_known`; elevation lookups
   return `None` on failure, not 0.0.
 - **Why:** 0.0 is silently wrong (adds the camera's elevation to every height; plausible at the
   coast, gated away inland). Same-ground cancels the absolute term; error is bounded by local slope.
@@ -2660,7 +2660,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   photos), not drone panoramas. Labels plus EXIF remain the reliable route (±5 m).
 
 ### 2026-10-06 — Placing no-GPS Commons photos by outline search, SIFT, building_groups voting or photo_columns
-- **Hypothesis:** a Commons photo with no GPS can be placed by searching its outline, by SIFT matches, by `building_groups` voting, or by `city2stl/skyline/photo_columns.py::photo_columns`.
+- **Hypothesis:** a Commons photo with no GPS can be placed by searching its outline, by SIFT matches, by `building_groups` voting, or by `skyline/photo_columns.py::photo_columns`.
 - **Measured:** the oracle (best possible choice) got only 4/7 headings and 1/17 rank.
 - **Verdict:** refused.
 

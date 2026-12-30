@@ -33,9 +33,9 @@ fmt:
 install:
 	powershell -ExecutionPolicy Bypass -File scripts/setup-venv.ps1
 
-## Delete regenerable skyline caches under city2stl/skyline/runs (frees GBs; keeps region_reports/ + height_traces/)
+## Delete regenerable skyline caches under skyline/runs (frees GBs; keeps region_reports/ + height_traces/)
 clean-runs:
-	$(PYTHON) -c "import shutil, pathlib; b = pathlib.Path('city2stl/skyline/runs'); dirs = ['image_cache', 'satellite_image_cache', 'satellite_footprints_cache', 'screen_cache']; [(print('rm', b / d), shutil.rmtree(b / d, ignore_errors=True)) for d in dirs]; [(print('rm', f), f.unlink()) for f in b.glob('*.log')]; print('Done. Kept region_reports/ and height_traces/.')"
+	$(PYTHON) -c "import shutil, pathlib; b = pathlib.Path('skyline/runs'); dirs = ['image_cache', 'satellite_image_cache', 'satellite_footprints_cache', 'screen_cache']; [(print('rm', b / d), shutil.rmtree(b / d, ignore_errors=True)) for d in dirs]; [(print('rm', f), f.unlink()) for f in b.glob('*.log')]; print('Done. Kept region_reports/ and height_traces/.')"
 
 help:
 	@grep -E '^##' Makefile | sed 's/## //'

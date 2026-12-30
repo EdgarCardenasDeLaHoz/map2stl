@@ -1,7 +1,7 @@
 """Panorama and photo heights for the OSM buildings of a city payload (F-UNIFY Phase 5).
 
 The skyline pipeline publishes one verification tier per building in a region report's
-``heights.json`` (``city2stl/skyline/_core/tiers.py``); the Photo solve page keeps the heights
+``heights.json`` (``skyline/_core/tiers.py``); the Photo solve page keeps the heights
 read from one photo in ``<annotations>/<region>_photo_heights.json``
 (``app/server/core/registration/photo_solve.py::save_heights``). This module merges the trustworthy rows into
 a building layer:
@@ -58,6 +58,8 @@ import shapely
 from shapely.geometry import Point, Polygon, box
 from shapely.strtree import STRtree
 
+from geo2stl.repo_paths import skyline_dir
+
 logger = logging.getLogger(__name__)
 
 PANORAMA_TIERS = ("corroborated", "single")
@@ -91,16 +93,16 @@ def reports_root() -> Path:
         env = os.environ.get(var)
         if env:
             return Path(env).expanduser()
-    return Path(__file__).resolve().parent / "skyline" / "runs" / "region_reports"
+    return skyline_dir() / "runs" / "region_reports"
 
 
 def photo_root() -> Path:
     """Where the Photo solve page keeps ``<region>_photo_heights.json``
-    (``city2stl.photo_label.regions.ANNOTATIONS``, moved by the same env var)."""
+    (``photo_label.regions.ANNOTATIONS``, moved by the same env var)."""
     env = os.environ.get(_PHOTO_ENV)
     if env:
         return Path(env).expanduser()
-    return Path(__file__).resolve().parent / "skyline" / "sites" / "annotations"
+    return skyline_dir() / "sites" / "annotations"
 
 
 def resolve_report(spec: str | os.PathLike) -> Path:
@@ -191,13 +193,10 @@ def _head(heights: Path) -> dict:
 
 
 def _sidecar(report_dir: Path) -> dict | None:
-    """The report's ``report_summary.json`` (``city2stl.skyline.report_index.read_sidecar``):
+    """The report's ``report_summary.json`` (``city2stl.report_sidecar.read_sidecar``):
     None when absent, of another schema, or older than ``heights.json``."""
-    try:
-        from city2stl.skyline import report_index  # noqa: PLC0415 - light, but keep it lazy
-    except Exception:  # noqa: BLE001
-        return None
-    return report_index.read_sidecar(report_dir)
+    from city2stl.report_sidecar import read_sidecar  # noqa: PLC0415
+    return read_sidecar(report_dir)
 
 
 def _bbox4(bbox) -> tuple[float, float, float, float]:

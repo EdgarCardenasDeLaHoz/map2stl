@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import camera_solver as cs
+from skyline import camera_solver as cs
 
 LAT0, LON0 = 25.77, -80.19
 KX = cs.M_PER_DEG_LAT * math.cos(math.radians(LAT0))
@@ -89,7 +89,7 @@ def test_hfov_formula():
 
 def test_labels_choose_the_tower_that_fits():
     """A label naming a two-tower complex is matched to the tower the pose agrees with."""
-    from city2stl.skyline.photo_localize import solve_from_labels
+    from skyline.photo_localize import solve_from_labels
 
     cam = (-2500.0, 400.0)
     obs = _scene(cam, 80.0, 3000.0, 4608, "pinhole", n=6, seed=7)

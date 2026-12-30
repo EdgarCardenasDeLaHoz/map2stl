@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from city2stl.skyline._core.height import withhold_untagged_street_view
-from city2stl.skyline._core.tiers import (
+from skyline._core.height import withhold_untagged_street_view
+from skyline._core.tiers import (
     INDEPENDENT,
     SUPPORT_RATIO,
     TIERS,
@@ -22,7 +22,7 @@ from city2stl.skyline._core.tiers import (
     upgrade_tiers,
     verification_tier,
 )
-from city2stl.skyline._core.types import BuildingRecord
+from skyline._core.types import BuildingRecord
 
 
 def R(kind, v, seed=None):
@@ -465,7 +465,7 @@ def test_drone_seen_footprint_without_a_reading_gets_a_prior_row(monkeypatch):
     no estimate, so no row; they now get the prior like any untagged footprint."""
     from types import SimpleNamespace
 
-    from city2stl.skyline.region_pdf import _drone_seen_rows, _fill_unread_heights
+    from skyline.region_pdf import _drone_seen_rows, _fill_unread_heights
     for k in ("SKYLINE_WITHHOLD_UNTAGGED", "SKYLINE_PREFER_TAGS", "SKYLINE_WITHHOLD_SINGLE"):
         monkeypatch.delenv(k, raising=False)
 
@@ -494,7 +494,7 @@ def test_drone_seen_footprint_without_a_reading_gets_a_prior_row(monkeypatch):
     # the prior predicts only the records it was built on: the drone-seen ones come from a
     # second, wider prior (v10 run 1: 368 rows added, all but the satellite / high-rise ones
     # dropped again for want of a prior)
-    from city2stl.skyline.region_pdf import _chain_fallbacks
+    from skyline.region_pdf import _chain_fallbacks
     narrow = lambda r: (14.0 if r.feature_id == "kept" else None, "prior_gbm")  # noqa: E731
     wide = lambda r: (20.0, "prior_gbm")                                         # noqa: E731
     fb = _chain_fallbacks(narrow, wide)
@@ -518,7 +518,7 @@ def test_heights_json_unmeasured_tag_verified_by_a_satellite_reading(tmp_path):
 
     from shapely.geometry import Polygon
 
-    from city2stl.skyline.region_pdf import _write_heights_json
+    from skyline.region_pdf import _write_heights_json
 
     class BBox:
         north, south, east, west = 10.43, 10.38, -75.52, -75.57
@@ -542,7 +542,7 @@ def test_heights_json_unmeasured_tag_verified_by_a_satellite_reading(tmp_path):
 def test_heights_json_has_schema_2_and_tier_counts(tmp_path):
     from shapely.geometry import Polygon
 
-    from city2stl.skyline.region_pdf import _write_heights_json
+    from skyline.region_pdf import _write_heights_json
 
     class BBox:
         north, south, east, west = 10.43, 10.38, -75.52, -75.57
@@ -593,7 +593,7 @@ def _scored():
 
 
 def test_score_buildings_scores_the_survey_blind_field_and_falls_back():
-    from city2stl.skyline import benchmark as bm
+    from skyline import benchmark as bm
     buildings, truth = _scored()
     buildings[0]["no_survey_height_m"] = 25.0                     # differs from published
     s = bm.score_buildings(buildings, truth, pred_field="no_survey_height_m")
@@ -604,7 +604,7 @@ def test_score_buildings_scores_the_survey_blind_field_and_falls_back():
 
 
 def test_score_by_tier_and_survey_rows():
-    from city2stl.skyline import benchmark as bm
+    from skyline import benchmark as bm
     buildings, truth = _scored()
     t = bm.score_by_tier(buildings, truth)
     assert t["corroborated"]["n"] == 1 and t["corroborated"]["within_25pct"] == 1.0
@@ -617,7 +617,7 @@ def test_score_by_tier_and_survey_rows():
 
 
 def test_label_tiers_on_an_old_report():
-    from city2stl.skyline import benchmark as bm
+    from skyline import benchmark as bm
     old = [
         {"key": "t", "effective_height_m": 100.0, "effective_height_source": "osm_tag",
          "height_source": "osm_tag", "height_tag_m": 100.0, "per_seed_median_m": {"s9": 60.0}},
@@ -641,7 +641,7 @@ def test_label_tiers_on_an_old_report():
 
 def test_old_verified_2_reads_as_corroborated(tmp_path):
     """``verified_2`` was renamed ``corroborated`` (schema 3); schema 1-2 files still load."""
-    from city2stl.skyline import benchmark as bm
+    from skyline import benchmark as bm
     ring = [[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]
     old = {"schema_version": 2, "region": "r",
            "tier_counts": {"survey": 0, "verified_2": 2, "corroborated": 1, "tag": 0},
@@ -663,7 +663,7 @@ def test_old_verified_2_reads_as_corroborated(tmp_path):
 
 
 def test_scoring_old_rows_counts_them_as_corroborated():
-    from city2stl.skyline import benchmark as bm
+    from skyline import benchmark as bm
     truth = {"a": {"status": "confirmed", "truth_m": 50.0, "tiles_m": 50.0}}
     rows = [{"key": "a", "effective_height_m": 90.0, "tier": "verified_2"}]
     assert bm.score_by_tier(rows, truth)["corroborated"]["n"] == 1

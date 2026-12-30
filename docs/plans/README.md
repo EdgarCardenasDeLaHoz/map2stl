@@ -262,7 +262,7 @@ global error is over one print layer (0.2 mm) at the region's vertical scale
     opacity, dz nudge, re-measure geoid). The server builds the model with
     `city2stl/city_model.py::build_city_model` (true scale, no exaggeration, `cache=False`) from the
     app's cached OSM payload over the tool's DEM, inverts mm to lon/lat/orthometric height exactly
-    and serves a glb in east-north-up metres (`city2stl/photo_label/model_glb.py`, routes
+    and serves a glb in east-north-up metres (`photo_label/model_glb.py`, routes
     `/api/model/info`, `/api/model.glb`, cache `runs/photo_label_model/`). The browser lifts it by
     a geoid offset measured live from the Google mesh (20th percentile of mesh minus DEM at 64
     ground points), never stored. Granada: 733k faces, 15.1 MB, 44 s first build.
@@ -383,7 +383,7 @@ local-filesystem state, not dependency weight.
   width off, 64 percent of readings too short): [F-MASKFIT](active/F-MASKFIT-footprint-blob-matching.md)
   satellite readings): [F-SKY26](active/F-SKY26-skyline-signals-to-publish.md)
 - All skyline open items (F-DET, F-SKY13/16/18, F-SKY5 validation, tests, depth > 1.2 km) are
-  kept in one list: [skyline README → Open items](../../city2stl/skyline/README.md#open-items).
+  kept in one list: [skyline README → Open items](../../skyline/README.md#open-items).
 
 ## Not pursuing
 

@@ -22,7 +22,7 @@ instead: flat vs pitched, gabled vs hipped, and `roof:height` from the survey he
   `providers/_survey.py::cached_ndsm`. `with_roof_shapes` runs after it, on read.
 - **Per-footprint samples exist only as a scalar.** `survey_fill.py::footprint_stats` rasterises
   the footprints into a label grid and returns (p90, coverage), and only for `fillable` buildings
-  (fallback heights). The benchmark's `city2stl/skyline/benchmark.py::footprint_stats`
+  (fallback heights). The benchmark's `skyline/benchmark.py::footprint_stats`
   (`ROOF_STATS`) stores more percentiles, but nothing reads a plane or a ridge. US 3DEP has its own
   per-footprint pass (`height/service.py::_enhance_from_lidar`) that also returns heights only.
 - **Roof shape and height reach the solid through two tags.** `city2stl/city_model.py::_roof`

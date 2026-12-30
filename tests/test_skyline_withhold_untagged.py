@@ -2,12 +2,12 @@
 
 import pytest
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline._core.height import (
+from skyline import benchmark as bm
+from skyline._core.height import (
     UNTAGGED_FALLBACK_M,
     withhold_untagged_street_view,
 )
-from city2stl.skyline._core.types import BuildingRecord
+from skyline._core.types import BuildingRecord
 
 
 @pytest.fixture(autouse=True)
@@ -87,7 +87,7 @@ def test_untagged_building_a_drone_seed_measured_keeps_the_drone_height(monkeypa
     from a street seed; withholding gave it the 10 m fallback."""
     from types import SimpleNamespace
 
-    from city2stl.skyline._core import height as hm
+    from skyline._core import height as hm
 
     monkeypatch.setenv("SKYLINE_WITHHOLD_UNTAGGED", "1")
     # one drone seed, so a single reading: here 185 m against the 12 m constant, which the
@@ -109,7 +109,7 @@ def test_untagged_building_a_drone_seed_measured_keeps_the_drone_height(monkeypa
 def test_tagged_building_publishes_its_osm_height(monkeypatch):
     from types import SimpleNamespace
 
-    from city2stl.skyline._core import height as hm
+    from skyline._core import height as hm
 
     monkeypatch.setenv("SKYLINE_WITHHOLD_UNTAGGED", "1")
     monkeypatch.setenv("SKYLINE_PREFER_TAGS", "1")
@@ -126,7 +126,7 @@ def test_tagged_building_publishes_its_osm_height(monkeypatch):
 def test_records_keep_the_parsed_height_tag():
     """The OSM loader parses ``height`` into ``height_m`` and drops it; the records used to fall
     back to levels x 3.2 (Cartagena's Allure: tag 190 m, 43 levels -> 140.8 m)."""
-    from city2stl.skyline.region_data import _osm_to_building_records
+    from skyline.region_data import _osm_to_building_records
 
     ring = [[-75.5530, 10.4024], [-75.5526, 10.4024], [-75.5526, 10.4028], [-75.5530, 10.4028], [-75.5530, 10.4024]]
     osm = {"buildings": {"type": "FeatureCollection", "features": [
@@ -139,7 +139,7 @@ def test_records_keep_the_parsed_height_tag():
 def test_heights_json_lists_unmeasured_tagged_buildings_and_the_benchmark_skips_them(tmp_path):
     from shapely.geometry import Polygon
 
-    from city2stl.skyline.region_pdf import _write_heights_json
+    from skyline.region_pdf import _write_heights_json
 
     poly = Polygon([(-75.553, 10.402), (-75.5526, 10.402), (-75.5526, 10.4024), (-75.553, 10.4024)])
     recs = [BuildingRecord("a", "Measured", poly, 10.4022, -75.5528, None, "default", 900.0),

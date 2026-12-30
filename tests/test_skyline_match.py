@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import skyline_match as sm
+from skyline import skyline_match as sm
 
 LAT0, LON0 = 25.77, -80.19
 
@@ -104,7 +104,7 @@ def test_vectorised_outline_matches_the_loop():
 
 def test_photo_heights_recover_towers_leave_one_out():
     """Measured from a synthetic photo with unknown tilt, each tower comes back from the others."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     towers = _city(seed=5, n=40)
     cam, heading, fov, tilt = (-2400.0, 300.0), 95.0, 40.0, 2.5
@@ -143,7 +143,7 @@ CAM_Y = -1500.0   # U (y 400) is ~1.9 km away: inside UNTAGGED_MAX_DIST_M
 
 
 def _c2_implied(world, anchors, table, cams, spans=None, **kw):
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     per = []
     for cx in cams:
@@ -161,7 +161,7 @@ def _c2_implied(world, anchors, table, cams, spans=None, **kw):
 
 
 def test_untagged_height_from_agreeing_photos():
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     world, anchors, table = _c2_scene()
     per = _c2_implied(world, anchors, table, (-500, 0, 450))
@@ -173,14 +173,14 @@ def test_untagged_height_from_agreeing_photos():
 
 
 def test_untagged_needs_two_photos():
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     world, anchors, table = _c2_scene()
     assert ph.agreed_heights(_c2_implied(world, anchors, table, (0,))) == {}
 
 
 def test_agreed_heights_rule():
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     # within max(3 m, 10 %) of the median: kept; one photo far off: dropped
     assert ph.agreed_heights([{7: 100.0}, {7: 108.0}])[7][0] == pytest.approx(104.0)
@@ -190,7 +190,7 @@ def test_agreed_heights_rule():
 
 
 def test_untagged_table_skips_tagged_and_small():
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     def feat(src, size_deg):
         x0, y0 = -80.19, 25.77
@@ -209,9 +209,9 @@ def test_pipeline_untagged_rows_and_worker_step(monkeypatch):
     the agreeing ones from kept photos and scores them (truth mocked: no network)."""
     from types import SimpleNamespace
 
-    from city2stl.skyline import photo_heights as ph
-    from city2stl.skyline.commons_pipeline import finish as fin
-    from city2stl.skyline.commons_pipeline import measure as pl
+    from skyline import photo_heights as ph
+    from skyline.commons_pipeline import finish as fin
+    from skyline.commons_pipeline import measure as pl
     world, anchors, table = _c2_scene()
     monkeypatch.setitem(pl._W, "towers", anchors)
     monkeypatch.setitem(pl._W, "untagged", table)
@@ -267,7 +267,7 @@ def test_pipeline_untagged_rows_and_worker_step(monkeypatch):
 
 def test_untagged_tolerance_does_not_grow_with_height():
     """At 10 % two photos at 1000 m and 1025 m would agree; the 10 m cap rejects that."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     assert 7 not in ph.agreed_heights([{7: 1000.0}, {7: 1025.0}])
     assert 7 in ph.agreed_heights([{7: 1000.0}, {7: 1008.0}])
@@ -285,7 +285,7 @@ def test_implied_heights_cap_and_distance():
 def test_tagged_tower_occludes_footprint_behind_it():
     """A footprint right behind a tagged tower whose roof forms the skyline there gets no
     columns: only the nearest plausible owner can be the skyline-former."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     world, anchors, _ = _c2_scene()
     hidden = sm.Towers(LAT0, LON0, [_box(-350, 760)], np.array([np.nan]), ["X"])
@@ -305,7 +305,7 @@ def test_tagged_tower_occludes_footprint_behind_it():
 def test_agreed_building_occludes_coincidence_behind_it():
     """B, behind agreed A in both photos, agrees with itself by coincidence: dropped.
     C, in front of A but not agreed, does not take A's columns away."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     per = [{0: 150.0, 1: 400.0, 2: 60.0}, {0: 152.0, 1: 405.0, 2: 110.0}]
     spans = [{0: (100, 140, 1000.0), 1: (105, 135, 1800.0), 2: (90, 150, 500.0)},
@@ -318,8 +318,8 @@ def test_agreed_building_occludes_coincidence_behind_it():
 def test_untagged_key_matches_the_report_rounding():
     """The truth cache keys footprints by the report's 6-decimal ``footprint_lonlat``; a raw
     7-decimal OSM ring must give the same candidate key (Miami matched 0 of 4,770 before)."""
-    from city2stl.skyline import benchmark as bm
-    from city2stl.skyline import photo_heights as ph
+    from skyline import benchmark as bm
+    from skyline import photo_heights as ph
 
     x0, y0, s_ = -80.1912345, 25.7712345, 3e-4
     raw = [[x0, y0], [x0 + s_, y0], [x0 + s_, y0 + s_], [x0, y0 + s_], [x0, y0]]
@@ -333,7 +333,7 @@ def test_untagged_key_matches_the_report_rounding():
 
 
 def test_viewpoints_and_view_spread():
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     assert ph.viewpoints([(0, 0), (60, 0), (110, 0), (1000, 0)]) == [0, 0, 0, 1]  # chained
     assert ph.view_spread_deg((0, 1000), [(0, 0), (0, 0)]) == 0.0
@@ -356,7 +356,7 @@ def test_low_building_in_front_of_a_tagged_tower_does_not_agree():
     tagged tower T, seen from two nearly identical spots, implies the same (wrong) height in
     both. Each rule alone rejects it: T behind explains L's columns (cap, not a reading), and
     the two photos are one viewpoint with ~1 deg of spread."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     tagged = [(-700, 400, 120), (-350, 650, 160), (350, 500, 140), (700, 300, 100),
               (0, 600, 220)]                                       # T: (0, 600)
@@ -393,7 +393,7 @@ def test_far_first_lets_an_agreed_tower_behind_cap_the_low_building_in_front():
     """Chicago failure (2026-10-05): low building L (index 0, ~600 m) in front of untagged
     tower T (index 1, ~1500 m) agrees on T's skyline from two directions. Nearest-wins keeps
     L and drops T; ``far_first`` keeps T and turns L's readings into caps."""
-    from city2stl.skyline import photo_heights as ph
+    from skyline import photo_heights as ph
 
     per = [{0: 120.0, 1: 250.0}, {0: 124.0, 1: 252.0}]
     spans = [{0: (90, 160, 600.0), 1: (110, 140, 1500.0)},
@@ -412,7 +412,7 @@ def test_refine_caps_panorama_fov():
     """A wide panorama's free FOV range can pass 360 deg; refine must not overflow the bins."""
     import numpy as np
 
-    from city2stl.skyline import skyline_match as sm
+    from skyline import skyline_match as sm
 
     towers = sm.Towers(0.0, 0.0, [np.array([[0, 500], [20, 500], [20, 520], [0, 520]], float)],
                        np.array([100.0]), ["t"])

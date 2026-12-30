@@ -79,7 +79,7 @@ and the registration tools feed building heights into the city model automatical
 ## Phase 2: skyline package as a service
 
 **Progress (2026-10-31, part A done, uncommitted on branch `p2-service`):**
-- Done: `city2stl/skyline/config.py::SkylineConfig` (site < env < overrides; `ENV` holds the
+- Done: `skyline/config.py::SkylineConfig` (site < env < overrides; `ENV` holds the
   env inventory), `service.py::run_region` -> `RegionResult` with cost counters
   (`google_usage.tally` / `note_cached`), the `report_summary.json` sidecar read by
   `report_index.read_sidecar` (fallback to `index.html` for older reports). `region_pdf`,
@@ -90,7 +90,7 @@ and the registration tools feed building heights into the city model automatical
   - Call-time cache paths: `streetview_io._sv_image_cache_dir()`, `satellite_image._cache_dir()`,
     `benchmark_geometry.benchmark_runs()`; callers and the tests that patched the old constants
     follow. Test: `tests/test_skyline_local_dirs.py::test_cache_paths_follow_a_per_run_config`.
-  - One report shell: `city2stl/skyline/report_render.py` (`page`, `THEME_CSS`, `body_h1_css`,
+  - One report shell: `skyline/report_render.py` (`page`, `THEME_CSS`, `body_h1_css`,
     `BREADCRUMB_CSS`, `kv_rows`, `esc`) used by `html_report*`, `benchmark_report`,
     `scripts/height_diagnostic_report.py`, `scripts/build_landing_page.py` and
     `commons_pipeline/groups.py`. Output identical or whitespace-only on 30 rendered pages.
@@ -105,7 +105,7 @@ and the registration tools feed building heights into the city model automatical
 
 - **Config.** One `SkylineConfig` dataclass, built from site JSON + env + request, replaces
   the scattered `os.environ` reads. Env vars stay as overrides.
-- **Library entry.** `city2stl.skyline.run_region(bbox | region, config, progress_cb) ->
+- **Library entry.** `skyline.run_region(bbox | region, config, progress_cb) ->
   RegionResult`, with heights rows, report paths and cost counters. `region_pdf.py` and
   `08_region_skyline_pdf.py` become thin wrappers over it.
 - **Reports.**
@@ -131,7 +131,7 @@ and the registration tools feed building heights into the city model automatical
       `_fetch`, `_export`, `_heights`, `_roof_ml`, `_stl`); all 80 methods AST-identical to before. Tests fake
       `requests` in the three modules that use it (`_base`, `_lifecycle`, `_fetch`).
 - **Commons photo pipeline (part D done).**
-  - Scripts 13–17 are thin CLI wrappers over `city2stl/skyline/commons_pipeline/` (`cache`,
+  - Scripts 13–17 are thin CLI wrappers over `skyline/commons_pipeline/` (`cache`,
     `profiles`, `groups`, `embed`, `placement`, `measure`, `readings`, `finish`, `pipeline`);
     same arguments, same outputs (diffed on cached Cartagena). Helpers duplicated across the
     scripts (cache folder, session, retry, thumbnail URL, profile load/save) live in `cache.py`.
@@ -142,11 +142,11 @@ and the registration tools feed building heights into the city model automatical
 
 **Progress (2026-11-01, uncommitted on branch `p3reg`):**
 - Camera solve, done:
-  - `city2stl/skyline/camera_solver.py` now holds `solve_pose` (columns), `solve_terrain`
+  - `skyline/camera_solver.py` now holds `solve_pose` (columns), `solve_terrain`
     (photo_label's terrain fit, from `terrain_solve.py`) and `solve_pnp` (`register.solve_pose`).
   - `photo_view.py` holds `cam_from_dict` / `cam_to_dict`, `project_buildings` and `building_height`.
 - Service, done:
-  - The new package `city2stl/photo_label/` (`regions`, `photos`, `solve`, `candidates`,
+  - The new package `photo_label/` (`regions`, `photos`, `solve`, `candidates`,
     `auto_pose`) holds the logic of `tools/photo_label/server.py`.
   - `server.py` keeps the HTTP layer, with one-line `api_*` wrappers.
   - `terrain_solve.py` and `auto_pose.py` in the tool are shims.

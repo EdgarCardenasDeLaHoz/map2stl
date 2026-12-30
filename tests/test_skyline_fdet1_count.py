@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from city2stl.skyline._pano.detect import _count_skyline_buildings
+from skyline._pano.detect import _count_skyline_buildings
 
 
 def _city(heights, width=40, h=400, base=300):

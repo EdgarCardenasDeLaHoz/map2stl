@@ -1,4 +1,4 @@
-"""Unit tests for city2stl.skyline.osm_water (F-SKY13 Phase A).
+"""Unit tests for skyline.osm_water (F-SKY13 Phase A).
 
 Covers feature extraction, 1 km radius clipping, and coastline keypoint
 sampling. No network — all tests use synthetic GeoJSON fixtures.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from city2stl.skyline.osm_water import (
+from skyline.osm_water import (
     _haversine_m,
     clip_to_radius,
     extract_coastline_features,
@@ -171,7 +171,7 @@ class TestOSMKeypointsForScoring:
     def test_shape_matches_satellite_keypoints(self):
         # The dict must carry at least bearing_deg and distance_m to be
         # consumable by score_pano_offset_keypoints.
-        from city2stl.skyline.osm_water import osm_keypoints_for_scoring
+        from skyline.osm_water import osm_keypoints_for_scoring
 
         feat = _make_coastline_feat([[0.0, 0.0], [0.001, 0.0]])
         kps = osm_keypoints_for_scoring(
@@ -186,7 +186,7 @@ class TestOSMKeypointsForScoring:
 
     def test_bearing_east(self):
         # Coastline lying due east of the seed — bearing should be ~90°.
-        from city2stl.skyline.osm_water import osm_keypoints_for_scoring
+        from skyline.osm_water import osm_keypoints_for_scoring
 
         feat = _make_coastline_feat([[0.001, 0.0], [0.002, 0.0]])
         kps = osm_keypoints_for_scoring(
@@ -197,7 +197,7 @@ class TestOSMKeypointsForScoring:
 
     def test_bearing_north(self):
         # Coastline lying due north of the seed — bearing should be ~0°/360°.
-        from city2stl.skyline.osm_water import osm_keypoints_for_scoring
+        from skyline.osm_water import osm_keypoints_for_scoring
 
         feat = _make_coastline_feat([[0.0, 0.001], [0.0, 0.002]])
         kps = osm_keypoints_for_scoring(
@@ -210,7 +210,7 @@ class TestOSMKeypointsForScoring:
     def test_skips_zero_distance(self):
         # A coastline that starts exactly at the seed point must not produce
         # a degenerate (distance=0) keypoint.
-        from city2stl.skyline.osm_water import osm_keypoints_for_scoring
+        from skyline.osm_water import osm_keypoints_for_scoring
 
         feat = _make_coastline_feat([[0.0, 0.0], [0.001, 0.0]])
         kps = osm_keypoints_for_scoring(
@@ -221,7 +221,7 @@ class TestOSMKeypointsForScoring:
             assert kp["distance_m"] >= 1.0
 
     def test_empty_input(self):
-        from city2stl.skyline.osm_water import osm_keypoints_for_scoring
+        from skyline.osm_water import osm_keypoints_for_scoring
 
         assert osm_keypoints_for_scoring([], seed_lonlat=(0.0, 0.0)) == []
 
@@ -235,7 +235,7 @@ class TestMinimapOverlay:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
-        from city2stl.skyline._region_render._draw import _draw_osm_coastline_overlay
+        from skyline._region_render._draw import _draw_osm_coastline_overlay
 
         fig, ax = plt.subplots()
         # Empty osm_data → no-op, no exception
@@ -255,7 +255,7 @@ class TestMinimapOverlay:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
-        from city2stl.skyline._region_render._draw import _draw_osm_coastline_overlay
+        from skyline._region_render._draw import _draw_osm_coastline_overlay
 
         coastline = _make_coastline_feat([[-75.0, 40.0], [-75.001, 40.0]])
         osm = _wrap([coastline])

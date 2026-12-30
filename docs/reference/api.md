@@ -261,7 +261,7 @@ The page shows them under a **Registration** tab and in the sidebar.
 ## Benchmark Routes (`app/server/routers/benchmark.py`)
 
 Backs the Benchmark page (Tools menu). Logic in `app/server/core/city/benchmark_scores.py`; scoring
-is `city2stl/skyline/scripts/10_benchmark.py::score_report`. Score history is kept in
+is `skyline/scripts/10_benchmark.py::score_report`. Score history is kept in
 `runs/benchmark/scores/` (`MAP2STL_BENCHMARK_SCORES_DIR` moves it).
 
 | Method | Path | Description |

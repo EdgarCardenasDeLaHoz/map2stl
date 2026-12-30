@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 import trimesh
 
-from city2stl.photo_label import register_model as rm  # noqa: E402
-from city2stl.skyline.photo_view import PinholeCamera
+from photo_label import register_model as rm  # noqa: E402
+from skyline.photo_view import PinholeCamera
 
 LON0, LAT0 = -75.55, 10.42
 BOXES = [  # (cx, cy, sx, sy, height)

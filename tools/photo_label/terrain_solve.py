@@ -1,9 +1,9 @@
 """Compatibility shim: the photo-label camera fit on the terrain now lives in the package.
 
 - `solve_terrain`, `label_priors`, `is_named` and the fit constants:
-  `city2stl.skyline.camera_solver` (beside the column-only `solve_pose` that seeds it).
+  `skyline.camera_solver` (beside the column-only `solve_pose` that seeds it).
 - `project_buildings`, `building_height` and the visibility-raster constants:
-  `city2stl.skyline.photo_view` (beside `PinholeCamera`).
+  `skyline.photo_view` (beside `PinholeCamera`).
 
 Moved in F-UNIFY Phase 3 (the cylindrical-strip camera, off-DEM labels and measured heights
 of the photopano branch were ported there in the merge) so the app and the tool share one camera-solve API;
@@ -11,8 +11,8 @@ this module only keeps `import terrain_solve as ts` working for the tool and its
 """
 from __future__ import annotations
 
-from city2stl.skyline import photo_view as pv  # noqa: F401
-from city2stl.skyline.camera_solver import (  # noqa: F401
+from skyline import photo_view as pv  # noqa: F401
+from skyline.camera_solver import (  # noqa: F401
     MAX_H,
     MIN_LABELS,
     PRIOR_SIGMA_M,
@@ -24,8 +24,8 @@ from city2stl.skyline.camera_solver import (  # noqa: F401
     label_priors,
     solve_terrain,
 )
-from city2stl.skyline.camera_solver import _solve_terrain_once as _solve  # noqa: F401
-from city2stl.skyline.photo_view import (  # noqa: F401
+from skyline.camera_solver import _solve_terrain_once as _solve  # noqa: F401
+from skyline.photo_view import (  # noqa: F401
     _CLAMP,
     _NUM,
     DEFAULT_BUILDING_H,

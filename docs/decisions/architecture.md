@@ -2,16 +2,16 @@
 
 Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants live, and what is and is not the pipeline. Related: [mesh-pipeline.md](mesh-pipeline.md), [repo-tooling-docs.md](repo-tooling-docs.md).
 
-### 2026-11-21 — The photo-label modules live in `city2stl/photo_label/`; the tool keeps the HTTP layer
+### 2026-11-21 — The photo-label modules live in `photo_label/`; the tool keeps the HTTP layer
 - **Decision:** merging `photopano-sattall` (TM) into F-UNIFY moved TM's split server modules
   (`paths`, `footprints`, `latlon`, `regions`, `photos`, `seeds`, `solve`, `screening`, `screen`,
   `depth`, `orient`, `roofwall`, `mask_heights`, `modelapi`, `model_glb`, `register`,
-  `register_model`) into the package `city2stl/photo_label/`, imported relatively, with master's
+  `register_model`) into the package `photo_label/`, imported relatively, with master's
   public names (`solve`, `project`, `register_candidates`, `get_labels`, `photo_flag`,
   `photos_screen`, `depth_info`, `model_info`, ...). `pano_camera.py` went to
-  `city2stl/skyline/pano_camera.py`. TM's terrain-solve and projection changes (strip camera,
+  `skyline/pano_camera.py`. TM's terrain-solve and projection changes (strip camera,
   off-DEM labels, measured heights, cylindrical faces) were ported into `camera_solver.py` /
-  `photo_view.py`. Master's `city2stl/photo_label/candidates.py` is gone: `seeds.py` and
+  `photo_view.py`. Master's `photo_label/candidates.py` is gone: `seeds.py` and
   `solve.py::register_candidates` replace it. `tools/photo_label/` keeps `server.py` (binds the
   package functions as `api_*` routes under their old names), `tiles.py` (Google tile client and
   cache), the `terrain_solve.py` / `auto_pose.py` shims, `regions.json` and the page.
@@ -24,7 +24,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   for the same logic, and plain-name imports shared across test loads.
 - **Supersedes / superseded by:** supersedes the folder layout of the 2026-11-01 photo-label split
   below; its job-state-on-`Config` part still holds. Tests patch
-  `sys.modules["city2stl.photo_label.<mod>"]`. Also supersedes master's 2026-12-23 merge note
+  `sys.modules["photo_label.<mod>"]`. Also supersedes master's 2026-12-23 merge note
   (tool kept its own module copies, folding them in left open): merging master 899c9a9 into this
   line folded them in, porting master's later tool fixes (column-only poses are not saved as a
   camera, strip labels stamped `pano_cylindrical`, non-object label files read as empty, strip
@@ -34,7 +34,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 ### 2026-11-01 — Skyline cache paths resolve at call time, reports share one shell, big skyline files split behind façades
 - **Decision:**
   - Cache paths from `local_dir()` are functions, not import-time constants: `streetview_io._sv_image_cache_dir()`, `satellite_image._cache_dir()`, `benchmark_geometry.benchmark_runs()`. A per-run `SkylineConfig.local_dir` (`config.use`) reaches them.
-  - `city2stl/skyline/report_render.py` is the shared report shell: `page()` (doctype, head, style, body), `THEME_CSS`, `body_h1_css`, `BREADCRUMB_CSS`, `kv_rows`, `esc`. The skyline HTML report, the benchmark report, the height-diagnostic report, the landing page and the commons photo-groups page use it. The numpy2stl registration report does not (Phase 3).
+  - `skyline/report_render.py` is the shared report shell: `page()` (doctype, head, style, body), `THEME_CSS`, `body_h1_css`, `BREADCRUMB_CSS`, `kv_rows`, `esc`. The skyline HTML report, the benchmark report, the height-diagnostic report, the landing page and the commons photo-groups page use it. The numpy2stl registration report does not (Phase 3).
   - Seven skyline files are split by responsibility into sibling modules; the old file keeps its import path as a re-export façade with the same public names: `_pano/detect`, `html_report`, `benchmark`, `_pano/elevated`, `_report_plots/_pano_plots`, `_core/height`, `_region_render/_pages`.
   - A name that tests or other modules overwrite (`BENCHMARK_ROOT`, `REGIONS`, `survey_ndsm`, `ROOF_FILL_WEIGHT`, ...) lives in one piece and its readers in other pieces go through that module (`_geo.BENCHMARK_ROOT`), so one patch reaches all of them. Patch the piece, not the façade.
 - **Why:**
@@ -50,12 +50,12 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 
 ### 2026-11-01 — One camera-solve module and a photo_label package; the align tool keeps only its CLI-specific code
 - **Decision:**
-  - `city2stl/skyline/camera_solver.py` holds every camera solve:
+  - `skyline/camera_solver.py` holds every camera solve:
     - `solve_pose`: the columns-only solve.
     - `solve_terrain`: the full camera on the DEM with roof-height priors (was `tools/photo_label/terrain_solve.py`).
     - `solve_pnp`: RANSAC PnP over 3D points (was `tools/photo_label/register.py::solve_pose`).
-  - `city2stl/skyline/photo_view.py` holds `cam_from_dict`, `cam_to_dict`, `project_buildings` and `building_height`.
-  - The logic of `tools/photo_label/server.py` moved to the package `city2stl/photo_label/`:
+  - `skyline/photo_view.py` holds `cam_from_dict`, `cam_to_dict`, `project_buildings` and `building_height`.
+  - The logic of `tools/photo_label/server.py` moved to the package `photo_label/`:
     - `regions.py::Regions`
     - `photos.py`
     - `solve.py::solve` / `project`
@@ -63,7 +63,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
     - `auto_pose.py`
   - Shims and wrappers keep the old names working:
     - `server.py` keeps its HTTP routes and `api_*` names as one-line wrappers, and re-exports the moved names.
-    - `terrain_solve.py` and `tools/photo_label/auto_pose.py` are shims. `auto_pose` replaces itself in `sys.modules`, so a monkeypatch on either name hits one module.
+    - `terrain_solve.py` is a shim. (The `tools/photo_label/auto_pose.py` shim was deleted by F-PHOTOLABEL.)
   - `app/server/core/registration/photo_solve.py` imports the package. `tool()` remains for the screening job only.
   - Align tool: `eval_registration.invert_affine` is now `city2stl/registration/align_edit.py::invert_affine` (`_invert2x3` kept as an alias).
 - **Why:**
@@ -81,10 +81,10 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 
 ### 2026-10-31 — A skyline run is one library call with one SkylineConfig and a JSON report sidecar
 - **Decision:**
-  - `city2stl/skyline/config.py::SkylineConfig` holds every run switch. It is built from site JSON, then env, then request overrides (`SkylineConfig.build`). An unknown override raises.
+  - `skyline/config.py::SkylineConfig` holds every run switch. It is built from site JSON, then env, then request overrides (`SkylineConfig.build`). An unknown override raises.
   - The env vars still override. `config.py::ENV` maps each one to a field and a parser that keeps the old parse, and it is the inventory of the env reads.
   - The active config is a ContextVar (`config.use`, `config.current`), so concurrent jobs do not share switches; `geo2stl/google_usage.py::bind` carries it into thread pools.
-  - `city2stl/skyline/service.py::run_region` -> `RegionResult` (summary, heights rows, report paths, cost = paid / cached counts from `google_usage.tally`, skipped paid fetches).
+  - `skyline/service.py::run_region` -> `RegionResult` (summary, heights rows, report paths, cost = paid / cached counts from `google_usage.tally`, skipped paid fetches).
     - `region_pdf.py::run_region_pdf_report`, `scripts/08_region_skyline_pdf.py` and `app/server/core/city/skyline_runs.py::run_region` are wrappers over it.
   - Each report writes `report_summary.json` (`report_index.py::write_sidecar`, `SCHEMA` 1). `report_index.py::read_sidecar` is read by `app/server/routers/reports.py::_region_entry`, `skyline_runs.py::_header` and `scripts/build_landing_page.py`. A missing, invalid or stale sidecar falls back to the `index.html` parse.
 - **Why:**
@@ -147,7 +147,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
     - `city2stl/resources.py`'s GPU lock;
     - the photo-label server and screen.
 - **Why:** there were seven hand-rolled temp-and-rename writes and three msvcrt/fcntl lock copies. Only the benchmark copy retried a rename that Windows refused, and two copies used a fixed `.tmp` name that two writers would share.
-- **Kept:** `city2stl/skyline/_pano/stage_cache.py::write_entry` keeps its own write. It fsyncs before the rename, and when Windows refuses the rename it keeps the existing entry, which holds the same bytes, instead of raising.
+- **Kept:** `skyline/_pano/stage_cache.py::write_entry` keeps its own write. It fsyncs before the rename, and when Windows refuses the rename it keeps the existing entry, which holds the same bytes, instead of raising.
 - **Supersedes / superseded by:** —
 - **Source:** [F-UNIFY plan](../plans/active/F-UNIFY-one-app.md) Phase 1 step 6.
 
@@ -163,7 +163,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 ### 2026-10-28 — The three OSM water modules stay separate: they do different jobs
 - **Decision:** no merge. F-UNIFY Phase 1 step 4 closes with no code change.
   - `map2stl/geo2stl/water_layers.py` turns lake and river features (fetched by `city2stl/fetch.py`) into DEM depth grids. It fetches nothing and has no coastline logic; its only sea is the DEM-based `ocean_mask`.
-  - `map2stl/city2stl/skyline/osm_water.py` picks coastline and water features out of an already fetched layer and samples keypoints for pano heading scores, in lon/lat.
+  - `map2stl/skyline/osm_water.py` picks coastline and water features out of an already fetched layer and samples keypoints for pano heading scores, in lon/lat.
   - `map2stl/city2stl/registration/osm_water.py::osm_water` is the only one that fetches (through `geo2stl.osm.overpass_query`). It fills the sea side of the coastline and rasterises water for plate registration.
 - **Why:** the plan assumed one builder existed three times. A survey found no shared fetch, closure or sea-side code to fold together. The tag sets also differ on purpose (reservoirs for lakes, `place=sea` for skyline, wetlands and docks for registration), so unifying them would change every output.
 - **Rejected:** moving the registration coastline fill into geo2stl. Its users (`registration`, `street_place`, align_tool `locate`) all sit in city2stl and tools, so the move would add a layer hop and no second user. Its `_rasterize` is folded into the one rasteriser in step 5.
@@ -175,7 +175,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - `map2stl/geo2stl/geo.py` also holds `M_PER_DEG_SPHERE` (111 320 m for latitude, the older convention), `EARTH_RADIUS_M` (6 371 000 m) and `EARTH_CIRCUMFERENCE_M`. `geo2stl/projections.py::EARTH_RADIUS` and `geo2stl/imagery.py` take them from there.
   - About 30 skyline, height, photo-label and tools files that re-declared or inlined these numbers import them instead. Where a file kept a local name (`M_PER_DEG_LAT = 111_320.0` in skyline), it now imports `M_PER_DEG_SPHERE as M_PER_DEG_LAT`, so the rest of the file is unchanged.
   - `map2stl/geo2stl/geo.py::lonlat_to_local_m` (moved from `skyline/_core/projection.py`, which imports it) is the one local metric projection.
-  - One bug fix: `city2stl/skyline/scripts/17_photo_pipeline.py` measured longitude with a flat 100 000 m per degree; it now uses `m_per_deg_lon(lat)`.
+  - One bug fix: `skyline/scripts/17_photo_pipeline.py` measured longitude with a flat 100 000 m per degree; it now uses `m_per_deg_lon(lat)`.
 - **Why:** each copy could drift on its own, and a reader could not tell a deliberate 111 320 latitude from a mistake. Naming the convention keeps every output identical while showing which modules still use it.
 - **Rejected:**
   - A shared `BBox` type: `RegionBBox`, `BboxQueryParams` and `schemas.BoundingBox` already agree on north/south/east/west, and a common base would only add an import.
@@ -215,7 +215,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
 
 ### 2026-09-30 — One-release shims were removed and library progress goes through logging
 - **Decision:**
-  - Removed with their last callers re-pointed: `city2stl/skyline/pipeline.py` (star-import façade), `city2stl/skyline/height/` shim, `app/server/core/city/height/service.py` (re-export plus an uncalled cached fetch), `tools/align_tool/{osm_model,street_place}.py` `sys.modules` aliases, numpy2stl `applications/{cities,lidar}.py` tombstones and `registration/align/segmentation.py`, `geo2stl/__init__.py` re-exports (import the submodule).
+  - Removed with their last callers re-pointed: `skyline/pipeline.py` (star-import façade), `skyline/height/` shim, `app/server/core/city/height/service.py` (re-export plus an uncalled cached fetch), `tools/align_tool/{osm_model,street_place}.py` `sys.modules` aliases, numpy2stl `applications/{cities,lidar}.py` tombstones and `registration/align/segmentation.py`, `geo2stl/__init__.py` re-exports (import the submodule).
   - Library code logs (`logger = logging.getLogger(__name__)`; info for progress, warning for problems) instead of printing: skyline, `geo2stl/tiles.py`, `numpy2stl/src/numpy2stl/core/solid.py::validate_object`, and the SDK `app/session/terrain_session.py` (report methods such as `settings_table`, `check_alignment`, `verify` still print). CLIs under `tools/` and `scripts/` keep `print` and call `logging.basicConfig` where they drive library code.
   - Remaining inline metres-per-degree copies in app / registration code call `geo2stl.geo` (shifts ≤ 0.7 %: the old code used a 6371 km sphere, 111 000 or 111 320 m for latitude where `M_PER_DEG_LAT` is 110 574 m).
 - **Why:** the shims had outlived their one release with no callers; the `tools/align_tool/street_place.py` alias could not be imported under `python -m`, and a broad `except` in `export_align_data.py` turned that into street placement silently off.

@@ -1,4 +1,4 @@
-"""Edge cases for city2stl.skyline.osm_water (F-SKY13 OSM coastline extraction).
+"""Edge cases for skyline.osm_water (F-SKY13 OSM coastline extraction).
 
 Covers malformed or empty features, duplicate vertices, spacing carried across
 short segments, and the green-area (F-SKY18) helpers. Synthetic GeoJSON only.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from city2stl.skyline.osm_water import (
+from skyline.osm_water import (
     _haversine_m,
     _resample_line,
     clip_to_radius,

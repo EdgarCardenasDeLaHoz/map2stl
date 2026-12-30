@@ -65,7 +65,7 @@ runs `npm install`. No Google key and no survey/Overpass hosts unless the enviro
 - **Local-only resources:** no GPU/CUDA, no local `cache/` data, no Google Maps / Street View /
   Earth Engine requests that need keys or cost money. Use the `requires_cache`, `requires_gpu`,
   `requires_network`, `requires_keys` test markers.
-- **Owned areas:** don't edit `city2stl/skyline/` or the F-SKYBENCH plan unless the task says so
+- **Owned areas:** don't edit `skyline/` or the F-SKYBENCH plan unless the task says so
   (the local panoramic session owns them), nor the Edit panel (`components/dem/LayerSettings.vue`,
   `settings/`) or the shared docs (`docs/plans/README.md`, `docs/proposals.md`, `docs/decisions/`).
 - **Performance:** BLAS threads = 1 in pool workers (`OPENBLAS_NUM_THREADS` / `OMP_NUM_THREADS`),
@@ -84,7 +84,7 @@ runs `npm install`. No Google key and no survey/Overpass hosts unless the enviro
 - **History** (not how the code works now): `docs/history/`.
 - **Height models:** no CNN height model runs at runtime; the ML training history is in
   [docs/history/ml-height/README.md](docs/history/ml-height/README.md), live checkpoints in `models/README.md`.
-- **Skyline** (street-view heights): [city2stl/skyline/README.md](city2stl/skyline/README.md).
+- **Skyline** (street-view heights): [skyline/README.md](skyline/README.md).
 
 ## Proposal + plan + edit workflow
 

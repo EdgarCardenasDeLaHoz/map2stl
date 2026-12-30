@@ -2,7 +2,7 @@
 
 Scope: bring the skyline pipeline's panorama seeds (their view frames, stitched panoramas and
 known poses) into the photo-label tool, with the pipeline's mask, heading and height results
-shown there. The tool reads the pipeline's outputs; it never edits `city2stl/skyline/`.
+shown there. The tool reads the pipeline's outputs; it never edits `skyline/`.
 
 Status: approved 2026-10-26, steps 1–2 first (import and list), then 3–6. Old `02_streetview` root dropped from `regions.json` (files kept). User choices (2026-10-26 form):
 - **Images:** Cartagena seed views, Cartagena stitched panoramas and the Granada panoview frames.
@@ -11,11 +11,11 @@ Status: approved 2026-10-26, steps 1–2 first (import and list), then 3–6. Ol
   a read-only overview.
 - **Capabilities:** known pose as anchor, sky/building mask overlay, heading calibration and
   per-building heights.
-- **Ownership:** `city2stl/skyline` is read only (owned by the panoramic session).
+- **Ownership:** `skyline` is read only (owned by the panoramic session).
 
 ## Audit (2026-10-26)
 
-- **Seeds:** `city2stl/skyline/sites/cartagena.json::seed_urls` has 6 seeds.
+- **Seeds:** `skyline/sites/cartagena.json::seed_urls` has 6 seeds.
   - Seeds 1, 4 and 5 are drone Photo Spheres with `anchor_offsets_deg`.
   - Seeds 2 and 3 are negative seeds.
   - Granada has no skyline seeds.
@@ -25,9 +25,9 @@ Status: approved 2026-10-26, steps 1–2 first (import and list), then 3–6. Ol
   request hash.
 - **Stitched panoramas:** cylindrical arrays in the external `stage_cache/pano`
   (`_pano/stage_cache.py`). 13 are rendered as 2688×540 PNGs, each with `_seg`, `_depth` and
-  `_recon` variants, in `city2stl/skyline/runs/region_reports/Cartagena_skyline_report/assets/pano/`.
+  `_recon` variants, in `skyline/runs/region_reports/Cartagena_skyline_report/assets/pano/`.
 - **Poses:**
-  - lat/lon/`pano_id` come from `city2stl/skyline/runs/seed_resolution_cache.json`.
+  - lat/lon/`pano_id` come from `skyline/runs/seed_resolution_cache.json`.
   - North comes from `anchor_offsets_deg` or `_pano/heading.py::_recover_pano_heading`.
   - The drone pose and horizon tilt are fitted and kept in the stage cache (`pose`).
 - **Granada:** `runs/panoview/granada/images/` holds 6 frames of 640×640, with pose in
@@ -90,7 +90,7 @@ User choices (2026-10-31 form):
   read-only strip of step 3).
 
 Approach:
-- **A. Cylindrical camera** `city2stl/skyline/pano_camera.py`: column to heading
+- **A. Cylindrical camera** `skyline/pano_camera.py`: column to heading
   (`deg_per_col`, a column-0 heading), row to elevation angle (`f_px`, pitch), with
   `project` / `backproject` matching `PinholeCamera`'s interface. `pano.json` notes the PNG is
   rolled (north mid-strip) and that `col0_heading_deg` refers to the un-rolled strip, so the
@@ -119,14 +119,14 @@ Approach:
   distance from the pose). Keep a height only where 2+ frames or seeds agree (log ratio within
   ln 1.25); when an outline rises into sky but a neighbouring footprint lines up with the mask,
   move the reading there. Agreed readings are written automatically as method `photo_mask` to
-  the region's satellite readings file (they cannot publish over `city2stl/skyline` rules), and
+  the region's satellite readings file (they cannot publish over `skyline` rules), and
   scored against the 7 published Bocagrande towers and the Google 3D mesh. New module
-  `city2stl/photo_label/mask_heights.py`; tool wiring waits for A+B.
+  `photo_label/mask_heights.py`; tool wiring waits for A+B.
 
-Target files: `city2stl/skyline/pano_camera.py` (new), `terrain_solve.py`, `server.py`
+Target files: `skyline/pano_camera.py` (new), `terrain_solve.py`, `server.py`
 (`pano_seed`, listing, a `/api/seeds/compare` route), `index.html` (strip canvas, wide-photo
 layout), `register.py` callers only, tests `tests/test_photo_label_pano_camera.py`. No edits to
-`city2stl/skyline/`.
+`skyline/`.
 
 Success: a strip opens in the tool with buildings projected on it lining up within ~1° of
 the frames; both height sets exist for every seed building; the comparison table states the
@@ -140,7 +140,7 @@ is relative and needs per-photo fitting against the Google render (`api_depth_fi
 
 `tools/photo_label/pano_import.py` (new), `tools/photo_label/regions.json`,
 `tools/photo_label/server.py` (`pano_seed`, `_photo_files`, routes for views/mask/heights),
-`city2stl/photo_label/screen.py`, `tools/photo_label/index.html`, tests
+`photo_label/screen.py`, `tools/photo_label/index.html`, tests
 `tests/test_photo_label_pano_import.py` and additions to `tests/test_photo_label_server.py`,
 `docs/index/photo-label.md`.
 
@@ -149,7 +149,7 @@ is relative and needs per-photo fitting against the Google render (`api_depth_fi
 - The Cartagena list shows each seed's frames, grouped by seed. Opening one starts from the
   pipeline's pose with no guess search, and the mask overlay lines up with the photo.
 - The Granada list shows the 6 panoview frames with their manifest pose.
-- No file under `city2stl/skyline/` changes (checked with `git status`).
+- No file under `skyline/` changes (checked with `git status`).
 - Heading calibration result per seed is visible, and frames of one seed share it.
 
 ## Risks

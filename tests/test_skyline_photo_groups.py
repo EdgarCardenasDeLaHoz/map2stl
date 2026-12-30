@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from city2stl.skyline import photo_groups as pg
+from skyline import photo_groups as pg
 
 
 def _outline(seed, width=1600):

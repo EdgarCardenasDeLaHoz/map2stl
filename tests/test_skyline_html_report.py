@@ -1,4 +1,4 @@
-"""Tests for city2stl.skyline.html_report (F-SKY15 Phase A).
+"""Tests for skyline.html_report (F-SKY15 Phase A).
 
 Covers the pure rendering functions and the top-level
 ``write_region_report`` flow with a synthetic ``SeedViewRegistration``.
@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from city2stl.skyline.html_report import (
+from skyline.html_report import (
     render_region_index,
     render_seed_page,
 )
@@ -254,7 +254,7 @@ class TestWriteRegionReport:
         # Two distinct seeds
         from types import SimpleNamespace
 
-        from city2stl.skyline.html_report import write_region_report
+        from skyline.html_report import write_region_report
         sv2 = SimpleNamespace(**vars(fake_sv))
         sv2.seed_name = "6"
 
@@ -276,7 +276,7 @@ class TestWriteRegionReport:
         assert "cartagena" in idx
 
     def test_empty_seed_views_creates_index_only(self, tmp_path):
-        from city2stl.skyline.html_report import write_region_report
+        from skyline.html_report import write_region_report
         write_region_report(
             tmp_path, region_name="empty",
             seed_views=[], osm_data={},
@@ -297,7 +297,7 @@ class TestWriteRegionReport:
         """
         from types import SimpleNamespace
 
-        from city2stl.skyline.html_report import write_region_report
+        from skyline.html_report import write_region_report
 
         est = SimpleNamespace(
             feature_id="b0999",
@@ -346,7 +346,7 @@ def test_pano_summary_names_the_mismatch_cause(fake_sv, kw, cause):
 
 
 def test_matched_footprint_overlap():
-    from city2stl.skyline._pano.detect import matched_footprint_overlap
+    from skyline._pano.detect import matched_footprint_overlap
     proj = {"x_left_px": 100.0, "x_right_px": 200.0}
     segs = [
         {"x_left": 100, "x_right": 200, "matched_projection": proj},   # IoU 1

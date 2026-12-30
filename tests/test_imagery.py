@@ -131,8 +131,8 @@ def test_default_tile_cache_dir_follows_cache_root(tmp_path, monkeypatch):
 def test_images_env_moves_bulk_jpeg_caches(tmp_path, monkeypatch):
     from pathlib import Path
 
-    from city2stl.skyline import commons_photos as cp
     from geo2stl import cache as geo_cache
+    from skyline import commons_photos as cp
     monkeypatch.setattr(geo_cache, "CACHE_ROOT", tmp_path / "arrays")
     monkeypatch.delenv("MAP2STL_IMAGES", raising=False)
     assert geo_cache.image_dir("x/y", "a", "b") == Path("x/y")

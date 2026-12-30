@@ -13,7 +13,7 @@ import pytest
 
 from app.server.core.city import benchmark_scores as bs
 from app.server.routers import benchmark as router_mod
-from city2stl.skyline import benchmark_geometry as bm_geo
+from skyline import benchmark_geometry as bm_geo
 
 
 def _result(region, mae, n=40, **extra):

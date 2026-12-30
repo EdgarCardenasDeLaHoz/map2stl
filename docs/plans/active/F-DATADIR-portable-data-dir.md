@@ -67,7 +67,7 @@ what `google_ob25d.py::cache_dir` avoids. Moving the cache out makes this code d
 
 There is no `dotenv` and no `pydantic-settings`. `app/server/config.py` calls `os.environ.get` at
 module scope, so a value is frozen at first import and cannot be changed without a restart. Only
-`city2stl/skyline/_core/util.py::_load_env_file_if_present` reads `map2stl/.env`, which means the
+`skyline/_core/util.py::_load_env_file_if_present` reads `map2stl/.env`, which means the
 server sees `GOOGLE_MAPS_API_KEY` only after some skyline module has been imported in the same
 process.
 

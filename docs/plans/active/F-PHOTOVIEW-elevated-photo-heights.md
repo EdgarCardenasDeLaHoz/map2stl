@@ -33,7 +33,7 @@ confirm", camera unknown, Commons bulk run yes, CPU for the three photos (this P
    satellite map (or the reverse). With 4 or more pairs, Solve draws the camera and view cone on the
    map and, on the photo, a line at each pair's predicted column plus ticks for named footprints in
    view, so a wrong pair shows as a large residual. Save writes
-   `city2stl/skyline/sites/annotations/<region>_<photo>.json` (labels keep `x`, `y`, `osm_names` and add
+   `skyline/sites/annotations/<region>_<photo>.json` (labels keep `x`, `y`, `osm_names` and add
    `lat`, `lon`, which `solve_from_labels` uses directly)).
    The "Map: 2D / 3D" button swaps the map pane for Google Photorealistic 3D Tiles (CesiumJS 1.120.0,
    loaded on first use; needs `GOOGLE_MAPS_API_KEY` in `map2stl/.env`, which the server keeps and adds
@@ -63,7 +63,7 @@ confirm", camera unknown, Commons bulk run yes, CPU for the three photos (this P
    photo list shows one file per folder+stem (png, jpg, webp) and hides derived outputs.
    Solve, "View from camera" flies the 3D camera to the solved position, heading, roll and field of
    view, at the surface height under it plus a nudge (default 15 m, with a pitch box).
-2. **Photo adapter** (`city2stl/skyline/photo_view.py`, new): wrap one pinhole photo as a
+2. **Photo adapter** (`skyline/photo_view.py`, new): wrap one pinhole photo as a
    `footprint_detect.Pano` (heading per column, focal, pitch), run SegFormer labels, Depth
    Anything and MobileSAM instances once per photo.
 3. **Roof fit.** `check_pose_from_bases` refines camera height from building feet, then
@@ -110,9 +110,9 @@ confirm", camera unknown, Commons bulk run yes, CPU for the three photos (this P
 
 ## Target files
 
-- `city2stl/skyline/photo_view.py` (new), `city2stl/skyline/_pano/roof_fit.py` (base height),
-  `city2stl/skyline/commons_photos.py` and `scripts/13_photo_profiles.py` (categories),
-  `city2stl/skyline/sites/granada.json`, `sites/annotations/granada_*.json`.
+- `skyline/photo_view.py` (new), `skyline/_pano/roof_fit.py` (base height),
+  `skyline/commons_photos.py` and `scripts/13_photo_profiles.py` (categories),
+  `skyline/sites/granada.json`, `sites/annotations/granada_*.json`.
 - Tests: `tests/test_photo_view.py` (synthetic render with known heights round-trips).
 
 ## Success criteria
@@ -267,12 +267,12 @@ Footprint is flag-only. Mesh comes from lidar, not from the photo.
   - `runs/benchmark/truth/granada.json`;
   - OSM roof tags (957 tagged roofs, with `roof:orientation`);
   - REDIAM 1 m MDS minus MDT, by ranged reads of the regional mosaic (user approved ranged reads
-    2026-11-15; the cache lives outside `city2stl/skyline/`).
+    2026-11-15; the cache lives outside `skyline/`).
 - Hold out survey-filled rows (`--exclude-source survey`), because CNIG also feeds the export.
 
 ### G1 Heights
 
-- Run `city2stl/skyline/photo_view.py::measure(depth_break=True)` on all three photos. Confirm the
+- Run `skyline/photo_view.py::measure(depth_break=True)` on all three photos. Confirm the
   0.95 step setting still peaks the measured count on cathedral and pano (it was checked on photo 1 only).
 - Merge per OSM id with `mask_heights.py::agree_group` (2+ views within ln 1.25). A single-view
   reading is kept and flagged `single`.
@@ -283,7 +283,7 @@ Footprint is flag-only. Mesh comes from lidar, not from the photo.
 
 ### G2 Roof
 
-- `city2stl/photo_label/orient.py::classify` / `building_summary` at the full depth grid (CPU allowed
+- `photo_label/orient.py::classify` / `building_summary` at the full depth grid (CPU allowed
   for these few photos, per user).
 - Ridge from a bimodal split of the pitched cells' facings; second cue is Hough tile lines on the
   roof pixels reprojected to the roof plane.

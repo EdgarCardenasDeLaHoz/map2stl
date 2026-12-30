@@ -10,7 +10,7 @@ from city2stl.height.satellite import measure as sm
 from city2stl.height.satellite import readings as sr
 from city2stl.height.satellite import scene as ss
 from city2stl.height.satellite import weights as sw
-from city2stl.skyline import satellite_fusion as sf
+from skyline import satellite_fusion as sf
 
 LAT = 10.40
 TX, TY = 77_900, 0           # TY set below from the latitude
@@ -186,7 +186,7 @@ def test_geopose_reading_round_trips_and_calibrate_leaves_it_alone(tmp_path):
 def test_geopose_cannot_publish_or_support_a_height_in_skyline():
     rs = sr.footprint_readings(geopose=RES)
     assert sf.publishable(rs) is None and sf.tier_readings(rs) == [] and sf.fusion_readings({"f": rs}) == {}
-    from city2stl.skyline._core.tiers import single_support
+    from skyline._core.tiers import single_support
 
     assert single_support(150.0, [(r.method, r.height_m, r.conf) for r in rs]) == []
 

@@ -40,11 +40,11 @@ folders stored per PC so the other PC's paths stop showing as broken.
   | `OPENTOPO_API_KEY` env, else `opentopo_api_key` in `config.json` | `geo2stl/opentopo.py::_load_api_key`, `app/server/config.py::OPENTOPO_API_KEY` | SRTM / Copernicus / ALOS downloads, nDSM and 3DEP heights (50 calls per 24 h) |
   | Earth Engine OAuth (`~/.config/earthengine/credentials`) | `geo2stl/sat2stl.py::initialize_earth_engine` | water mask, ESA land cover, satellite |
   | `GOOGLE_MAPS_API_KEY` env, else `google_maps_api_key` in `config.json` | `city2stl/height/providers/google_3d.py::get_api_key` | Google 3D Tiles heights |
-  | `GOOGLE_MAPS_API_KEY` / `GOOGLE_STREETVIEW_API_KEY`, `GOOGLE_MAPS_SIGN_SECRET` | `city2stl/skyline/streetview_io.py::_resolve_api_key`, `::_streetview_signing_enabled` | Street View fetch and URL signing |
-  | `FLICKR_API_KEY` | `city2stl/skyline/region_config.py` (module constant) | skyline photo search |
+  | `GOOGLE_MAPS_API_KEY` / `GOOGLE_STREETVIEW_API_KEY`, `GOOGLE_MAPS_SIGN_SECRET` | `skyline/streetview_io.py::_resolve_api_key`, `::_streetview_signing_enabled` | Street View fetch and URL signing |
+  | `FLICKR_API_KEY` | `skyline/region_config.py` (module constant) | skyline photo search |
 
   The Google key is in `map2stl/.env` (git-ignored, 39 characters). Only
-  `city2stl/skyline/_core/util.py::_load_env_file_if_present` reads `.env`, so the server sees
+  `skyline/_core/util.py::_load_env_file_if_present` reads `.env`, so the server sees
   that key only after a skyline module was imported in the same process.
 - **Machine paths in the synced `config.json`:** `ocean_root` (the local tile store, read by
   `app/server/core/dem/tile_store.py::_read_config` / `::status` / `::set_path` and

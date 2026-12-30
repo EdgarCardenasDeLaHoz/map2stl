@@ -40,8 +40,9 @@ import numpy as np  # noqa: E402
 import shapely  # noqa: E402
 
 from geo2stl.geo import M_PER_DEG_LON_EQ  # noqa: E402
+from geo2stl.repo_paths import skyline_dir  # noqa: E402
 
-TRUTH_DEFAULT = REPO / "city2stl" / "skyline" / "runs" / "benchmark" / "truth" / "granada.json"
+TRUTH_DEFAULT = skyline_dir() / "runs" / "benchmark" / "truth" / "granada.json"
 #: Granada export bbox (south, west, north, east) of the 999 x 721 mm model, fitted on 4.5k
 #: buildings by osm_id (OSM node centroids vs model-mm polygon centroids; 0.4 mm median error).
 GRANADA_BBOX = (37.16931, -3.60929, 37.18729, -3.57801)

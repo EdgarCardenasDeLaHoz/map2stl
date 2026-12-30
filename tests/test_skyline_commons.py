@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from city2stl.skyline import commons_photos as cp
+from skyline import commons_photos as cp
 
 MIAMI = (25.8257, 25.7301, -80.1366, -80.2428)
 
@@ -170,7 +170,7 @@ def test_skyline_quality_edge_and_coverage():
 
 def test_pipeline_reuses_only_unchanged_outcomes(monkeypatch):
 
-    from city2stl.skyline.commons_pipeline import placement as pp
+    from skyline.commons_pipeline import placement as pp
 
     monkeypatch.setattr(pp, "_REUSE", {
         "p1": {"key": "p1", "title": "A.jpg", "route": "search", "gate_ok": False},
@@ -200,7 +200,7 @@ def test_low_light_needs_score_and_coverage():
 def test_rescue_needs_a_tight_upper_quartile():
     from argparse import Namespace
 
-    from city2stl.skyline.commons_pipeline import placement as mod
+    from skyline.commons_pipeline import placement as mod
     args = Namespace(rescue_anchor_dev=20.0, rescue_min_towers=12, rescue_max_p75=40.0,
                      max_anchor_dev=None, min_towers=4)
 

@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from city2stl.skyline import camera_solver as cs
-from city2stl.skyline.photo_localize import solve_from_labels
+from skyline import camera_solver as cs
+from skyline.photo_localize import solve_from_labels
 
 LAT0, LON0 = 37.17, -3.60
 KX = cs.M_PER_DEG_LAT * math.cos(math.radians(LAT0))

@@ -18,12 +18,12 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline._core.height import (
+from skyline._core.height import (
     _ground_elev_m,
     augment_estimates_with_depth,
     estimate_heights_from_registration,
 )
-from city2stl.skyline._core.types import (
+from skyline._core.types import (
     BuildingRecord,
     CapturedView,
     RegisteredBuildingEstimate,
@@ -92,11 +92,11 @@ def _registration() -> dict:
 def _no_neural_masks(monkeypatch):
     """Force the contour path: no SegFormer in a unit test."""
     monkeypatch.setattr(
-        "city2stl.skyline._core.height_estimate._neural_sky_and_building_masks",
+        "skyline._core.height_estimate._neural_sky_and_building_masks",
         lambda image: (None, None),
     )
     monkeypatch.setattr(
-        "city2stl.skyline._core.height_estimate._building_projected_x_range",
+        "skyline._core.height_estimate._building_projected_x_range",
         lambda *a, **k: None,
     )
 
@@ -197,7 +197,7 @@ class TestDepthCalibrationAnchors:
 
     def _patch_predict(self, monkeypatch):
         monkeypatch.setattr(
-            "city2stl.skyline.depth_estimation.predict_pano_depth",
+            "skyline.depth_estimation.predict_pano_depth",
             lambda image, device="cpu": self._depth_map(),
         )
 
@@ -210,7 +210,7 @@ class TestDepthCalibrationAnchors:
 
     def test_anchor_row_is_the_horizon_not_the_roof(self, monkeypatch):
         self._patch_predict(monkeypatch)
-        import city2stl.skyline.depth_estimation as de
+        import skyline.depth_estimation as de
         real_calibrate = de.calibrate_pano_depth
         seen: dict = {}
 
@@ -253,7 +253,7 @@ class TestDepthCalibrationAnchors:
             return depth
 
         monkeypatch.setattr(
-            "city2stl.skyline.depth_estimation.predict_pano_depth",
+            "skyline.depth_estimation.predict_pano_depth",
             lambda image, device="cpu": _depth_map(),
         )
         out = augment_estimates_with_depth(

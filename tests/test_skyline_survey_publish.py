@@ -7,11 +7,11 @@ import json
 import pytest
 from shapely.geometry import Polygon
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
-from city2stl.skyline import survey_heights as sh
-from city2stl.skyline import survey_publish as sp
-from city2stl.skyline._core.types import BuildingRecord
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
+from skyline import survey_heights as sh
+from skyline import survey_publish as sp
+from skyline._core.types import BuildingRecord
 
 PROJECT = "USGS_LPC_PR_PRVI_E_2018"
 
@@ -178,8 +178,8 @@ def test_enabled_by_site_flag_with_env_override(monkeypatch):
 
 
 def test_heights_json_counts_survey_rows_and_the_reports_see_them(tmp_path):
-    from city2stl.skyline.region_pdf import _write_heights_json
-    from city2stl.skyline.tier_display import tier_counts, with_unmeasured_tags
+    from skyline.region_pdf import _write_heights_json
+    from skyline.tier_display import tier_counts, with_unmeasured_tags
 
     class BBox:
         north, south, east, west = 18.5, 18.3, -65.9, -66.1
@@ -215,7 +215,7 @@ def test_heights_json_counts_survey_rows_and_the_reports_see_them(tmp_path):
 def test_republish_applies_the_overlay_to_an_existing_report(tmp_path):
     """Audit item 8: the survey tier on a report without a new run; the survey-blind answer
     of every row is the input's, nested parts withhold, a pre-tier report gets its tiers."""
-    from city2stl.skyline.region_pdf import _write_heights_json
+    from skyline.region_pdf import _write_heights_json
 
     class BBox:
         north, south, east, west = 18.5, 18.3, -65.9, -66.1
@@ -256,7 +256,7 @@ def test_republish_applies_the_overlay_to_an_existing_report(tmp_path):
 
 
 def test_survey_attribution_for_a_lidar_project_name():
-    from city2stl.skyline.tier_display import survey_attributions
+    from skyline.tier_display import survey_attributions
 
     assert survey_attributions([PROJECT]) == ["Survey heights: USGS 3D Elevation Program (3DEP) "
                                               "lidar. Public domain."]
@@ -305,7 +305,7 @@ def test_survey_rows_never_count_in_the_accuracy_scores():
 def test_score_report_headline_ignores_survey_rows(tmp_path, monkeypatch):
     """End to end through ``10_benchmark.score_report``: the headline and the tier tables are the
     survey-blind ones; the survey rows appear only in ``survey_rows``."""
-    bench = importlib.import_module("city2stl.skyline.scripts.10_benchmark")
+    bench = importlib.import_module("skyline.scripts.10_benchmark")
     ring = [[-66.0, 18.4], [-65.9996, 18.4], [-65.9996, 18.4004], [-66.0, 18.4004], [-66.0, 18.4]]
     ring2 = [[x - 0.01, y] for x, y in ring]
     key1, key2 = bm.footprint_key(ring), bm.footprint_key(ring2)

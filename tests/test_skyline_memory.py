@@ -1,4 +1,4 @@
-"""T21 (compact pixel storage) and T22 (report hygiene) for city2stl.skyline.
+"""T21 (compact pixel storage) and T22 (report hygiene) for skyline.
 
 Synthetic data only: no network, GPU or Street View.
 """
@@ -13,13 +13,13 @@ import pytest
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from city2stl.skyline._region_render._draw import (  # noqa: E402
+from skyline._region_render._draw import (  # noqa: E402
     _registration_overlay,
     overlay_spec,
 )
-from city2stl.skyline._report_plots import _pano_plots, _view_plots  # noqa: E402
-from city2stl.skyline._report_plots._plot_utils import colormap_u8  # noqa: E402
-from city2stl.skyline.region_types import (  # noqa: E402
+from skyline._report_plots import _pano_plots, _view_plots  # noqa: E402
+from skyline._report_plots._plot_utils import colormap_u8  # noqa: E402
+from skyline.region_types import (  # noqa: E402
     SeedViewRegistration,
     StitchedPanoResult,
     pack_mask,
@@ -238,7 +238,7 @@ class TestFiguresClosed:
         assert plt.get_fignums() == []
 
     def test_view_reconstruction(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("city2stl.skyline.depth_estimation.predict_pano_depth",
+        monkeypatch.setattr("skyline.depth_estimation.predict_pano_depth",
                             lambda img: np.full(img.shape[:2], 0.5, np.float32))
         seg = {**_segs()[0], "peak_x": 40, "matched_projection": {
             "feature_id": "b1", "forward_m": 100.0, "distance_m": 100.0, "x_px": 40.0}}

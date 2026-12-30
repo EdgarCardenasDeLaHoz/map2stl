@@ -46,8 +46,8 @@ models/*.pt
 models/*_inspect.pdf
 models/*_inspect.png
 # skyline generated output (PDFs, PNG page dumps, image cache) —
-# regenerable from city2stl/skyline/scripts/08_region_skyline_pdf.py
-city2stl/skyline/runs/
+# regenerable from skyline/scripts/08_region_skyline_pdf.py
+skyline/runs/
 runs/*
 
 # Local ad-hoc diagnostics artifacts
@@ -57,7 +57,7 @@ test_pano_direct.png
 test_seed1_h0.png
 tests/hydrology-render-test.png
 
-city2stl/skyline/sites/
+skyline/sites/
 
 # Ad-hoc rebuild / scratch logs at repo root
 _t.log

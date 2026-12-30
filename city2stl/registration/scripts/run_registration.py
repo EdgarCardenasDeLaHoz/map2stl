@@ -1,6 +1,6 @@
 """CLI entry point for city STL → OSM registration.
 
-Mirrors city2stl/skyline/scripts/08_region_skyline_pdf.py in structure.
+Mirrors skyline/scripts/08_region_skyline_pdf.py in structure.
 
 Usage
 -----

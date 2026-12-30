@@ -5,7 +5,7 @@ The one home for XYZ tile arithmetic and tile stitching. Users:
 - ``geo2stl.sat2stl.fetch_satellite_tiles`` — bbox JPEG for the app (reprojected
   to plate carrée and resized to ``dim``).
 - ``city2stl.roof_tiles`` — per-building zoom-18 crops with an on-disk tile cache.
-- ``city2stl.skyline.satellite_image`` — cached region composite plus a
+- ``skyline.satellite_image`` — cached region composite plus a
   lon/lat → pixel closure.
 
 A bbox is a dict with ``north``, ``south``, ``east``, ``west`` in degrees (as in

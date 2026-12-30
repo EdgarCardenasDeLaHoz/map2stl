@@ -49,7 +49,7 @@ def test_projection_stamp_follows_camera(mod, cfg):
 
 
 def test_projection_stamp_of_seed_strip(mod, cfg, monkeypatch):
-    from city2stl.photo_label import photos
+    from photo_label import photos
     monkeypatch.setattr(photos, "_is_seed_strip", lambda p: True)
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB})
     assert _saved(mod, cfg)["projection"] == "pano_cylindrical"
@@ -78,8 +78,8 @@ def test_non_object_label_file_reads_as_empty(mod, cfg):
 
 
 def test_label_items_skips_unparsable_camera(mod, cfg, tmp_path, monkeypatch, capsys):
-    from city2stl.photo_label import register_model as rm
-    from city2stl.photo_label.paths import safe_photo
+    from photo_label import register_model as rm
+    from photo_label.paths import safe_photo
     p = safe_photo(cfg, "granada_x/photo.png")
     assert p is not None
     ann = Path(cfg.annotations_dir)
@@ -93,8 +93,8 @@ def test_label_items_skips_unparsable_camera(mod, cfg, tmp_path, monkeypatch, ca
 
 
 def test_pano_residual_wraps_over_the_seam():
-    from city2stl.skyline.camera_solver import _solve_terrain_once
-    from city2stl.skyline.pano_camera import PanoCamera
+    from skyline.camera_solver import _solve_terrain_once
+    from skyline.pano_camera import PanoCamera
     cam = PanoCamera.from_centre(37.0, -3.0, 10.0, 0.0, 0.0, 300.0, 720, 100)
     x, _ = cam.project_ll(37.0, -3.0 + 0.001, 10.0)          # east of the camera
     x = float(x)

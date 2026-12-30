@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from city2stl.skyline import cadastre_heights as ch
-from city2stl.skyline import tier_display as td
-from city2stl.skyline._core import tiers
-from city2stl.skyline._core.tiers import reading, tier_fields, verification_tier
+from skyline import cadastre_heights as ch
+from skyline import tier_display as td
+from skyline._core import tiers
+from skyline._core.tiers import reading, tier_fields, verification_tier
 
 
 def C(h=7.0, floors=2, ph=False, publishable=True, defers=False):
@@ -151,7 +151,7 @@ def test_band_of_a_propiedad_horizontal_plot_is_two_floors_either_side_of_the_co
 
 
 def _band_rows(single_m):
-    from city2stl.skyline._core.height import withhold_untagged_street_view
+    from skyline._core.height import withhold_untagged_street_view
     rec = SimpleNamespace(feature_id="f1", height_source="default", area_m2=150.0)
     row = {"feature_id": "f1", "effective_height_m": 20.0, "effective_height_source": "geometric",
            "per_seed_median_m": {"seed_1": single_m}}

@@ -183,7 +183,7 @@ flowchart LR
 
 - `cache/ndsm/tiles/` is dead: nDSM now reads Copernicus through `geo2stl/copernicus_aws.py`. The TTL prune
   skips directories and never removes it, so delete that folder by hand to free the space.
-- The skyline tool (`city2stl/skyline/`) has its own sources (Street View, Open-Meteo, Wikimedia,
+- The skyline tool (`skyline/`) has its own sources (Street View, Open-Meteo, Wikimedia,
   Flickr) and is not on the app's export path.
 
 ## Caches and storage

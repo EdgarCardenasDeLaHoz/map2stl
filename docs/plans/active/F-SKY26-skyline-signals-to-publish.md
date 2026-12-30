@@ -2,7 +2,7 @@
 
 **Status**: in progress (2026-10-07)
 **Proposal**: [../../proposals.md](../../proposals.md) → Skyline CV → F-SKY26
-**Owner module**: `city2stl/skyline/`. The functions involved:
+**Owner module**: `skyline/`. The functions involved:
 - `floor_bands.py`
 - `footprint_detect.py::fuse_heights`
 - `_pano/elevated.py::elevated_estimates`
@@ -71,7 +71,7 @@ Two constraints follow:
    camera in the top 3.
 
 ## Target files
-- Skyline: `city2stl/skyline/floor_bands.py`, `footprint_detect.py`, `_pano/elevated.py`,
+- Skyline: `skyline/floor_bands.py`, `footprint_detect.py`, `_pano/elevated.py`,
   `_pano/stage_cache.py`, `_pano/orchestrator.py`, `_core/height.py`, `region_pdf.py`.
 - New: `city2stl/height/satellite/`, `scripts/19_satellite_heights.py`.
 - Tests: `tests/test_floor_bands.py`, `tests/test_skyline_footprint_detect.py`,

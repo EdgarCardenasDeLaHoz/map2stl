@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from city2stl.skyline.cross_view import (
+from skyline.cross_view import (
     _median_rgb,
     _street_view_roof_strip,
     make_cross_view_scorer,

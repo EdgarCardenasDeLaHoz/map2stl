@@ -10,10 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from city2stl.skyline import config as c
-from city2stl.skyline import report_index as ri
-from city2stl.skyline.config import SkylineConfig
 from geo2stl import google_usage as gu
+from skyline import config as c
+from skyline import report_index as ri
+from skyline.config import SkylineConfig
 
 # --------------------------------------------------------------------------- config
 
@@ -153,7 +153,7 @@ def _fake_pipeline(seen):
 
 
 def test_run_region_cache_only_counts_and_writes_the_sidecar(tmp_path):
-    from city2stl.skyline import RegionResult, run_region
+    from skyline import RegionResult, run_region
     seen = {}
     cfg = SkylineConfig.build("toy", site={}, env={}, overrides={"cache_only": True})
     labels = []
@@ -180,8 +180,8 @@ def test_run_region_cache_only_counts_and_writes_the_sidecar(tmp_path):
 def test_run_region_paid_and_bbox(tmp_path):
     import dataclasses
 
-    from city2stl.skyline import run_region
-    from city2stl.skyline.region_types import RegionBBox
+    from skyline import run_region
+    from skyline.region_types import RegionBBox
     fields = {f.name for f in dataclasses.fields(RegionBBox)}
     vals = {k: v for k, v in dict(name="toy", north=1.0, south=0.0, east=1.0, west=0.0).items()
             if k in fields}
@@ -194,7 +194,7 @@ def test_run_region_paid_and_bbox(tmp_path):
 
 
 def test_run_region_propagates_a_cancel(tmp_path):
-    from city2stl.skyline import run_region
+    from skyline import run_region
 
     class Stop(Exception):
         pass

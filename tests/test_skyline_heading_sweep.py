@@ -13,7 +13,7 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline.coastline_registration import (
+from skyline.coastline_registration import (
     score_pano_offset_keypoints,
     sweep_pano_heading_offset,
 )

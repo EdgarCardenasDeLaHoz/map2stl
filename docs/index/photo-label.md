@@ -9,15 +9,15 @@ Run: `~/.venvs/map2stl/Scripts/python.exe tools/photo_label/server.py [--port 87
 (the flags override the default region's entry in `regions.json`),
 then open `http://localhost:<port>/`. Endpoint list: the module docstring of `server.py`.
 
-- **Where the logic lives (F-UNIFY Phase 3, TM merge 2026-11-21):** the package `city2stl/photo_label/`
+- **Where the logic lives (F-UNIFY Phase 3, TM merge 2026-11-21):** the package `photo_label/`
   (module list under "Server, routes, config" below; `auto_pose.py`, `register.py`, `register_model.py`,
   `orient.py`, `roofwall.py`, `mask_heights.py`, `model_glb.py` too), the camera maths in
-  `city2stl/skyline/camera_solver.py`, `photo_view.py` and `pano_camera.py`. `tools/photo_label/server.py`
+  `skyline/camera_solver.py`, `photo_view.py` and `pano_camera.py`. `tools/photo_label/server.py`
   keeps the HTTP layer and binds the package functions as `api_solve`, `api_project`, `api_get_labels`,
   `api_save_labels`, `api_photo_flag`, `api_register_candidates`, `api_register_step`, `api_depth*`,
   `api_photos_screen*`, `api_model_info`; `tiles.py` is the 3D tile client and cache.
-  `tools/photo_label/terrain_solve.py` (camera_solver + photo_view) and `auto_pose.py` are
-  compatibility shims. Below, `server.py::X` for a moved name means the package module that defines it,
+  `tools/photo_label/terrain_solve.py` (camera_solver + photo_view) is a
+  compatibility shim (the `auto_pose.py` shim was deleted by F-PHOTOLABEL). Below, `server.py::X` for a moved name means the package module that defines it,
   and `terrain_solve.py::X` means `camera_solver.py` (solve) or `photo_view.py` (projection).
 
 - **Regions (one server, several regions):** `tools/photo_label/regions.json` (label, osm, dem, photos
@@ -31,15 +31,15 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `saveLabels` (also after Solve / Auto register), restore in `tools/photo_label/static/photos.js::loadPhoto`.
 - **Map lines toggle** (fov wedge, sight ray per pair, cyan auto rays, buildings in view recoloured
   to match the photo): `tools/photo_label/static/map2d.js::drawMapLines`, `fpBase`, checkbox `rayChk`.
-- **Buildings projected onto the photo:** `city2stl/skyline/photo_view.py::project_buildings` (`MAX_VISIBLE`
+- **Buildings projected onto the photo:** `skyline/photo_view.py::project_buildings` (`MAX_VISIBLE`
   nearest in view, `MIN_DIST_M`, `MIN_VISIBLE_PX`; strip cameras through `_cyl_polys`, `_wrap_deg`).
-- **Mask heights (auto-correct loop, plan F):** `city2stl/photo_label/mask_heights.py` - per frame `analyse_frame` (`pose_gate` bad_pose check, `column_top` mask top edge, `classify` ok / too_short / too_tall, `assign_blobs` (F-MASKFIT: tower-class footprints shifted at most 6 deg onto one SegFormer blob, `linear_sum_assignment`, shared blob keeps both unshifted; unclaimed tall blob -> `missing_tower`, reported only), depth splits blobs (`load_depth`, needs `<stem>_depth.npy`); depth stop in `column_top` + `depth_base` drop opt-in (`analyse_frame(depth_stop=True)`), `unmatched_blobs`, `column_height` elevation angle x `ray_ring_dist`); across frames `aggregate` / `agree_group` (2+ views within ln 1.25), `find_reassignments`; output `to_readings` (method `photo_mask`), `merge_production` (backup + merge), `score`, `google3d_yardstick` (TODO). Runner `claude/scripts/run_mask_heights.py` (`--out DIR`, `--depth-stop`, passes depth, writes `missing_tower`, `height_mode`, `depth_stop`); tests `tests/test_photo_label_mask_heights.py`.
+- **Mask heights (auto-correct loop, plan F):** `photo_label/mask_heights.py` - per frame `analyse_frame` (`pose_gate` bad_pose check, `column_top` mask top edge, `classify` ok / too_short / too_tall, `assign_blobs` (F-MASKFIT: tower-class footprints shifted at most 6 deg onto one SegFormer blob, `linear_sum_assignment`, shared blob keeps both unshifted; unclaimed tall blob -> `missing_tower`, reported only), depth splits blobs (`load_depth`, needs `<stem>_depth.npy`); depth stop in `column_top` + `depth_base` drop opt-in (`analyse_frame(depth_stop=True)`), `unmatched_blobs`, `column_height` elevation angle x `ray_ring_dist`); across frames `aggregate` / `agree_group` (2+ views within ln 1.25), `find_reassignments`; output `to_readings` (method `photo_mask`), `merge_production` (backup + merge), `score`, `google3d_yardstick` (TODO). Runner `claude/scripts/run_mask_heights.py` (`--out DIR`, `--depth-stop`, passes depth, writes `missing_tower`, `height_mode`, `depth_stop`); tests `tests/test_photo_label_mask_heights.py`.
 - **Server, routes, config:** `tools/photo_label/server.py` — `LabelHandler.do_GET` / `do_POST`
   (route table; errors map `paths.py::BadRequest` / `NotFound` / `Conflict` to 400 / 404 / 409, `require_photo` checks a body's photo), `make_server`, `main`, `json_safe` (every JSON reply: NaN and infinity become
   `null`, because the browser's JSON parser rejects bare `NaN`). It binds the package functions as its
   `api_*` routes (`api_solve` = `solve.solve`, ...) and re-exports the names `claude/scripts` import;
   `tools/photo_label/tiles.py` is the Google tile client and cache. The work lives in
-  `city2stl/photo_label/` (split 2026-11-01, moved into the package 2026-11-21):
+  `photo_label/` (split 2026-11-01, moved into the package 2026-11-21):
   `paths.py` (photo and side-file paths: `photo_files`, `photo_rel`, `safe_photo`, `label_path`, `depth_path`, `flags_path`, `image_size`; `ANNOTATIONS`, `REGIONS_FILE`),
   `footprints.py` (`overpass_to_geojson` with building multipolygon relations stitched by `_stitch_rings`,
   ids `r<relation>`; `geojson_footprints`, `name_at`, `tag_sources`, `load_heights`, `apply_heights`),
@@ -67,10 +67,10 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `tests/test_photo_label_server.py::test_heights_merge_priority_and_withheld`,
   `test_heights_nearest_footprint_and_seed_median`, `test_region_heights_reach_served_footprints`,
   `test_project_buildings_outlines_withheld_at_measured_height`.
-- **Camera solve from pairs:** `city2stl/photo_label/solve.py::solve` (column-only
-  `city2stl/skyline/camera_solver.py::solve_pose`, then the terrain fit
+- **Camera solve from pairs:** `photo_label/solve.py::solve` (column-only
+  `skyline/camera_solver.py::solve_pose`, then the terrain fit
   `camera_solver.py::solve_terrain` with `label_priors`, `is_named`; strip cameras
-  `city2stl/skyline/pano_camera.py::PanoCamera`; labels off the DEM are dropped and refit), `solve.py::project`
+  `skyline/pano_camera.py::PanoCamera`; labels off the DEM are dropped and refit), `solve.py::project`
   (`photo_view.py::project_buildings`, `building_height`, `drawn_height`). `tools/photo_label/terrain_solve.py`
   is a re-export shim.
 - **Google 3D tiles proxy (key stays on the server):** `server.py::LabelHandler._proxy_tiles`,
@@ -79,7 +79,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   pool `pooled_urlopen` / `_PooledResponse` (`_idle`), local HTTP/1.1 keep-alive
   (`LabelHandler.protocol_version`), and a `[::1]` listener `loopback_v6` so `localhost` does not
   wait ~300 ms per connection for the IPv4 fallback.
-- **Auto registration against Google 3D renders:** `city2stl/photo_label/register.py` — `match`
+- **Auto registration against Google 3D renders:** `photo_label/register.py` — `match`
   (SIFT), `lift` (render depth to lat/lon/h), `estimate_geoid` (low percentile of mesh minus
   DEM), `solve_pose` (= `camera_solver.py::solve_pnp`, the PnP over 3D points), `register_step`; routes `solve.py::register_candidates`,
   `register_step` (server `api_register_candidates`, `api_register_step`); page side `tools/photo_label/static/registration.js::autoRegister`, `renderAt`, `settleTiles`.
@@ -104,7 +104,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 - **Flag a bad photo:** `POST /api/photo/flag` (`<annotations>/<region>_photo_flags.json`), hidden by
   `list_photos` (`?all=1` lists them with `bad`), `photos.py::photo_flag`, `_set_flag`, `flags_path`; page `tools/photo_label/static/photos.js::flagPhoto`, button `flagBtn` with Undo; checkbox `flagChk` "Show flagged" lists them marked ⚑
   (`loadPhotoList` with `?all=1`, `fillPhotoSel`, `photoOpt`, `syncFlagBtn`: the button becomes Unflag).
-- **Pano strip as a photo (`03_seeds/seed_N/pano.png`, 2688x540):** `city2stl/skyline/pano_camera.py::PanoCamera`
+- **Pano strip as a photo (`03_seeds/seed_N/pano.png`, 2688x540):** `skyline/pano_camera.py::PanoCamera`
   (cylindrical camera, same `project_ll` / `project_dirs` / `backproject` as `PinholeCamera`, `cylindrical = True`;
   heading = col0 + col*deg_per_col, col0 180 so north is mid-strip; row = horizon_row - f tan(elev)),
   `load_seed_camera` (pano.json + pose.json; `weak` for pose_branch `overhead`, seed 6),
@@ -133,7 +133,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `static/labels.js::payload` filters `source "skyline"`, `photos.py::save_labels` drops them and
   `api_get_labels` hides any in an old file. Solve does use them: `registration.js::solveNow` and the strip
   solve send `payload(withAuto, true)` (forSolve), which appends the skyline rows to the solve request only, each with the report's `height_m`. `camera_solver.py::_solve_terrain_once` holds a label's `height_m` fixed instead of fitting it (free heights let the projected pairs fit at 0 px while the pose drifted). Tests: `test_skyline_pairs_project_the_top`, `test_save_drops_skyline_rows`, `tests/test_photo_label_server.py::test_fixed_label_heights_pin_the_camera`.
-- **Auto screening (street-level frames, stitched panoramas):** `city2stl/photo_label/screen.py` —
+- **Auto screening (street-level frames, stitched panoramas):** `photo_label/screen.py` —
   `screen_from_labels` (rules: ground share >= `GROUND_MAX`, aspect >= `PANORAMA_ASPECT`),
   `geometry_reason` (known pose: camera under 5 m above ground, nearest building under 50 m;
   `measure_pose` via `photo_view.py::project_buildings(min_dist_m=)`), `screen_photo`
@@ -151,10 +151,10 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   depth cell) and `autoRegister` re-renders once when the measured geoid moves > 3 m.
 - **Pano camera height:** `tools/photo_label/static/registration.js::meshGround` (lowest Google mesh point within 8 m) + `PANO_CAM_HEIGHT_M`,
   applied in `autoRegister` to a `pano` start.
-- **Start pose without pairs (skyline vs DEM horizon):** `city2stl/photo_label/auto_pose.py` —
+- **Start pose without pairs (skyline vs DEM horizon):** `photo_label/auto_pose.py` —
   `candidate_poses`, `photo_skyline`, `dem_horizon`, `horizon_rows`.
 - **Our city model over Google 3D** (opacity, Model/Google/Both, dz nudge, live geoid):
-  `city2stl/photo_label/model_glb.py` — `build_or_load` (cache `runs/photo_label_model/<region>_<key>.glb`
+  `photo_label/model_glb.py` — `build_or_load` (cache `runs/photo_label_model/<region>_<key>.glb`
   + `.json`), `choose_inputs` / `find_city_payload` (app OSM cache payload overlapping the DEM
   most, read only; else `footprint_layers`), `resample_dem`, `build_model`
   (`city2stl/city_model.py::build_city_model`, true scale, `cache=False`), inversion
@@ -182,7 +182,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   (elements marked `data-need="<tool>"`), `setAutoScreen` (region load screens only when on, default on),
   `applyUi`, `openSheet`; persisted with `util.js::prefSet`. Design: `docs/design-guidelines.md`; mockups
   `Code/claude/mockups/2026-11-01-photo-label/`.
-- **Orientation (roof / wall / ground, wall facing, roof pitch, per building):** `city2stl/photo_label/orient.py` —
+- **Orientation (roof / wall / ground, wall facing, roof pitch, per building):** `photo_label/orient.py` —
   `camera_axes`, `backproject`, `normals`, `classify`, `building_summary`, `rasterize`; route
   `depth.py::depth_orient` (`_orient_source`, `_orient_ground`, side file `<stem>_orient.json`).
   Photo-depth scale: a/b from the body (Google fit), else the a/b saved in `<stem>_orient.json`, else
@@ -191,7 +191,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `test_route_fits_photo_depth_to_building_distances`.
   Page tab `or`: `tools/photo_label/static/orient.js::dvOrient`, `orHolder` (result on the Google entry, else on `dv.p`),
   `orDecode`, `orRgb`, `orSet`, `orMarks`, `orHover`; "Detail: Grid / Full" (`#oDetail`, `dv.detail`) sends `full: true`.
-  **Full-resolution roof / wall / ground:** `city2stl/photo_label/roofwall.py` - `roofwall_mask` (reads `<stem>_depth.npy`,
+  **Full-resolution roof / wall / ground:** `photo_label/roofwall.py` - `roofwall_mask` (reads `<stem>_depth.npy`,
   `_orient.json`, `_labels.npy`; CLI writes `<stem>_roofwall.png` + `.json`), `classify_full` (wide-stencil `orient.py::normals`
   `radius`/`step`), `vote` (per-building roof majority), `load_buildings` (region DEM + OSM, read-only), `refine` (SegFormer rules: sky / vegetation / water / vehicles = 0, non-building = ground only,
   edge gaps filled by same-group vote); route flag `depth.py::depth_orient` body `full`. Test:
@@ -199,7 +199,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 - **Depth view (photo / photo depth / Google depth / difference / edges tabs):** page only, `tools/photo_label/static/depth-view.js::dvLayer`, `drawBase`, `dvChrome`,
   `setTab`, `dvRefresh`, `dvLoadDepth`, `dvGoogle` (via `renderAt(cam, geoid, gridW)`), `dvFit`, `photoM`, `googleM`, `edgeGrad` (Sobel of depth / depth, p98 grey ramp, cached per fit on `dv.p.edge`; the "ed" tab), `edgeAt`, `turbo`, `divRgb`;
   server calls `/api/depth`, `/api/depth/compute`, `/api/depth/fit`.
-- **Register a photo against our own model (edges, no textures):** `city2stl/photo_label/register_model.py` -- `refine`, `ModelScene`, `model_wireframe`, `render_depth`, `visible_samples`, `photo_features`, `evaluate`; CLI `--region R --eval-panos|--eval-labels`, overlays in `runs/photo_label_model_register/`.
+- **Register a photo against our own model (edges, no textures):** `photo_label/register_model.py` -- `refine`, `ModelScene`, `model_wireframe`, `render_depth`, `visible_samples`, `photo_features`, `evaluate`; CLI `--region R --eval-panos|--eval-labels`, overlays in `runs/photo_label_model_register/`.
 - **Tests:** `tests/test_photo_label_server.py`, `tests/test_photo_label_regions.py`, `tests/test_photo_label_register.py`,
   `tests/test_photo_label_model.py`, `tests/test_photo_label_auto_pose.py`, `tests/test_photo_label_depth.py`,
   `tests/test_photo_label_orient.py`, `tests/test_photo_label_guesses.py`, `tests/test_photo_label_screen.py`,
@@ -208,7 +208,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 
 ## In the app: Tools > Photo solve (F-UNIFY Phase 4 part 3)
 - **Router and service:** `app/server/routers/photo.py` (routes under `/api/photo/`, list in its
-  docstring), `app/server/core/registration/photo_solve.py` (imports `city2stl.photo_label`, screening included:
+  docstring), `app/server/core/registration/photo_solve.py` (imports `photo_label`, screening included:
   `screen_start` / `screen_state`; `regions`, `solve`, `project`, `footprints`, `candidates`, `save_heights`, `commons_search`,
   `commons_add`, `add_photo`). Env: `MAP2STL_PHOTO_REGIONS_FILE`, `MAP2STL_PHOTO_ANNOTATIONS_DIR`.
 - **Page:** `app/client/static/js/vue/components/views/PhotoSolvePage.vue`; pure logic

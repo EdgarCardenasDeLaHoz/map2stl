@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from city2stl.skyline._pano.detect import (
+from skyline._pano.detect import (
     _dedup_matches,
     _smooth_matches_across_views,
     _smooth_pano_matches_against_views,

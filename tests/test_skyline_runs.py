@@ -71,7 +71,7 @@ def test_reports_endpoint_and_map(client, root):
 
 def test_spin_params_match_what_the_pipeline_sends(monkeypatch, tmp_path):
     """The estimate looks images up under the same cache key the pipeline stores them under."""
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     monkeypatch.setattr(sv, "_streetview_get", lambda url: (None, False))
     monkeypatch.setattr(sv, "_negative_cache_hit", lambda k: False)
@@ -89,7 +89,7 @@ def test_spin_params_match_what_the_pipeline_sends(monkeypatch, tmp_path):
 
 
 def test_estimate_counts_cached_and_paid(monkeypatch):
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     pts = [{"lat": 1, "lon": 2, "pitch": 0.0, "fov": 80.0, "pano_id": "a"},
            {"lat": 1, "lon": 2, "pitch": 0.0, "fov": 80.0, "pano_id": "a"},    # duplicate pano
@@ -135,7 +135,7 @@ def test_run_is_cache_only_without_the_flag(client, root, monkeypatch):
         (d / "heights.json").write_text(json.dumps({"buildings": []}))
         return {"region": region}
 
-    monkeypatch.setattr("city2stl.skyline.region_pdf._run_pipeline", fake)
+    monkeypatch.setattr("skyline.region_pdf._run_pipeline", fake)
     r = client.post("/api/skyline/runs", json={"region": "Cartagena"})
     assert r.status_code == 200
     j = _wait(client, r.json()["task_id"], "done")
@@ -147,7 +147,7 @@ def test_run_is_cache_only_without_the_flag(client, root, monkeypatch):
 
 def test_run_with_flag_allows_paid(client, root, monkeypatch):
     seen = {}
-    monkeypatch.setattr("city2stl.skyline.region_pdf._run_pipeline",
+    monkeypatch.setattr("skyline.region_pdf._run_pipeline",
                         lambda region, out, **k: seen.update(paid=gu.paid_allowed()) or {})
     r = client.post("/api/skyline/runs", json={"region": "Cartagena", "allow_paid_fetches": True})
     _wait(client, r.json()["task_id"], "done")
@@ -169,7 +169,7 @@ def test_progress_and_cancel_stop_at_the_next_boundary(client, root, monkeypatch
             stopped.set()
         raise AssertionError("ran past the cancel")
 
-    monkeypatch.setattr("city2stl.skyline.region_pdf._run_pipeline", fake)
+    monkeypatch.setattr("skyline.region_pdf._run_pipeline", fake)
     tid = client.post("/api/skyline/runs", json={"region": "Cartagena"}).json()["task_id"]
     assert reached.wait(5)
     j = client.get(f"/api/skyline/runs/{tid}").json()
@@ -211,7 +211,7 @@ def test_reports_sort_by_version_and_old_reports_have_no_tier(client, root):
 def test_estimate_floors_at_the_previous_reports_panoramas(root, monkeypatch):
     """Cartagena v20 used 5 distinct seeds; one saved viewpoint is cached, so the other 4
     count as paid (never understated), and the estimate says it is based on that report."""
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     d = root / "Cartagena_v20_agree"
     bs = json.loads((d / "heights.json").read_text())
@@ -232,7 +232,7 @@ def test_estimate_floors_at_the_previous_reports_panoramas(root, monkeypatch):
 
 
 def test_estimate_without_a_report_is_labelled_rough_and_counts_auto_points(monkeypatch):
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     monkeypatch.setattr(sr, "seed_points", lambda region: [
         {"lat": 1, "lon": 2, "pitch": 0.0, "fov": 80.0, "pano_id": None}])
@@ -257,7 +257,7 @@ def test_cache_only_run_does_not_block_a_paid_job_started_meanwhile(client, root
         seen["after"] = gu.paid_allowed()
         return {"region": region}
 
-    monkeypatch.setattr("city2stl.skyline.region_pdf._run_pipeline", fake)
+    monkeypatch.setattr("skyline.region_pdf._run_pipeline", fake)
     tid = client.post("/api/skyline/runs", json={"region": "Cartagena"}).json()["task_id"]
     assert reached.wait(5)
     other = []

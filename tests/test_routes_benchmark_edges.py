@@ -2,7 +2,7 @@
 import pytest
 
 from app.server.core.city import benchmark_scores as bs
-from city2stl.skyline import benchmark_geometry as bm_geo
+from skyline import benchmark_geometry as bm_geo
 
 
 @pytest.fixture

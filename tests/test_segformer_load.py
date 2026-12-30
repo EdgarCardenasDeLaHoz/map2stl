@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("transformers")   # the ml extra in pyproject.toml; CI runs without it
 
-from city2stl.skyline._core import segmentation as seg
+from skyline._core import segmentation as seg
 
 
 def _reset(monkeypatch):

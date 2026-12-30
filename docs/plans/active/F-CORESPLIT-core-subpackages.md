@@ -147,7 +147,7 @@ Listed per step above. No step touches `city2stl/` or `geo2stl/` code, only docs
   each carry one unmerged commit under `app/server/core/`; whoever merges later rebases
   across renames (git follows `git mv` for content, but new imports need rewriting).
   Land each step promptly and announce the order.
-- **`benchmark_scores.py`** loads `city2stl.skyline.scripts.10_benchmark` by name; unaffected
+- **`benchmark_scores.py`** loads `skyline.scripts.10_benchmark` by name; unaffected
   here, but F-SKYLINEPKG rewrites that string. Coordinate order if both run together.
 - **`printed_models.py` and any other `__file__` path math** shift by one directory level.
 

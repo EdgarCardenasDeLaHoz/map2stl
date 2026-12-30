@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-from city2stl.photo_label import mask_heights as mh  # noqa: E402
-from city2stl.skyline.photo_view import PinholeCamera  # noqa: E402
+from photo_label import mask_heights as mh  # noqa: E402
+from skyline.photo_view import PinholeCamera  # noqa: E402
 
 LAT, LON = 10.40, -75.55
 KX = mh.M_PER_DEG_LAT * math.cos(math.radians(LAT))

@@ -11,12 +11,12 @@ import pytest
 
 matplotlib.use("Agg")
 
-from city2stl.skyline import tier_display as td  # noqa: E402
-from city2stl.skyline.html_report import (  # noqa: E402
+from skyline import tier_display as td  # noqa: E402
+from skyline.html_report import (  # noqa: E402
     _segments_table_html,
     render_region_index,
 )
-from city2stl.skyline.report_index import parse_pano_rows  # noqa: E402
+from skyline.report_index import parse_pano_rows  # noqa: E402
 
 SQUARE = [[-75.55, 10.40], [-75.5499, 10.40], [-75.5499, 10.4001], [-75.55, 10.4001],
           [-75.55, 10.40]]
@@ -182,7 +182,7 @@ class TestPdfHeightsPage:
     def test_page_draws_tier_map_and_licence(self, rows, tmp_path):
         from matplotlib.backends.backend_pdf import PdfPages
 
-        from city2stl.skyline._region_render._pages import (
+        from skyline._region_render._pages import (
             _render_heights_page,
             render_tier_map_png,
         )

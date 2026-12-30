@@ -1,7 +1,7 @@
 """SKYLINE_LOCAL_DIR routes the single-use skyline caches out of runs/."""
 from __future__ import annotations
 
-from city2stl.skyline import local_dirs
+from skyline import local_dirs
 
 
 def test_default_is_runs(monkeypatch):
@@ -22,7 +22,7 @@ def test_blank_env_is_unset(monkeypatch):
 def test_cache_paths_follow_a_per_run_config(tmp_path):
     """The Street View, satellite and benchmark folders are read at call time, so a run's
     ``SkylineConfig.local_dir`` override (not only the import-time env) reaches them."""
-    from city2stl.skyline import benchmark, config, satellite_image, streetview_io
+    from skyline import benchmark, config, satellite_image, streetview_io
 
     cfg = config.SkylineConfig(local_dir=str(tmp_path))
     with config.use(cfg):

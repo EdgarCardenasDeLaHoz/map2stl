@@ -13,9 +13,9 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import footprint_detect as fd
-from city2stl.skyline import photo_view as pv
-from city2stl.skyline._pano import roof_fit
+from skyline import footprint_detect as fd
+from skyline import photo_view as pv
+from skyline._pano import roof_fit
 
 LAT0, LON0 = 37.18, -3.59
 KX = fd.M_PER_DEG_LAT * math.cos(math.radians(LAT0))

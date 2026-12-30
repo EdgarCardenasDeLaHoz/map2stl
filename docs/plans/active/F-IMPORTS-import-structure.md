@@ -19,7 +19,7 @@ moves (F-CORESPLIT, F-SKYLINEPKG, F-PHOTOLABEL, F-SPLITFILES, F-TESTLAYOUT) so i
 ## Evidence
 
 AST scan of every first-party `.py` outside `tests/` on 2026-12-30 (paths are pre-move; the
-steps use the post-move names, e.g. `city2stl.skyline` becomes `skyline`).
+steps use the post-move names, e.g. `skyline` becomes `skyline`).
 
 - **Upward edges (5), all scheduled for removal elsewhere:**
   `app/server/core/export/export_params.py:281` imports `app.server.routers.composite`

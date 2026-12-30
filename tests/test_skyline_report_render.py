@@ -1,7 +1,7 @@
-"""The shared report shell (``city2stl.skyline.report_render``)."""
+"""The shared report shell (``skyline.report_render``)."""
 from __future__ import annotations
 
-from city2stl.skyline.report_render import body_h1_css, kv_rows, page
+from skyline.report_render import body_h1_css, kv_rows, page
 
 
 def test_page_shell():

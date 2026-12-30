@@ -1,7 +1,7 @@
 # F-WEB2 — Skyline photos from Wikimedia Commons, with a solved camera
 
 **Status**: in progress (user-requested 2026-10-04; Miami first)
-**Builds on**: F-WEB1 (`city2stl/skyline/web_image_seed.py`), F-SKYBENCH (the yardstick)
+**Builds on**: F-WEB1 (`skyline/web_image_seed.py`), F-SKYBENCH (the yardstick)
 
 ## Goal
 
@@ -24,7 +24,7 @@ Why now (2026-10-04):
 
 1. **Relative metrics in the benchmark** (`benchmark.py::score_buildings`): pair order and Spearman
    per view and per city, beside the metre errors. Done first: it is the yardstick for the rest.
-2. **Commons finder** (`city2stl/skyline/commons_photos.py`): the city's "skyline" categories →
+2. **Commons finder** (`skyline/commons_photos.py`): the city's "skyline" categories →
    files with camera location, EXIF focal length (35 mm equivalent → FOV), compass direction,
    date, size, licence and author. Rank: located, taken after the survey, ≥ 2000 px, daytime,
    compass present. Download the top N (default 5) at ~4000 px into `runs/commons_cache/`.
@@ -39,7 +39,7 @@ Why now (2026-10-04):
 
 ## Target files
 
-- New: `city2stl/skyline/commons_photos.py`, `tests/test_skyline_commons.py`.
+- New: `skyline/commons_photos.py`, `tests/test_skyline_commons.py`.
 - Edited: `benchmark.py` (relative metrics), `web_image_seed.py` (Commons pose when present),
   `_core/height.py` or a new `_core/camera_fit.py` (h, φ fit), `sites/miami.json` (opt-in flag),
   skyline README / STATUS, `docs/INDEX.md`.

@@ -46,7 +46,7 @@ Links are relative to `map2stl/docs/`.
 - [history/](history/README.md) — finished, abandoned or superseded work (audits, refactors, ML height training). Not how the code works now.
 
 **Outside `map2stl/docs/`**
-- Skyline (street-view heights): `map2stl/city2stl/skyline/README.md` (the one skyline doc), `map2stl/city2stl/skyline/docs/STATUS.md`.
+- Skyline (street-view heights): `map2stl/skyline/README.md` (the one skyline doc), `map2stl/skyline/docs/STATUS.md`.
 - numpy2stl: `numpy2stl/README.md`, registration usage `numpy2stl/docs/registration.md`, registration design `numpy2stl/src/numpy2stl/registration/docs/ARCHITECTURE.md`.
 - Checkpoints on disk and which are live: `map2stl/models/README.md` (only the roof-shape GBM runs; no CNN height model at runtime).
 - Session state (unversioned): `claude/memory-bank/activeContext.md`.
@@ -69,7 +69,7 @@ Paths in this part are relative to `map2stl/`.
 | Building heights | [reference/height-providers.md](reference/height-providers.md), `city2stl/height/` |
 | Roofs, building parts, landmarks | `city2stl/roofs.py`, `city2stl/landmarks.py`, `city2stl/city_model.py` (`drop_building_copies`: churches/towers/fortifications copies of buildings; keeps the copy of an `is_open_enclosure`) |
 | Plate registration / align tool | [Registration locator](index/numpy2stl-registration.md), `city2stl/registration/`, numpy2stl `registration/` |
-| Skyline (street-view heights) | `city2stl/skyline/README.md` |
+| Skyline (street-view heights) | `skyline/README.md` |
 | User guides (/guides) | `docs/guides/*.md` (content), `app/server/routers/guides.py` (rendering) |
 | Tests | `tests/conftest.py`, the matching `tests/test_*.py`; JS tests in `tests/js/`; while developing `scripts/quicktest.py` (affected tests only) |
 
@@ -142,7 +142,7 @@ Rows live in one page per area (each opens with a scope line). Pick the area, op
 | Frontend, guides and reports pages, Python SDK (function index: [reference/frontend-modules.md](reference/frontend-modules.md)) | [index/frontend-sdk.md](index/frontend-sdk.md) |
 | numpy2stl meshes, registration, plates, align tool | [index/numpy2stl-registration.md](index/numpy2stl-registration.md) |
 | Skyline (street-view building heights) | [index/skyline.md](index/skyline.md) |
-| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D, pano strip camera (`city2stl/skyline/pano_camera.py::PanoCamera`, `fit_col0_heading`, `seeds.py::_seed_strip_pose`, `_solve_pano`), per-building pipeline heights (`footprints.py::load_heights`, `apply_heights`, `photo_view.py::drawn_height`, `tools/photo_label/static/map2d.js::heightText`) | [index/photo-label.md](index/photo-label.md) |
+| Photo-label tool: photo pairing, camera solve, Google 3D registration, our model over Google 3D, pano strip camera (`skyline/pano_camera.py::PanoCamera`, `fit_col0_heading`, `seeds.py::_seed_strip_pose`, `_solve_pano`), per-building pipeline heights (`footprints.py::load_heights`, `apply_heights`, `photo_view.py::drawn_height`, `tools/photo_label/static/map2d.js::heightText`) | [index/photo-label.md](index/photo-label.md) |
 | Entry points, scripts, tests, tooling | [index/entry-points.md](index/entry-points.md) |
 
 Most-used direct pointers

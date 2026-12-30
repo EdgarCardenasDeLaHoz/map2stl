@@ -1,4 +1,4 @@
-"""city2stl/photo_label/auto_pose.py (was tools/photo_label/auto_pose.py): skyline from a photo, DEM horizon, start-pose search."""
+"""photo_label/auto_pose.py (was tools/photo_label/auto_pose.py): skyline from a photo, DEM horizon, start-pose search."""
 from __future__ import annotations
 
 import math
@@ -7,8 +7,8 @@ import types
 import numpy as np
 import pytest
 
-from city2stl.photo_label import auto_pose as ap
-from city2stl.skyline.photo_view import PinholeCamera, dirs_of
+from photo_label import auto_pose as ap
+from skyline.photo_view import PinholeCamera, dirs_of
 
 LAT0, LON0, CELL = 37.0, -3.5, 0.0003
 N = 400

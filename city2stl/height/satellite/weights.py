@@ -5,7 +5,7 @@ Source: scratchpad ``satellite_cities/validation.md`` (LiDAR truth, 1,794 buildi
 Chicago multi-date WorldView stereo, 882 buildings). Bands are by the *measured* height, which is
 what fusion sees. ``None``: the reading is dropped.
 
-Pure: no I/O, no numpy. ``city2stl.skyline.footprint_detect.satellite_sigma_log`` delegates here.
+Pure: no I/O, no numpy. ``skyline.footprint_detect.satellite_sigma_log`` delegates here.
 """
 
 from __future__ import annotations

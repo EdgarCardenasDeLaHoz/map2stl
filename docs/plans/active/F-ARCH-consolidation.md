@@ -12,7 +12,7 @@ never import `app.*`.
 
 | Capability | Today | Home |
 |---|---|---|
-| Mesh → heightmap | `stl2numpy.mesh_to_heightmap` (binning), `city2stl/skyline/height/stl_import` (ray-cast + bbox), `building_simplify/_io._rasterize_mesh` | `numpy2stl.stl2numpy.heightmap(method="bin"\|"raycast")`; `geo2stl.raster.georef_heightmap` for the bbox mapping |
+| Mesh → heightmap | `stl2numpy.mesh_to_heightmap` (binning), `skyline/height/stl_import` (ray-cast + bbox), `building_simplify/_io._rasterize_mesh` | `numpy2stl.stl2numpy.heightmap(method="bin"\|"raycast")`; `geo2stl.raster.georef_heightmap` for the bbox mapping |
 | Decimation | `stl2numpy/reduction` (2 fallback chains), `building_simplify/decimate`, `processing/simplify` | `numpy2stl.processing.decimate` + lossless `simplify` (verify wrapper moved from city_model) |
 | `simplify_surface` | `numpy2stl/src/numpy2stl/core/solid.py`, `numpy2stl/src/numpy2stl/processing/simplify.py` | core only |
 | Raster → polygons, terrain residual, building mask | `registration/align/segmentation`, `tools/align_tool/plate_vectors` | `numpy2stl.raster.{vectorize,segment}` (fixes processing → registration) |
@@ -25,7 +25,7 @@ never import `app.*`.
 | Satellite tiles | `geo2stl/sat2stl` (base64 JPEG), `city2stl/roof_tiles`, `skyline/satellite_image` (tile math ×3) | `geo2stl.imagery.fetch_rgb` + tile math |
 | DEM fetch / OpenTopography | `geo2stl/dem`, routing/fallback inside `app/server/routers/terrain.py`, provider copies, align tool | `geo2stl.dem.fetch_dem` + `opentopo` |
 | GeoTIFF bytes → array | 6 copies | `geo2stl.raster.read_geotiff` |
-| Height providers, registry, merge | `city2stl/skyline/height/*`, `app/server/core/city/height/service.py` | `city2stl.height/` (out of skyline); app keeps async glue |
+| Height providers, registry, merge | `skyline/height/*`, `app/server/core/city/height/service.py` | `city2stl.height/` (out of skyline); app keeps async glue |
 | Caches | `app/server/core/storage/cache.py` (imported by libraries), numpy2stl `_paths`, 8 hand-rolled npz caches | `geo2stl.cache`; `numpy2stl.utils.cache` |
 | Booleans | `processing/boolean` (float64), `city_model` (float32) | public `processing.boolean.{to_manifold,from_manifold,union}` |
 | Mesh I/O | numpy2stl `io`, raw `trimesh.load`/`export` in app, tools | `numpy2stl.io.load_trimesh` (public) + `write_mesh` |
@@ -107,7 +107,7 @@ edited values first, DEM handle otherwise) instead of the raw handle.
 - 2026-09-27 — steps 2–4 done. (2) `geo2stl/cache.py` holds `CACHE_ROOT`, TTLs, key helpers
   and the array/OSM cache; `app/server/core/storage/cache.py` keeps pruning/clear/migration and
   re-exports the rest (`CACHE_ROOT` forwarded live). Tests patch `geo2stl.cache.CACHE_ROOT`.
-  (3) `city2stl/skyline/height/` → `city2stl/height/`; `city2stl/skyline/height/__init__.py` is a
+  (3) `skyline/height/` → `city2stl/height/`; `skyline/height/__init__.py` is a
   one-release re-export shim. (4) registry, selection and `enhance_city_data` in
   `city2stl/height/service.py`; the app keeps the async `/api/height/*` glue and passes its
   OpenTopography key in. `skyline/region_data` reads the regions table read-only via
@@ -138,8 +138,8 @@ edited values first, DEM handle otherwise) instead of the raw handle.
   the key and dataset table from geo2stl; `app/server/routers/auth.py` calls `opentopo.set_api_key` instead
   of rebinding module privates. nDSM / 3DEP providers request through `opentopo.request_geotiff`
   and fall back to the geo2stl key. `google_3d._get_api_key` → public `get_api_key`. Violation 6:
-  `reports.py` reads the region-report rows through `city2stl.skyline.report_index` (shared with
-  `city2stl/skyline/scripts/build_landing_page.py`), not the script.
+  `reports.py` reads the region-report rows through `skyline.report_index` (shared with
+  `skyline/scripts/build_landing_page.py`), not the script.
 - 2026-09-27 — step 8 (tool dedupes), the identical-behaviour part: `geo2stl.osm.overpass_query`
   (+ `overpass_wait` / `overpass_backoff`, one pacing clock per process) replaces the raw
   Overpass loops in `align_tool/locate._overpass` and `osm_model._nodes` (both pass their own

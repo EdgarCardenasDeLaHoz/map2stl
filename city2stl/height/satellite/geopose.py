@@ -5,7 +5,7 @@ It gives an *independent* per-footprint height. Two uses, both in this package:
 
 - a satellite reading of method ``geopose`` (:func:`to_reading`, ``readings.footprint_readings``;
   ``weights.sigma_log`` gives it a conservative sigma; it is not a ``SUPPORT_MIN_CONF`` method in
-  ``city2stl/skyline``, so it cannot publish a height on its own);
+  ``skyline``, so it cannot publish a height on its own);
 - the tall gate of ``measure.search_cap`` (a footprint whose ``geopose`` height is over
   ``HINT_TALL_M`` is searched up to ``HINT_TALL_CAP_M``). The gate is **off** until scored
   (``measure.GEOPOSE_GATE``).

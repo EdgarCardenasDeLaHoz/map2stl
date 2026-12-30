@@ -1,7 +1,7 @@
 """photo_solve.py — the Photo solve page's service: regions, photos, pairs, camera solve, heights.
 
 One implementation, shared with the standalone pairing tool (``tools/photo_label/server.py``):
-both call the ``city2stl.photo_label`` package (regions, photos, camera solve, start poses) on a
+both call the ``photo_label`` package (regions, photos, camera solve, start poses) on a
 per-region ``Config``; this module adds only what the page needs on top (a status per photo, an upload, the heights table, a footprint
 window for the map, the Commons search). No Google request is made from here: the tool's
 Google 3D proxy, its 3D map mode and the render-based ``api_register_step`` are not exposed, and
@@ -23,14 +23,14 @@ import re
 import threading
 from pathlib import Path
 
-from city2stl.photo_label import footprints as _footprints
-from city2stl.photo_label import paths as _paths
-from city2stl.photo_label import photos as _photos
-from city2stl.photo_label import regions as _regions_mod
-from city2stl.photo_label import screening as _screening
-from city2stl.photo_label import solve as _solve
-from city2stl.skyline.camera_solver import M_PER_DEG_LAT
-from city2stl.skyline.photo_view import building_height
+from photo_label import footprints as _footprints
+from photo_label import paths as _paths
+from photo_label import photos as _photos
+from photo_label import regions as _regions_mod
+from photo_label import screening as _screening
+from photo_label import solve as _solve
+from skyline.camera_solver import M_PER_DEG_LAT
+from skyline.photo_view import building_height
 
 MAX_UPLOAD = 40 * 1024 * 1024
 UPLOAD_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -310,7 +310,7 @@ def _bbox(c) -> tuple[float, float, float, float]:
 
 def commons_search(region: str, limit: int = 12) -> list[dict]:
     """Located skyline photos of the region on Wikimedia Commons (network: the Commons API only)."""
-    from city2stl.skyline import commons_photos as cp
+    from skyline import commons_photos as cp
     c = cfg(region)
     label = regions()._specs[region]["label"]
     found = cp.find_skyline_photos(label, _bbox(c), max_photos=limit)
@@ -323,7 +323,7 @@ def commons_add(region: str, url: str, title: str) -> dict:
     """Download one Commons photo (a ``upload.wikimedia.org`` URL only) into the region's photo folder."""
     import requests
 
-    from city2stl.skyline import commons_photos as cp
+    from skyline import commons_photos as cp
     if not re.match(r"^https://upload\.wikimedia\.org/", url):
         raise ValueError("Only Wikimedia Commons images can be added this way")
     r = requests.get(url, headers={"User-Agent": cp.UA}, timeout=cp.TIMEOUT_S)

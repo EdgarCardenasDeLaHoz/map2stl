@@ -5,16 +5,16 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from city2stl.skyline._core.height import _seed_from_view_name, aggregate_building_heights
-from city2stl.skyline._core.projection import _project_building
-from city2stl.skyline._core.registration import (
+from skyline._core.height import _seed_from_view_name, aggregate_building_heights
+from skyline._core.projection import _project_building
+from skyline._core.registration import (
     _cull_occluded_projections,
     _match_projections_to_peaks,
     match_segments_to_buildings,
 )
-from city2stl.skyline._core.skyline import detect_building_silhouettes
-from city2stl.skyline._core.types import BuildingRecord, RegisteredBuildingEstimate, Viewpoint
-from city2stl.skyline.streetview_io import _parse_streetview_url
+from skyline._core.skyline import detect_building_silhouettes
+from skyline._core.types import BuildingRecord, RegisteredBuildingEstimate, Viewpoint
+from skyline.streetview_io import _parse_streetview_url
 
 
 def _vp(heading: float = 0.0, fov: float = 80.0, w: int = 960, h: int = 540) -> Viewpoint:
@@ -371,7 +371,7 @@ class TestAggregateBuildingHeights:
 # ── _fill_enclosed_holes (audit 2026-10-05) ──────────────────────────────────
 
 def test_fill_enclosed_holes_with_building_in_top_left_corner():
-    from city2stl.skyline._core.segmentation import _fill_enclosed_holes
+    from skyline._core.segmentation import _fill_enclosed_holes
 
     b = np.zeros((90, 90), np.uint8)
     b[:, :30] = 255                 # near tower at the left edge, covers (0, 0)
@@ -397,7 +397,7 @@ def _far_skyline_masks(h=120, w=200, band=(50, 55), x_bld=(0, 200)):
 
 
 def test_skyline_column_share_far_skyline_is_a_thin_band_in_every_column():
-    from city2stl.skyline._core.segmentation import skyline_column_share
+    from skyline._core.segmentation import skyline_column_share
 
     sky, bld = _far_skyline_masks()
     assert bld.mean() < 0.05                     # under the 5 % building-coverage floor
@@ -405,7 +405,7 @@ def test_skyline_column_share_far_skyline_is_a_thin_band_in_every_column():
 
 
 def test_skyline_column_share_counts_only_columns_with_a_building_under_the_sky():
-    from city2stl.skyline._core.segmentation import skyline_column_share
+    from skyline._core.segmentation import skyline_column_share
 
     sky, bld = _far_skyline_masks(x_bld=(0, 100))
     assert skyline_column_share(sky, bld) == 0.5     # the bay half: sky meets water
@@ -419,7 +419,7 @@ def test_skyline_column_share_counts_only_columns_with_a_building_under_the_sky(
 
 
 def test_skyline_column_share_without_sky_or_buildings_is_zero():
-    from city2stl.skyline._core.segmentation import skyline_column_share
+    from skyline._core.segmentation import skyline_column_share
 
     h, w = 60, 80
     assert skyline_column_share(np.zeros((h, w), bool), np.ones((h, w), bool)) == 0.0   # a wall
@@ -429,7 +429,7 @@ def test_skyline_column_share_without_sky_or_buildings_is_zero():
 
 
 def test_pano_screen_passes_a_far_skyline_below_the_coverage_cut():
-    from city2stl.skyline._pano.orchestrator import SKYLINE_COLUMNS_PASS, _passes_pano_screen
+    from skyline._pano.orchestrator import SKYLINE_COLUMNS_PASS, _passes_pano_screen
 
     assert _passes_pano_screen(0.043, 1.0, 0.05)          # Boston's Charles River view
     assert _passes_pano_screen(0.159, 0.51, 0.165)        # Benidorm across the bay

@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import floor_bands as fl
-from city2stl.skyline import footprint_detect as fd
+from skyline import floor_bands as fl
+from skyline import footprint_detect as fd
 
 F_PX = 1192.0                     # ~20.8 px/deg, the elevated hi-res captures
 CAM_H = 120.0
@@ -197,7 +197,7 @@ def test_sphere_pano_pitch_rows_agree():
     (250 m, 120 m below) crosses the seam between the -18 and -36 rows. Only the headings
     around the building are rendered (sphere_pano leaves the other columns black)."""
     pytest.importorskip("cv2")
-    from city2stl.skyline._pano import elevated as el
+    from skyline._pano import elevated as el
 
     rng = np.random.default_rng(1)
     d, n_up, fov, size = 250.0, 12, 30.0, 640
@@ -431,7 +431,7 @@ def _pose_entries(shift=(10.0, -5.0), storey=3.2, n=40, seed=0):
 
 
 def test_pose_check_recovers_the_camera_offset():
-    from city2stl.skyline.floor_bands import pose_check
+    from skyline.floor_bands import pose_check
     chk = pose_check(_pose_entries())
     assert chk["n"] == 40
     assert chk["storey_m"] == pytest.approx(3.2, abs=0.05)
@@ -441,7 +441,7 @@ def test_pose_check_recovers_the_camera_offset():
 
 
 def test_pose_check_drops_an_outlier_and_needs_enough_counts():
-    from city2stl.skyline.floor_bands import POSE_CHECK_MIN, pose_check
+    from skyline.floor_bands import POSE_CHECK_MIN, pose_check
     ents = _pose_entries(n=30, seed=1)
     ents[0] = {**ents[0], "storey_m": 4.9}                  # a miscounted building
     chk = pose_check(ents)

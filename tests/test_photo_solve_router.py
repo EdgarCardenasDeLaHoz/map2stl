@@ -57,8 +57,8 @@ def region(tmp_path, monkeypatch):
 
 
 def test_screening_runs_from_the_package():
-    """Screening moved into city2stl.photo_label with the merge of TM: the page no longer loads the tool server."""
-    from city2stl.photo_label import screening
+    """Screening moved into photo_label with the merge of TM: the page no longer loads the tool server."""
+    from photo_label import screening
     assert ps._screening is screening and not hasattr(ps, "tool")
 
 

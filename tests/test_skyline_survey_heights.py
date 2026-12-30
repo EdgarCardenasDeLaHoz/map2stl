@@ -8,10 +8,10 @@ from rasterio.transform import from_bounds
 
 from city2stl.height.providers import survey
 from city2stl.height.providers._survey import SurveyError
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
-from city2stl.skyline import benchmark_truth as bm_truth
-from city2stl.skyline import survey_heights as sh
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
+from skyline import benchmark_truth as bm_truth
+from skyline import survey_heights as sh
 
 # two 30 x 30 m blocks in Benidorm, ~200 m apart (one tile)
 LAT, LON = 38.535, -0.13

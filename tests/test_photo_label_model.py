@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
-from city2stl.photo_label import model_glb as mg  # noqa: E402
+from photo_label import model_glb as mg  # noqa: E402
 
 LAT0, LON0 = 37.17, -3.60
 M_LAT = 111_320.0
@@ -34,7 +34,7 @@ def dem(tmp_path_factory):
     import rasterio
     from rasterio.transform import from_bounds
 
-    from city2stl.skyline import photo_view
+    from skyline import photo_view
 
     n = 120
     half_e, half_n = 600.0 / M_LON, 600.0 / M_LAT

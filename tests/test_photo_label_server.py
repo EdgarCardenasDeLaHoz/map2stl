@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from city2stl.skyline import camera_solver as cs
+from skyline import camera_solver as cs
 
 SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
 LAT0, LON0 = 37.17, -3.60
@@ -162,7 +162,7 @@ def _flat_cfg(tmp_path, mod):
 
 
 def test_terrain_solve_and_project(tmp_path):
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     mod = _load()
     cfg = _flat_cfg(tmp_path, mod)
     cam = pv.PinholeCamera(LAT0, LON0, 740.0, 10.0, -6.0, 0.0, 450.0, 800, 600)
@@ -206,7 +206,7 @@ def _prism_fc(boxes):
 
 
 def test_project_buildings_hides_occluded_and_clips_near_plane():
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     _load()
     import terrain_solve as ts
     cam = pv.PinholeCamera(LAT0, LON0, 705.0, 0.0, 0.0, 0.0, 600.0, 640, 480)
@@ -226,8 +226,8 @@ def test_project_buildings_hides_occluded_and_clips_near_plane():
 
 def test_roof_height_prior_recovers_camera():
     """Labels clicked on roof tops: terrain-height projection biases the camera, the prior does not."""
-    from city2stl.skyline import camera_solver as cs
-    from city2stl.skyline import photo_view as pv
+    from skyline import camera_solver as cs
+    from skyline import photo_view as pv
     dem = lambda lat, lon: 700.0 + 0.0 * np.asarray(lat, float)  # noqa: E731
     cam = pv.PinholeCamera(LAT0, LON0, 740.0, 10.0, -6.0, 0.0, 450.0, 800, 600)
     spots = [(-300, 1500), (-100, 1400), (250, 1800), (700, 1600), (500, 1500), (-250, 1200),
@@ -257,7 +257,7 @@ def test_roof_height_prior_recovers_camera():
 def test_fixed_label_heights_pin_the_camera():
     """Skyline pairs carry `height_m` (the report's building top): the fit holds it instead of fitting it,
     so pairs projected from a known pose cannot be explained away by free heights while the pose drifts."""
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     ts = _load().ts
     dem = lambda lat, lon: 700.0 + 0.0 * np.asarray(lat, float)  # noqa: E731
     cam = pv.PinholeCamera(LAT0, LON0, 740.0, 10.0, -6.0, 0.0, 450.0, 800, 600)
@@ -279,7 +279,7 @@ def test_fixed_label_heights_pin_the_camera():
 
 
 def test_building_height_tags():
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     assert pv.building_height({"height": "12 m"}) == 12.0
     assert pv.building_height({"levels": "4"}) == 12.0
     assert pv.building_height({}) == 9.0
@@ -403,7 +403,7 @@ def test_tiles_injects_key_and_strips_client_key(tiles):
 
 
 def test_tiles_503_without_key(tiles):
-    from city2stl.photo_label.paths import DEFAULT_DEM
+    from photo_label.paths import DEFAULT_DEM
     if not DEFAULT_DEM.is_file():
         pytest.skip("needs the Granada DEM in the local cache")
     start, calls, _, _ = tiles
@@ -615,7 +615,7 @@ def test_region_heights_reach_served_footprints(tmp_path):
 
 
 def test_project_buildings_outlines_withheld_at_measured_height():
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     _load()
     import terrain_solve as ts
     cam = pv.PinholeCamera(LAT0, LON0, 705.0, 0.0, 0.0, 0.0, 600.0, 640, 480)
@@ -632,7 +632,7 @@ def test_project_buildings_outlines_withheld_at_measured_height():
 
 
 def test_measured_outline_is_occlusion_tested():
-    from city2stl.skyline import photo_view as pv
+    from skyline import photo_view as pv
     _load()
     import terrain_solve as ts
     cam = pv.PinholeCamera(LAT0, LON0, 705.0, 0.0, 0.0, 0.0, 600.0, 640, 480)

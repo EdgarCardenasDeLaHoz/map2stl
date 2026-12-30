@@ -27,7 +27,7 @@ and how `setup-venv.ps1` and CI install them.
   (rasterio, h5py), `mesh` (trimesh, rtree), `registration` (matplotlib, ...). map2stl lists
   `triangle`, `pymeshlab`, `rtree`, `h5py` only because numpy2stl needs them.
 - **Import scan** (AST, top-level names, 2026-12-30; groups: app, geo2stl, city2stl,
-  city2stl/skyline, city2stl/photo_label, tools, tools/ml, tests):
+  skyline, photo_label, tools, tools/ml, tests):
   - Core, imported by app/geo2stl/city2stl: numpy, scipy, PIL, cv2, shapely, trimesh,
     requests, fastapi, starlette, pydantic, uvicorn, orjson, markdown, IPython (app 2,
     `app/session/terrain_session.py`), pandas, geopandas, osmnx, rasterio, skimage, pyarrow,

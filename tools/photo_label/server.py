@@ -13,7 +13,7 @@ Serves the pairing page and a few JSON endpoints:
     GET  /api/footprints  OSM building footprints as GeoJSON (from a cached Overpass JSON)
     GET  /api/labels      saved pairs for ?photo=<rel>
     GET  /api/skyline     read-only skyline pairs of a seed strip, ?photo=<rel> (never saved)
-    POST /api/labels      save pairs to city2stl/skyline/sites/annotations/<region>_<photo>.json
+    POST /api/labels      save pairs to skyline/sites/annotations/<region>_<photo>.json
     POST /api/solve       camera fit on the pairs: terrain fit (camera_solver.solve_terrain, DEM
                           from --dem) seeded by camera_solver.solve_pose, which is the answer
                           when no DEM covers the labels; plus predicted columns of named
@@ -113,7 +113,7 @@ if str(REPO_ROOT) not in sys.path:
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-# The library lives in city2stl.photo_label (F-UNIFY Phase 3); this file is the HTTP layer and
+# The library lives in photo_label (F-UNIFY Phase 3); this file is the HTTP layer and
 # binds those functions as its api_* routes under their old names.
 import terrain_solve as ts  # noqa: E402,F401  (tests reach it as server.ts)
 import tiles  # noqa: E402  (the handler calls tiles.urlopen, which tests replace)
@@ -127,27 +127,27 @@ from tiles import (  # noqa: E402,F401
     tiles_upstream_url,
 )
 
-from city2stl.photo_label.depth import (  # noqa: E402
+from photo_label.depth import (  # noqa: E402
     depth_compute as api_depth_compute,
 )
-from city2stl.photo_label.depth import (  # noqa: E402
+from photo_label.depth import (  # noqa: E402
     depth_fit as api_depth_fit,
 )
-from city2stl.photo_label.depth import (  # noqa: E402
+from photo_label.depth import (  # noqa: E402
     depth_info as api_depth,
 )
-from city2stl.photo_label.depth import (  # noqa: E402
+from photo_label.depth import (  # noqa: E402
     depth_orient as api_depth_orient,
 )
-from city2stl.photo_label.footprints import (  # noqa: E402,F401
+from photo_label.footprints import (  # noqa: E402,F401
     apply_heights,
     geojson_footprints,
     load_heights,
     name_at,
     overpass_to_geojson,
 )
-from city2stl.photo_label.modelapi import model_info as api_model_info  # noqa: E402
-from city2stl.photo_label.paths import (  # noqa: E402,F401
+from photo_label.modelapi import model_info as api_model_info  # noqa: E402
+from photo_label.paths import (  # noqa: E402,F401
     ANNOTATIONS,
     IMG_EXT,
     REGIONS_FILE,
@@ -161,16 +161,16 @@ from city2stl.photo_label.paths import (  # noqa: E402,F401
     photo_rel,
     safe_photo,
 )
-from city2stl.photo_label.paths import photo_files as _photo_files  # noqa: E402,F401
-from city2stl.photo_label.photos import get_labels as api_get_labels  # noqa: E402
-from city2stl.photo_label.photos import get_skyline as api_get_skyline  # noqa: E402
-from city2stl.photo_label.photos import (  # noqa: E402,F401
+from photo_label.paths import photo_files as _photo_files  # noqa: E402,F401
+from photo_label.photos import get_labels as api_get_labels  # noqa: E402
+from photo_label.photos import get_skyline as api_get_skyline  # noqa: E402
+from photo_label.photos import (  # noqa: E402,F401
     list_photos,
     load_flags,
 )
-from city2stl.photo_label.photos import photo_flag as api_photo_flag  # noqa: E402
-from city2stl.photo_label.photos import save_labels as api_save_labels  # noqa: E402
-from city2stl.photo_label.regions import (  # noqa: E402,F401
+from photo_label.photos import photo_flag as api_photo_flag  # noqa: E402
+from photo_label.photos import save_labels as api_save_labels  # noqa: E402
+from photo_label.regions import (  # noqa: E402,F401
     KEY_VAR,
     Config,
     Regions,
@@ -178,23 +178,23 @@ from city2stl.photo_label.regions import (  # noqa: E402,F401
     build_regions,
     load_regions,
 )
-from city2stl.photo_label.screening import _screen_region  # noqa: E402,F401
-from city2stl.photo_label.screening import photos_screen as api_photos_screen  # noqa: E402
-from city2stl.photo_label.screening import (  # noqa: E402
+from photo_label.screening import _screen_region  # noqa: E402,F401
+from photo_label.screening import photos_screen as api_photos_screen  # noqa: E402
+from photo_label.screening import (  # noqa: E402
     photos_screen_state as api_photos_screen_state,
 )
-from city2stl.photo_label.seeds import (  # noqa: E402,F401
+from photo_label.seeds import (  # noqa: E402,F401
     PANO_CAM_HEIGHT_M,
     _tag_candidates,
     pano_seed,
     photo_focal_35mm,
     photo_hints,
 )
-from city2stl.photo_label.solve import _camera, start_view  # noqa: E402,F401
-from city2stl.photo_label.solve import project as api_project  # noqa: E402
-from city2stl.photo_label.solve import register_candidates as api_register_candidates  # noqa: E402
-from city2stl.photo_label.solve import register_step as api_register_step  # noqa: E402
-from city2stl.photo_label.solve import solve as api_solve  # noqa: E402
+from photo_label.solve import _camera, start_view  # noqa: E402,F401
+from photo_label.solve import project as api_project  # noqa: E402
+from photo_label.solve import register_candidates as api_register_candidates  # noqa: E402
+from photo_label.solve import register_step as api_register_step  # noqa: E402
+from photo_label.solve import solve as api_solve  # noqa: E402
 
 _CLIENT_GONE = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
 MAX_BODY = 32 * 1024 * 1024   # /api/register/step carries a render and a depth grid (base64)

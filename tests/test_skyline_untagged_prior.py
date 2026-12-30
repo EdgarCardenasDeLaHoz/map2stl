@@ -8,14 +8,14 @@ from shapely.geometry import Polygon
 
 pytest.importorskip("sklearn")
 
-from city2stl.skyline import benchmark as bm  # noqa: E402
-from city2stl.skyline import untagged_prior as up  # noqa: E402
-from city2stl.skyline._core.height import (  # noqa: E402
+from skyline import benchmark as bm  # noqa: E402
+from skyline import untagged_prior as up  # noqa: E402
+from skyline._core.height import (  # noqa: E402
     UNTAGGED_FALLBACK_M,
     untagged_fallback,
     withhold_untagged_street_view,
 )
-from city2stl.skyline._core.types import BuildingRecord  # noqa: E402
+from skyline._core.types import BuildingRecord  # noqa: E402
 
 LAT0, LON0 = 25.77, -80.19
 KX = 111_320.0 * math.cos(math.radians(LAT0))

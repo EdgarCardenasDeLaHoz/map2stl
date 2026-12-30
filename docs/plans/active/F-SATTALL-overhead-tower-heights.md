@@ -2,7 +2,7 @@
 
 Scope: let the satellite height code read untagged towers over 80 m, which it cannot today,
 by adding a learned overhead height model (Geopose) as an independent "this is tall" gate and
-second reading. Publishing rules in `city2stl/skyline/` are not changed (read only).
+second reading. Publishing rules in `skyline/` are not changed (read only).
 
 Status: steps 1–2 coded 2026-10-31; gate switched to `photo_mask` (see Decisions); GPU smoke and scoring of Geopose wait for the CUDA PC. Approved 2026-10-31; start with the pubgeo baseline and RS3DAda, swap in the 1st-place model when the user's zip lands. Runs alongside F-PHOTOPANO A+B (disjoint files); the tool layer waits for A+B. User choices (2026-10-31 form):
 - **Approach:** unlock the existing lean/shadow measurement for towers, plus Geopose as an
@@ -18,7 +18,7 @@ Status: steps 1–2 coded 2026-10-31; gate switched to `photo_mask` (see Decisio
   60 m (shadow, lean) / 80 m (sweep). Only a drone `hint` over 80 m widens it to 220 m, and that
   was refused for publishing on 2026-10-09: the wide window found spurious tall leans on low
   buildings (Honolulu lidar, untagged: 35.6 % of footprints under 30 m vs 11.1 % at 60 m).
-- `city2stl/skyline/_core/tiers.py::single_withheld`: a single reading over 2x the prior
+- `skyline/_core/tiers.py::single_withheld`: a single reading over 2x the prior
   publishes the prior unless a validated satellite reading supports it
   (`tiers.py::single_support`: lean at conf 0.7, `ls` at any, multiview at 0.3).
 - Cartagena: b0564 (148 m measured / 31 m published), b0400 (170 / 28) and four more are this case.
@@ -54,7 +54,7 @@ Status: steps 1–2 coded 2026-10-31; gate switched to `photo_mask` (see Decisio
 (`search_cap`, lean check), `city2stl/height/satellite/readings.py` (method `geopose`),
 `tools/photo_label/server.py` + `index.html` (overhead layer), `claude/scripts/score_overhead.py`
 (new), tests `tests/test_satellite_geopose.py` and additions to `tests/test_satellite_heights.py`,
-`models/README.md` (weights), `docs/INDEX.md`. No edits to `city2stl/skyline/`.
+`models/README.md` (weights), `docs/INDEX.md`. No edits to `skyline/`.
 
 ## Success criteria
 
@@ -70,7 +70,7 @@ Status: steps 1–2 coded 2026-10-31; gate switched to `photo_mask` (see Decisio
   ~60 cm at Cartagena's latitude. Resampling may cost accuracy.
 - The 1st-place model (EfficientNetV2-L) may not fit 4 GB VRAM at full tile size; tile it or
   fall back to the baseline.
-- Withholding is decided in `city2stl/skyline/` (read only): a tower whose widened reading is
+- Withholding is decided in `skyline/` (read only): a tower whose widened reading is
   below the support confidence still publishes the prior. That needs the panoramic session.
 - The 2026-10-09 refusal applies until the gate is scored; it stays off by default until then.
 

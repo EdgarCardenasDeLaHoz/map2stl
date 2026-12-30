@@ -4,13 +4,13 @@ import numpy as np
 import pytest
 from shapely.geometry import Polygon
 
-from city2stl.skyline import footprint_detect as fd
-from city2stl.skyline._core.height import aggregate_building_heights
-from city2stl.skyline._core.types import BuildingRecord
-from city2stl.skyline._pano import elevated as el
-from city2stl.skyline._pano import elevated_behind as el_behind
-from city2stl.skyline._pano import elevated_measure as el_measure
-from city2stl.skyline.region_types import SkylinePoint
+from skyline import footprint_detect as fd
+from skyline._core.height import aggregate_building_heights
+from skyline._core.types import BuildingRecord
+from skyline._pano import elevated as el
+from skyline._pano import elevated_behind as el_behind
+from skyline._pano import elevated_measure as el_measure
+from skyline.region_types import SkylinePoint
 
 H, W = 100, 360
 
@@ -70,7 +70,7 @@ def test_footprints_from_records_keep_ids_and_tags():
 
 
 def test_site_lists_the_cartagena_drone_seeds():
-    from city2stl.skyline.region_data import _load_site_elevated_seeds
+    from skyline.region_data import _load_site_elevated_seeds
 
     assert _load_site_elevated_seeds("cartagena") == {"seed_1", "seed_4", "seed_5", "seed_6"}
     assert _load_site_elevated_seeds("miami") == set()
@@ -82,7 +82,7 @@ def test_chunked_upsample_gives_the_full_argmax_labels():
     torch = pytest.importorskip("torch")              # the cloud venv has no torch
     import torch.nn.functional as F
 
-    from city2stl.skyline._core.segmentation import _upsampled_labels
+    from skyline._core.segmentation import _upsampled_labels
 
     g = torch.Generator().manual_seed(0)
     logits = torch.randn(1, 150, 17, 23, generator=g)
@@ -96,7 +96,7 @@ def test_chunked_upsample_gives_the_full_argmax_labels():
 def test_trusted_drone_readings():
     from types import SimpleNamespace as N
 
-    from city2stl.skyline._pano.elevated import trusted
+    from skyline._pano.elevated import trusted
 
     assert trusted(N(top_edge="sky", base_visible=True, visible_frac=1.0))
     assert not trusted(N(top_edge="depth", base_visible=True, visible_frac=1.0))
@@ -113,7 +113,7 @@ def test_trusted_drone_readings():
 def test_seed_page_lists_the_numbered_buildings():
     from types import SimpleNamespace
 
-    from city2stl.skyline.html_report import _segments_table_html
+    from skyline.html_report import _segments_table_html
 
     pr = SimpleNamespace(seed_lat=10.40693, seed_lon=-75.55608, matched_segments=[
         {"seed_index": 91, "true_bearing_deg": 102.0, "height_m": 95.0, "base_visible": True,
@@ -130,7 +130,7 @@ def _sphere_colour(az, el):
 
 
 def _render_view(heading, pitch, f, w, h):
-    from city2stl.skyline._pano.elevated import _camera_axes
+    from skyline._pano.elevated import _camera_axes
 
     r, d, fw = _camera_axes(heading, pitch)
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
@@ -145,7 +145,7 @@ def _render_view(heading, pitch, f, w, h):
 def test_sphere_pano_puts_every_pixel_at_its_direction_even_pointed_down():
     """Pinhole crops stitched side by side tore apart at the seams 36 deg down (seed_6); the
     reprojected pano samples each heading/elevation from the view that sees it best."""
-    from city2stl.skyline._pano.elevated import sphere_pano
+    from skyline._pano.elevated import sphere_pano
 
     fov, w = 30.0, 96
     f = 0.5 * w / np.tan(np.radians(fov / 2))
@@ -166,8 +166,8 @@ def test_sphere_pano_puts_every_pixel_at_its_direction_even_pointed_down():
 def test_a_tilted_sphere_is_rebuilt_level_and_its_tilt_read_from_the_horizon():
     """seed_6's Photo Sphere was tilted ~1 deg (its sea horizon swung 1.06 deg around the
     circle); rebuilt with the tilt, every row is a true elevation again."""
-    from city2stl.skyline import footprint_detect as fd
-    from city2stl.skyline._pano.elevated import (
+    from skyline import footprint_detect as fd
+    from skyline._pano.elevated import (
         _camera_axes,
         _tilt_rotation,
         horizon_tilt,
@@ -210,7 +210,7 @@ def test_a_tilted_sphere_is_rebuilt_level_and_its_tilt_read_from_the_horizon():
 def test_waterline_seed_fills_untrusted_footprints_with_trusted_roof_fits(monkeypatch):
     """A low drone's run that never reached the sky (Cartagena seed_5, Nautica/Ravello) gets the
     roof fit instead when that is trusted; a trusted run is kept; the fill weighs less."""
-    from city2stl.skyline._pano import roof_fit as rf
+    from skyline._pano import roof_fit as rf
 
     def roof(i, h, conf, dist=500.0):
         return rf.RoofMeasured(i, f"b{i}", 0, 9, 40.0, 60.0, 61.0, dist, h, 10, True, None, 1.0,
@@ -240,7 +240,7 @@ def test_waterline_seed_fills_untrusted_footprints_with_trusted_roof_fits(monkey
 def test_waterline_fill_only_within_fill_distance(monkeypatch):
     """2026-10-07, Miami LiDAR: fills 840-930 m out read the tower behind (The Loft 1 177/82 m,
     Brickell Key I 157/68 m); a fill past FILL_MAX_DIST_M keeps the untrusted run instead."""
-    from city2stl.skyline._pano import roof_fit as rf
+    from skyline._pano import roof_fit as rf
 
     near, far = el.FILL_MAX_DIST_M - 50.0, el.FILL_MAX_DIST_M + 100.0
     runs = [fd.Measured(i, f"b{i}", 0, 9, 40.0, 60.0, 61.0, d, 30.0, 10, False, None, 0.1, "depth")
@@ -285,7 +285,7 @@ def test_a_run_onto_a_tagged_tower_behind_is_not_trusted(monkeypatch):
     """Miami seed_3 (2026-10-07): Kaseya Center (43 m) read 138 m, its run climbing from the
     arena's MobileSAM instance onto the towers behind. A sky-topped run whose top instance is not
     its base's, with its top where a farther tagged footprint puts its tag, becomes ``behind``."""
-    from city2stl.skyline._pano import roof_fit as rf
+    from skyline._pano import roof_fit as rf
 
     pano, pose = _pano(), fd.PanoPose(0.0, 80.0, 0.0, 0.3, W)
     fps = [_fp_at("arena", 10.0, 20.0, 400.0), _fp_at("tower", 12.0, 18.0, 1000.0, tag=180.0)]
@@ -375,7 +375,7 @@ def test_segments_carry_trust_and_the_reason_a_reading_is_left_out():
     """The seed pages' reason column: top_edge, trusted, untrusted_reason on every segment."""
     from dataclasses import asdict, replace
 
-    from city2stl.skyline._pano.roof_fit import RoofMeasured
+    from skyline._pano.roof_fit import RoofMeasured
 
     def roof(m, conf):
         return RoofMeasured(**{**asdict(m), "top_edge": "roof"}, confidence=conf)
@@ -404,7 +404,7 @@ def test_floors_flag_high_rises_join_fusion_and_never_publish_alone():
     high-rise flag on an untagged plot (not where satellite says low), floors readings from
     another seed verify a drone reading, and a floors-only plot emits nothing."""
     from city2stl.height.satellite.readings import SatReading
-    from city2stl.skyline import floor_bands as fl
+    from skyline import floor_bands as fl
 
     fids = ["w/t1", "w/t2", "w/t3", "w/u", "w/v", "w/low"]
     tags = [{"fid": f, "floors": n, "base_seen": True, "spread": 0.02, "n_strips": 4,
@@ -439,7 +439,7 @@ def test_a_floors_count_its_own_seed_contradicts_leaves_the_fusion():
     in view (shadow 66, stereo 61) and its own count said 35 floors (148 m); the count anchored the
     fusion and the plot lost its drone height. A count its own seed's base-visible reading
     contradicts leaves the fusion; another seed's count still verifies or disputes."""
-    from city2stl.skyline import floor_bands as fl
+    from skyline import floor_bands as fl
 
     fids = ["w/t1", "w/t2", "w/t3", "w/p"]
     tags = [{"fid": f, "floors": n, "base_seen": True, "spread": 0.02, "n_strips": 4,

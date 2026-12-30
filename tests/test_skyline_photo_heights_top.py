@@ -5,8 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from city2stl.skyline import photo_heights as ph
-from city2stl.skyline import skyline_match as sm
+from skyline import photo_heights as ph
+from skyline import skyline_match as sm
 
 LAT0, LON0 = 25.77, -80.19
 
@@ -136,7 +136,7 @@ def test_deviation_floor_and_missing():
 
 
 def _pipeline():
-    from city2stl.skyline.commons_pipeline import readings
+    from skyline.commons_pipeline import readings
 
     return readings
 

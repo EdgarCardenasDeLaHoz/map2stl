@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-from city2stl.skyline import pano_camera as pc  # noqa: E402
+from skyline import pano_camera as pc  # noqa: E402
 
 SEEDS = ROOT / "runs" / "cartagena" / "03_seeds"
 SEED_DIRS = sorted(SEEDS.glob("seed_*")) if SEEDS.is_dir() else []
@@ -102,7 +102,7 @@ def test_strip_pinhole_mapping_round_trip():
     d = SEED_DIRS[0]
     cam = pc.load_seed_camera(d)
     f = pc.seed_frame_cameras(d, cam)[3]
-    from city2stl.skyline.photo_view import PinholeCamera
+    from skyline.photo_view import PinholeCamera
     pin = PinholeCamera(f["lat"], f["lon"], f["elev_m"], f["heading_deg"], f["pitch_deg"], 0.0, f["f_px"],
                         f["width"], f["height"])
     sx, sy = pc.pinhole_to_strip(cam, pin, np.array([320.0]), np.array([270.0]))

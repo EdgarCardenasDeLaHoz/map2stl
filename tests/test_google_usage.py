@@ -43,7 +43,7 @@ def test_concurrent_writers():
 
 
 def _fake_get(monkeypatch, status=200):
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     calls = []
 

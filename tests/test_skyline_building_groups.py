@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from city2stl.skyline import building_groups as bg
-from city2stl.skyline import skyline_match as sm
+from skyline import building_groups as bg
+from skyline import skyline_match as sm
 
 
 def _towers(seed=7, n=60):

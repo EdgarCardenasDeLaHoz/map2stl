@@ -2,7 +2,7 @@
 
 A compact export of the skyline height results so far: the street-level pipeline on eight benchmark
 cities, Wikimedia Commons photos on Miami, and drone Photo Spheres on Cartagena. The run data live
-in gitignored `city2stl/skyline/runs/`; these files are what a reviewer without them needs. Produced
+in gitignored `skyline/runs/`; these files are what a reviewer without them needs. Produced
 from the runs named below; nothing here is hand-edited.
 
 ## Files
@@ -24,7 +24,7 @@ from the runs named below; nothing here is hand-edited.
 - Miami's lidar covers only the coast; from 2026-10-05 a source needs half the footprint's cells
   (T6). The truth in these files predates that rule.
 
-## Headlines (details in `city2stl/skyline/docs/STATUS.md` and the plans)
+## Headlines (details in `skyline/docs/STATUS.md` and the plans)
 
 - **Street View pipeline, eight cities:** untagged buildings read 65–113 m too tall in every city; the
   OSM tag filter hides it on tagged ones. Relative order inside one view is near chance (Miami 44 %).

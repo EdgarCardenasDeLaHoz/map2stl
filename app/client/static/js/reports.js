@@ -267,7 +267,7 @@ window.reportsPage = (() => {
   }
 
   // Verification tiers (F-SKY26 2f): the same labels, colours and survey licence lines as the
-  // HTML report and the PDF (city2stl/skyline/tier_display.py, sent by /api/reports/heights).
+  // HTML report and the PDF (skyline/tier_display.py, sent by /api/reports/heights).
   function tierSummary(h) {
     const counts = h.tier_counts || {};
     const total = Object.values(counts).reduce((a, b) => a + b, 0);

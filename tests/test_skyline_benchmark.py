@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 from rasterio.transform import from_bounds
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
-from city2stl.skyline import benchmark_truth as bm_truth
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
+from skyline import benchmark_truth as bm_truth
 
 LAT, LON = 40.0, -3.0
 KX = bm.M_PER_DEG_LAT * math.cos(math.radians(LAT))
@@ -241,8 +241,8 @@ def test_region_key(name, key):
 
 
 def test_auto_proposals_persist_per_region(tmp_path):
-    from city2stl.skyline.region_types import SkylinePoint
-    from city2stl.skyline.seed_selection import _persisted_proposals
+    from skyline.region_types import SkylinePoint
+    from skyline.seed_selection import _persisted_proposals
 
     calls = []
 
@@ -260,7 +260,7 @@ def test_auto_proposals_persist_per_region(tmp_path):
 
 
 def _proposer(calls, lat=25.7):
-    from city2stl.skyline.region_types import SkylinePoint
+    from skyline.region_types import SkylinePoint
 
     def propose():
         calls.append(1)
@@ -269,8 +269,8 @@ def _proposer(calls, lat=25.7):
 
 
 def test_auto_proposals_recompute_when_the_bbox_changes(tmp_path):
-    from city2stl.skyline.region_types import RegionBBox
-    from city2stl.skyline.seed_selection import _persisted_proposals
+    from skyline.region_types import RegionBBox
+    from skyline.seed_selection import _persisted_proposals
 
     calls = []
     small = RegionBBox("miami", 25.80, 25.75, -80.15, -80.20)
@@ -287,8 +287,8 @@ def test_auto_proposals_recompute_when_the_bbox_changes(tmp_path):
 def test_legacy_proposal_file_is_kept_and_upgraded(tmp_path):
     import json
 
-    from city2stl.skyline.region_types import RegionBBox
-    from city2stl.skyline.seed_selection import _persisted_proposals
+    from skyline.region_types import RegionBBox
+    from skyline.seed_selection import _persisted_proposals
 
     (tmp_path / "miami.json").write_text(json.dumps([
         {"name": "auto_090_0600m", "lat": 25.76, "lon": -80.18, "heading": 270.0,
@@ -302,8 +302,8 @@ def test_legacy_proposal_file_is_kept_and_upgraded(tmp_path):
 
 
 def test_failed_recompute_keeps_the_old_file(tmp_path):
-    from city2stl.skyline.region_types import RegionBBox
-    from city2stl.skyline.seed_selection import _persisted_proposals
+    from skyline.region_types import RegionBBox
+    from skyline.seed_selection import _persisted_proposals
 
     calls = []
     old = RegionBBox("miami", 25.80, 25.75, -80.15, -80.20)
@@ -316,8 +316,8 @@ def test_failed_recompute_keeps_the_old_file(tmp_path):
 
 def test_osm_load_survives_a_waterways_timeout(monkeypatch):
     """Buildings are the only required OSM layer; a waterways timeout must not fail the run."""
-    from city2stl.skyline import region_data as rd
-    from city2stl.skyline.region_types import RegionBBox
+    from skyline import region_data as rd
+    from skyline.region_types import RegionBBox
 
     asked = []
 
@@ -364,7 +364,7 @@ def test_per_view_relative_pools_views():
 
 def _bench_script():
     import importlib
-    return importlib.import_module("city2stl.skyline.scripts.10_benchmark")
+    return importlib.import_module("skyline.scripts.10_benchmark")
 
 
 def test_region_env_pins_flags_over_the_shell():
@@ -407,7 +407,7 @@ def test_run_settings_record_flags_and_signing():
 
 def _discover(monkeypatch, tmp_path):
     import importlib
-    d = importlib.import_module("city2stl.skyline.scripts.discover_city_seeds")
+    d = importlib.import_module("skyline.scripts.discover_city_seeds")
     monkeypatch.setattr(d, "_SITES_DIR", tmp_path)
     monkeypatch.setattr(d, "_resolve_api_key", lambda *a, **k: "test-key")
     calls = []
@@ -450,8 +450,8 @@ def test_discover_rejects_unknown_cities(monkeypatch, tmp_path):
 
 def _osm_region(monkeypatch, cache: dict, fetch):
     """Run ``_load_osm_for_region`` on a dict cache; returns (data, source, writes)."""
-    from city2stl.skyline import region_data as rd
-    from city2stl.skyline.region_types import RegionBBox
+    from skyline import region_data as rd
+    from skyline.region_types import RegionBBox
 
     writes = []
     monkeypatch.setattr(rd, "fetch_osm_data", fetch)
@@ -471,7 +471,7 @@ def _fc(n=0):
 
 def test_cached_empty_waterways_is_fetched_again(monkeypatch):
     """T23: a waterways layer cached empty by a failed fetch is not taken as 'no water'."""
-    from city2stl.skyline import region_data as rd
+    from skyline import region_data as rd
 
     asked = []
 
@@ -489,7 +489,7 @@ def test_cached_empty_waterways_is_fetched_again(monkeypatch):
 
 
 def test_really_empty_layer_is_marked_and_not_fetched_again(monkeypatch):
-    from city2stl.skyline import region_data as rd
+    from skyline import region_data as rd
 
     asked = []
 
@@ -509,7 +509,7 @@ def test_really_empty_layer_is_marked_and_not_fetched_again(monkeypatch):
 
 def test_failed_optional_fetch_stays_unmarked(monkeypatch):
     """A failed fetch leaves an empty, unmarked layer, so the next run tries again."""
-    from city2stl.skyline import region_data as rd
+    from skyline import region_data as rd
 
     def fetch(n, s, e, w, layers, **kw):
         if layers == ["buildings"]:
@@ -524,7 +524,7 @@ def test_failed_optional_fetch_stays_unmarked(monkeypatch):
 
 def test_stale_fallback_does_not_write_back(monkeypatch):
     """Writing a stale entry back would make it look fresh; the optional layer is filled in memory."""
-    from city2stl.skyline import region_data as rd
+    from skyline import region_data as rd
 
     def fetch(n, s, e, w, layers, **kw):
         if layers == ["buildings"]:
@@ -541,7 +541,7 @@ def test_stale_fallback_does_not_write_back(monkeypatch):
     monkeypatch.setattr(rd, "read_osm_cache", read)
     writes = []
     monkeypatch.setattr(rd, "write_osm_cache", lambda k, d: writes.append(k))
-    from city2stl.skyline.region_types import RegionBBox
+    from skyline.region_types import RegionBBox
     data, source = rd._load_osm_for_region(RegionBBox("X", 1.0, 0.0, 1.0, 0.0))
     assert source.startswith("stale_cache:")
     assert len(data["waterways"]["features"]) == 1 and writes == []
@@ -587,7 +587,7 @@ def test_tiles_with_a_key_and_no_coverage_is_still_none():
 def test_a_published_height_goes_to_the_tower_not_the_podium_around_it():
     """Cartagena's Estelar: the convention-centre podium carries the hotel's name and is mapped
     around the unnamed tower; nearest-centroid matching scored the podium's 57 m against 202 m."""
-    from city2stl.skyline.benchmark import match_known_tower
+    from skyline.benchmark import match_known_tower
 
     def row(fid, name, tag, x0, y0, x1, y1):
         k = 1 / 111_320.0
@@ -613,8 +613,8 @@ def test_the_report_loads_cartagenas_published_heights():
     """The loader looked for sites/ inside _region_render/ and silently found nothing."""
     from shapely.geometry import Point
 
-    from city2stl.skyline._core.types import BuildingRecord
-    from city2stl.skyline._region_render._pages import _load_known_heights
+    from skyline._core.types import BuildingRecord
+    from skyline._region_render._pages import _load_known_heights
 
     rec = BuildingRecord("b1", "", Point(-75.55125, 10.40974).buffer(0.0001), 10.40974, -75.55125,
                          202.0, "osm_tag", 400.0)
@@ -713,8 +713,8 @@ def test_report_key_is_the_key_a_region_report_row_gets():
 
 def test_fov_gate_counts_satellite_footprints():
     """F-DET A4: an OSM-sparse city gets proposals once satellite footprints are counted."""
-    from city2stl.skyline.region_types import RegionBBox
-    from city2stl.skyline.seed_selection import _propose_standoff_locations
+    from skyline.region_types import RegionBBox
+    from skyline.seed_selection import _propose_standoff_locations
 
     lat0, lon0 = 10.0, -75.0
     bbox = RegionBBox(name="t", north=lat0 + 0.03, south=lat0 - 0.03, east=lon0 + 0.03, west=lon0 - 0.03)

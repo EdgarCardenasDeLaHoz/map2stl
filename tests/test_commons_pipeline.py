@@ -1,4 +1,4 @@
-"""The Commons photo pipeline stages (``city2stl.skyline.commons_pipeline``), offline: synthetic
+"""The Commons photo pipeline stages (``skyline.commons_pipeline``), offline: synthetic
 photos, fake HTTP sessions and a temporary cache folder (``SKYLINE_LOCAL_DIR``)."""
 
 import io
@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from city2stl.skyline import commons_photos as cp
-from city2stl.skyline.commons_pipeline import cache, embed, groups, pipeline, profiles
+from skyline import commons_photos as cp
+from skyline.commons_pipeline import cache, embed, groups, pipeline, profiles
 
 
 @pytest.fixture

@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from shapely.geometry import Polygon
 
-from city2stl.skyline import footprint_detect as fd
-from city2stl.skyline._pano import stage_cache as sc
+from skyline import footprint_detect as fd
+from skyline._pano import stage_cache as sc
 
 
 @pytest.fixture(autouse=True)

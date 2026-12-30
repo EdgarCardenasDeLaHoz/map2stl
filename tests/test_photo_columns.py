@@ -4,8 +4,8 @@ import math
 
 import numpy as np
 
-from city2stl.skyline import photo_columns as pc
-from city2stl.skyline import skyline_match as sm
+from skyline import photo_columns as pc
+from skyline import skyline_match as sm
 
 LAT0, LON0 = 10.40, -75.55
 KX = sm.M_PER_DEG_LAT * math.cos(math.radians(LAT0))

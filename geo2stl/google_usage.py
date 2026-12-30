@@ -8,7 +8,7 @@ app can say "Street View this month 1,840 / 10,000" before it spends any of it.
 * ``tiles_root`` — Map Tiles API 3D Tiles ``root.json`` requests (cap 1,000 a month). Each one
   opens a session; the tiles under it are not counted.
 
-A count is recorded where the request is **sent** (``city2stl.skyline.streetview_io._streetview_get``,
+A count is recorded where the request is **sent** (``skyline.streetview_io._streetview_get``,
 ``city2stl.height.providers.google_3d``, the photo-label proxy, ``tools/eval/pano_manifest``), so a
 cache hit never counts and a retry does (Google may bill it). The file is ``output/usage/
 google_usage.json`` (git-ignored; ``MAP2STL_GOOGLE_USAGE_FILE`` overrides it), written under
@@ -22,7 +22,7 @@ context: submit their work through :func:`bind` (``pool.map(bind(fn), ...)``).
 
 ``tally()`` counts, per job, what the run spent and what it got from the cache: :func:`record`
 adds to ``paid`` and the cache-hit points call :func:`note_cached` (F-UNIFY Phase 2, the cost
-counters of ``city2stl.skyline.run_region``). It is a ``ContextVar`` too.
+counters of ``skyline.run_region``). It is a ``ContextVar`` too.
 """
 
 from __future__ import annotations

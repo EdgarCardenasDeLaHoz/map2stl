@@ -5,8 +5,8 @@ import math
 
 import pytest
 
-from city2stl.skyline import benchmark as bm
-from city2stl.skyline import benchmark_geometry as bm_geo
+from skyline import benchmark as bm
+from skyline import benchmark_geometry as bm_geo
 
 
 def _row(key, pred, tier, **kw):

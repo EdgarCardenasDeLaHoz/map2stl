@@ -45,7 +45,7 @@ _Last updated: 2026-11-21_
 ## Photo-label Orientation tab: photo and Google labels disagree (open, 2026-10-26)
 
 Tested on `granada_cathedral` (Granada region, saved camera). The chain runs end to end
-(`city2stl/photo_label/orient.py`, `depth.py::depth_orient`, `tools/photo_label/static/orient.js::dvOrient`), but:
+(`photo_label/orient.py`, `depth.py::depth_orient`, `tools/photo_label/static/orient.js::dvOrient`), but:
 
 - Per-pixel agreement between the photo-depth and Google-depth labels is 38%; roof type agrees
   on 128 of 199 buildings (e.g. 124052626 is pitched from the photo, flat from Google).
@@ -61,13 +61,13 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 
 - **Symptom:** every SegFormer user on the CPU-torch PC (2.4.1) got no labels; no message.
 - **Cause:** transformers 4.57 refuses `torch.load` of `pytorch_model.bin` on torch < 2.6, and the cached b3 snapshot with the config had only that file. `_ensure_segformer` swallowed the error.
-- **Fix:** `city2stl/skyline/_core/segmentation.py::_load_segformer_model` loads with `use_safetensors=True`, else takes `model.safetensors` from any cached snapshot of the repo. `_ensure_segformer` now logs a warning with the exception (still returns False). Test: `tests/test_segformer_load.py`.
+- **Fix:** `skyline/_core/segmentation.py::_load_segformer_model` loads with `use_safetensors=True`, else takes `model.safetensors` from any cached snapshot of the repo. `_ensure_segformer` now logs a warning with the exception (still returns False). Test: `tests/test_segformer_load.py`.
 
 ## Fixed 2026-10-21: Granada height truth was built from a raster that suppresses buildings
 
 - **Fix:** truth rebuilt CNIG-first (entry in [building-heights](decisions/building-heights.md)); finished with network 2026-10-23: 12,805 CNIG, 327 REDIAM (234 where CNIG shows no building, 93 failed reads keeping the old value). Original text below.
 
-- `city2stl/skyline/benchmark.py::REGIONS` sends Granada's truth to `rediam_mdhn`. That raster
+- `skyline/benchmark.py::REGIONS` sends Granada's truth to `rediam_mdhn`. That raster
   suppresses lidar-classified building cells (see `city2stl/height/providers/rediam_mdhn.py`),
   so on ordinary buildings it reads low. On the same eroded footprint, CNIG p95 minus REDIAM p95
   is +5.4 m median on survey-filled rows and +3.3 m on floor-count rows; cell by cell, REDIAM
@@ -78,7 +78,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 - Fix: rebuild Granada truth CNIG-first (REDIAM only where CNIG has no building, as
   `survey_fill` does) with `skyline/scripts/19_refresh_survey_truth.py`, then re-score. A
   CNIG-based truth is not independent of a CNIG fill: hold the survey rows out when ranking
-  providers. Not done yet: `city2stl/skyline/` is the panoramic session's area.
+  providers. Not done yet: `skyline/` is the panoramic session's area.
 
 ## Fixed 2026-10-20: Alcazaba plaza slab, lowered landmarks, +1 roof floor, sliver leftovers
 
@@ -503,7 +503,7 @@ Rivers cut as vector solids (`app/server/core/export/export.py::river_features`,
 ### 0a. Skyline height pipeline — known weaknesses (audit 2026-08-28)
 Found while fixing the elevation-datum bug below. All are reported, none are fixed:
 
-- **The tag-disagreement filter is circular.** `city2stl/skyline/_core/height.py` drops any prediction more
+- **The tag-disagreement filter is circular.** `skyline/_core/height.py` drops any prediction more
   than `min(2 x height_tag, 50 m)` from the OSM tag, so accuracy measured against tagged
   buildings is partly self-fulfilling, and the "over-prediction is rare" argument used to
   justify the upward-only rescue is derived from filtered data.
@@ -519,7 +519,7 @@ Found while fixing the elevation-datum bug below. All are reported, none are fix
   metric depth as `forward_m`; it is really slant range. Small near the horizon, growing
   with the elevation angle.
 
-### 0b. `city2stl/skyline/runs/` is ~6 GB on disk
+### 0b. `skyline/runs/` is ~6 GB on disk
 Gitignored (not in history) but a OneDrive-sync burden. As of 2026-07-26 it is
 ~6 GB, dominated by regenerable caches: `image_cache` (2.6 GB),
 `satellite_image_cache` (1.9 GB), `region_reports` (1.4 GB PDFs). Run
@@ -549,7 +549,7 @@ also came from truth keyed on full-precision rings, now `report_key`). Open:
 - **OSM `start_date` is nearly absent** in the truth cities (San Juan 3, Honolulu 7, Fort
   Lauderdale 1 buildings), so the truth-age flag is `unknown` for almost every record; buildings
   finished after the 2018 PR/FL flights are only caught where tagged.
-- **Region runs write `city2stl/skyline/_pano/runs/seed_resolution_cache.json`** (tracked in git):
+- **Region runs write `skyline/_pano/runs/seed_resolution_cache.json`** (tracked in git):
   the three truth-city runs added 17 seed entries. Commit it or git-ignore it.
 
 ### 1. `<script>` vs module boundary
@@ -635,7 +635,7 @@ last measured.
 - **Height/roof loose ends** (2026-09-06, not re-checked since):
   - GHSL WMS and the Copernicus EU building-height WCS fail on every bbox (Copernicus: HTTP 400).
   - `shadow_conf` saturates at 1.0 (`city2stl/roof_features.py`).
-  - `_attach_building_terrain` (`city2stl/skyline/region_data.py`) is called only from a demo
+  - `_attach_building_terrain` (`skyline/region_data.py`) is called only from a demo
     script, never in production.
   - The Miami roof call-rate job segfaults (native import-order clash), so the third call-rate
     row in [reference/roof-shape-model.md](reference/roof-shape-model.md) is empty.

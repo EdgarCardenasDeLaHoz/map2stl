@@ -1,6 +1,6 @@
 # F-DET — Detection Quality & Early-Out
 
-**Status**: F-DET1/2/3/5 done; F-DET4a–c on hold pending the instrumentation in "Critical review"; F-DET6 (footprint-first detection for elevated panoramas, seed_5) in progress 2026-10-04 (open items tracked in `city2stl/skyline/README.md`)  
+**Status**: F-DET1/2/3/5 done; F-DET4a–c on hold pending the instrumentation in "Critical review"; F-DET6 (footprint-first detection for elevated panoramas, seed_5) in progress 2026-10-04 (open items tracked in `skyline/README.md`)  
 **Date**: 2026-06-13 / implemented 2026-06-20  
 **Trigger**: User feedback from per-pano landing page review across 17 regions / 82 panos
 
@@ -50,7 +50,7 @@ Segments are detected but most cannot be matched to OSM building footprints.
 ## Proposed improvements
 
 ### F-DET1 — Blob-count pano screen (Type 1 early-out)
-**File**: `city2stl/skyline/_pano/orchestrator.py::_seed_multiview_registration`  
+**File**: `skyline/_pano/orchestrator.py::_seed_multiview_registration`  
 **Where**: after the existing coverage screen (`_best_building_coverage`), before
   `_recover_pano_heading` (which triggers the expensive coastline sweep + SegFormer
   stitch).
@@ -135,7 +135,7 @@ This also surfaces better in the landing page table (currently all weak looks th
 ---
 
 ### F-DET4 — Type 2 root cause investigation (OSM gap vs. heading)
-**Files**: `city2stl/skyline/html_report.py`, `city2stl/skyline/_pano/orchestrator.py`
+**Files**: `skyline/html_report.py`, `skyline/_pano/orchestrator.py`
 
 Type 2 seeds (high nseg, low match rate) need per-case root-cause diagnosis. Three
 sub-causes require different fixes:
@@ -150,7 +150,7 @@ sub-causes require different fixes:
 - Signal: large `bearing_shift_deg` in the pano summary + low match rate.
 - Fix: tighten the auto-seed snap tolerance from 200 m to 100 m OR add a
   bearing-deviation penalty when the resolved pano is > 100 m from the proposed position.
-- File: `city2stl/skyline/_pano/orchestrator.py::_seed_multiview_registration` (snap loop).
+- File: `skyline/_pano/orchestrator.py::_seed_multiview_registration` (snap loop).
 
 **4c. Non-grid street geometry**:
 - Signal: consistently low match rate across multiple seeds in a city regardless
@@ -163,7 +163,7 @@ sub-causes require different fixes:
 ---
 
 ### F-DET5 — Landing page detection column + sub-label filter
-**File**: `city2stl/skyline/scripts/build_landing_page.py`
+**File**: `skyline/scripts/build_landing_page.py`
 
 **Changes**:
 - Add `nseg` column to the pano table (currently shows Det / Mat / Rate / Cov — keep
@@ -294,7 +294,7 @@ distance cut because it degrades gracefully.
 
 ### Recommended next steps (revised order)
 1. **Instrument before fixing (replaces blind F-DET4):** add the per-seed diagnostics
-   in A7 to `city2stl/skyline/_pano/orchestrator.py` + the pano summary table. Re-run the 4 suspect
+   in A7 to `skyline/_pano/orchestrator.py` + the pano summary table. Re-run the 4 suspect
    cities and *confirm* each cause.
    *Instruments done 2026-10-23:* `StitchedPanoResult.snap_m` (orchestrator: proposed seed ->
    resolved pano, metres) and `footprint_overlap` (`_pano/detect.py::matched_footprint_overlap`,
@@ -343,7 +343,7 @@ overlays:
 - Side findings: `_smooth_pano_matches_against_views` swaps matches with no dedup;
   `_pano/runs/seed_resolution_cache.json` is where the code really caches (README says `runs/`).
 
-### Approach (new module `city2stl/skyline/footprint_detect.py`, demo script per seed)
+### Approach (new module `skyline/footprint_detect.py`, demo script per seed)
 
 A. **Offline harness.** Rebuild seed_5's stitched pano from the cached spin views (Photo Sphere
    capture, as the pipeline does): RGB, full SegFormer label map, per-column frame heading,
@@ -385,7 +385,7 @@ D. **Compare and check without truth.** Old vs new boxes on seed_5 side by side;
 
 ### Progress, 2026-10-04
 
-Run: `python -m city2stl.skyline.scripts.18_footprint_detect --region cartagena --seeds seed_5
+Run: `python -m skyline.scripts.18_footprint_detect --region cartagena --seeds seed_5
 seed_1 --out <dir>`. It needs the Street View API on a capture-cache miss, a GPU for speed
 (SegFormer, Depth Anything V2), and Overpass for the OSM coastline.
 

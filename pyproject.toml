@@ -106,8 +106,8 @@ all = ["map2stl[ee,lidar,lidar-full,ml,skyline,dev,docs]"]
 Repository = "https://github.com/EdgarCardenasDeLaHoz/map2stl"
 
 [tool.setuptools.packages.find]
-include = ["app*", "geo2stl*", "city2stl*"]
+include = ["app*", "geo2stl*", "city2stl*", "skyline*", "photo_label*"]
 
 [tool.setuptools.package-data]
 "app.client" = ["static/**/*", "templates/**/*"]
-"city2stl.skyline" = ["data/*.csv"]
+"skyline" = ["data/*.csv"]

@@ -8,8 +8,8 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from city2stl.skyline import building_instances as bi  # noqa: E402
-from city2stl.skyline import building_instances_fast as bif  # noqa: E402
+from skyline import building_instances as bi  # noqa: E402
+from skyline import building_instances_fast as bif  # noqa: E402
 
 # ------------------------------------------------------------------ fake predictor
 
@@ -101,7 +101,7 @@ def scene(monkeypatch):
     for r0, r1, c0, c1 in boxes:
         building[r0:r1, c0:c1] = True
     pred = FakePredictor(rgb, boxes)
-    from city2stl.skyline._core import segmentation as sg
+    from skyline._core import segmentation as sg
 
     monkeypatch.setattr(sg, "_ensure_mobilesam", lambda: True)
     monkeypatch.setattr(sg, "_mobilesam_predictor", pred, raising=False)

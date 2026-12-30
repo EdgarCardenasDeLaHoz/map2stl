@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from shapely.geometry import LineString
 
-from city2stl.skyline import footprint_detect as fd
+from skyline import footprint_detect as fd
 
 LAT, LON = 10.40, -75.55
 KX = fd.M_PER_DEG_LAT * math.cos(math.radians(LAT))
@@ -373,7 +373,7 @@ def test_camera_position_found_from_the_waterline():
 def test_refine_on_outline_recovers_a_bearing_error():
     """A drone pano whose bearing is 4 deg off: the OSM tower outline puts it back (2026-10-05:
     the Cartagena seeds were 4-6 deg off and footprints fell on the building beside them)."""
-    from city2stl.skyline import skyline_match as sm
+    from skyline import skyline_match as sm
 
     rng = np.random.default_rng(3)
     verts, hs = [], []
@@ -443,21 +443,21 @@ def test_a_podium_instance_in_front_does_not_cut_the_tower_short():
 
 
 def test_painted_instances_let_the_smaller_mask_win():
-    from city2stl.skyline.building_instances import paint
+    from skyline.building_instances import paint
 
     big = np.zeros((20, 20), bool)
     big[:, :] = True
     small = np.zeros((20, 20), bool)
     small[5:15, 5:15] = True
-    from city2stl.skyline.building_instances import _crop
+    from skyline.building_instances import _crop
 
     lab = paint([_crop(0.9, small, 0), _crop(0.95, big, 0)], (20, 20), min_px=1)
     assert lab[10, 10] != lab[0, 0] and lab[10, 10] > 0 and lab[0, 0] > 0
 
 
 def test_building_instances_is_none_without_mobilesam(monkeypatch):
-    from city2stl.skyline import building_instances as bi
-    from city2stl.skyline._core import segmentation as sg
+    from skyline import building_instances as bi
+    from skyline._core import segmentation as sg
 
     monkeypatch.setattr(sg, "_ensure_mobilesam", lambda: False)
     assert bi.building_instances(np.zeros((8, 8, 3), np.uint8), np.ones((8, 8), bool)) is None
@@ -466,7 +466,7 @@ def test_building_instances_is_none_without_mobilesam(monkeypatch):
 def test_refine_on_outline_recovers_the_camera_height():
     """A drone 100 m up given as 160 m (Cartagena seed_7's waterline put it 180 m up): with a
     height search the tower outline gives the height back along with the bearing."""
-    from city2stl.skyline import skyline_match as sm
+    from skyline import skyline_match as sm
 
     rng = np.random.default_rng(5)
     verts, hs = [], []

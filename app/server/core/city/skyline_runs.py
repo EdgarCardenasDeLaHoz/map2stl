@@ -12,7 +12,7 @@ region, the map of one report, the cost estimate of a run, and the run itself.
   marker) answers it. Paid fetches = images not cached. It leaves out the pitch-corrected
   re-fetch of a panorama and the screening thumbnails, and is unknown (``known=False``) for a
   region with no seeds yet (the run proposes them from OSM).
-* **Run** (``run_region``): ``city2stl.skyline.service.run_region`` in a job, with
+* **Run** (``run_region``): ``skyline.service.run_region`` in a job, with
   ``SkylineConfig.cache_only`` set unless the caller allowed paid fetches (the service then runs
   inside ``google_usage.cache_only()``), so nothing Google bills can be sent without the flag.
   Cancel stops at the next step or panorama. The result carries the run's cost counters.
@@ -33,6 +33,7 @@ from pathlib import Path
 from app.paths import REPO_ROOT
 from app.server.core.jobs import Job
 from geo2stl import google_usage
+from geo2stl.repo_paths import skyline_dir
 
 PANOS_STEP_DEG = 30.0          # the pipeline's spin step (orchestrator.spin_step_deg)
 WARN_SHARE = 0.8               # confirm in red above this share of the monthly cap
@@ -62,7 +63,7 @@ class RunCancelled(Exception):
     """Raised from the progress callback to stop a run at a step boundary."""
 
 
-_SKYLINE_RUNS = REPO_ROOT / "city2stl" / "skyline" / "runs"
+_SKYLINE_RUNS = skyline_dir() / "runs"
 
 #: Only these directories are reachable through ``/reports/files``. Keys appear in URLs.
 #: ``routers/reports.py`` serves them; the runs here write into ``"region"``.
@@ -99,7 +100,7 @@ def _header(heights: Path) -> dict | None:
         hit = _header_cache.get(key)
         if hit and hit[0] == mtime:
             return hit[1]
-    from city2stl.skyline.report_index import read_sidecar
+    from skyline.report_index import read_sidecar
 
     side = read_sidecar(heights.parent)
     if side is not None and isinstance(side.get("tier_counts"), dict):
@@ -113,7 +114,7 @@ def _header(heights: Path) -> dict | None:
         data = json.loads(heights.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    from city2stl.skyline.tier_display import tier_counts
+    from skyline.tier_display import tier_counts
 
     buildings = data.get("buildings") or []
     head = {"n_buildings": len(buildings),
@@ -170,7 +171,7 @@ def next_report_name(region: str) -> str:
 
 def map_payload(region_dir: str) -> dict | None:
     """Footprints of one report for the page's map: compact rows, coordinates to 5 decimals."""
-    from city2stl.skyline.tier_display import TIER_COLORS, TIER_LABELS, row_tier
+    from skyline.tier_display import TIER_COLORS, TIER_LABELS, row_tier
 
     if region_dir != Path(region_dir).name:
         return None
@@ -214,9 +215,9 @@ def _spin_params(heading, pitch, fov, size, *, pano_id, lat, lon) -> dict:
 
 def seed_points(region: str) -> list[dict]:
     """The panoramas a run would use: ``{lat, lon, pitch, fov, pano_id}`` per seed."""
-    from city2stl.skyline import seed_selection
-    from city2stl.skyline.region_data import _load_site_seed_urls
-    from city2stl.skyline.streetview_io import _parse_streetview_url
+    from skyline import seed_selection
+    from skyline.region_data import _load_site_seed_urls
+    from skyline.streetview_io import _parse_streetview_url
 
     resolved: dict = {}
     try:
@@ -248,7 +249,7 @@ def seed_points(region: str) -> list[dict]:
 
 def auto_points(region: str) -> list[dict]:
     """The auto-proposed viewpoints a run screens and may use (``runs/auto_proposals``)."""
-    from city2stl.skyline import seed_selection
+    from skyline import seed_selection
 
     try:
         doc = json.loads((seed_selection._PROPOSALS_DIR / f"{region.lower()}.json")
@@ -295,7 +296,7 @@ def report_panoramas(region: str) -> tuple[int, str | None]:
 
 def estimate(region: str) -> dict:
     """Cost of a run before it starts. See the module doc for what is (not) counted."""
-    from city2stl.skyline import streetview_io as sv
+    from skyline import streetview_io as sv
 
     w, h = sv._default_streetview_image_size()
     size = f"{w}x{h}"
@@ -376,8 +377,8 @@ def run_region(job, region: str, name: str, *, allow_paid: bool, runner=None) ->
     ``runner`` replaces the pipeline (``region_pdf._run_pipeline``; tests). Returns the job
     result; a cancel ends the job as cancelled and returns ``{}``.
     """
-    from city2stl.skyline.config import SkylineConfig
-    from city2stl.skyline.service import run_region as _run
+    from skyline.config import SkylineConfig
+    from skyline.service import run_region as _run
 
     def cb(label, done, total):
         if job.cancel_event.is_set():

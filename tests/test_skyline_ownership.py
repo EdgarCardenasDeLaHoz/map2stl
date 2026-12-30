@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import numpy as np
 from shapely.geometry import Polygon
 
-from city2stl.skyline import footprint_detect as fd
-from city2stl.skyline._pano import elevated as el
-from city2stl.skyline._pano import ownership as ow
+from skyline import footprint_detect as fd
+from skyline._pano import elevated as el
+from skyline._pano import ownership as ow
 
 LAT0, LON0, CAM_H = 25.77, -80.19, 60.0
 H, W, F_PX = 700, 2620, 417.0                       # ~0.137 deg per column, as the spin panos
@@ -154,7 +154,7 @@ def test_upper_heights_tag_then_cadastre_then_prior(monkeypatch):
 
 
 def test_estimates_drop_unowned_readings_and_take_the_re_credit():
-    from city2stl.skyline.region_types import SkylinePoint
+    from skyline.region_types import SkylinePoint
 
     pano = fd.Pano("s", 10.4, -75.55, np.zeros((100, 360, 3), np.uint8),
                       np.full((100, 360), fd.SKY_CLASS, np.int16), np.arange(360) * 1.0, 57.3, 0.0)
@@ -212,10 +212,10 @@ def test_degenerate_and_nan_footprints_are_skipped_and_no_full_pano_arrays_are_b
 
 
 def test_site_flags_default_and_env_override(monkeypatch):
-    from city2stl.skyline._pano import ownership as o
+    from skyline._pano import ownership as o
     monkeypatch.delenv("SKYLINE_OWNERSHIP", raising=False)
     monkeypatch.delenv("SKYLINE_CADASTRE_OCCLUDERS", raising=False)
-    from city2stl.skyline import config as c
+    from skyline import config as c
     site = {"use_ownership": True, "use_cadastre_occluders": True}
     with c.use(c.SkylineConfig.build(None, site=site)):
         assert o.enabled() and o.cadastre_enabled()
@@ -230,5 +230,5 @@ def test_site_flags_default_and_env_override(monkeypatch):
 
 
 def test_cartagena_site_flags():
-    from city2stl.skyline.region_data import _load_site_ownership_flags
+    from skyline.region_data import _load_site_ownership_flags
     assert _load_site_ownership_flags("cartagena") == (True, True)

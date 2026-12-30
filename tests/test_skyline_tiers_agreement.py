@@ -6,10 +6,11 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from city2stl.skyline import tier_display as td
-from city2stl.skyline._core import tiers
-from city2stl.skyline._core.height import withhold_untagged_street_view
-from city2stl.skyline._core.tiers import (
+from city2stl.height import agreement
+from skyline import tier_display as td
+from skyline._core import tiers
+from skyline._core.height import withhold_untagged_street_view
+from skyline._core.tiers import (
     AGREE_TOL,
     agree,
     agree_band,
@@ -18,7 +19,7 @@ from city2stl.skyline._core.tiers import (
     tag_measurement,
     tier_fields,
 )
-from city2stl.skyline._core.types import BuildingRecord
+from skyline._core.types import BuildingRecord
 
 R = reading
 
@@ -49,7 +50,7 @@ def test_metre_floor_is_off_by_default_and_only_below_15_m(monkeypatch):
     assert not agree(4.0, 6.0)                                           # 1.5x, no floor
     assert agree(4.0, 6.0, floor_m=2.0) and not agree(4.0, 6.5, floor_m=2.0)
     assert agree(14.9, 19.0, floor_m=5.0) and not agree(15.0, 19.2, floor_m=5.0)
-    monkeypatch.setattr(tiers, "AGREE_FLOOR_M", 2.0)                     # switched on
+    monkeypatch.setattr(agreement, "AGREE_FLOOR_M", 2.0)                    # switched on
     assert agree(4.0, 6.0) and agree(6.0, 4.0)
     assert tier_fields([R("drone", 4.0, "seed_1"), R("drone", 6.0, "seed_2")],
                        published_m=5.0)["tier"] == "corroborated"
@@ -175,7 +176,7 @@ def test_selection_reason(row, expect):
 def test_heights_json_lists_tag_disagreements(tmp_path):
     from shapely.geometry import Polygon
 
-    from city2stl.skyline.region_pdf import _write_heights_json
+    from skyline.region_pdf import _write_heights_json
 
     class BBox:
         north, south, east, west = 10.43, 10.38, -75.52, -75.57

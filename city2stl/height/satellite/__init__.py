@@ -10,9 +10,9 @@ Submodules (import them directly):
               readings.json I/O
   - weights   sigma_log / weight_scale decision table (2026-10-07)
 
-Offline producer: ``city2stl/skyline/scripts/20_satellite_heights.py`` writes
+Offline producer: ``skyline/scripts/20_satellite_heights.py`` writes
 ``runs/satellite/<region>/readings.json``; the region run only reads it
-(``city2stl/skyline/satellite_fusion.py``, site flag ``use_satellite_heights``).
+(``skyline/satellite_fusion.py``, site flag ``use_satellite_heights``).
 Not the old ``height/providers/shadow_height.py`` (removed 2026-10-28).
 """
 

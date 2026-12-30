@@ -15,15 +15,15 @@ few paths computed from `__file__`, and the doc and config pointers move.
   (vitest), `manual/` (not collected), `test_height/` (17 tests, `__init__.py`, own
   `conftest.py`). No `tests/__init__.py`, so pytest (9.0.2, default `prepend` import mode)
   imports each flat test as a top-level module named by its basename.
-- **Classification** by each file's own imports (`(from|import) city2stl.skyline|
-  city2stl.photo_label|city2stl|geo2stl|app.server|app.session|tools`, indented imports
+- **Classification** by each file's own imports (`(from|import) skyline|
+  photo_label|city2stl|geo2stl|app.server|app.session|tools`, indented imports
   included), first match wins in the order photo_label, skyline, tools, session-only,
   server, city2stl, geo2stl:
 
   | Target | Files | Note |
   |---|---|---|
   | `tests/test_server/` | 69 | 31 import only `app.server`; 38 also import `city2stl`/`geo2stl` |
-  | `tests/test_skyline/` | 58 | imports `city2stl.skyline` (F-SKYLINEPKG counted 70 incl. photo_label) |
+  | `tests/test_skyline/` | 58 | imports `skyline` (F-SKYLINEPKG counted 70 incl. photo_label) |
   | `tests/test_city2stl/` | 36 | plus `test_height/` moved whole to `tests/test_city2stl/test_height/` |
   | `tests/test_geo2stl/` | 23 | |
   | `tests/test_photo_label/` | 17 | `test_photo_label_*` (load `tools/photo_label/server.py`) and `test_photo_solve_router.py`, `test_photo_align_cache_fixes.py`; see F-PHOTOLABEL |

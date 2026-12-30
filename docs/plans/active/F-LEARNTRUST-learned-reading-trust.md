@@ -2,7 +2,7 @@
 
 **Status**: pending (feasibility study 2026-10-06; no code in the repo yet)
 **Proposal**: [../../proposals.md](../../proposals.md) → Skyline CV → F-LEARNTRUST
-**Owner module**: `city2stl/skyline/` (`_pano/elevated.py::trusted`, `footprint_detect.py::measurement_weight`,
+**Owner module**: `skyline/` (`_pano/elevated.py::trusted`, `footprint_detect.py::measurement_weight`,
 `footprint_detect.py::fuse_heights`)
 
 ## Goal

@@ -91,7 +91,7 @@ class SatReading:
 
 
 def _agree(a: float, b: float) -> bool:
-    from city2stl.skyline._core.tiers import agree
+    from city2stl.height.agreement import agree
 
     return agree(a, b, rel=AGREE)   # the larger <= 1.25x the smaller, as the tiers (2026-10-23)
 

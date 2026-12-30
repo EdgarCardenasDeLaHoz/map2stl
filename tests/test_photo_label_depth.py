@@ -120,7 +120,7 @@ def _wait_state(base, want_not="running"):
 def test_depth_compute_background_without_gpu(env, monkeypatch):
     _, base, tmp, _, _ = env
     import city2stl.resources as res
-    import city2stl.skyline.depth_estimation as de
+    import skyline.depth_estimation as de
     monkeypatch.setattr(res, "wait_for_gpu", lambda *a, **k: True)
     monkeypatch.setattr(res, "free_gpu_cache", lambda: None)
     seen = []
