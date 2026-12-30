@@ -24,7 +24,7 @@ describe('presets.js legacy building_scale', () => {
 
     it('presets save and restore the visible slider; the legacy control is gone', () => {
         expect(src).toMatch(/set\('cityLayer_buildings_value', _legacyBuildingScale\(city\.building_scale\)\)/);
-        expect(src).toMatch(/_flt\('cityLayer_buildings_value', 1\.0\)/);
+        expect(src).toMatch(/_flt\('cityLayer_buildings_value', _dv\('city.building_scale'\)\)/);
         expect(src).not.toMatch(/cityBuildingScale/);
     });
 });

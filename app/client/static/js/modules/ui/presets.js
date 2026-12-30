@@ -197,6 +197,24 @@ const _flt = (id, def) => { const v = parseFloat(_get(id)?.value); return isNaN(
 const _int = (id, def) => { const v = parseInt(_get(id)?.value); return isNaN(v) ? def : v; };
 const _chk = (id, def) => _get(id) ? _get(id).checked : def;
 const _str = (id, def) => _get(id)?.value || def;
+// Defaults come from the server (GET /api/settings/default, kept in appState.defaults);
+// the client carries no copy. Before the first load they are undefined.
+const _warnedDv = new Set();
+const _dv = (path) => {
+    const v = path.split('.').reduce((o, k) => o?.[k], window.appState?.defaults);
+    if (v === undefined && !_warnedDv.has(path)) {
+        _warnedDv.add(path);
+        console.warn(`Server default missing for "${path}" (appState.defaults not loaded?)`);
+    }
+    return v;
+};
+
+/** Fetch the region-less server defaults once at startup into appState.defaults. */
+async function loadServerDefaults() {
+    if (window.appState?.defaults) return;
+    const { data, error } = await window.api.settings.default();
+    if (!error && data?.settings && !window.appState.defaults) window.appState.defaults = data.settings;
+}
 const _set = (id, val) => { const el = _get(id); if (el && val != null) el.value = val; };
 const _setChk = (id, val) => { const el = _get(id); if (el && val != null) el.checked = Boolean(val); };
 
@@ -240,12 +258,12 @@ function applyPreset(preset) {
  */
 function getCurrentSettings() {
     return {
-        dim: _int('paramDim', 600),
-        depthScale: _flt('paramDepthScale', 0.5),
-        waterScale: _flt('paramWaterScale', 0.05),
-        colormap: _str('demColormap', 'terrain'),
-        subtractWater: _chk('paramSubtractWater', true),
-        satScale: _int('waterResolution', 600),
+        dim: _int('paramDim', _dv('dem.dim')),
+        depthScale: _flt('paramDepthScale', _dv('dem.depth_scale')),
+        waterScale: _flt('paramWaterScale', _dv('dem.water_scale')),
+        colormap: _str('demColormap', _dv('view.colormap')),
+        subtractWater: _chk('paramSubtractWater', _dv('dem.subtract_water')),
+        satScale: _int('waterResolution', _dv('water.dim')),
         elevationCurve: window.appState.activeCurvePreset || 'linear',
     };
 }
@@ -268,30 +286,30 @@ function collectAllSettings() {
         // F-CUT: the region's named cuts. Always written: the settings blob is replaced wholesale.
         cuts: cutsForSave(),
         dem: {
-            dim: _int('paramDim', 600),
-            depth_scale: _flt('paramDepthScale', 0.5),
-            water_scale: _flt('paramWaterScale', 0.05),
-            subtract_water: _chk('paramSubtractWater', true),
+            dim: _int('paramDim', _dv('dem.dim')),
+            depth_scale: _flt('paramDepthScale', _dv('dem.depth_scale')),
+            water_scale: _flt('paramWaterScale', _dv('dem.water_scale')),
+            subtract_water: _chk('paramSubtractWater', _dv('dem.subtract_water')),
             dem_source: selectedDemSource(),
             show_sat: false,
         },
         projection: {
-            projection: _str('paramProjection', 'none'),
-            clip_valid_region: _chk('paramClipNans', true),
+            projection: _str('paramProjection', _dv('projection.projection')),
+            clip_valid_region: _chk('paramClipNans', _dv('projection.clip_valid_region')),
         },
         view: {
-            colormap: _str('demColormap', 'terrain'),
+            colormap: _str('demColormap', _dv('view.colormap')),
             rescale_min: rescaleMin && rescaleMin !== '' ? parseFloat(rescaleMin) : null,
             rescale_max: rescaleMax && rescaleMax !== '' ? parseFloat(rescaleMax) : null,
-            gridlines_show: _chk('showGridlines', true),
-            gridlines_count: _int('gridlineCount', 10),
+            gridlines_show: _chk('showGridlines', _dv('view.gridlines_show')),
+            gridlines_count: _int('gridlineCount', _dv('view.gridlines_count')),
             // Every grid starts on (2026-10-14); a region saved with one off keeps it off.
-            pixel_grid_show: _chk('showPixelGrid', true),
-            real_grid_show: _chk('showRealGrid', true),
+            pixel_grid_show: _chk('showPixelGrid', _dv('view.pixel_grid_show')),
+            real_grid_show: _chk('showRealGrid', _dv('view.real_grid_show')),
             // Spacing, units, colours and opacities of the three grids (dem/grid-options.js).
             ...Object.fromEntries(Object.entries(GRID_PRESET_FIELDS).map(([id, key]) => [key, _get(id)?.value ?? null])),
             // River lines on the Edit map (river-lines.js), view only; off by default.
-            river_lines: _chk('hydroShowLines', false),
+            river_lines: _chk('hydroShowLines', _dv('view.river_lines')),
             elevation_curve: window.appState.activeCurvePreset || null,
             elevation_curve_points: (window.appState.curvePoints || []).map(pt => [pt.x, pt.y]),
             elevation_curve_vmin: window.appState.curveDataVmin ?? null,
@@ -302,64 +320,64 @@ function collectAllSettings() {
             rotation: Number(window.appState.viewRotation) || 0,
         },
         water: {
-            dim: _int('waterResolution', 600),
-            dataset: _str('waterDataset', 'esa'),
+            dim: _int('waterResolution', _dv('water.dim')),
+            dataset: _str('waterDataset', _dv('water.dataset')),
         },
         esa: {
-            dim: _int('esaResolution', 600),
-            refine: _chk('esaRefine', true),
+            dim: _int('esaResolution', _dv('esa.dim')),
+            refine: _chk('esaRefine', _dv('esa.refine')),
         },
         satellite: {
-            dim: _int('satImgResolution', 600),
+            dim: _int('satImgResolution', _dv('satellite.dim')),
         },
         export: {
-            model_height: _flt('exportModelHeight', 20.0),
-            mm_per_pixel: _flt('mmPerPixel', 1.0),
-            base_height: _flt('exportBaseHeight', 5.0),
-            exaggeration: _flt('exportExaggeration', 1.0),
-            sea_level_cap: _chk('exportSeaLevelCap', false),
-            floor_val: _flt('exportFloorVal', 0.0),
-            engrave_label: _chk('exportEngraveLabel', false),
-            label_text: _str('exportLabelText', ''),
-            contours: _chk('exportContours', false),
-            contour_interval: _flt('exportContourInterval', 100.0),
-            contour_style: _str('exportContourStyle', 'engraved'),
+            model_height: _flt('exportModelHeight', _dv('export.model_height')),
+            mm_per_pixel: _flt('mmPerPixel', _dv('export.mm_per_pixel')),
+            base_height: _flt('exportBaseHeight', _dv('export.base_height')),
+            exaggeration: _flt('exportExaggeration', _dv('export.exaggeration')),
+            sea_level_cap: _chk('exportSeaLevelCap', _dv('export.sea_level_cap')),
+            floor_val: _flt('exportFloorVal', _dv('export.floor_val')),
+            engrave_label: _chk('exportEngraveLabel', _dv('export.engrave_label')),
+            label_text: _str('exportLabelText', _dv('export.label_text')),
+            contours: _chk('exportContours', _dv('export.contours')),
+            contour_interval: _flt('exportContourInterval', _dv('export.contour_interval')),
+            contour_style: _str('exportContourStyle', _dv('export.contour_style')),
             puzzle_z: null,
         },
         split: {
-            split_rows: _int('splitRows', 3),
-            split_cols: _int('splitCols', 3),
-            knob_width_mm: _flt('splitKnobWidth', 0),
-            knob_depth_mm: _flt('splitKnobDepth', 0),
-            clearance_mm: _flt('splitClearance', 0.45),
-            corner_radius_mm: _flt('splitCornerRadius', 0.5),
-            knob_shape: _str('splitKnobShape', 'notched'),
+            split_rows: _int('splitRows', _dv('split.split_rows')),
+            split_cols: _int('splitCols', _dv('split.split_cols')),
+            knob_width_mm: _flt('splitKnobWidth', _dv('split.knob_width_mm')),
+            knob_depth_mm: _flt('splitKnobDepth', _dv('split.knob_depth_mm')),
+            clearance_mm: _flt('splitClearance', _dv('split.clearance_mm')),
+            corner_radius_mm: _flt('splitCornerRadius', _dv('split.corner_radius_mm')),
+            knob_shape: _str('splitKnobShape', _dv('split.knob_shape')),
             tabs_per_edge: _int('splitTabsPerEdge', 2),
-            chamfer_mm: _flt('splitChamfer', 0.4),
+            chamfer_mm: _flt('splitChamfer', _dv('split.chamfer_mm')),
         },
         city: {
             layers: cityLayers.length ? cityLayers : ['buildings', 'roads', 'waterways'],
-            simplify_tolerance: _flt('citySimplifyTolerance', 0.5),
-            min_area: _flt('cityMinArea', 5.0),
-            building_scale: _flt('cityLayer_buildings_value', 1.0),
-            road_depression_m: _flt('cityRoadDepression', 0.0),
-            water_depression_m: _flt('cityWaterOffset', -2.0),
-            roof_shapes: _str('cityRoofShapes', 'auto'),
+            simplify_tolerance: _flt('citySimplifyTolerance', _dv('city.simplify_tolerance')),
+            min_area: _flt('cityMinArea', _dv('city.min_area')),
+            building_scale: _flt('cityLayer_buildings_value', _dv('city.building_scale')),
+            road_depression_m: _flt('cityRoadDepression', _dv('city.road_depression_m')),
+            water_depression_m: _flt('cityWaterOffset', _dv('city.water_depression_m')),
+            roof_shapes: _str('cityRoofShapes', _dv('city.roof_shapes')),
             trees: _chk('cityTrees', true),
             level_ground: _chk('cityLevelGround', true),
-            reference_landmarks: _chk('cityAlhambra', false),
+            reference_landmarks: _chk('cityAlhambra', _dv('city.reference_landmarks')),
             simplify_terrain: true,
             // The Trails row of the Layers card: Off / Raised / Cut in, and the amount (mm).
             trails_layer: _get('cityLayer_trails_mode') ? {
-                enabled: _chk('cityLayer_trails_enabled', false),
-                mode: _str('cityLayer_trails_mode', 'raised'),
-                value: _flt('cityLayer_trails_value', 0.3),
+                enabled: _chk('cityLayer_trails_enabled', _dv('city.enabled')),
+                mode: _str('cityLayer_trails_mode', _dv('city.mode')),
+                value: _flt('cityLayer_trails_value', _dv('city.value')),
             } : null,
             // The Built-up row: Auto (the server decides by scale), Raised or Off, and the amount (mm).
             builtup_layer: _get('cityLayer_builtup_mode') ? {
                 auto: _get('cityLayer_builtup_enabled')?.dataset?.auto === '1',
-                enabled: _chk('cityLayer_builtup_enabled', false),
-                value: _flt('cityLayer_builtup_value', 0.5),
+                enabled: _chk('cityLayer_builtup_enabled', _dv('city.enabled')),
+                value: _flt('cityLayer_builtup_value', _dv('city.value')),
             } : null,
         },
         hydrology: {
@@ -367,9 +385,9 @@ function collectAllSettings() {
             // width_scale (x width from discharge) replaced width_factor,
             // whose old values meant a different width model; the preview's
             // own dim / depression / exponent are gone (it uses the DEM grid).
-            source: _str('hydroSource', 'hydrorivers'),
-            min_order: _int('hydroMinOrder', 3),
-            width_scale: _flt('hydroWidthFactor', 1.0),
+            source: _str('hydroSource', _dv('hydrology.source')),
+            min_order: _int('hydroMinOrder', _dv('hydrology.min_order')),
+            width_scale: _flt('hydroWidthFactor', _dv('hydrology.width_scale')),
         },
         // The terrain carve (Edit → Rivers & lakes, Composite & imports tool). Saved per region
         // since 2026-10-02: the live composite puts it in every preview and export, so it must
@@ -388,7 +406,7 @@ function collectAllSettings() {
         },
         trails: {
             source: _str('trailsSource', 'all'),
-            dim: _int('trailsDim', _int('paramDim', 600)),
+            dim: _int('trailsDim', _dv('dem.dim')),
             relief_m: _flt('trailsReliefM', -2.0),
             width_m: _flt('trailsWidthM', 8.0),
             // Display-only from here down: these controls live in the Trails
@@ -735,6 +753,7 @@ async function loadAndApplyRegionSettings(regionName) {
         const failed = !!error && !_isNoneSaved(error);
         if (failed) _blockAutoSave(regionName); else _blockedRegions.delete(regionName);
         const defaults = !defaultsError && defaultsData?.settings ? defaultsData.settings : null;
+        if (defaults) window.appState.defaults = defaults;
         if (!error && data) {
             const saved = data.settings || {};
             const merged = defaults ? _mergeSettings(defaults, saved) : saved;
@@ -940,6 +959,7 @@ async function _autoSave(region) {
 
 window.initPresetProfiles = initPresetProfiles;
 window.collectAllSettings = collectAllSettings;
+window.loadServerDefaults = loadServerDefaults;
 window.applyAllSettings = applyAllSettings;
 window.saveRegionSettings = saveRegionSettings;
 window.loadAndApplyRegionSettings = loadAndApplyRegionSettings;

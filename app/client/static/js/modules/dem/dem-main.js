@@ -866,6 +866,7 @@ const PRIMARY_DEM_SOURCES = new Set(['COP_AWS', 'h5_local', 'SRTMGL1', 'COP30'])
 window.populateDemSources = async function populateDemSources(attempt = 0) {
     // The select is rendered by the Vue bundle, which may mount after
     // DOMContentLoaded. Retry briefly rather than silently doing nothing.
+    await window.loadServerDefaults?.();
     const select = document.getElementById('paramDemSource');
     if (!select) {
         if (attempt < 20) setTimeout(() => window.populateDemSources(attempt + 1), 100);
@@ -886,8 +887,7 @@ window.populateDemSources = async function populateDemSources(attempt = 0) {
         select.dataset.demSourceListener = '1';
         select.addEventListener('change', () => { select.dataset.demSourceChosen = '1'; });
     }
-    if (data.default_source) window.appState.defaultDemSource = data.default_source;
-    const previous = select.dataset.demSourceChosen ? select.value : (data.default_source || select.value);
+    const previous = select.dataset.demSourceChosen ? select.value : (window.appState.defaults?.dem?.dem_source || data.default_source || select.value);
     select.innerHTML = '';
     // The common sources lead; the rest go under a "More sources" group so the
     // list reads as a choice of three. Option values are unchanged, so nothing

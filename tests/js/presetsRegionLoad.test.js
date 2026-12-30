@@ -152,3 +152,24 @@ describe('best DEM source per region', () => {
         expect(api.settings.default).toHaveBeenCalledWith(win.appState.selectedRegion);
     });
 });
+
+describe('server-owned defaults', () => {
+    it('collectAllSettings with defaults loaded and no inputs has no undefined server-owned values', async () => {
+        const defaults = {
+            dem: { dim: 600, depth_scale: 0.5, water_scale: 0.05, subtract_water: true },
+            projection: { projection: 'cosine', clip_valid_region: true },
+            view: { colormap: 'terrain', gridlines_show: true, gridlines_count: 10, pixel_grid_show: true, real_grid_show: true },
+            water: { dim: 600, dataset: 'esa' }, esa: { dim: 600, refine: true }, satellite: { dim: 600 },
+            export: { model_height: 30, mm_per_pixel: 1, base_height: 10, exaggeration: 1, sea_level_cap: false, floor_val: 0, engrave_label: false, label_text: '', contours: false, contour_interval: 100, contour_style: 'engraved' },
+            split: { split_rows: 4, split_cols: 4, knob_width_mm: 20, knob_depth_mm: 8, clearance_mm: 0.45, corner_radius_mm: 0.5, knob_shape: 'notched', chamfer_mm: 0.4 },
+            city: { simplify_tolerance: 0.5, min_area: 5, building_scale: 1, road_depression_m: 0, water_depression_m: -2, roof_shapes: 'auto', reference_landmarks: false },
+            hydrology: { source: 'hydrorivers', min_order: 3, width_scale: 1 },
+        };
+        win.appState.defaults = defaults;
+        els = {};
+        const out = win.collectAllSettings();
+        for (const [sec, keys] of Object.entries(defaults)) {
+            for (const k of Object.keys(keys)) expect(out[sec][k], `${sec}.${k}`).toBeDefined();
+        }
+    });
+});

@@ -11,15 +11,20 @@ const docWith = (value) => ({ getElementById: (id) => (id === 'paramDemSource' &
 
 describe('selectedDemSource', () => {
     it('uses the form value', () => {
-        expect(selectedDemSource(docWith('COP_AWS'), { defaultDemSource: 'SRTMGL1' })).toBe('COP_AWS');
+        expect(selectedDemSource(docWith('COP_AWS'), { defaults: { dem: { dem_source: 'SRTMGL1' } } })).toBe('COP_AWS');
     });
     it('falls back to the server default, not "local"', () => {
-        expect(selectedDemSource(docWith(''), { defaultDemSource: 'COP_AWS' })).toBe('COP_AWS');
-        expect(selectedDemSource(docWith(null), { defaultDemSource: 'SRTMGL1' })).toBe('SRTMGL1');
+        expect(selectedDemSource(docWith(''), { defaults: { dem: { dem_source: 'COP_AWS' } } })).toBe('COP_AWS');
+        expect(selectedDemSource(docWith(null), { defaults: { dem: { dem_source: 'SRTMGL1' } } })).toBe('SRTMGL1');
     });
     it('is undefined when nothing is known', () => {
         expect(selectedDemSource(docWith(null), {})).toBeUndefined();
         expect(selectedDemSource(docWith(null), undefined)).toBeUndefined();
+    });
+    it('falls back to the box-aware server default in appState.defaults', () => {
+        const state = { defaults: { dem: { dem_source: 'SRTMGL1' } } };
+        expect(selectedDemSource(docWith(null), state)).toBe('SRTMGL1');
+        expect(selectedDemSource(docWith('X'), state)).toBe('X');
     });
     it('drops out of JSON bodies', () => {
         const body = JSON.stringify({ dim: 600, dem_source: selectedDemSource(docWith(null), {}) });
