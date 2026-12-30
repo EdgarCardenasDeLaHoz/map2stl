@@ -18,12 +18,12 @@ Estimated effort once F-DATADIR is in: about two weeks.
 ## What exists today (measured 2026-10-14, DESKTOP-TMJM22C)
 
 - **No entry point.** `pyproject.toml` declares `name = "map2stl"`, `version = "0.1.0"`,
-  `requires-python = ">=3.11"` and a single dependency on `numpy2stl`, but has no
+  `requires-python = ">=3.11"` and the full dependency list (F-DEPS), but has no
   `[project.scripts]`. Starting the app means `python -m uvicorn app.server.server:app --port 9000`
   from the checkout.
 - **`numpy2stl` is a sibling-directory dependency,** not a published wheel. The cloud session-start
   hook clones `../numpy2stl`; an installer cannot.
-- **The real dependency list is `requirements.txt`, not `pyproject.toml`** — fastapi 0.135.1,
+- **The dependency list is `pyproject.toml` (F-DEPS); `requirements.txt` only pins versions** — fastapi 0.135.1,
   uvicorn 0.41.0, numpy 1.26.4, scipy 1.15.2, opencv-python, pymeshlab, manifold3d, osmnx,
   geopandas, laspy, pyarrow, s3fs, scikit-learn, earthengine-api. Torch, torchvision, timm,
   transformers and segmentation-models-pytorch are **commented out**; the server starts without
@@ -43,9 +43,9 @@ Estimated effort once F-DATADIR is in: about two weeks.
 
 1. **Make the project installable.** Add `[project.scripts] map2stl = "app.cli:main"` and a small
    `app/cli.py` that picks a free port, starts uvicorn bound to `127.0.0.1` only, waits for the
-   health endpoint and opens the default browser. Move the pinned list from `requirements.txt` into
-   `pyproject.toml` dependencies (keeping `requirements.txt` as a lock for developers), with the ML
-   stack behind an optional extra `[ml]`.
+   health endpoint and opens the default browser. The dependency list is already in
+   `pyproject.toml` (F-DEPS), with the ML stack behind the optional extra `[ml]`;
+   `requirements.txt` stays as the version lock for developers.
 2. **Build `numpy2stl` as a wheel** into the same wheelhouse as the app, so neither a git clone nor
    a relative path is needed at install time. Nothing about the sibling-repository development
    layout changes.

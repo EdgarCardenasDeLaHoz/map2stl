@@ -186,7 +186,7 @@ python scripts/phase_g.py extract
 
 # 2. Generate PDF report with city-level results
 python scripts/phase_g.py report
-# Output: models/PHASE_G_FINAL_REPORT.pdf
+# Output: docs/history/ml-height/phase-g/PHASE_G_FINAL_REPORT.pdf
 
 # 3. Visual inspection (per-tile prediction examples)
 python scripts/phase_g.py inspect
@@ -198,6 +198,6 @@ python scripts/phase_g.py compare
 
 **Output files:**
 - `output/phase_g_global_metrics.json` — Per-tile metrics (MAE, IoU, correlation)
-- `models/PHASE_G_FINAL_REPORT.pdf` — City-level results + regional analysis
+- `docs/history/ml-height/phase-g/PHASE_G_FINAL_REPORT.pdf` — City-level results + regional analysis
 - `output/phase_g_tile_inspection.pdf` — Visual inspection of predictions
 

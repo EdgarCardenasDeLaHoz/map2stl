@@ -29,12 +29,12 @@ if (-not (Test-Path (Join-Path $Venv "Scripts\python.exe"))) {
 $vpy = Join-Path $Venv "Scripts\python.exe"
 & $vpy -m pip install --upgrade pip
 
-# Pinned versions first (requirements*.txt), then both repos as editable
-# packages so app / geo2stl / city2stl / numpy2stl import from any directory.
+# Dependencies are declared in pyproject.toml; requirements.txt only pins versions (-c). Both
+# repos go in as editable packages so app / geo2stl / city2stl / numpy2stl import from any
+# directory. The lidar-full extra (pdal, py3dep, rioxarray) is opt-in and not installed here.
 $numpy2stl = Join-Path (Split-Path -Parent $root) "numpy2stl"
-& $vpy -m pip install -r (Join-Path $root "requirements.txt") -r (Join-Path $root "requirements-dev.txt")
-if ($LASTEXITCODE -ne 0) { throw "pip install of requirements failed" }
-& $vpy -m pip install --no-deps -e $numpy2stl -e $root
+$constraints = Join-Path $root "requirements.txt"
+& $vpy -m pip install -c $constraints -e $numpy2stl -e "$root[dev,ee,lidar,docs]"
 if ($LASTEXITCODE -ne 0) { throw "editable install failed (is ../numpy2stl checked out?)" }
 
 # Neural models (skyline SegFormer, Depth Anything) on the GPU when there is one. The plain PyPI
@@ -43,7 +43,9 @@ if ($LASTEXITCODE -ne 0) { throw "editable install failed (is ../numpy2stl check
 if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
     & $vpy -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
     if ($LASTEXITCODE -ne 0) { throw "CUDA torch install failed" }
-    & $vpy -m pip install "transformers>=4.40"
+    # CUDA wheels are in; now the rest of the ml extra, so pip does not pull the CPU torch.
+    & $vpy -m pip install -c $constraints -e $numpy2stl -e "$root[ml]"
+    if ($LASTEXITCODE -ne 0) { throw "ml extra install failed" }
 }
 
 # Keep bytecode out of the synced folder for every run of this venv, not only

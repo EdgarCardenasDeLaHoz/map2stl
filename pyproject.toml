@@ -2,10 +2,11 @@
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
-# Pinned runtime versions live in requirements.txt (what the app is tested with);
-# this file declares the packages so `pip install -e .` makes app / geo2stl /
-# city2stl importable from any working directory — no sys.path edits.
-# numpy2stl is the sibling repo, installed editable by scripts/setup-venv.ps1.
+# The one dependency list: ranges here, exact pins in requirements.txt (a constraints file).
+# Install: pip install -c requirements.txt -e ../numpy2stl -e ".[dev,ee,lidar,docs]"
+# (numpy2stl is the sibling repo, always editable, never from a registry; torch comes from the
+# CUDA index first, see scripts/setup-venv.ps1.) `pip install -e .` alone gives a working app.
+# Extras: ee, lidar, lidar-full (opt-in), ml, skyline, dev, docs, all.
 [project]
 name = "map2stl"
 version = "0.1.0"
@@ -14,7 +15,92 @@ readme = "readme.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Edgar Cardenas De La Hoz" }]
-dependencies = ["numpy2stl"]
+dependencies = [
+    # numpy2stl's own deps (numpy, shapely, scipy, triangle) and the packages only it needs
+    # (pymeshlab, rtree, h5py, matplotlib, ...) arrive through its extras.
+    "numpy2stl[boolean,geo,mesh,registration,tools]",
+    # Web framework
+    "fastapi>=0.135",
+    "starlette>=0.52",
+    "uvicorn>=0.41",
+    "pydantic>=2.12",
+    "orjson>=3.9",
+    "python-multipart>=0.0.22",  # FastAPI form parsing
+    "jinja2>=3.1",               # server-side HTML templates (Jinja2Templates in server.py)
+    "markdown>=3.11",            # /guides: SOPs in docs/guides/ rendered server-side
+    "ipython>=9.1",              # IPython.display, imported at the top of app/session/terrain_session.py
+    "psutil>=7.0",
+    # Numeric / geo
+    "numpy>=1.26,<2",            # pyarrow 26 and others need NumPy 2; stay on 1.26
+    "scipy>=1.15",
+    "pillow>=11.2",
+    "opencv-python>=4.11",
+    "shapely>=2.1.2",
+    "trimesh>=4.6.8",
+    "requests>=2.32",
+    "pandas>=2.2",
+    "geopandas>=1.1",
+    "pyproj>=3.6",               # imported directly by city2stl; arrives via geopandas
+    "osmnx>=2.1",
+    "rasterio>=1.3",             # height providers: WSF3D, Copernicus, 3DEP, nDSM
+    "affine>=2.4",               # imported directly; arrives via rasterio
+    "scikit-image>=0.26",        # skimage.io in geo2stl/tiles.py
+    "h5py>=3.16",
+    "matplotlib>=3.10",
+    "manifold3d>=3.5,<4",        # city model union/difference and puzzle cuts (watertight booleans)
+    # WSF3D global mosaic fallback: read by HTTP range with tifffile (GDAL cannot open that URL on
+    # Windows); imagecodecs supplies the LZW decoder. Absent, the provider is tile-only.
+    "tifffile>=2024.1",
+    "imagecodecs>=2024.1",
+    # Overture Maps GeoParquet via S3 (Open Buildings provider) and HydroRIVERS
+    # (geo2stl/hydrology.py). <26: pyarrow 26 needs NumPy 2 (every HydroRIVERS fetch failed).
+    "pyarrow[s3]>=14,<26",
+    "fsspec>=2023.1",
+    "s3fs>=2023.1",
+    # Roof shape classifier: loads models/roof_shape_gbm.joblib. Absent, it falls back to tiers.
+    "scikit-learn>=1.9",
+    "joblib>=1.5",
+]
+
+[project.optional-dependencies]
+# Google Earth Engine: ESA WorldCover / JRC water (geo2stl/sat2stl.py). Needs a one-time
+# `earthengine authenticate` (Keys panel).
+ee = ["earthengine-api>=1.0"]
+# USGS 3DEP lidar building heights (COPC point clouds by HTTP range). Absent, US cities fall
+# back to the raster height providers.
+lidar = ["laspy[lazrs]>=2.7"]
+# Opt-in, NOT installed by setup or CI: installing these enables the 3DEP EPT provider and
+# un-skips its tests. pdal may only be available from conda on Windows (conda install -c
+# conda-forge pdal python-pdal); the provider keeps its skip-if-missing path.
+lidar-full = ["pdal", "py3dep", "rioxarray"]
+# Neural models. Install the CUDA build of torch/torchvision first (PyPI wheel is CPU-only on
+# Windows), or pip pulls the CPU wheel. timm also serves city2stl/height/satellite/geopose.py.
+ml = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "timm>=0.9",
+    "transformers>=4.40",
+    "huggingface_hub",
+    "safetensors",
+    "segmentation-models-pytorch>=0.3",   # optional U-Net via smp; timm fallback otherwise
+]
+# MobileSAM stays a manual step (git URL, needs a checkpoint):
+#   pip install git+https://github.com/ChaoningZhang/MobileSAM.git
+# then download vit_t.pth to ~/.cache/mobile_sam/ (or set MOBILESAM_CHECKPOINT_PATH).
+skyline = ["map2stl[ml]", "PyMuPDF"]
+dev = [
+    "pytest>=9",
+    "pytest-asyncio>=1.3",
+    "pytest-benchmark>=4",        # numpy2stl/tests/benchmarks (marked slow)
+    "pytest-xdist>=3.8",          # parallel runs: pytest -n 6 (pre-push hook)
+    "pytest-playwright>=0.7",     # tests/e2e fixtures
+    "httpx>=0.28",
+    "ruff>=0.4",
+    "nbstripout>=0.7",            # git clean filter for notebooks (.gitattributes)
+    "playwright>=1.58",           # tests/e2e (chromium, else the installed Edge)
+]
+docs = ["mkdocs-material>=9.5", "sphinx>=7.0", "myst-parser>=3.0", "sphinx-rtd-theme>=2.0"]
+all = ["map2stl[ee,lidar,lidar-full,ml,skyline,dev,docs]"]
 
 [project.urls]
 Repository = "https://github.com/EdgarCardenasDeLaHoz/map2stl"

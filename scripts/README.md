@@ -5,8 +5,9 @@ from the repo root, e.g. `python -m tools.eval.eval_roof_tags`.
 
 ## `setup-venv.ps1`
 
-Creates or refreshes `~/.venvs/map2stl` (never inside OneDrive), installs the pinned
-`requirements*.txt`, installs this repo and `../numpy2stl` as editable packages, and
+Creates or refreshes `~/.venvs/map2stl` (never inside OneDrive), installs this repo and
+`../numpy2stl` as editable packages (dependencies from `pyproject.toml`, versions pinned by
+`requirements.txt` via `-c`), and
 points git at the tracked hooks (`.githooks/`) and the nbstripout notebook filter.
 
 ```powershell

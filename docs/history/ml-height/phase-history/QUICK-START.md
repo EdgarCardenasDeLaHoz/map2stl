@@ -58,7 +58,7 @@ python scripts/phase_g.py extract
 
 # Generate PDF report
 python scripts/phase_g.py report
-# Output: models/PHASE_G_FINAL_REPORT.pdf
+# Output: docs/history/ml-height/phase-g/PHASE_G_FINAL_REPORT.pdf
 
 # Visual inspection of predictions
 python scripts/phase_g.py inspect

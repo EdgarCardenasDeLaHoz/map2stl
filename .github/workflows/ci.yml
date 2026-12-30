@@ -26,12 +26,13 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: map2stl/requirements*.txt
+          cache-dependency-path: |
+            map2stl/requirements.txt
+            map2stl/pyproject.toml
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -r map2stl/requirements.txt -r map2stl/requirements-dev.txt
-          pip install --no-deps -e numpy2stl -e map2stl
+          pip install -c map2stl/requirements.txt -e numpy2stl -e "map2stl[dev,ee,lidar,docs]"
       - name: Lint
         working-directory: map2stl
         run: ruff check .

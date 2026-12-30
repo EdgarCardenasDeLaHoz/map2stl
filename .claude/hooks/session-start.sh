@@ -1,8 +1,8 @@
 #!/bin/bash
 # SessionStart hook for Claude Code cloud sessions: the Linux twin of
 # scripts/setup-venv.ps1. Checks out ../numpy2stl (the mesh library; pytest.ini
-# also collects its tests), builds ~/.venvs/map2stl with requirements.txt +
-# requirements-dev.txt and editable installs of both repos, and installs the
+# also collects its tests), builds ~/.venvs/map2stl: editable installs of both repos
+# with the dev/ee/lidar/docs extras from pyproject.toml, versions pinned by requirements.txt (-c), and installs the
 # npm packages and the GL libraries pymeshlab needs. Idempotent; the container
 # is cached after it finishes.
 # Not installed: torch / transformers (skyline ML, `-m ml` tests).
@@ -35,8 +35,7 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 "$VENV/bin/python" -m pip install --quiet --upgrade pip
 "$VENV/bin/python" -m pip install --quiet \
-  -r "$ROOT/requirements.txt" -r "$ROOT/requirements-dev.txt"
-"$VENV/bin/python" -m pip install --quiet --no-deps -e "$NUMPY2STL" -e "$ROOT"
+  -c "$ROOT/requirements.txt" -e "$NUMPY2STL" -e "$ROOT[dev,ee,lidar,docs]"
 
 (cd "$ROOT" && npm install --no-audit --no-fund --loglevel=error)
 

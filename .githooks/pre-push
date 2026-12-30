@@ -105,7 +105,7 @@ run_suites() {  # run_suites <sha>
         ( npx eslint app/client/static/js > "$LOG_DIR/eslint.log" 2>&1; echo $? > "$LOG_DIR/eslint.rc" ) &
 
         echo "Running Python test suite..."
-        # -n 6 needs pytest-xdist (requirements-dev.txt).
+        # -n 6 needs pytest-xdist (the dev extra in pyproject.toml).
         PY_RC=0
         "$PYTHON" -m pytest -q --tb=short -p no:cacheprovider -x -n 6 --durations=10 || PY_RC=$?
 

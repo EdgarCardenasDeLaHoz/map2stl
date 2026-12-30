@@ -110,6 +110,16 @@ committed on its own. Rewrite with a regex over `*.py`, `*.ipynb`, `*.md`, `Make
    remaining `app/server/core/<moved>.py` or `app.server.core.<moved>` string. Run the doc
    link check. Run `graphify update .` once.
    Files: docs only.
+7. **Core must not import routers** (found by the import graph, 2026-12-30). Two lazy imports run
+   upward: `app/server/core/export_params.py` imports
+   `app/server/routers/composite.py::compute_composite_dem`, and
+   `app/server/core/skyline_runs.py` imports `app.server.routers.reports`. Move the work those
+   functions do into core (a `core/composite.py` or the matching subpackage; the reports helper
+   next to `skyline_runs`), leave the routers as thin wrappers, and add an assertion to
+   `tests/test_core_layout.py` that no module under `app/server/core/` imports
+   `app.server.routers`. Run it before step 1 so the moves carry no upward edge.
+   Files: the two core modules, `routers/composite.py`, `routers/reports.py`, the new core
+   module(s), their tests, `tests/test_core_layout.py`.
 
 ## Files touched
 

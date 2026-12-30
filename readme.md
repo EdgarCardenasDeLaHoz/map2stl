@@ -31,7 +31,7 @@ on the other PC — never put the venv inside the synced tree).
 powershell -ExecutionPolicy Bypass -File scripts\setup-venv.ps1
 ```
 
-The script installs `requirements.txt` + `requirements-dev.txt`, sends bytecode to
+The script installs `pyproject.toml`'s dependencies (extras `dev,ee,lidar,docs`; versions pinned by the constraints file `requirements.txt`), sends bytecode to
 `~\.cache\pycache`, and points the `nbstripout` git filter at the venv (git refuses
 to stage notebooks until it does).
 
@@ -125,9 +125,10 @@ latest master, no deletions without the user's approval, owned areas off-limits,
 Key libraries: `fastapi` + `uvicorn` (server), `numpy`/`scipy`/`shapely`
 (geo/numeric), `trimesh` + `triangle` + the local `numpy2stl` (mesh),
 `opencv-python`/`scikit-image`/`pillow` (imagery), `rasterio` (geo raster I/O),
-`jinja2` (templates). Optional extras (OSM via `osmnx`, CNN height prediction
-via `torch`/`timm`, MobileSAM) are commented in `requirements.txt`. See that
-file for the full pinned list.
+`jinja2` (templates). Optional extras (`ee`, `lidar`, `lidar-full`, `ml` for
+CNN height prediction via `torch`/`timm`, `skyline`, `dev`, `docs`) are declared in
+`pyproject.toml`; MobileSAM is a manual step noted there. `requirements.txt` holds the pinned
+versions only (used with `-c`).
 
 ## Project structure
 
@@ -144,7 +145,7 @@ map2stl/
 ├── tools/             # Utility + ad-hoc diagnostic scripts, slicer configs
 ├── docs/              # INDEX.md, guides/, reference/, decisions/, plans/, history/
 ├── Makefile           # serve / test / lint / fmt / install / clean-runs
-├── requirements*.txt  # Pinned dependencies
+├── requirements.txt   # Pinned versions (constraints for pyproject.toml)
 └── CLAUDE.md          # Project rules and workflow
 ```
 

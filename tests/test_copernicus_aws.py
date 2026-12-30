@@ -145,3 +145,29 @@ def test_sources_endpoint_lists_it(client):
     src = {s["id"]: s for s in body["sources"]}
     assert src["COP_AWS"]["available"] and not src["COP_AWS"]["requires_api_key"]
     assert src["COP_AWS"]["provider"] == "AWS Open Data"
+
+
+def test_grid_returns_the_asked_shape_and_shares_the_cache(fake):
+    grid = cop.fetch_copernicus_grid(*BOX, (37, 53), "30m")
+    assert grid.shape == (37, 53) and grid.dtype == np.float64
+    n = len(fake["reads"])
+    cop.fetch_copernicus_grid(*BOX, (37, 53), "30m")
+    assert len(fake["reads"]) == n                       # cache hit
+    shape = cop.grid_shape(*BOX, 200)
+    a = cop.fetch_copernicus_aws(*BOX, 200)
+    n = len(fake["reads"])
+    b = cop.fetch_copernicus_grid(*BOX, shape, cop.bucket_for(*BOX, shape))
+    assert len(fake["reads"]) == n and (a == b).all()    # same cache key
+
+
+def test_grid_withheld_30m_tile_reads_from_90m(fake):
+    small = (10.405, 10.400, -75.545, -75.550)
+    fake["missing30"].add((10, -76))
+    grid = cop.fetch_copernicus_grid(*small, (12, 12), "30m")
+    assert (grid == 10 * 1000 - 76 + 500).all()
+    assert {r[2] for r in fake["reads"]} == {"90m"}
+
+
+def test_grid_rejects_unknown_bucket(fake):
+    with pytest.raises(ValueError):
+        cop.fetch_copernicus_grid(*BOX, (10, 10), "10m")

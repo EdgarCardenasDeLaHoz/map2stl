@@ -46,7 +46,8 @@ Retna checkpoint into `predict.py` or a pipeline stage.
 - [training-2026-05/](training-2026-05/): Phase A–F logs from `plans/height_training/`. The 4
   live-status files and `PHASE-E-COMPLETION-PENDING.txt` are stale snapshots.
 - [phase-g/](phase-g/): Phase G working docs. `CLEANUP-PHASE-G-LOG`, `PHASE-G-FINAL-SUMMARY`
-  and `PHASE-G-STATUS-FINAL` are duplicates.
+  and `PHASE-G-STATUS-FINAL` are duplicates. Also holds `PHASE_G_FINAL_REPORT.pdf` and
+  `PHASE_G_STATUS_REPORT.pdf`.
 - [phase-history/](phase-history/): Phase G/H status reports:
 
 | File | Contents |

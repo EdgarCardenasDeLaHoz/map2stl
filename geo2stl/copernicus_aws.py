@@ -213,6 +213,24 @@ def fetch_copernicus_aws(north: float, south: float, east: float, west: float,
     """
     shape = grid_shape(north, south, east, west, dim)
     bucket = bucket_for(north, south, east, west, shape)
+    return fetch_copernicus_grid(north, south, east, west, shape, bucket)
+
+
+def fetch_copernicus_grid(north: float, south: float, east: float, west: float,
+                          shape: tuple[int, int], bucket: str = "30m") -> np.ndarray:
+    """Copernicus DEM (metres, float64) over the box on a given ``(rows, cols)`` grid.
+
+    The cached body of :func:`fetch_copernicus_aws` with the shape and bucket chosen by the
+    caller (a consumer that must align with another grid, e.g. nDSM with its DTM). Same
+    cache key as :func:`fetch_copernicus_aws` for the same shape and bucket. Raises
+    TooManyTiles above MAX_TILES tiles; network errors propagate.
+    """
+    shape = (int(shape[0]), int(shape[1]))
+    if bucket not in BUCKETS:
+        raise ValueError(f"unknown Copernicus bucket {bucket!r}; use one of {sorted(BUCKETS)}")
+    n_tiles = len(tiles_for_bbox(north, south, east, west))
+    if n_tiles > MAX_TILES:
+        raise TooManyTiles(n_tiles)
     key = hashlib.md5(
         f"v{CACHE_VERSION}_{bucket}_{north:.5f}_{south:.5f}_{east:.5f}_{west:.5f}_"
         f"{shape[0]}x{shape[1]}".encode()).hexdigest()

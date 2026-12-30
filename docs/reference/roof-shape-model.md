@@ -126,7 +126,7 @@ tag (14 726 gabled against 6232 hipped).
   classification as a whole is still opt-in from the exporter
   (`export_city_3mf(classify_roofs=True)`).
 
-Requires `scikit-learn` and `joblib`; both are in `requirements.txt`, and their
+Requires `scikit-learn` and `joblib`; both are declared in `pyproject.toml`, and their
 absence downgrades to the cascade rather than raising.
 
 ## Acceptance, on cities the checkpoint never read

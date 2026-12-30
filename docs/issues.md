@@ -216,7 +216,7 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
 - **No rivers.** pyarrow 26 needs NumPy 2 (numpy is pinned to 1.26), so every HydroRIVERS
   parquet build and read failed, returned None, and looked like a box without rivers. The
   river carve cache, the preview JSON cache and the composite cache all kept that. **Fixed:**
-  `requirements.txt` pins `pyarrow[s3]>=14,<26`; a failed region raises
+  `pyproject.toml` declares `pyarrow[s3]>=14,<26`; a failed region raises
   `geo2stl/hydrology.py::HydroRiversUnavailable` (the composite skips and retries the layer);
   `water_layers.py::river_carve_layers` never caches an empty carve;
   `app/server/routers/_terrain/hydrology.py::_print_payload_complete` keeps incomplete previews out of
