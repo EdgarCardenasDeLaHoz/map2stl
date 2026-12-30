@@ -117,7 +117,8 @@ class TestSingleProvider:
         ):
             s.fetch_building_heights(providers=["wsf3d"])
         assert s.building_heights is not None
-        assert s.building_heights.raster.shape == (800, 800)
+        dim = s.settings["dem"]["dim"]  # the raster is resampled to the session grid
+        assert s.building_heights.raster.shape == (dim, dim)
         assert np.nanmean(s.building_heights.raster) == pytest.approx(12.0, abs=0.1)
 
     def test_google3d_only(self, monkeypatch, tmp_path):
