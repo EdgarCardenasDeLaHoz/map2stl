@@ -2,7 +2,17 @@
  * cutState.test.js — F-CUT client helpers (modules/export/cut-state.js, recipe-import.js) and the
  * wiring that writes the `cuts` group in presets.js::collectAllSettings.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// The legacy modules import each other, so loading one evaluates neighbours that register DOM
+// listeners at the top level; a bare document keeps those imports inert in node.
+const h = vi.hoisted(() => ({ height: () => {} }));
+vi.mock('../../app/client/static/js/modules/layers/final-height.js', () => ({ refreshFinalHeight: (...a) => h.height(...a) }));
+vi.hoisted(() => {
+    globalThis.document ??= { readyState: 'complete', addEventListener() {}, getElementById: () => null,
+        querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.window ??= { addEventListener() {} };
+});
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -148,7 +158,7 @@ describe('request fields and state', () => {
         const calls = [];
         window.scheduleSettingsAutoSave = () => calls.push('save');
         window._modelViewerAutoRebuild = () => calls.push('rebuild');
-        window.refreshFinalHeight = () => calls.push('height');
+        h.height = () => calls.push('height');
         setCuts({ active: 'a', items: [item('a', 'A')] });
         expect(window.appState.cuts.active).toBe('a');
         expect(calls).toEqual(['save', 'rebuild', 'height']);

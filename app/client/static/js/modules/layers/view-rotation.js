@@ -164,10 +164,3 @@ export function restoreViewRotation() {
     _restored = true;
     setViewRotation(_load());
 }
-
-if (typeof window !== 'undefined') {
-    window.setViewRotation = setViewRotation;
-    window.resetViewRotation = resetViewRotation;
-    window.applyViewRotation = applyViewRotation;
-    window.restoreViewRotation = restoreViewRotation;
-}

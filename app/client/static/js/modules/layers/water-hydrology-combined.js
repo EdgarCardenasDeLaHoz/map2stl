@@ -79,16 +79,16 @@ function _renderOrderLegend(hydroData) {
 }
 
 /** Redraw the loaded layer after a view-setting change (no new request). */
-window.rerenderWaterHydrology = function rerenderWaterHydrology() {
+export function rerenderWaterHydrology() {
   const last = window.appState?.lastWaterHydrology;
   if (!last) return;
   const canvas = renderWaterHydrologyCombined(last.waterData, last.hydroData);
   if (canvas) window.appState.waterHydrologyCanvas = canvas;
   _renderOrderLegend(last.hydroData);
   emitStackUpdate();
-};
+}
 document.addEventListener('change', (e) => {
-  if (e.target?.id === 'hydroColorMode') window.rerenderWaterHydrology();
+  if (e.target?.id === 'hydroColorMode') rerenderWaterHydrology();
 });
 
 function renderWaterHydrologyCombined(waterData, hydroData) {
@@ -220,7 +220,7 @@ function renderWaterHydrologyCombined(waterData, hydroData) {
  *   can request rivers in parallel with its DEM (event-listeners-map.js)
  * @returns {Promise<boolean|undefined>} true once rendered (with or without rivers)
  */
-window.loadWaterHydrology = async function loadWaterHydrology({ grid: nextGrid = null } = {}) {
+export async function loadWaterHydrology({ grid: nextGrid = null } = {}) {
   const boundingBox = window.getBoundingBox?.();
   const selectedRegion = window.appState?.selectedRegion;
 
@@ -281,7 +281,7 @@ window.loadWaterHydrology = async function loadWaterHydrology({ grid: nextGrid =
       _combinedInflightKey = null;
     }
   }
-};
+}
 
 /**
  * Internal function to perform the actual load and render.
@@ -397,7 +397,7 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
 /**
  * Clear the combined layer and reset state.
  */
-window.clearWaterHydrology = function clearWaterHydrology() {
+export function clearWaterHydrology() {
   if (window.appState) {
     window.appState.waterHydrologyCanvas = null;
     window.appState.lastWaterHydrology = null;
@@ -411,7 +411,7 @@ window.clearWaterHydrology = function clearWaterHydrology() {
   // Next frame, not now: loadDEM clears this on every reload, and a synchronous full stack
   // redraw there cost a long task before the DEM request went out.
   emitStackUpdate();
-};
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Exports

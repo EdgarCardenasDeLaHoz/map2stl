@@ -50,7 +50,7 @@ function renderCompareLayer(side) {
     ctx.drawImage(srcCanvas, 0, 0);
 }
 
-function updateCompareCanvases() {
+export function updateCompareCanvases() {
     initCompareMode();
     renderCompareLayer('left');
     renderCompareLayer('right');
@@ -60,4 +60,3 @@ function updateCompareCanvases() {
 // Expose on window
 // ─────────────────────────────────────────────────────────────────────────────
 
-window.updateCompareCanvases = updateCompareCanvases;

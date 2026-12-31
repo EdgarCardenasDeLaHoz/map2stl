@@ -9,6 +9,10 @@
  * Stage 3: Pinia store created; appState bridge installed once the legacy modules have
  *          run their init, before their DOMContentLoaded handlers.
  */
+// First, in this order: the legacy modules that Vue components import evaluate before main.js
+// does, and some register DOMContentLoaded handlers that read window.appState.
+import '../modules/core/storage-migrate.js';
+import '../modules/core/state.js';
 import { createApp, markRaw, watch } from 'vue';
 import { createPinia } from 'pinia';
 

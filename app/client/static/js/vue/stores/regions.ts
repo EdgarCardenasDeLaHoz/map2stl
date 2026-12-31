@@ -22,6 +22,8 @@ import {
 } from '../explore/notesMigration';
 import { api as apiClient } from '../../modules/core/api.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
+import { goToEdit } from '../../modules/regions/regions.js';
+import { selectCoordinate } from '../../modules/regions/regions.js';
 
 type ApiResult<T = any> = Promise<{ data: T; error: string | null }>;
 export interface RegionsApi {
@@ -165,7 +167,7 @@ export const useRegionsStore = defineStore('regions', {
         async select(name: string, opts: Record<string, unknown> = {}): Promise<void> {
             const i = this.indexOf(name);
             if (i < 0) return;
-            await ((window as any).selectCoordinate as SelectFn)(i, opts);
+            await (selectCoordinate as SelectFn)(i, opts);
         },
 
         /** Open the sidebar editor on a region, selecting it first when it is not already. */
@@ -178,7 +180,7 @@ export const useRegionsStore = defineStore('regions', {
         /** Select a region and open the Edit page on it (the "✏ Edit" button). */
         async goToEdit(name: string): Promise<void> {
             const i = this.indexOf(name);
-            if (i >= 0) await (window as any).goToEdit(i);
+            if (i >= 0) await goToEdit(i);
         },
 
         async create(payload: Record<string, unknown>): Promise<boolean> {

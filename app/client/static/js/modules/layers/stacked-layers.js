@@ -29,6 +29,15 @@ import {
 import { DEM_CANVAS_SELECTOR } from '../core/constants.js';
 import { EV, events } from '../core/events.js';
 import { getProjectionParams } from '../core/ui-helpers.js';
+import { loadSatelliteRGBImage } from '../dem/dem-main.js';
+import { loadDEM } from '../dem/dem-main.js';
+import { _cancelCityRenders, loadCityRaster, renderCityOverlay } from './city-render.js';
+import { loadCityData } from './city-overlay.js';
+import { loadWaterHydrology } from './water-hydrology-combined.js';
+import { loadEsaLandCover } from './water-mask.js';
+import { loadBorders } from './borders-overlay.js';
+import { loadTrails } from './trails-overlay.js';
+import { drawRiverLines, riverLinesCSSDelta } from './river-lines.js';
 
 let stackZoom = { scale: 1, offsetX: 0, offsetY: 0 };
 let stackZoomInitialized = false;
@@ -46,7 +55,7 @@ let _layerModeBtns = null;
 let _cachedDemCanvas = null;
 
 /** Toggle grid labels between lat/lon coordinates and pixel indices. */
-window.setGridPixelMode = function setGridPixelMode(on) {
+export function setGridPixelMode(on) {
     _gridPixelMode = on;
     _gridCacheKey = null; // force redraw
     const sizeLabel = document.getElementById('demPixelSizeLabel');
@@ -59,8 +68,8 @@ window.setGridPixelMode = function setGridPixelMode(on) {
             sizeLabel.classList.add('hidden');
         }
     }
-    window.drawLayerGrid?.();
-};
+    drawLayerGrid();
+}
 
 // All layer canvas IDs — render order (first = bottom, last = top).
 // Reordered in place by setLayerOrder (the Layers rail), so LAYER_STACK stays the same array.
@@ -103,38 +112,38 @@ const LAYER_CANVAS_IDS = {
 const LAYER_AUTOLOAD = {
     Dem: {
         ready: () => !!window.appState?.lastDemData,
-        load: () => window.loadDEM?.(),
+        load: () => loadDEM(),
     },
     WaterHydrology: {
         ready: () => !!window.appState?.waterHydrologyCanvas
             || window.appState?.layerStatus?.waterHydrology === 'loaded',
-        load: () => window.loadWaterHydrology?.(),
+        load: () => loadWaterHydrology(),
     },
     Sat: {
         ready: () => !!document.querySelector('#satelliteImage canvas'),
-        load: () => window.loadEsaLandCover?.(),
+        load: () => loadEsaLandCover(),
     },
     SatImg: {
         ready: () => !!window.appState?.satImgSourceCanvas,
-        load: () => window.loadSatelliteRGBImage?.(),
+        load: () => loadSatelliteRGBImage(),
     },
     CityRaster: {
         ready: () => !!window.appState?.cityRasterSourceCanvas,
-        load: () => window.loadCityRaster?.(),
+        load: () => loadCityRaster(),
     },
     CityOverlay: {
         ready: () => !!window.appState?.osmCityData,
-        load: () => window.loadCityData?.(),
+        load: () => loadCityData(),
     },
     Borders: {
         ready: () => !!window.appState?.bordersSourceCanvas,
-        load: () => window.loadBorders?.({ activate: false }),
+        load: () => loadBorders({ activate: false }),
     },
     Trails: {
         ready: () => !!window.appState?.lastTrailsData
             || window.appState?.layerStatus?.trails === 'loaded',
         // Already switched on by setStackMode, so it must not click itself again.
-        load: () => window.loadTrails?.({ activate: false }),
+        load: () => loadTrails({ activate: false }),
     },
 };
 
@@ -244,19 +253,19 @@ let _layerOpacities = { ...DEFAULT_LAYER_OPACITY };
 let _splitViewEnabled = false;
 
 /** Enable/disable the Composite | Satellite side-by-side split view. */
-window.setSplitViewEnabled = function setSplitViewEnabled(on) {
+export function setSplitViewEnabled(on) {
     _splitViewEnabled = !!on;
     if (_splitViewEnabled) {
         _activeLayers.add('CompositeDem');
         _activeLayers.add('SatImg');
         if (!window.appState?.satImgSourceCanvas) {
-            window.loadSatelliteRGBImage?.().then(() => window.updateStackedLayers?.());
+            loadSatelliteRGBImage().then(() => updateStackedLayers());
         }
     }
-    window.updateStackedLayers?.();
-};
+    updateStackedLayers();
+}
 
-window.isSplitViewEnabled = function isSplitViewEnabled() { return _splitViewEnabled; };
+export function isSplitViewEnabled() { return _splitViewEnabled; }
 
 /** Draw CompositeDem (left) and SatImg (right) side by side into `ctx`. */
 function _drawSplitView(ctx, w, h) {
@@ -299,7 +308,7 @@ function _drawSplitView(ctx, w, h) {
  * without awaiting it, and the button state and stack are refreshed straight
  * away, so the layer reads as active while its request is still in flight.
  */
-window.setStackMode = function setStackMode(mode) {
+export function setStackMode(mode) {
     if (!LAYER_STACK.includes(mode)) return;
 
     let autoload = null;
@@ -314,7 +323,7 @@ window.setStackMode = function setStackMode(mode) {
     }
 
     _afterVisibilityChange(mode, autoload);
-};
+}
 
 /** Refresh the mode buttons, the rail and the map after a layer was shown or hidden. */
 function _afterVisibilityChange(mode, autoload) {
@@ -328,13 +337,13 @@ function _afterVisibilityChange(mode, autoload) {
 
     _notifyLayerStackChanged();
     _syncCityOverlayLayerState();
-    window.updateStackedLayers?.();
+    updateStackedLayers();
 
     if (autoload) {
         // Loaders report their own failures through toasts; catching here only
         // keeps a rejected fetch from surfacing as an unhandled rejection.
         Promise.resolve(autoload())
-            .then(() => window.updateStackedLayers?.())
+            .then(() => updateStackedLayers())
             .catch(err => console.warn(`Auto-load failed for ${mode}:`, err));
     }
 }
@@ -348,7 +357,7 @@ function _afterVisibilityChange(mode, autoload) {
  *   has no data (applying saved settings; _loadEmptyActiveLayers fetches it once the DEM arrives);
  *   user true: the rail's eye, so hiding it is remembered (getHiddenLayers)
  */
-window.setLayerVisible = function setLayerVisible(mode, on, opts = {}) {
+export function setLayerVisible(mode, on, opts = {}) {
     if (opts.user && LAYER_STACK.includes(mode)) { if (on) _hiddenByChoice.delete(mode); else _hiddenByChoice.add(mode); }
     if (!LAYER_STACK.includes(mode) || _activeLayers.has(mode) === !!on) return;
     let autoload = null;
@@ -367,79 +376,79 @@ window.setLayerVisible = function setLayerVisible(mode, on, opts = {}) {
         _freeLayerBuffer(mode);
     }
     _afterVisibilityChange(mode, autoload);
-};
+}
 
 /**
  * Set a layer's opacity on the map (0–1) and refresh. A rail row's companions
  * (layer-stack-state.js COMPANIONS: the combined height map with Terrain, the city
  * raster with Buildings & roads) take the same value.
  */
-window.setLayerOpacity = function setLayerOpacity(mode, value) {
+export function setLayerOpacity(mode, value) {
     const v = Math.max(0, Math.min(1, Number(value)));
     if (!Number.isFinite(v)) return;
     for (const k of groupOf(mode)) _layerOpacities[k] = v;
     if (mode === 'CityOverlay') _syncCityOverlayLayerState();
-    window.updateStackedLayers?.();
-};
+    updateStackedLayers();
+}
 
 /** Return a copy of every layer's opacity on the map (0–1). */
-window.getLayerOpacities = function getLayerOpacities() {
+export function getLayerOpacities() {
     return { ..._layerOpacities };
-};
+}
 
 /**
  * Replace the draw order (bottom → top). Unknown keys are ignored and missing ones keep
  * their default slot, so a stale saved order cannot drop a layer.
  */
-window.setLayerOrder = function setLayerOrder(order) {
+export function setLayerOrder(order) {
     const parsed = parseLayerState({ order })?.order;
     if (!parsed || parsed.join() === _layerOrder.join()) return;
     _layerOrder.splice(0, _layerOrder.length, ...parsed);
     _notifyLayerStackChanged();
-    window.updateStackedLayers?.();
-};
+    updateStackedLayers();
+}
 
 /** The rail's state for the region's settings: {order, opacity, visible}. */
-window.getLayerStackState = function getLayerStackState() {
+export function getLayerStackState() {
     return serializeLayerState(_layerOrder, _layerOpacities, _activeLayers);
-};
+}
 
 /**
  * Apply saved rail state (settings.view.layers). null puts the defaults back, so a region
  * saved before 2026-10-14 does not inherit the previous region's order.
  */
-window.applyLayerStackState = function applyLayerStackState(saved) {
+export function applyLayerStackState(saved) {
     const st = parseLayerState(saved) || { order: null, opacity: {}, visible: {} };
     _layerOrder.splice(0, _layerOrder.length, ...(st.order || DEFAULT_LAYER_ORDER));
     _layerOpacities = { ...DEFAULT_LAYER_OPACITY, ...st.opacity };
     const quiet = { autoload: false };
     _hiddenByChoice.clear();
     for (const [k, on] of Object.entries(st.visible)) {
-        window.setLayerVisible(k, on, quiet);
+        setLayerVisible(k, on, quiet);
         if (!on) _hiddenByChoice.add(k);
     }
-    if (!('Dem' in st.visible)) window.setLayerVisible('Dem', true, quiet);
+    if (!('Dem' in st.visible)) setLayerVisible('Dem', true, quiet);
     // Final height is on by default: a region that never saved a choice gets it too.
-    if (!('FinalHeight' in st.visible)) window.setLayerVisible('FinalHeight', true, quiet);
+    if (!('FinalHeight' in st.visible)) setLayerVisible('FinalHeight', true, quiet);
     _notifyLayerStackChanged();
     _syncCityOverlayLayerState();
-    window.updateStackedLayers?.();
-};
+    updateStackedLayers();
+}
 
 /** Return a copy of the current layer render order (bottom → top). */
-window.getLayerOrder = function getLayerOrder() {
+export function getLayerOrder() {
     return [..._layerOrder];
-};
+}
 
 /** Layers the user hid with the rail's eye, or that the region saved hidden (a copy). */
-window.getHiddenLayers = function getHiddenLayers() {
+export function getHiddenLayers() {
     return new Set(_hiddenByChoice);
-};
+}
 
 /** Return a copy of the set of layers currently switched on. */
-window.getActiveLayers = function getActiveLayers() {
+export function getActiveLayers() {
     return new Set(_activeLayers);
-};
+}
 
 /**
  * Tell the UI that the render order or the active set has changed.
@@ -473,7 +482,7 @@ function _applyTransformCSS(xfm) {
     if (osmOverlay) { osmOverlay.style.transformOrigin = '0 0'; osmOverlay.style.transform = xfm; }
     if (window.appState) window.appState.stackZoom = stackZoom;
     _applyGridCSSDelta();
-    window.riverLinesCSSDelta?.();   // modules/layers/river-lines.js, same idea as the grid
+    riverLinesCSSDelta();   // modules/layers/river-lines.js, same idea as the grid
 }
 
 /**
@@ -581,15 +590,15 @@ const LAYER_SOURCES = {
  * these; modules/dem/projection-preview.js).
  * @returns {Object<string, HTMLCanvasElement|null>}
  */
-window.getLayerSourceCanvases = function getLayerSourceCanvases() {
+export function getLayerSourceCanvases() {
     const out = {};
     for (const mode of LAYER_STACK) {
         if (_activeLayers.has(mode) && LAYER_SOURCES[mode]) out[mode] = LAYER_SOURCES[mode]() || null;
     }
     return out;
-};
+}
 
-window.updateStackedLayers = function updateStackedLayers() {
+export function updateStackedLayers() {
     const stack = document.getElementById('layersStack');
     if (!stack) return;
 
@@ -601,7 +610,7 @@ window.updateStackedLayers = function updateStackedLayers() {
     // While a projection preview stands in for the DEM, the frame takes the new projection's
     // predicted raster shape (the reload has cleared the DEM and its box meanwhile).
     // A released preview ends here once every layer it held has its real picture.
-    settleProjectionPreview(window.getLayerSourceCanvases());
+    settleProjectionPreview(getLayerSourceCanvases());
     const preview = projectionPreviewFrame();
     const bbox = window.appState?.currentDemBbox || preview?.bbox ||
         (window.appState?.selectedRegion ? { ...window.appState.selectedRegion } : null);
@@ -724,21 +733,21 @@ window.updateStackedLayers = function updateStackedLayers() {
 
     _syncCityOverlayLayerState();
 
-    window.drawLayerGrid();
+    drawLayerGrid();
 
-    window.applyStackedTransform();
+    applyStackedTransform();
 
     if (window.appState?.osmCityData && _activeLayers.has('CityOverlay')) {
-        window.renderCityOverlay();
+        renderCityOverlay();
     } else if (window.appState?.osmCityData) {
         // Hidden by the eye: _syncCityOverlayLayerState has set display:none. Keep the
         // canvas and the worker's last picture, so showing it again is a repaint, not a
         // fresh draw of every building (Granada: 24 k footprints).
     } else {
-        window._cancelCityRenders?.();
+        _cancelCityRenders();
         document.querySelector('#layersStack .osm-overlay')?.remove();
     }
-};
+}
 
 /**
  * Draw the Edit map's grids on `#layerGridCanvas`, in screen space (not subject to the CSS
@@ -751,7 +760,7 @@ window.updateStackedLayers = function updateStackedLayers() {
  *     projection (modules/dem/graticule.js), labelled on the map. Where it parts from the
  *     straight grid is the projection's distortion.
  */
-window.drawLayerGrid = function drawLayerGrid() {
+export function drawLayerGrid() {
     const gridCanvas = document.getElementById('layerGridCanvas');
     const stack = document.getElementById('layersStack');
     const yAxis = document.getElementById('layersYAxis');
@@ -1065,7 +1074,7 @@ window.drawLayerGrid = function drawLayerGrid() {
 
     drawTrueGrid();
     if (yAxis) yAxis.style.height = gh + 'px';
-};
+}
 
 // Track last zoom scale at which city overlay was re-rendered (for LOD threshold)
 /**
@@ -1075,19 +1084,19 @@ window.drawLayerGrid = function drawLayerGrid() {
  * The city overlay is drawn at the print's resolution, not the zoom's
  * (city-render.js::overlayPrintScale), so zooming only moves it by CSS: no re-render.
  */
-window.applyStackedTransform = function applyStackedTransform() {
+export function applyStackedTransform() {
     const xfm = `translate(${stackZoom.offsetX}px, ${stackZoom.offsetY}px) scale(${stackZoom.scale})`;
     _applyTransformCSS(xfm);
-    window.drawLayerGrid();
-    window.drawRiverLines?.();       // screen-space like the grid: redrawn at the new zoom
-};
+    drawLayerGrid();
+    drawRiverLines();       // screen-space like the grid: redrawn at the new zoom
+}
 
 /**
  * Attach wheel-zoom and mouse-drag-pan listeners to the stacked layers container.
  * Also adds a hover tooltip showing elevation and coordinates.
  * Guards against double-initialisation with stackZoomInitialized.
  */
-window.enableStackedZoomPan = function enableStackedZoomPan() {
+export function enableStackedZoomPan() {
     const stack = document.getElementById('layersStack');
     if (!stack || stackZoomInitialized) return;
     stackZoomInitialized = true;
@@ -1177,7 +1186,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 
     stack.addEventListener('dblclick', () => {
         stackZoom = { scale: 1, offsetX: 0, offsetY: 0 };
-        window.applyStackedTransform();
+        applyStackedTransform();
         stack.classList.remove('stack-cursor-grabbing');
         stack.classList.add('stack-cursor-grab');
     });
@@ -1197,7 +1206,7 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
     stack.addEventListener('mouseup', () => {
         if (isPanning) {
             isPanning = false;
-            window.applyStackedTransform();  // Full redraw (grid + city overlay) once pan ends
+            applyStackedTransform();  // Full redraw (grid + city overlay) once pan ends
         }
         stack.classList.remove('stack-cursor-grabbing');
         stack.classList.add('stack-cursor-grab');
@@ -1212,9 +1221,9 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
         stackZoom.offsetX = mouseX - (mouseX - stackZoom.offsetX) * scaleChange;
         stackZoom.offsetY = mouseY - (mouseY - stackZoom.offsetY) * scaleChange;
         stackZoom.scale = newScale;
-        window.applyStackedTransform();
+        applyStackedTransform();
     });
-};
+}
 
 // Listen for STACKED_UPDATE events (replaces scattered direct calls)
-events.on(EV.STACKED_UPDATE, () => window.updateStackedLayers());
+events.on(EV.STACKED_UPDATE, () => updateStackedLayers());

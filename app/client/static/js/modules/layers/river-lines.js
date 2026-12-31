@@ -216,7 +216,7 @@ function _clear() {
  * Redraw the river lines at the current zoom, and fetch finer or wider ones when the view
  * has moved out of what was fetched. Called by stacked-layers.js applyStackedTransform.
  */
-function drawRiverLines() {
+export function drawRiverLines() {
     const c = _canvas();
     const stack = document.getElementById('layersStack');
     const app = window.appState || {};
@@ -261,7 +261,7 @@ function drawRiverLines() {
 }
 
 /** During a drag or wheel gesture: move the last drawing with the map (CSS only). */
-function riverLinesCSSDelta() {
+export function riverLinesCSSDelta() {
     const c = _canvas();
     const zoom = window.appState?.stackZoom;
     if (!c || !c.width || !zoom) return;
@@ -323,8 +323,6 @@ async function _fetch(key, bbox, layout, zoom, rect) {
 
 // Guarded so vitest (node, no DOM) can import the pure helpers above.
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    window.drawRiverLines = drawRiverLines;
-    window.riverLinesCSSDelta = riverLinesCSSDelta;
     // The switch, the size floor and the colour mode redraw (the size floor refetches).
     document.addEventListener('change', (e) => {
         const id = e.target?.id;

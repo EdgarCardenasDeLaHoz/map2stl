@@ -4,13 +4,13 @@
  * bounds back when it closes. ExploreMap.vue owns the rectangle (via window.setBboxRectangle,
  * bbox-panel.js) and the Edit page's bounds inputs (window.setBboxInputValues).
  */
+import { setBboxInputValues, setBboxRectangle } from '../../modules/map/bbox-panel.js';
 export interface Box { north: number; south: number; east: number; west: number }
 
 /** Show a box as the map's working rectangle and in the Edit page's bounds fields. */
 export function setBoxPreview(box: Box): void {
-    const w = window as any;
-    w.setBboxRectangle?.(box.north, box.south, box.east, box.west);
-    w.setBboxInputValues?.(box.north, box.south, box.east, box.west);
+    setBboxRectangle(box.north, box.south, box.east, box.west);
+    setBboxInputValues(box.north, box.south, box.east, box.west);
 }
 
 /** Put the working box back on a saved region's bounds (dropping unsaved edits). */

@@ -35,6 +35,11 @@
 import { decodeMeshValues, setLayerStatus } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
+import { renderDEMCanvas } from '../dem/dem-main.js';
+import { recolorDEM } from '../dem/dem-gridlines.js';
+import { loadDEM } from '../dem/dem-main.js';
+import { openMeshRegistrationModal } from './mesh-registration.js';
+import { setStackMode, updateStackedLayers } from './stacked-layers.js';
 window.appState = window.appState || {};
 
 function _ensureMeshImportState() {
@@ -51,7 +56,7 @@ function _ensureMeshImportState() {
 }
 
 /** Upload a File object (from an <input type=file>) as a new mesh layer source. */
-window.uploadMeshLayer = async function uploadMeshLayer(file) {
+export async function uploadMeshLayer(file) {
     if (!file) return;
     const state = _ensureMeshImportState();
     setLayerStatus('meshImport', 'loading');
@@ -70,10 +75,10 @@ window.uploadMeshLayer = async function uploadMeshLayer(file) {
     state.registered = null;
     setLayerStatus('meshImport', 'idle');
     showToast(`Uploaded ${data.filename}`, 'success');
-};
+}
 
 /** Select a file from the on-disk mesh library instead of uploading. */
-window.selectLibraryMeshFile = function selectLibraryMeshFile(relPath, filename) {
+export function selectLibraryMeshFile(relPath, filename) {
     const state = _ensureMeshImportState();
     state.uploadId = null;
     state.libraryRelPath = relPath;
@@ -81,7 +86,7 @@ window.selectLibraryMeshFile = function selectLibraryMeshFile(relPath, filename)
     state.heightmap = null;
     state.registered = null;
     setLayerStatus('meshImport', 'idle');
-};
+}
 
 // Ray-casting cost scales with pixel count (and mesh face count), not just
 // per-pixel resolution — a few hundred thousand pixels can take 10+ seconds
@@ -101,7 +106,7 @@ const _TARGET_GRID_PX = 300;
  * a second copy that could drift out of sync (modules coordinate via
  * window.*, not imports — see CLAUDE.md editing rule 3).
  */
-window.suggestedMeshResolutionM = function suggestedMeshResolutionM(bbox) {
+export function suggestedMeshResolutionM(bbox) {
     if (!bbox) return 5.0;
     const midLat = (bbox.north + bbox.south) / 2;
     const latM = Math.abs(bbox.north - bbox.south) * 111320;
@@ -109,14 +114,14 @@ window.suggestedMeshResolutionM = function suggestedMeshResolutionM(bbox) {
     const longerSideM = Math.max(latM, lonM);
     const suggested = longerSideM / _TARGET_GRID_PX;
     return Math.max(0.5, Math.min(100, Math.round(suggested * 10) / 10));
-};
+}
 
 /**
  * Convert the current mesh source (upload or library file) to a heightmap
  * for the active DEM bbox, and render it into appState.meshSourceCanvas.
  * @param {{resolutionM?: number, upAxis?: string, infill?: string}} [opts]
  */
-window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
+export async function computeMeshHeightmap(opts = {}) {
     const state = _ensureMeshImportState();
     if (!state.uploadId && !state.libraryRelPath) {
         showToast('Upload or select a mesh file first.', 'warning');
@@ -130,7 +135,7 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
 
     const body = {
         north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west,
-        resolution_m: opts.resolutionM ?? window.suggestedMeshResolutionM(bbox),
+        resolution_m: opts.resolutionM ?? suggestedMeshResolutionM(bbox),
         up_axis: opts.upAxis ?? 'z',
         infill: opts.infill ?? 'none',
     };
@@ -159,7 +164,7 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
     setLayerStatus('meshImport', 'loaded');
     showToast(
         `Mesh heightmap ready (${w}×${h}px, ${data.valid_pct.toFixed(0)}% valid)`, 'success');
-};
+}
 
 /**
  * "Auto" mode: geocode the mesh's filename/foldername, run the automatic
@@ -174,7 +179,7 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
  *
  * @returns {Promise<object|null>} the auto-register API result, or null on failure
  */
-window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
+export async function autoRegisterMesh(opts = {}) {
     const state = _ensureMeshImportState();
     if (!state.uploadId && !state.libraryRelPath) {
         showToast('Upload or select a mesh file first.', 'warning');
@@ -227,7 +232,7 @@ window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
         `Auto mode: ${data.city_name} — ${regionMsg}. Confidence ${data.confidence?.toFixed(2)}, ` +
         `footprint IoU ${data.footprint_iou?.toFixed(2)}. Loading DEM…`, 'info', 6000);
 
-    await window.loadDEM?.();
+    await loadDEM();
     // NOTE: `opts` here is the auto-register call's own options (currently
     // just `resolution`, the OSM raster resolution — an unrelated parameter
     // to computeMeshHeightmap's `resolutionM`, the mesh heightmap's
@@ -236,18 +241,18 @@ window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
     // a flat 5m default, which the server rejects for a full city bbox
     // (grid too large — see core/registration/mesh_import._check_grid_size). Let
     // computeMeshHeightmap compute its own bbox-aware suggested resolution.
-    await window.computeMeshHeightmap({
+    await computeMeshHeightmap({
         upAxis: opts.upAxis, infill: opts.infill,
         resolutionM: opts.heightmapResolutionM,
     });
-    window.openMeshRegistrationModal?.();
+    openMeshRegistrationModal();
 
     return data;
-};
+}
 
 /** Render the (unregistered) mesh heightmap into a preview canvas, reusing the DEM colour LUT. */
 function _renderMeshPreviewCanvas(values, width, height, vmin, vmax) {
-    const canvas = window.renderDEMCanvas?.(values, width, height, 'terrain', vmin, vmax,
+    const canvas = renderDEMCanvas(values, width, height, 'terrain', vmin, vmax,
         { skipStateUpdate: true });
     window.appState.meshPreviewCanvas = canvas || null;
     return canvas;
@@ -260,11 +265,11 @@ function _renderMeshPreviewCanvas(values, width, height, vmin, vmax) {
  * @param {{values: Float32Array, mask: Uint8Array, width: number, height: number,
  *           minElevation: number, maxElevation: number, rmsResidualPx: number}} result
  */
-window.applyMeshRegistration = function applyMeshRegistration(result) {
+export function applyMeshRegistration(result) {
     const state = _ensureMeshImportState();
     state.registered = result;
 
-    const canvas = window.renderDEMCanvas?.(
+    const canvas = renderDEMCanvas(
         result.values, result.width, result.height, 'terrain',
         result.minElevation, result.maxElevation, { skipStateUpdate: true });
 
@@ -281,19 +286,19 @@ window.applyMeshRegistration = function applyMeshRegistration(result) {
     }
 
     window.appState.meshSourceCanvas = canvas || null;
-    window.setStackMode?.('MeshImport');
-    window.updateStackedLayers?.();
+    setStackMode('MeshImport');
+    updateStackedLayers();
     showToast(
         `Mesh registered (RMS residual ${result.rmsResidualPx.toFixed(1)}px)`, 'success');
     window.dispatchEvent(new CustomEvent('mesh-import-registered', { detail: result }));
-};
+}
 
 /**
  * Replace/blend the registered mesh heightmap into the active DEM, in the
  * mesh's footprint only. Mirrors composite-dem.js's applyCompositeToDem.
  * @param {number} [blendWeight=1] - 1 = mesh fully replaces DEM in its footprint, 0 = no change.
  */
-window.applyMeshToDem = function applyMeshToDem(blendWeight = 1) {
+export function applyMeshToDem(blendWeight = 1) {
     const state = window.appState?.meshImport;
     const reg = state?.registered;
     if (!reg) {
@@ -331,13 +336,13 @@ window.applyMeshToDem = function applyMeshToDem(blendWeight = 1) {
         window.appState.demValuesEdited = true;
     }
 
-    window.recolorDEM?.();
+    recolorDEM();
     showToast('Mesh applied to DEM', 'success');
-};
+}
 
 /** Reset mesh layer state (e.g. when switching regions). */
-window.clearMeshLayer = function clearMeshLayer() {
+export function clearMeshLayer() {
     window.appState.meshImport = null;
     window.appState.meshSourceCanvas = null;
     window.appState.meshPreviewCanvas = null;
-};
+}

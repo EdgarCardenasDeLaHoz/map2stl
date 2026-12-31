@@ -140,6 +140,7 @@ import {
 } from '../../../modules/layers/landmark-overrides.js';
 import { api as apiClient } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
+import { selectCityBuilding } from '../../../modules/layers/city-overlay.js';
 
 const store = useAppStore();
 const api = () => apiClient;
@@ -229,7 +230,7 @@ function select(it: any) {
   draft.value = draftFromSpec(overrides.value[it.osm_id]);
   previewInfo.value = '';
   hasPreview.value = false;
-  (window as any).selectCityBuilding?.(it.index);
+  selectCityBuilding(it.index);
 }
 
 async function onFile(e: Event) {

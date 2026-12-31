@@ -38,6 +38,7 @@
  * switch's timeline when window.DEBUG_PROJ_TIMING is set.
  */
 import { geoAtFrac, projectedFrac, projectedShape } from './graticule.js';
+import { getLayerSourceCanvases, updateStackedLayers } from '../layers/stacked-layers.js';
 
 /** Azimuthal and conic projections: rows are curved, so the per-row shortcut does not hold. */
 const isConic = (p) => p === 'laea' || p === 'lcc';
@@ -334,7 +335,7 @@ export function settleLayer(st, mode, pick) {
  * @param {Object<string, HTMLCanvasElement|null>} [sources]  active layers' real canvases now
  * @returns {boolean} true when it changed what the stack shows (redraw it)
  */
-export function settlePreviewLayer(mode, pick, sources = globalThis.window?.getLayerSourceCanvases?.()) {
+export function settlePreviewLayer(mode, pick, sources = getLayerSourceCanvases()) {
     const changed = settleLayer(_state, mode, pick);
     if (!_state || !sources) return changed;
     settleProjectionPreview(sources);
@@ -384,10 +385,10 @@ export function releaseProjectionPreview(sources, pending = []) {
     clearTimeout(_holdTimer);
     _holdTimer = setTimeout(() => {
         if (_state !== st) return;
-        const left = unsettledModes(st, window.getLayerSourceCanvases?.() || {});
+        const left = unsettledModes(st, getLayerSourceCanvases() || {});
         projTiming(`hold timeout: still unsettled ${left.join(', ') || '(none: no check ran)'}`);
         endProjectionPreview();
-        window.updateStackedLayers?.();
+        updateStackedLayers();
     }, HOLD_MS);
     settleProjectionPreview(sources);
 }

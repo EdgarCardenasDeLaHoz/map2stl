@@ -15,6 +15,7 @@ import { withCut } from '../cut-state.js';
 import { _demSettings } from '../export-handlers.js';
 import { showToast } from '../../core/ui-helpers.js';
 import { api } from '../../core/api.js';
+import { updatePrintDimensions } from '../../dem/dem-main.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Preview
@@ -164,7 +165,7 @@ export async function previewModelIn3D() {
         _previewGate.settle(ticket, true);
         window.appState.modelPreviewState = 'ready';
         window._setExportButtonsEnabled?.(true);
-        window.updatePrintDimensions?.();     // peak height from this preview's z_max
+        updatePrintDimensions();     // peak height from this preview's z_max
         window.appState._updateWorkflowStepper?.();
         const w = data.cols ?? ldd.width, h = data.rows ?? ldd.height;   // a cut shows its own grid
         const warn = data.composite_error ? `  ⚠ composite failed, raw DEM shown` : '';

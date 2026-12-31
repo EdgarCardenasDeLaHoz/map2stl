@@ -15,6 +15,9 @@
 
 // Named so addEventListener deduplicates if setupEventListeners is called more than once
 import { toggleCollapsible } from '../core/ui-helpers.js';
+import { enableStackedZoomPan } from '../layers/stacked-layers.js';
+import { clearWaterHydrology, loadWaterHydrology } from '../layers/water-hydrology-combined.js';
+import { clearTrails, loadTrails, refreshTrailsCategories } from '../layers/trails-overlay.js';
 function _onCollapsibleClick(e) {
     const header = e.target.closest('.collapsible-header');
     if (header) toggleCollapsible(header);
@@ -51,15 +54,14 @@ window.setupEventListeners = function setupEventListeners() {
 
     window.initCurveEditor?.();
     window.initPresetProfiles?.();
-    window.enableStackedZoomPan?.();
+    enableStackedZoomPan();
 
     window._setupSettingsJsonToggle?.();
     window._setupCityAndExportListeners?.();
-    window.setupRegionEditor?.();
 
     // Combined Water + Hydrology section
-    document.getElementById('loadWaterHydrologyBtn')?.addEventListener('click', () => window.loadWaterHydrology?.());
-    document.getElementById('clearWaterHydrologyBtn')?.addEventListener('click', () => window.clearWaterHydrology?.());
+    document.getElementById('loadWaterHydrologyBtn')?.addEventListener('click', () => loadWaterHydrology());
+    document.getElementById('clearWaterHydrologyBtn')?.addEventListener('click', () => clearWaterHydrology());
     // Min order and Width x apply to both river sources (Natural Earth gets a
     // pseudo order), so #hydroSource no longer hides them.
 
@@ -67,17 +69,17 @@ window.setupEventListeners = function setupEventListeners() {
     // below repaints from the retained payload rather than refetching, since one
     // response already carries both categories, the area masks, and the piste
     // grades. Those controls live in the Trails Display view section.
-    document.getElementById('loadTrailsBtn')?.addEventListener('click', () => window.loadTrails?.());
-    document.getElementById('clearTrailsBtn')?.addEventListener('click', () => window.clearTrails?.());
+    document.getElementById('loadTrailsBtn')?.addEventListener('click', () => loadTrails());
+    document.getElementById('clearTrailsBtn')?.addEventListener('click', () => clearTrails());
     for (const id of ['trailsShowSki', 'trailsShowHiking', 'trailsShowAreas',
                       'trailsColorByDifficulty']) {
         document.getElementById(id)?.addEventListener(
-            'change', () => window.refreshTrailsCategories?.());
+            'change', () => refreshTrailsCategories());
     }
     // Colour pickers fire `input` continuously while dragging; the repaint is a
     // canvas rewrite of a grid already in memory, so it keeps up.
     for (const id of ['trailsSkiColor', 'trailsHikingColor']) {
         document.getElementById(id)?.addEventListener(
-            'input', () => window.refreshTrailsCategories?.());
+            'input', () => refreshTrailsCategories());
     }
 };

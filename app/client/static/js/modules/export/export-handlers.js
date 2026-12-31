@@ -55,6 +55,7 @@ import { CITY_COARSE_MAX_DIAG_KM } from '../core/constants.js';
 import { getProjectionParams } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { buildCompositeLayerSpec } from '../layers/composite-dem.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -183,7 +184,7 @@ export function _demSettings() {
     // stage (F-ARCH two-stage pipeline).
     if (window.appState?._newCompositeApplied) {
         const spec = window.appState?.compositeLayerSpec
-            || window.buildCompositeLayerSpec?.();
+            || buildCompositeLayerSpec();
         const terrainLayers = (spec?.layers || [])
             .filter(l => !FEATURE_SOURCES.includes(l.source));
         if (terrainLayers.length && !spec.unsupported?.length) {
@@ -207,7 +208,7 @@ export function _demSettings() {
         // with each preview and export without pressing Apply. The server carves them on
         // the base DEM, so nothing compounds; Apply is still needed for channels it cannot
         // build yet (land cover, vegetation, trails).
-        const spec = window.buildCompositeLayerSpec?.();
+        const spec = buildCompositeLayerSpec();
         const terrainLayers = (spec?.layers || []).filter(l => !FEATURE_SOURCES.includes(l.source));
         if (terrainLayers.some(l => l.blend_mode !== 'base') && !spec.unsupported?.length) {
             settings.composite_layers = terrainLayers;

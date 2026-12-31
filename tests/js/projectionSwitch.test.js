@@ -175,7 +175,7 @@ describe('isDemResponseCurrent (a DEM load that lands after a region switch)', (
     it('loadDEM checks it before applying a response', () => {
         const src = readFileSync(join(__dirname, '..', '..', 'app', 'client', 'static', 'js',
             'modules', 'dem', 'dem-main.js'), 'utf8');
-        const body = src.slice(src.indexOf('window.loadDEM = async function loadDEM'));
+        const body = src.slice(src.indexOf('async function _loadDEM'));
         const check = body.indexOf('isDemResponseCurrent(');
         expect(check).toBeGreaterThan(0);
         expect(check).toBeLessThan(body.indexOf('window.appState.lastDemRequest ='));

@@ -23,6 +23,7 @@
 
 import { TOAST_MAX_VISIBLE } from './constants.js';
 import { EV, events } from './events.js';
+import { mapElevationToColor } from './colormaps.js';
 const _HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /**
@@ -232,7 +233,7 @@ export function toggleCollapsible(header) {
                 }
                 // Histogram + colorbar — redraw at current panel width
                 if (section.querySelector('#histogram') && window.appState.lastDemData?.values?.length) {
-                    window.recolorDEM?.();
+                    import('../dem/dem-gridlines.js').then((m) => m.recolorDEM());
                 }
             }, 50);
         }
@@ -550,7 +551,7 @@ export function buildColorLUT(colormap, size = 1024) {
     const maxIdx = size - 1;
     for (let i = 0; i < size; i++) {
         const t = i / maxIdx;
-        const [r, g, b] = window.mapElevationToColor?.(t, colormap) || [0, 0, 0];
+        const [r, g, b] = mapElevationToColor(t, colormap) || [0, 0, 0];
         lut[i * 3] = Math.round((r || 0) * 255);
         lut[i * 3 + 1] = Math.round((g || 0) * 255);
         lut[i * 3 + 2] = Math.round((b || 0) * 255);

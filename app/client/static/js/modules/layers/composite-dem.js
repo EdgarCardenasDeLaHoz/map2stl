@@ -40,6 +40,8 @@ import { buildColorLUT, decodeDemValues, decodeEsaValues, decodeHikingTrailValue
 import { EV, events } from '../core/events.js';
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
+import { recolorDEM } from '../dem/dem-gridlines.js';
+import { isSplitViewEnabled, setSplitViewEnabled, setStackMode, updateStackedLayers } from './stacked-layers.js';
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
@@ -610,19 +612,19 @@ async function _fetchHydro(body) {
  * @param {{bbox:{north:number,south:number,east:number,west:number}, grid:{dim:number, demSource:string}}} next
  * @returns {Promise<object|null>|null} the shared fetch, or null when nothing was started
  */
-window.prefetchCompositeHydro = function prefetchCompositeHydro({ bbox, grid } = {}) {
+export function prefetchCompositeHydro({ bbox, grid } = {}) {
     if (!bbox || !grid || !document.getElementById('compositeEnabled')?.checked) return null;
     const body = _hydroBody(bbox, grid);
     return body ? _hydroGrid(body) : null;
-};
+}
 
-window.computeCompositeDem = function computeCompositeDem() {
+export function computeCompositeDem() {
     const run = _computeCompositeDem();
     _inflightCompute = run;
     const clear = () => { if (_inflightCompute === run) _inflightCompute = null; };
     run.then(clear, clear);
     return run;
-};
+}
 
 async function _computeCompositeDem() {
     const gen = ++_computeGen;
@@ -897,7 +899,7 @@ function _renderAllHistograms(channels) {
  * @param {{includeFeatures?:boolean}} [opts]
  * @returns {{layers: Array<Object>, unsupported: string[]}}
  */
-window.buildCompositeLayerSpec = function buildCompositeLayerSpec(opts = {}) {
+export function buildCompositeLayerSpec(opts = {}) {
     _syncRiverParamsFromHydrology();
     const snapshot = window.appState?.lastDemRequest?.dem;
     const dim = parseInt(snapshot?.dim
@@ -905,7 +907,7 @@ window.buildCompositeLayerSpec = function buildCompositeLayerSpec(opts = {}) {
     const demSource = snapshot?.dem_source || selectedDemSource();
     const detail = window.appState?.osmCityDetail || 'full';
     return _buildSpec(params, { dim, demSource, detail }, opts);
-};
+}
 
 // ─── Apply to DEM ────────────────────────────────────────────────────────────
 
@@ -925,7 +927,7 @@ async function _ensureFreshTerrain() {
         const check = compositeApplyCheck(_terrainResult, _currentInputs());
         if (check.ok || check.reason === 'no-dem' || check.reason === 'flat') return check;
         clearTimeout(_recomputeTimer);   // this compute replaces the debounced one
-        await window.computeCompositeDem();
+        await computeCompositeDem();
     }
     return compositeApplyCheck(_terrainResult, _currentInputs());
 }
@@ -949,7 +951,7 @@ const _APPLY_REFUSALS = {
  * can never swap the DEM for the zero baseline computed before it loaded.
  * @returns {Promise<boolean>} true when the DEM was replaced
  */
-window.applyCompositeToDem = async function applyCompositeToDem() {
+export async function applyCompositeToDem() {
     if (!document.getElementById('compositeEnabled')?.checked) {
         showToast(_APPLY_REFUSALS['not-computed'], 'warning');
         return false;
@@ -980,34 +982,34 @@ window.applyCompositeToDem = async function applyCompositeToDem() {
         // server-side layer spec below; the values stay available as the
         // fallback for a channel the server cannot yet build.
         window.appState._newCompositeApplied = true;
-        window.appState.compositeLayerSpec = window.buildCompositeLayerSpec();
+        window.appState.compositeLayerSpec = buildCompositeLayerSpec();
     }
 
     // Re-render the DEM canvas
-    window.recolorDEM?.();
+    recolorDEM();
     showToast(_previewHadFeatures
         ? 'Composite terrain applied as DEM (OSM buildings/roads/waterways/walls '
             + 'come from the City Model layers in 3D, not the terrain)'
         : 'Composite applied as DEM', 'success', _previewHadFeatures ? 6000 : undefined);
     return true;
-};
+}
 
 // ─── Preview ─────────────────────────────────────────────────────────────────
 
 /**
  * Preview the composite layer — switch view mode and trigger recompute.
  */
-window.previewComposite = async function previewComposite() {
+export async function previewComposite() {
     const enableCb = document.getElementById('compositeEnabled');
     if (enableCb && !enableCb.checked) {
         enableCb.checked = true;
     }
-    window.setStackMode?.('CompositeDem');
-    await window.computeCompositeDem();
-    window.updateStackedLayers?.();
+    setStackMode('CompositeDem');
+    await computeCompositeDem();
+    updateStackedLayers();
     _updateContribStatus();
     showToast('Composite preview updated', 'info');
-};
+}
 
 /**
  * Update the contribution status text showing which layers are active.
@@ -1039,7 +1041,7 @@ function _updateContribStatus() {
  * Wire all composite DEM control event listeners.
  * Called once from DOMContentLoaded.
  */
-window.setupCompositeDemControls = function setupCompositeDemControls() {
+export function setupCompositeDemControls() {
     const enableCb = document.getElementById('compositeEnabled');
 
     // Recompute (or clear) when enable checkbox changes
@@ -1048,7 +1050,7 @@ window.setupCompositeDemControls = function setupCompositeDemControls() {
         // the Edit page's Rivers & lakes switch or a region's saved settings turn it on
         // (synthetic events), the canvas keeps showing the layers themselves: the opaque
         // composite preview would hide the river layer it carves (2026-10-02).
-        if (enableCb.checked && e.isTrusted) window.setStackMode?.('CompositeDem');
+        if (enableCb.checked && e.isTrusted) setStackMode('CompositeDem');
         _scheduleRecompute();
     });
 
@@ -1139,7 +1141,7 @@ window.setupCompositeDemControls = function setupCompositeDemControls() {
 
     // Preview button
     document.getElementById('previewCompositeBtn')?.addEventListener('click', () => {
-        window.previewComposite();
+        previewComposite();
     });
 
     // Apply button
@@ -1147,17 +1149,17 @@ window.setupCompositeDemControls = function setupCompositeDemControls() {
     applyBtn?.addEventListener('click', async () => {
         // Apply may wait for a recompute; block double clicks meanwhile.
         applyBtn.disabled = true;
-        try { await window.applyCompositeToDem(); } finally { applyBtn.disabled = false; }
+        try { await applyCompositeToDem(); } finally { applyBtn.disabled = false; }
     });
 
     // Split view toggle — Composite DEM | Satellite side-by-side
     const splitBtn = document.getElementById('splitViewToggleBtn');
     splitBtn?.addEventListener('click', () => {
-        const next = !window.isSplitViewEnabled?.();
-        window.setSplitViewEnabled?.(next);
+        const next = !isSplitViewEnabled();
+        setSplitViewEnabled(next);
         splitBtn.classList.toggle('active', next);
     });
-};
+}
 
 // Debounced async recompute — uses setTimeout so async completion is awaited
 let _recomputeTimer = null;
@@ -1168,8 +1170,8 @@ function _scheduleRecompute() {
         // baseline nobody sees (~360 ms of main thread on Colombia) while the DEM was loading.
         const st = window.appState;
         if (!st?.lastDemData && st?.layerStatus?.dem === 'loading') return;
-        await window.computeCompositeDem();
-        window.updateStackedLayers?.();
+        await computeCompositeDem();
+        updateStackedLayers();
         _updateContribStatus();
     }, 80);
 }
@@ -1177,7 +1179,7 @@ function _scheduleRecompute() {
 // ─── Reactive subscriptions ──────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-    window.setupCompositeDemControls?.();
+    setupCompositeDemControls();
 
     // Recompute when source data changes
     if (window.appState?.on) {

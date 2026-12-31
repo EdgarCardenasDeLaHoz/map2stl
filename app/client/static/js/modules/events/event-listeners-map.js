@@ -18,14 +18,27 @@ import { EV, events } from '../core/events.js';
 import { emitStackUpdate, getBboxCoords, getProjectionParams } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { setBboxInputValues, setBboxRectangle, toggleBboxMiniMap } from '../map/bbox-panel.js';
+import { _invalidateLutCache, loadSatelliteRGBImage, updatePrintDimensions } from '../dem/dem-main.js';
+import { drawGridlinesOverlay, recolorDEM, rescaleDEM } from '../dem/dem-gridlines.js';
+import { loadDEM } from '../dem/dem-main.js';
+import { drawLayerGrid, getActiveLayers, getLayerSourceCanvases, setGridPixelMode } from '../layers/stacked-layers.js';
+import { prefetchCompositeHydro } from '../layers/composite-dem.js';
+import { loadCityRaster, renderCityOnDEM, renderCityOverlay } from '../layers/city-render.js';
+import { _invalidateCityCache } from '../layers/city-overlay.js';
+import { loadWaterMask } from '../layers/water-mask.js';
+import { loadBorders } from '../layers/borders-overlay.js';
+import { loadWaterHydrology } from '../layers/water-hydrology-combined.js';
+import { loadTrails } from '../layers/trails-overlay.js';
+import { loadEsaLandCover } from '../layers/water-mask.js';
 
 window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     let _colormapTimer = null;
     document.getElementById('demColormap')?.addEventListener('change', () => {
-        window._invalidateLutCache?.();
+        _invalidateLutCache();
         events.emit(EV.COLORMAP_CHANGE);
         clearTimeout(_colormapTimer);
-        _colormapTimer = setTimeout(() => window.recolorDEM?.(), 50);
+        _colormapTimer = setTimeout(() => recolorDEM(), 50);
     });
 
     // DEM source params — sync new DOM inputs into appState.demParams so loadDEM picks them up.
@@ -48,7 +61,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('exportBaseHeight')?.addEventListener('change', e => {
         const v = parseFloat(e.target.value);
         if (!isNaN(v)) window.appState.demParams.base = v;
-        window.updatePrintDimensions?.();
+        updatePrintDimensions();
     });
     document.getElementById('exportEngraveLabel')?.addEventListener('change', () => {
         const row = document.getElementById('exportLabelTextRow');
@@ -125,7 +138,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
          * Re-draw the loaded layers in the newly picked projection. `sources` and `frame` must
          * be read before loadDEM runs: it detaches the DEM canvas and clears the loaded DEM.
          */
-        const _previewPick = (pick, sources = window.getLayerSourceCanvases?.(), frame = _loadedFrame()) => {
+        const _previewPick = (pick, sources = getLayerSourceCanvases(), frame = _loadedFrame()) => {
             let from = null, bbox = null;
             if (!isProjectionPreviewActive()) {
                 if (!frame) return false;
@@ -181,10 +194,10 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             }
             const had = _reloadLayers;
             // Read before loadDEM: it detaches the DEM canvas and clears the loaded DEM.
-            const sources = window.getLayerSourceCanvases?.() || {};
+            const sources = getLayerSourceCanvases() || {};
             const previewMe = _previewedPick !== pick;
             const frame = previewMe ? _loadedFrame() : null;
-            const active = window.getActiveLayers?.() || new Set();
+            const active = getActiveLayers() || new Set();
             // The box and grid loadDEM is about to fetch (dem-main.js loadDEM reads the same).
             const coords = getBboxCoords(window.getBoundingBox?.(), st.selectedRegion);
             const grid = nextDemGrid();
@@ -192,8 +205,8 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             showToast('Projection changed — re-fetching layers…', 'info');
 
             // Re-fetch DEM with new projection param (includes water if subtract_water).
-            const demLoad = _timed('dem', window.loadDEM?.());
-            const demController = window.loadDEM?._controller;
+            const demLoad = _timed('dem', loadDEM());
+            const demController = loadDEM._controller;
 
             // Show the new shape now: the loaded layers warped in the browser
             // (modules/dem/projection-preview.js). loadDEM has cleared the stack: redraw it
@@ -216,54 +229,54 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
                     .finally(() => { if (settlePreviewLayer(mode, pick)) emitStackUpdate(); });
             };
             if (coords) {
-                own('Borders', () => window.loadBorders?.({ activate: false, bbox: coords, dim: grid.dim }));
-                own('WaterHydrology', () => window.loadWaterHydrology?.({ grid }));
-                own('Trails', () => window.loadTrails?.({ activate: false }));
-                const merge = window.prefetchCompositeHydro?.({ bbox: coords, grid });
+                own('Borders', () => loadBorders({ activate: false, bbox: coords, dim: grid.dim }));
+                own('WaterHydrology', () => loadWaterHydrology({ grid }));
+                own('Trails', () => loadTrails({ activate: false }));
+                const merge = prefetchCompositeHydro({ bbox: coords, grid });
                 if (merge) _timed('composite dem-merge', merge);
             }
             // Water mask and land cover read the box and their own resolution controls, not the
             // DEM, so they go out now too (they waited for the DEM: landCover landed last, 4 s).
             // loadSatelliteImage is loadEsaLandCover: one call, or the second aborts the first.
             const early = [];
-            if (had.water) early.push(_timed('water', window.loadWaterMask?.()));
-            if (had.landCover || had.satEsa) early.push(own('Sat', () => window.loadEsaLandCover?.(), true));
+            if (had.water) early.push(_timed('water', loadWaterMask()));
+            if (had.landCover || had.satEsa) early.push(own('Sat', () => loadEsaLandCover(), true));
 
             // Layers that reload on their own keep their preview until they settle: release, not end.
             const finish = (failed) => {
                 _reloadLayers = null;
                 if (failed) endProjectionPreview();
-                else releaseProjectionPreview(window.getLayerSourceCanvases?.(), pending);
+                else releaseProjectionPreview(getLayerSourceCanvases(), pending);
                 emitStackUpdate();
             };
 
             const dem = await awaitNewestDemLoad(demLoad, demController, {
-                loader: window.loadDEM,
+                loader: loadDEM,
                 hasDem: () => !!window.appState.lastDemData,
                 isCurrent: () => pick === _projPick,
             });
             if (dem === 'stale') return;              // a newer pick owns the map now
             if (dem === 'failed') { finish(true); return; }   // failed or cancelled
-            markPreviewDemLanded(window.getLayerSourceCanvases?.());
+            markPreviewDemLanded(getLayerSourceCanvases());
             emitStackUpdate();
 
             // Re-fetch other layers that were already loaded
             const tasks = [...early];
-            if (had.sat) tasks.push(_timed('sat', window.loadSatelliteRGBImage?.()));
-            if (had.city) tasks.push(_timed('city', window.loadCityRaster?.()));
+            if (had.sat) tasks.push(_timed('sat', loadSatelliteRGBImage()));
+            if (had.city) tasks.push(_timed('city', loadCityRaster()));
             if (tasks.length) await Promise.allSettled(tasks);
             if (pick !== _projPick) return;
 
             // City polygon overlays are frontend-rendered; force cache invalidation + redraw
             // so projection changes are reflected immediately even without refetch.
             if (had.cityPolygons) {
-                window._invalidateCityCache?.();
-                window.renderCityOverlay?.();
-                window.renderCityOnDEM?.();
+                _invalidateCityCache();
+                renderCityOverlay();
+                renderCityOnDEM();
             }
             finish();
 
-            requestAnimationFrame(() => window.updatePrintDimensions?.());
+            requestAnimationFrame(() => updatePrintDimensions());
         };
 
         projSelect.addEventListener('change', () => {
@@ -306,7 +319,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         const maxVal = parseFloat(document.getElementById('rescaleMax').value);
         if (isNaN(minVal) || isNaN(maxVal)) { showToast('Enter valid min and max values', 'warning'); return; }
         if (minVal >= maxVal) { showToast('Min must be less than max', 'warning'); return; }
-        window.rescaleDEM?.(minVal, maxVal);
+        rescaleDEM(minVal, maxVal);
     });
 
     document.getElementById('mapTileLayer')?.addEventListener('change', e => {
@@ -325,14 +338,14 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('gridPixelModeBtn')?.addEventListener('click', () => {
         const btn = document.getElementById('gridPixelModeBtn');
         const on = btn?.classList.toggle('active');
-        window.setGridPixelMode?.(!!on);
+        setGridPixelMode(!!on);
     });
 
     // Gridline controls in View -> Canvas should update overlays immediately.
     const _refreshGridlines = () => {
-        window.drawGridlinesOverlay?.('demImage');
-        window.drawGridlinesOverlay?.('inlineLayersCanvas');
-        window.drawLayerGrid?.();
+        drawGridlinesOverlay('demImage');
+        drawGridlinesOverlay('inlineLayersCanvas');
+        drawLayerGrid();
         events.emit(EV.STACKED_UPDATE);
     };
     // Show which spacing inputs apply: Auto -> line count; Kilometres -> preset (+ custom);
@@ -380,7 +393,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         // In merged mode, only the combined button should trigger network loads.
         const hasCombinedLoader = !!document.getElementById('loadWaterHydrologyBtn');
         if (!hasCombinedLoader) {
-            window.loadWaterMask?.();
+            loadWaterMask();
         }
     });
     /**
@@ -405,11 +418,11 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     // Fetch section load buttons
     // loadWaterHydrologyBtn and related wired in event-listeners.js
     // loadSatImgBtn wired in app-setup.js (also switches to SatImg mode)
-    _asyncBtn('loadDemBtn', () => window.loadDEM?.());
-    _asyncBtn('loadEsaBtn', () => window.loadEsaLandCover?.());
+    _asyncBtn('loadDemBtn', () => loadDEM());
+    _asyncBtn('loadEsaBtn', () => loadEsaLandCover());
     // "Sharpen edges" changes what the server returns: reload a land cover already shown.
     document.getElementById('esaRefine')?.addEventListener('change', () => {
-        if (window.appState?.lastEsaData) window.loadEsaLandCover?.();
+        if (window.appState?.lastEsaData) loadEsaLandCover();
     });
     // Satellite clear button
     document.getElementById('clearSatImgBtn')?.addEventListener('click', () => {
@@ -444,7 +457,7 @@ window._setupBboxListeners = function _setupBboxListeners() {
         if (nc !== n || sc !== s || ec !== e || wc !== w) {
             showToast('Coordinates clamped to valid range', 'warning');
         }
-        window.setBboxInputValues?.(nc, sc, ec, wc);
+        setBboxInputValues(nc, sc, ec, wc);
         if (nc <= sc) {
             showToast('North must be greater than South', 'error'); return;
         }
@@ -457,7 +470,7 @@ window._setupBboxListeners = function _setupBboxListeners() {
         window.setSelectedRegion?.(selectedRegion);
         window.appState.selectedRegion = selectedRegion;
         window.appState.currentDemBbox = { north: nc, south: sc, east: ec, west: wc };
-        window.setBboxRectangle?.(nc, sc, ec, wc);
+        setBboxRectangle(nc, sc, ec, wc);
         window.clearLayerCache?.();
         window.loadAllLayers?.();
     });
@@ -488,7 +501,7 @@ window._setupBboxListeners = function _setupBboxListeners() {
             if (!latOk || !lonOk) return;
             // Updates the rectangle in place, so typing does not churn a layer
             // per keystroke.
-            window.setBboxRectangle?.(n, s, e, w);
+            setBboxRectangle(n, s, e, w);
         });
     });
 
@@ -496,7 +509,7 @@ window._setupBboxListeners = function _setupBboxListeners() {
     document.getElementById('emptyStateLoadBtn')?.addEventListener('click', () => bboxReloadBtn?.click());
 
     document.getElementById('editBboxOnMapBtn')
-        ?.addEventListener('click', () => window.toggleBboxMiniMap?.());
+        ?.addEventListener('click', () => toggleBboxMiniMap());
 
     document.getElementById('saveBboxBtn')?.addEventListener('click', async () => {
         const selectedRegion = window.appState.selectedRegion;

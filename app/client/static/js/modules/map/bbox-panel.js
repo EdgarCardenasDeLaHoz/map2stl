@@ -1,5 +1,9 @@
 import { REGION_ACCENT } from '../regions/region-geometry.js';
 import { EV, events } from '../core/events.js';
+import { loadSatelliteImage } from '../dem/dem-main.js';
+import { drawGridlinesOverlay } from '../dem/dem-gridlines.js';
+import { loadDEM } from '../dem/dem-main.js';
+import { loadWaterMask } from '../layers/water-mask.js';
 
 // === Constants ===
 // Shared by every caller of setBboxRectangle, so the box looks the same however
@@ -40,7 +44,7 @@ let _bboxMiniDragging = false;
  * @param {number} e - East longitude
  * @param {number} w - West longitude
  */
-window.setBboxInputValues = function setBboxInputValues(n, s, e, w) {
+export function setBboxInputValues(n, s, e, w) {
     const decimals = 5;
     const bboxN = document.getElementById('bboxNorth');
     const bboxS = document.getElementById('bboxSouth');
@@ -50,7 +54,7 @@ window.setBboxInputValues = function setBboxInputValues(n, s, e, w) {
     if (bboxS) bboxS.value = parseFloat(s).toFixed(decimals);
     if (bboxE) bboxE.value = parseFloat(e).toFixed(decimals);
     if (bboxW) bboxW.value = parseFloat(w).toFixed(decimals);
-};
+}
 
 // ─── setBboxRectangle ─────────────────────────────────────────────────────────
 
@@ -72,7 +76,7 @@ window.setBboxInputValues = function setBboxInputValues(n, s, e, w) {
  * @param {number} w - West longitude
  * @returns {object|null} The rectangle, or null when there is no map yet.
  */
-window.setBboxRectangle = function setBboxRectangle(n, s, e, w) {
+export function setBboxRectangle(n, s, e, w) {
     const map = window.getMap?.();
     if (!map) return null;
     const bounds = [[s, w], [n, e]];
@@ -88,7 +92,7 @@ window.setBboxRectangle = function setBboxRectangle(n, s, e, w) {
     window.setBoundingBox?.(bb);
     events.emit(EV.BBOX_CHANGED, { north: n, south: s, east: e, west: w });
     return bb;
-};
+}
 
 // ─── initBboxMiniMap ──────────────────────────────────────────────────────────
 
@@ -97,7 +101,7 @@ window.setBboxRectangle = function setBboxRectangle(n, s, e, w) {
  * Draws a draggable rectangle for the current bbox and listens for drag events.
  * Guards against double-initialisation with `_bboxMiniMapInited`.
  */
-window.initBboxMiniMap = function initBboxMiniMap() {
+export function initBboxMiniMap() {
     if (_bboxMiniMapInited) return;
     _bboxMiniMapInited = true;
 
@@ -133,27 +137,27 @@ window.initBboxMiniMap = function initBboxMiniMap() {
     // Live-update inputs while dragging a handle
     const container = _bboxMiniMapInstance.getContainer();
     container.addEventListener('mousedown', () => { _bboxMiniDragging = true; });
-    document.addEventListener('mouseup', window._onBboxMiniMouseUp);
-    container.addEventListener('mousemove', window._onBboxMiniMouseMove);
-};
+    document.addEventListener('mouseup', _onBboxMiniMouseUp);
+    container.addEventListener('mousemove', _onBboxMiniMouseMove);
+}
 
 // ─── _onBboxMiniMouseMove ─────────────────────────────────────────────────────
 
 /**
  * Live-update bbox coordinate inputs while the mini-map rectangle is being dragged.
  */
-window._onBboxMiniMouseMove = function _onBboxMiniMouseMove() {
+export function _onBboxMiniMouseMove() {
     if (!_bboxMiniDragging || !_bboxMiniRect) return;
     const b = _bboxMiniRect.getBounds();
-    window.setBboxInputValues(b.getNorth(), b.getSouth(), b.getEast(), b.getWest());
-};
+    setBboxInputValues(b.getNorth(), b.getSouth(), b.getEast(), b.getWest());
+}
 
 // ─── _onBboxMiniMouseUp ───────────────────────────────────────────────────────
 
 /**
  * On drag end: update bbox inputs and debounce a DEM reload (400 ms).
  */
-window._onBboxMiniMouseUp = function _onBboxMiniMouseUp() {
+export function _onBboxMiniMouseUp() {
     if (!_bboxMiniDragging) return;
     _bboxMiniDragging = false;
     if (!_bboxMiniRect) return;
@@ -164,7 +168,7 @@ window._onBboxMiniMouseUp = function _onBboxMiniMouseUp() {
     const e = parseFloat(b.getEast().toFixed(5));
     const w = parseFloat(b.getWest().toFixed(5));
 
-    window.setBboxInputValues(n, s, e, w);
+    setBboxInputValues(n, s, e, w);
 
     // Debounced reload after drag ends
     clearTimeout(_bboxReloadTimeout);
@@ -181,12 +185,12 @@ window._onBboxMiniMouseUp = function _onBboxMiniMouseUp() {
         events.emit(EV.BBOX_CHANGED, currentDemBbox);
 
         window.clearLayerCache?.();
-        window.loadDEM?.().then(() => {
-            window.loadWaterMask?.();
-            window.loadSatelliteImage?.();
+        loadDEM().then(() => {
+            loadWaterMask();
+            loadSatelliteImage();
         });
     }, 400);
-};
+}
 
 // ─── syncBboxMiniMap ──────────────────────────────────────────────────────────
 
@@ -194,7 +198,7 @@ window._onBboxMiniMouseUp = function _onBboxMiniMouseUp() {
  * Sync the mini-map rectangle bounds to `currentDemBbox`.
  * Called after a DEM load or region change.
  */
-window.syncBboxMiniMap = function syncBboxMiniMap() {
+export function syncBboxMiniMap() {
     if (!_bboxMiniMapInited || !_bboxMiniMapInstance) return;
     const currentDemBbox = window.appState.currentDemBbox;
     const selectedRegion = window.appState.selectedRegion;
@@ -216,7 +220,7 @@ window.syncBboxMiniMap = function syncBboxMiniMap() {
         _bboxMiniRect.editing.enable();
     }
     _bboxMiniMapInstance.fitBounds(_bboxMiniRect.getBounds(), { padding: [30, 30] });
-};
+}
 
 // ─── toggleBboxMiniMap ────────────────────────────────────────────────────────
 
@@ -224,7 +228,7 @@ window.syncBboxMiniMap = function syncBboxMiniMap() {
  * Toggle the inline bbox mini-map panel open or closed.
  * Initialises the Leaflet map on first open.
  */
-window.toggleBboxMiniMap = function toggleBboxMiniMap() {
+export function toggleBboxMiniMap() {
     const container = document.getElementById('bboxMiniMap');
     const btn = document.getElementById('editBboxOnMapBtn');
     if (!container) return;
@@ -237,14 +241,14 @@ window.toggleBboxMiniMap = function toggleBboxMiniMap() {
         // Wait one frame for the div to become visible before initialising Leaflet
         requestAnimationFrame(() => {
             if (!_bboxMiniMapInited) {
-                window.initBboxMiniMap();
+                initBboxMiniMap();
             } else {
-                window.syncBboxMiniMap();
+                syncBboxMiniMap();
                 _bboxMiniMapInstance.invalidateSize();
             }
         });
     }
-};
+}
 
 // ─── setupGridToggle ──────────────────────────────────────────────────────────
 
@@ -252,13 +256,13 @@ window.toggleBboxMiniMap = function toggleBboxMiniMap() {
  * Wire the `#showGridlines` checkbox and `#gridlineCount` select to redraw
  * gridline overlays on the DEM and stacked layer canvases.
  */
-window.setupGridToggle = function setupGridToggle() {
+export function setupGridToggle() {
     const showGridlines = document.getElementById('showGridlines');
     const gridlineCount = document.getElementById('gridlineCount');
 
     const redrawAllGridlines = () => {
-        window.drawGridlinesOverlay?.('demImage');
-        window.drawGridlinesOverlay?.('inlineLayersCanvas');
+        drawGridlinesOverlay('demImage');
+        drawGridlinesOverlay('inlineLayersCanvas');
     };
 
     if (showGridlines) {
@@ -277,4 +281,4 @@ window.setupGridToggle = function setupGridToggle() {
             if (window.appState.currentDemBbox) redrawAllGridlines();
         }, 200);
     });
-};
+}

@@ -34,6 +34,7 @@ import { buildColorLUT, decodeRasterValues, getLayerColormap, getProjectionParam
 import { EV, events } from '../core/events.js';
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
+import { _buildGeoToPx, _buildingHeightRange, _buildingPalette, _drawCityCanvas, _invalidateCityCache, _makeCacheKey, _prebakeFeatures, clearCityOverlay } from './city-overlay.js';
 
 // ---------------------------------------------------------------------------
 // PERF6B — Web Worker singleton
@@ -227,21 +228,21 @@ let _demRafId = null;
 
 if (window.appState?.on) {
     window.appState.on('selectedCityBuildingIndex', () => {
-        window._invalidateCityCache?.();
-        window.renderCityOverlay?.();
-        window.renderCityOnDEM?.();
+        _invalidateCityCache();
+        renderCityOverlay();
+        renderCityOnDEM();
     });
 }
 
 /** Cancel any in-flight RAF renders.  Called by city-overlay.js clearCityOverlay(). */
-window._cancelCityRenders = function () {
+export function _cancelCityRenders() {
     if (_stackRafId) { cancelAnimationFrame(_stackRafId); _stackRafId = null; }
     if (_demRafId) { cancelAnimationFrame(_demRafId); _demRafId = null; }
     // Drop any in-flight worker reply and the kept pictures
     _workerLatest.stack = _workerLatest.dem = 0;
     _workerInFlight.stack = _workerInFlight.dem = '';
     for (const r of Object.values(_workerResult)) { r.bitmap?.close(); r.bitmap = null; r.key = ''; }
-};
+}
 
 // ---------------------------------------------------------------------------
 // Public render functions — both debounced via requestAnimationFrame
@@ -251,13 +252,13 @@ window._cancelCityRenders = function () {
  * Render window.appState.osmCityData as a canvas overlay on the stacked layers view.
  * Debounced — multiple synchronous calls in the same frame coalesce to one render.
  */
-window.renderCityOverlay = function renderCityOverlay() {
+export function renderCityOverlay() {
     if (_stackRafId) return;   // already scheduled this frame
     _stackRafId = requestAnimationFrame(() => {
         _stackRafId = null;
         _doRenderCityOverlay();
     });
-};
+}
 
 function _doRenderCityOverlay() {
     const osmCityData = window.appState?.osmCityData;
@@ -315,7 +316,7 @@ function _doRenderCityOverlay() {
     const k = overlayPrintScale(tW, W, H);
     const invZ = 1 / k;
     const BW = Math.round(W * k), BH = Math.round(H * k);
-    const cacheKey = window._makeCacheKey(
+    const cacheKey = _makeCacheKey(
         _cityRenderState.cityDataVersion,
         BW,
         BH,
@@ -337,7 +338,7 @@ function _doRenderCityOverlay() {
     }
 
     // Common setup used by all render paths
-    const geoToPx = window._buildGeoToPx(north, south, east, west, tX, tY, tW, tH);
+    const geoToPx = _buildGeoToPx(north, south, east, west, tX, tY, tW, tH);
     const clipRect = { x0: tX, y0: tY, x1: tX + tW, y1: tY + tH };
     const bakKey = `stack|${W}|${H}|${bboxKey}|${document.getElementById('paramProjection')?.value || 'none'}`;
 
@@ -345,19 +346,19 @@ function _doRenderCityOverlay() {
 
     // PERF4: pre-bake pixel coords for all layers (no-op for features already baked for this bakKey)
     for (const layer of rs.LAYER_NAMES) {
-        if (osmCityData[layer]?.features) window._prebakeFeatures(osmCityData[layer].features, geoToPx, bakKey);
+        if (osmCityData[layer]?.features) _prebakeFeatures(osmCityData[layer].features, geoToPx, bakKey);
     }
-    if (osmCityData.walls?.features) window._prebakeFeatures(osmCityData.walls.features, geoToPx, bakKey);
+    if (osmCityData.walls?.features) _prebakeFeatures(osmCityData.walls.features, geoToPx, bakKey);
 
     // Collect DOM style values now — worker cannot access the DOM
-    const hRange = window._buildingHeightRange?.(osmCityData.buildings) || [3, 80];
+    const hRange = _buildingHeightRange(osmCityData.buildings) || [3, 80];
     const styles = {
         buildingsColor: document.getElementById('layerBuildingsColor')?.value || '#c8b89a',
         roadsColor: document.getElementById('layerRoadsColor')?.value || '#cc8844',
         waterwaysColor: document.getElementById('layerWaterwaysColor')?.value || '#4488cc',
         roadBaseWidth: 1.5, // canvas road display width (fixed default; road_depression_m controls 3D export)
         bboxLonM,
-        buildingPalette: window._buildingPalette?.() ?? null,   // colour by height (null = one colour)
+        buildingPalette: _buildingPalette() ?? null,   // colour by height (null = one colour)
         hLo: hRange[0], hHi: hRange[1],
     };
     const toggles = {
@@ -384,7 +385,7 @@ function _doRenderCityOverlay() {
         ctx.save();
         ctx.setTransform(k, 0, 0, k, 0, 0);
         ctx.beginPath(); ctx.rect(tX, tY, tW, tH); ctx.clip();
-        window._drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, null, k);
+        _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, null, k);
         ctx.restore();
     }
 
@@ -394,7 +395,7 @@ function _doRenderCityOverlay() {
     overlay.style.transform = `translate(${stackZoom.offsetX}px, ${stackZoom.offsetY}px) scale(${stackZoom.scale})`;
 
     // Also update the DEM canvas overlay (Cities 8) — scheduled, not inline.
-    window.renderCityOnDEM?.();
+    renderCityOnDEM();
 }
 
 /**
@@ -410,7 +411,7 @@ function _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM
         octx.save();
         octx.setTransform(k, 0, 0, k, 0, 0);
         octx.beginPath(); octx.rect(clipRect.x0, clipRect.y0, clipRect.x1 - clipRect.x0, clipRect.y1 - clipRect.y0); octx.clip();
-        window._drawCityCanvas(octx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, layer, k);
+        _drawCityCanvas(octx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, layer, k);
         octx.restore();
         rs.stackLayer[layer].canvas = offscreen;
         rs.stackLayer[layer].key = cacheKey;
@@ -428,13 +429,13 @@ function _syncRenderCityOverlay(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM
  * Debounced — multiple calls coalesce to one render per frame.
  * Only runs if the DEM canvas element is present and has non-zero dimensions.
  */
-window.renderCityOnDEM = function renderCityOnDEM() {
+export function renderCityOnDEM() {
     if (_demRafId) return;   // already scheduled this frame
     _demRafId = requestAnimationFrame(() => {
         _demRafId = null;
         _doRenderCityOnDEM();
     });
-};
+}
 
 function _doRenderCityOnDEM() {
     const osmCityData = window.appState?.osmCityData;
@@ -493,7 +494,7 @@ function _doRenderCityOnDEM() {
     const bboxLonM = lonRange * Math.cos(latMid * Math.PI / 180) * GEO_M_PER_DEG_LON;
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     // PERF2: invZ (=1 for DEM view) excluded for consistency; cacheKey only needs data+layout
-    const cacheKey = window._makeCacheKey(
+    const cacheKey = _makeCacheKey(
         _cityRenderState.cityDataVersion,
         BW,
         BH,
@@ -509,7 +510,7 @@ function _doRenderCityOnDEM() {
         catch (_) { _cityRenderState.offscreenOk = false; }
     }
 
-    const geoToPx = window._buildGeoToPx(north, south, east, west, 0, 0, W, H);
+    const geoToPx = _buildGeoToPx(north, south, east, west, 0, 0, W, H);
     const clipRect = { x0: 0, y0: 0, x1: W, y1: H };
 
     // PERF4: pre-bake pixel coords. The DEM view has its own geoToPx, so with the worker
@@ -518,10 +519,10 @@ function _doRenderCityOnDEM() {
     const rs = _cityRenderState;
     const bake = (slot) => {
         for (const layer of rs.LAYER_NAMES) {
-            if (osmCityData[layer]?.features) window._prebakeFeatures(osmCityData[layer].features, geoToPx, bakKey, slot);
+            if (osmCityData[layer]?.features) _prebakeFeatures(osmCityData[layer].features, geoToPx, bakKey, slot);
         }
         // Walls rendered inside buildings layer pass but stored separately
-        if (osmCityData.walls?.features) window._prebakeFeatures(osmCityData.walls.features, geoToPx, bakKey, slot);
+        if (osmCityData.walls?.features) _prebakeFeatures(osmCityData.walls.features, geoToPx, bakKey, slot);
     };
     const syncDraw = () => {
         // _drawCityCanvas reads _px: bake the DEM layout there for this draw
@@ -531,7 +532,7 @@ function _doRenderCityOnDEM() {
             const offscreen = new OffscreenCanvas(BW, BH);
             const octx = offscreen.getContext('2d');
             octx.setTransform(sx, 0, 0, sx, 0, 0);
-            window._drawCityCanvas(octx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, layer, sx);
+            _drawCityCanvas(octx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, layer, sx);
             rs.demLayer[layer].canvas = offscreen;
             rs.demLayer[layer].key = cacheKey;
         }
@@ -547,9 +548,9 @@ function _doRenderCityOnDEM() {
         roadsColor: document.getElementById('layerRoadsColor')?.value || '#cc8844',
         waterwaysColor: document.getElementById('layerWaterwaysColor')?.value || '#4488cc',
         roadBaseWidth: 1.5,
-        buildingPalette: window._buildingPalette?.() ?? null,
-        hLo: (window._buildingHeightRange?.(osmCityData.buildings) || [3, 80])[0],
-        hHi: (window._buildingHeightRange?.(osmCityData.buildings) || [3, 80])[1],
+        buildingPalette: _buildingPalette() ?? null,
+        hLo: (_buildingHeightRange(osmCityData.buildings) || [3, 80])[0],
+        hHi: (_buildingHeightRange(osmCityData.buildings) || [3, 80])[1],
         bboxLonM,
     };
     const workerKey = `${cacheKey}|${JSON.stringify(toggles)}|${styles.buildingsColor}${styles.roadsColor}${styles.waterwaysColor}|${styles.buildingPalette}`;
@@ -565,7 +566,7 @@ function _doRenderCityOnDEM() {
         bake('_px');
         ctx.clearRect(0, 0, BW, BH);
         ctx.setTransform(sx, 0, 0, sx, 0, 0);
-        window._drawCityCanvas(ctx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, null, sx);
+        _drawCityCanvas(ctx, geoToPx, 1 / sx, osmCityData, W, W, bboxLonM, clipRect, null, sx);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 }
@@ -598,7 +599,7 @@ let _demSizeObserved = null;
  */
 function _observeDemCanvasSize(demCanvas) {
     if (typeof ResizeObserver === 'undefined' || _demSizeObserved === demCanvas) return;
-    if (!_demSizeObserver) _demSizeObserver = new ResizeObserver(() => window.renderCityOnDEM?.());
+    if (!_demSizeObserver) _demSizeObserver = new ResizeObserver(() => renderCityOnDEM());
     else _demSizeObserver.disconnect();
     _demSizeObserver.observe(demCanvas);
     _demSizeObserved = demCanvas;
@@ -647,7 +648,7 @@ export function _updateCitiesLoadButton(region) {
         window.appState.selectedCityBuildingIndex = null;
         window.syncSelectedCityBuilding?.(null);
         if (window.appState?.osmCityData) {
-            window.clearCityOverlay?.();
+            clearCityOverlay();
         }
     }
 }
@@ -656,7 +657,7 @@ export function _updateCitiesLoadButton(region) {
  * Fetch the City Heights raster from /api/cities/raster using the already-loaded
  * osmCityData GeoJSON. Renders the result into #layerCityRasterCanvas.
  */
-window.loadCityRaster = async function loadCityRaster() {
+export async function loadCityRaster() {
     const cityData = window.appState?.osmCityData;
     const bbox = window.appState?.currentDemBbox || window.appState?.selectedRegion;
     if (!cityData || !bbox) return;
@@ -717,4 +718,4 @@ window.loadCityRaster = async function loadCityRaster() {
         setLayerStatus('cityRaster', 'error');
         showToast('City raster failed: ' + e.message, 'error');
     }
-};
+}

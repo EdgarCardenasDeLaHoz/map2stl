@@ -45,6 +45,7 @@ import { newRegion } from '../../../modules/map/new-region.js';
 import { EV, events } from '../../../modules/core/events.js';
 import { api } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
+import { setBboxInputValues, setBboxRectangle } from '../../../modules/map/bbox-panel.js';
 
 type Place = {
   name: string; display_name: string; lat: number; lon: number;
@@ -145,10 +146,10 @@ function extendBox() {
   if (!next) return;
   const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
   const b = { north: r5(next.north), south: r5(next.south), east: r5(next.east), west: r5(next.west) };
-  w.setBboxInputValues?.(b.north, b.south, b.east, b.west);
+  setBboxInputValues(b.north, b.south, b.east, b.west);
   const sel = store.selectedRegion as any;
   if (sel) w.setSelectedRegion?.({ ...sel, ...b });
-  w.setBboxRectangle?.(b.north, b.south, b.east, b.west);   // emits EV.BBOX_CHANGED
+  setBboxRectangle(b.north, b.south, b.east, b.west);   // emits EV.BBOX_CHANGED
   w.getMap?.()?.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [30, 30] });
   showToast(`Box extended to include ${p!.name}. Reload layers (↺) and 💾 Save in the Edit tab to keep it.`,
     'info', 7000);

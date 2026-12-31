@@ -15,6 +15,10 @@ vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', async (orig) =>
     showToast: (m, t) => h.toasts.push([m, t]),
 }));
 
+vi.mock('../../app/client/static/js/modules/layers/stacked-layers.js', () => ({
+    applyLayerStackState() {}, getLayerStackState: () => null,
+}));
+
 let els, win, api, toasts;
 
 function el(value = '') {
@@ -35,7 +39,7 @@ async function load() {
         addEventListener() {},
     };
     globalThis.window = win;
-    globalThis.document = { getElementById: id => els[id] ?? null, querySelectorAll: () => [] };
+    globalThis.document = { getElementById: id => els[id] ?? null, querySelectorAll: () => [], addEventListener() {}, querySelector: () => null };
     globalThis.Event = class { constructor(t) { this.type = t; } };
     globalThis.CSS = { escape: s => s };
     await import('../../app/client/static/js/modules/ui/presets.js');

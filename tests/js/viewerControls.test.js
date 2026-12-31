@@ -68,7 +68,7 @@ describe('7c: a region\'s saved view angle', () => {
     it('presets.js saves and applies it', () => {
         const src = read('js/modules/ui/presets.js');
         expect(src).toContain('rotation: Number(window.appState.viewRotation) || 0');
-        expect(src).toContain('window.setViewRotation?.(savedRotation)');
+        expect(src).toContain('setViewRotation(savedRotation)');
     });
 });
 

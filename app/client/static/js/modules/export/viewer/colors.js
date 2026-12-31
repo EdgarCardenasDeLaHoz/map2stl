@@ -12,6 +12,8 @@ import { _paintWater } from './preview.js';
 import { cropDemToCut, getActiveCut } from '../cut-state.js';
 import { topSurfaceRange } from '../top-range.js';
 import { showToast } from '../../core/ui-helpers.js';
+import { mapElevationToColor } from '../../dem/dem-loader.js';
+import { loadSatelliteRGBImage } from '../../dem/dem-main.js';
 
 let _partsTex = null;           // the one satellite texture shared by the finished model's parts
 let _satToken = 0;              // latest satellite drape request (_applySatelliteTexture)
@@ -34,7 +36,7 @@ const TERRAIN_DESAT = 0.4, TERRAIN_DIM = 0.85;
 export function _elevColor(t, cmap) {
     if (cmap === 'none') return hexToRgb01(layerColor('terrain'));   // Layers style
     // dem-loader.js is always loaded before this file
-    const rgb = window.mapElevationToColor(t, cmap);
+    const rgb = mapElevationToColor(t, cmap);
     const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
     return rgb.map(c => (c + (lum - c) * TERRAIN_DESAT) * TERRAIN_DIM);
 }
@@ -334,7 +336,7 @@ export async function _applySatelliteTexture() {
     const want = Math.min(2048, Math.max(1024, grid));
     const have = st.satImgSourceCanvas ? Math.max(st.satImgSourceCanvas.width, st.satImgSourceCanvas.height) : 0;
     if (!have || have < 0.9 * want || !_sameBbox(st._satImgBbox, st.currentDemBbox)) {
-        try { await window.loadSatelliteRGBImage?.({ dim: want }); } catch (_) { /* toast shown there */ }
+        try { await loadSatelliteRGBImage({ dim: want }); } catch (_) { /* toast shown there */ }
     }
     const canvas = _satCanvasForCut(window.appState?.satImgSourceCanvas);
     // Dropped unless it is still the latest request, for the same meshes (a rebuild

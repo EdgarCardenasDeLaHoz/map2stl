@@ -13,6 +13,7 @@ import { EV, events } from '../core/events.js';
 import { emitStackUpdate } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { recolorDEM } from '../dem/dem-gridlines.js';
 window._setupResizablePanel = function _setupResizablePanel() {
     const resizeHandle = document.getElementById('settingsPanelResizeHandle');
     const rightPanel = document.getElementById('demRightPanel');
@@ -36,7 +37,7 @@ window._setupResizablePanel = function _setupResizablePanel() {
             rafPending = true;
             requestAnimationFrame(() => {
                 events.emit(EV.STACKED_UPDATE);
-                if (window.appState.lastDemData?.values?.length) window.recolorDEM?.();
+                if (window.appState.lastDemData?.values?.length) recolorDEM();
                 rafPending = false;
             });
         }
@@ -84,7 +85,7 @@ window._setupResizablePanel = function _setupResizablePanel() {
                     window.drawCurve?.();
                 }
             }
-            if (window.appState.lastDemData?.values?.length) window.recolorDEM?.();
+            if (window.appState.lastDemData?.values?.length) recolorDEM();
         });
     }).observe(rightPanel);
 };

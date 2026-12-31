@@ -31,6 +31,10 @@ import { storedRotation } from '../layers/view-rotation.js';
 import { selectedDemSource } from '../dem/dem-source.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { applyLayerStackState, getLayerStackState } from '../layers/stacked-layers.js';
+import { refreshTrailsCategories } from '../layers/trails-overlay.js';
+import { drawRiverLines } from '../layers/river-lines.js';
+import { setViewRotation } from '../layers/view-rotation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -317,7 +321,7 @@ function collectAllSettings() {
             elevation_curve_vmin: window.appState.curveDataVmin ?? null,
             elevation_curve_vmax: window.appState.curveDataVmax ?? null,
             // The Layers rail's order, opacity and map-only visibility (stacked-layers.js).
-            layers: window.getLayerStackState?.() ?? null,
+            layers: getLayerStackState() ?? null,
             // The Edit map's view angle (display only; the model stays north-up).
             rotation: Number(window.appState.viewRotation) || 0,
         },
@@ -560,12 +564,12 @@ function applyAllSettings(s) {
         window.syncGridSpacingRows?.();
     }
     setChk('hydroShowLines', view.river_lines ?? false);
-    window.drawRiverLines?.();
+    drawRiverLines();
     // null (a region saved before the rail owned it) puts the default order back.
-    if (s.view && 'layers' in view) window.applyLayerStackState?.(view.layers);
+    if (s.view && 'layers' in view) applyLayerStackState(view.layers);
     // The region's saved view angle: turns the map and the compass (display only).
     const savedRotation = storedRotation(s);
-    if (savedRotation != null) window.setViewRotation?.(savedRotation);
+    if (savedRotation != null) setViewRotation(savedRotation);
     if (view.elevation_curve_points && Array.isArray(view.elevation_curve_points) && view.elevation_curve_points.length >= 2) {
         const points = view.elevation_curve_points.map(pt => ({ x: pt[0], y: pt[1] }));
         // If the saved curve was created with a different elevation range,
@@ -684,7 +688,7 @@ function applyAllSettings(s) {
     if (trails.ski_color != null) set('trailsSkiColor', trails.ski_color);
     if (trails.hiking_color != null) set('trailsHikingColor', trails.hiking_color);
     // A preset that changes how trails look must show it without a refetch.
-    window.refreshTrailsCategories?.();
+    refreshTrailsCategories();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -765,7 +769,7 @@ async function loadAndApplyRegionSettings(regionName) {
             return true;
         }
         if (defaults) {
-            window.applyLayerStackState?.(null);
+            applyLayerStackState(null);
             _applyStored(defaults);
             return false;
         }

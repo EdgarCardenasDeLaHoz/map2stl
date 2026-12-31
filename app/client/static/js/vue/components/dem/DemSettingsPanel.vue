@@ -82,9 +82,10 @@ import PresetsSection        from './PresetsSection.vue';
 import EdgeLandmarkWarnings  from '../views/EdgeLandmarkWarnings.vue';
 import LayerSettings         from './LayerSettings.vue';
 import { useEditLayersStore } from '../../stores/editLayers';
+import { loadBorders } from '../../../modules/layers/borders-overlay.js';
 
 const layers = useEditLayersStore();
-const reloadBorders = () => (window as any).loadBorders?.({ activate: true });
+const reloadBorders = () => loadBorders({ activate: true });
 // City SOP: step 2 (Load terrain) for the terrain, step 3 (Terrain edits) for the carved layers.
 const guideLink = computed(() => guideHref('city-stl-and-puzzle-sop',
   layers.selected === 'terrain' ? 'step-2' : 'step-3'));

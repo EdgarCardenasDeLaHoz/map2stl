@@ -9,6 +9,14 @@ import { join } from 'node:path';
 
 globalThis.window = globalThis.window || globalThis;
 
+// The legacy modules import each other, so loading one evaluates neighbours that register DOM
+// listeners at the top level; a bare document keeps those imports inert in node.
+vi.hoisted(() => {
+    globalThis.document ??= { readyState: 'complete', addEventListener() {}, getElementById: () => null,
+        querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.window ??= { addEventListener() {} };
+});
+
 const h = vi.hoisted(() => ({ calls: { shown: [], status: [], rendered: 0, fetches: [] } }));
 vi.mock('../../app/client/static/js/modules/core/api.js', () => ({
     api: { dem: { waterMask: (_p, signal) => {

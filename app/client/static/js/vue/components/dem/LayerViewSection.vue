@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { getActiveLayers } from '../../../modules/layers/stacked-layers.js';
 
 /** Every stacked-layers.js key, one button each. */
 const LAYERS = [
@@ -37,7 +38,7 @@ const LAYERS = [
 const active = ref<Set<string>>(new Set(['Dem', 'CityOverlay']));
 
 function sync() {
-  const a = (window as any).getActiveLayers?.();
+  const a = getActiveLayers();
   if (a instanceof Set) active.value = new Set(a);
 }
 

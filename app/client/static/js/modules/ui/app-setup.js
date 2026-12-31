@@ -1,5 +1,14 @@
 ﻿import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js';
 import { showToast } from '../core/ui-helpers.js';
+import { loadSatelliteRGBImage } from '../dem/dem-main.js';
+import { loadDEM } from '../dem/dem-main.js';
+import { setStackMode } from '../layers/stacked-layers.js';
+import { loadCityRaster } from '../layers/city-render.js';
+import { loadCityData } from '../layers/city-overlay.js';
+import { loadWaterMask, renderCombinedView } from '../layers/water-mask.js';
+import { loadWaterHydrology } from '../layers/water-hydrology-combined.js';
+import { loadEsaLandCover } from '../layers/water-mask.js';
+import { loadTrails } from '../layers/trails-overlay.js';
 /**
  * modules/app-setup.js
  *
@@ -29,7 +38,7 @@ window.setupStackedLayers = function setupStackedLayers() {
     document.getElementById('layerModeSelector')
         ?.querySelectorAll('.layer-mode-btn')
         .forEach(btn => {
-            btn.addEventListener('click', () => window.setStackMode?.(btn.dataset.mode));
+            btn.addEventListener('click', () => setStackMode(btn.dataset.mode));
         });
 
     // 📡 Load satellite imagery — fetch ESRI tiles, then switch to Sat mode
@@ -40,8 +49,8 @@ window.setupStackedLayers = function setupStackedLayers() {
             const origText = loadSatImgBtn.textContent;
             loadSatImgBtn.textContent = '⏳';
             try {
-                await window.loadSatelliteRGBImage?.();
-                window.setStackMode?.('SatImg');
+                await loadSatelliteRGBImage();
+                setStackMode('SatImg');
             } finally {
                 loadSatImgBtn.disabled = false;
                 loadSatImgBtn.textContent = origText;
@@ -99,7 +108,7 @@ window.loadAllLayers = async function loadAllLayers() {
 
     try {
         // Load DEM first (other layers depend on DEM dimensions)
-        await window.loadDEM?.();
+        await loadDEM();
 
         // Load secondary layers in parallel.
         // Note: loadSatelliteImage() is an alias for loadEsaLandCover() (see
@@ -112,12 +121,12 @@ window.loadAllLayers = async function loadAllLayers() {
         // loads it (stacked-layers.js LAYER_AUTOLOAD).
         const wanted = (id) => (window.isEditLayerWanted ? window.isEditLayerWanted(id) : true);
         const tasks = [
-            window.loadWaterMask?.(),
-            wanted('water') && window.loadWaterHydrology?.(),
-            window.loadEsaLandCover?.(),
-            wanted('satellite') && window.loadSatelliteRGBImage?.(),
+            loadWaterMask(),
+            wanted('water') && loadWaterHydrology(),
+            loadEsaLandCover(),
+            wanted('satellite') && loadSatelliteRGBImage(),
             // activate:false - a bulk load must not change which layer the user is looking at.
-            wanted('trails') && window.loadTrails?.({ activate: false }),
+            wanted('trails') && loadTrails({ activate: false }),
         ].filter(Boolean);
 
         // haversineDiagKm lives on window (model-viewer.js), not appState, and
@@ -133,10 +142,10 @@ window.loadAllLayers = async function loadAllLayers() {
         // region size — only regions beyond the coarse cap are skipped here.
         // loadCityRaster() (fast raster-only path) still requires full detail,
         // so it's only used under the original 10km cap.
-        if (diagKm !== null && diagKm <= maxDiag && window.loadCityRaster) {
-            tasks.push(window.loadCityRaster());
-        } else if (diagKm !== null && diagKm <= maxDiagCoarse && window.loadCityData) {
-            tasks.push(window.loadCityData());
+        if (diagKm !== null && diagKm <= maxDiag && loadCityRaster) {
+            tasks.push(loadCityRaster());
+        } else if (diagKm !== null && diagKm <= maxDiagCoarse && loadCityData) {
+            tasks.push(loadCityData());
         } else if (diagKm !== null) {
             showToast(`Skipping city/building data — region too large (${diagKm.toFixed(1)} km, max ${maxDiagCoarse} km).`, 'info');
         }
@@ -150,7 +159,7 @@ window.loadAllLayers = async function loadAllLayers() {
 
         // Precompute combined output, but keep the visible canvas on Layers
         // so the user always lands on a non-empty default rendering pane.
-        window.renderCombinedView?.();
+        renderCombinedView();
         window.switchDemSubtab?.('layers');
 
     } catch (error) {

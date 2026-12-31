@@ -52,6 +52,8 @@ import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js'
 import { decodeMeshMask, decodeMeshValues } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { renderDEMCanvas } from '../dem/dem-main.js';
+import { applyMeshRegistration } from './mesh-layer.js';
 const _zoom = {
     ref: { scale: 1, offsetX: 0, offsetY: 0 },
     mesh: { scale: 1, offsetX: 0, offsetY: 0 },
@@ -77,7 +79,7 @@ function _els() {
 }
 
 /** Show the picker and (re)draw both reference and mesh canvases from current state. */
-window.openMeshRegistrationModal = function openMeshRegistrationModal() {
+export function openMeshRegistrationModal() {
     const heightmap = window.appState?.meshImport?.heightmap;
     const dem = window.appState?.lastDemData;
     if (!heightmap) {
@@ -113,27 +115,27 @@ window.openMeshRegistrationModal = function openMeshRegistrationModal() {
     _initZoomPan();
     _renderPairList();
     modal.classList.remove('hidden');
-};
+}
 
-window.closeMeshRegistrationModal = function closeMeshRegistrationModal() {
+export function closeMeshRegistrationModal() {
     _els().modal?.classList.add('hidden');
-};
+}
 
-window.undoLastMeshPointPair = function undoLastMeshPointPair() {
+export function undoLastMeshPointPair() {
     if (_pending) { _pending = null; } else { _pairs.pop(); }
     _renderPairList();
     _redrawMarkers();
-};
+}
 
-window.clearMeshPointPairs = function clearMeshPointPairs() {
+export function clearMeshPointPairs() {
     _pairs = [];
     _pending = null;
     _renderPairList();
     _redrawMarkers();
-};
+}
 
 /** Fit + warp on the server, then hand the result to mesh-layer.js. */
-window.computeMeshRegistration = async function computeMeshRegistration() {
+export async function computeMeshRegistration() {
     if (_pairs.length < 3) {
         showToast('Add at least 3 point pairs before computing.', 'warning');
         return;
@@ -170,13 +172,13 @@ window.computeMeshRegistration = async function computeMeshRegistration() {
         residualLabel.textContent = `RMS residual: ${data.rms_residual_px.toFixed(1)} px`;
     }
 
-    window.applyMeshRegistration({
+    applyMeshRegistration({
         values, mask, width: w, height: h,
         minElevation: data.min_elevation, maxElevation: data.max_elevation,
         rmsResidualPx: data.rms_residual_px,
     });
-    window.closeMeshRegistrationModal();
-};
+    closeMeshRegistrationModal();
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Rendering
@@ -185,7 +187,7 @@ window.computeMeshRegistration = async function computeMeshRegistration() {
 function _drawSide(side, values, width, height, vmin, vmax) {
     const canvas = side === 'ref' ? _els().refCanvas : _els().meshCanvas;
     if (!canvas) return;
-    const rendered = window.renderDEMCanvas?.(values, width, height, 'terrain', vmin, vmax,
+    const rendered = renderDEMCanvas(values, width, height, 'terrain', vmin, vmax,
         { skipStateUpdate: true });
     if (!rendered) return;
     canvas.width = rendered.width;
@@ -513,16 +515,16 @@ function _initZoomPan() {
     _wireSide('mesh');
 
     const { modal, computeBtn } = _els();
-    modal?.addEventListener('click', (e) => { if (e.target === modal) window.closeMeshRegistrationModal(); });
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeMeshRegistrationModal(); });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-            window.closeMeshRegistrationModal();
+            closeMeshRegistrationModal();
         }
     });
-    computeBtn?.addEventListener('click', () => window.computeMeshRegistration());
-    document.getElementById('meshRegUndoBtn')?.addEventListener('click', () => window.undoLastMeshPointPair());
-    document.getElementById('meshRegClearBtn')?.addEventListener('click', () => window.clearMeshPointPairs());
-    document.getElementById('meshRegCloseBtn')?.addEventListener('click', () => window.closeMeshRegistrationModal());
+    computeBtn?.addEventListener('click', () => computeMeshRegistration());
+    document.getElementById('meshRegUndoBtn')?.addEventListener('click', () => undoLastMeshPointPair());
+    document.getElementById('meshRegClearBtn')?.addEventListener('click', () => clearMeshPointPairs());
+    document.getElementById('meshRegCloseBtn')?.addEventListener('click', () => closeMeshRegistrationModal());
 
     const { osmToggle, osmCanvas } = _els();
     osmToggle?.addEventListener('change', () => {

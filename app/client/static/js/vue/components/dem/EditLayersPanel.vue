@@ -88,6 +88,11 @@ import { useAppStore } from '../../stores/app';
 import { val } from '../../dom-fields';
 import { notApplicableReason, switchShownOn } from './layerApplicability';
 import { riverLoadingMessage } from '../../../modules/layers/hydrology-print.js';
+import { finalHeightSubtitle } from '../../../modules/layers/final-height.js';
+import { getHiddenLayers, getLayerOpacities, getLayerOrder, setLayerOpacity, setLayerOrder } from '../../../modules/layers/stacked-layers.js';
+import { CITY_COARSE_MAX_DIAG_KM } from '../../../modules/core/constants.js';
+import { EV, events } from '../../../modules/core/events.js';
+import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
 
 const store = useEditLayersStore();
 const ui = useUiModeStore();
@@ -103,7 +108,7 @@ const railStacks = computed(() => available.value.filter((l) => l.stack).map((l)
  */
 const rows = computed(() => {
   void store.tick;
-  const order: string[] = w().getLayerOrder?.() ?? [];
+  const order: string[] = getLayerOrder() ?? [];
   const byStack = new Map(available.value.filter((l) => l.stack).map((l) => [l.stack, l]));
   const rail = stackToRailOrder(order, railStacks.value)
     .map((st: string) => byStack.get(st))
@@ -129,7 +134,7 @@ function counts(l: EditLayer): boolean {
 
 /** Why the layer does not apply to this region ('' when it does); the stored setting is left alone. */
 function reason(l: EditLayer): string {
-  return notApplicableReason(l.id, app.selectedRegion as any, w().CITY_COARSE_MAX_DIAG_KM);
+  return notApplicableReason(l.id, app.selectedRegion as any, CITY_COARSE_MAX_DIAG_KM);
 }
 function blocked(l: EditLayer): boolean {
   return !!reason(l);
@@ -217,7 +222,7 @@ function status(l: EditLayer): string {
     case 'mesh':
       return shown(l) ? 'Shown on the map' : 'Off';
     case 'finalHeight':
-      return (window as any).finalHeightSubtitle?.() ?? 'Off';
+      return finalHeightSubtitle() ?? 'Off';
     case 'borders': {
       if (!shown(l)) return 'Hidden · map only';
       const c = (window as any).appState?.lastBordersData?.counts;
@@ -264,8 +269,8 @@ function setCollapsed(c: boolean) {
   // The map gains or loses the panel's width: re-measure it as toggleSettingsPanel does
   // (view-management.js), after Vue has redrawn the panel.
   requestAnimationFrame(() => {
-    w().events?.emit(w().EV?.STACKED_UPDATE);
-    w().emitStackUpdate?.();
+    events.emit(EV.STACKED_UPDATE);
+    emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
     requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
   });
@@ -302,8 +307,8 @@ function setCompact(c: boolean) {
 function afterCompactChange() {
   requestAnimationFrame(() => {
     paintThumbs();
-    w().events?.emit(w().EV?.STACKED_UPDATE);
-    w().emitStackUpdate?.();
+    events.emit(EV.STACKED_UPDATE);
+    emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
     requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
   });
@@ -312,11 +317,11 @@ function afterCompactChange() {
 // ── Opacity on the map: the selected row's slider ──
 function opacityPct(l: EditLayer): number {
   void store.tick;
-  const o = Number(w().getLayerOpacities?.()?.[l.stack]);
+  const o = Number(getLayerOpacities()?.[l.stack]);
   return Math.round((Number.isFinite(o) ? o : 1) * 100);
 }
 function setOpacity(l: EditLayer, v: string) {
-  w().setLayerOpacity?.(l.stack, Number(v) / 100);
+  setLayerOpacity(l.stack, Number(v) / 100);
   store.bump();
 }
 
@@ -326,13 +331,13 @@ function railIds(): EditLayerId[] {
   return rows.value.filter((l) => l.stack).map((l) => l.id);
 }
 function moveTo(l: EditLayer, to: number) {
-  const order = w().getLayerOrder?.();
+  const order = getLayerOrder();
   if (!Array.isArray(order)) return;
   const ids = railIds();
   const from = ids.indexOf(l.id);
   const t = Math.max(0, Math.min(ids.length - 1, to));
   if (from < 0 || t === from) return;
-  w().setLayerOrder?.(moveRow(order, railStacks.value, l.stack, t));
+  setLayerOrder(moveRow(order, railStacks.value, l.stack, t));
   announce.value = `${l.name} moved to ${t + 1} of ${ids.length}${t === 0 ? ', drawn on top' : ''}`;
   store.bump();
   save();
@@ -454,7 +459,7 @@ const bump = () => { store.bump(); requestAnimationFrame(paintThumbs); };
 // layer that is in the print and was not hidden with the eye (the choice is saved per region)
 // (switching a preview on also fetches it, stacked-layers.js LAYER_AUTOLOAD).
 function showPrintedPreviews() {
-  const hidden = w().getHiddenLayers?.() as Set<string> | undefined;
+  const hidden = getHiddenLayers() as Set<string> | undefined;
   for (const l of EDIT_LAYERS) {
     if (!l.fixed && !l.viewOnly && l.inModel() && !hidden?.has(l.stack)) setPreviewVisible(l.stack, true);
   }

@@ -154,7 +154,7 @@ Object.defineProperty(window, 'TRAILS_DIFFICULTY_RGB', {
     get: _difficultyPalette,
 });
 
-window.renderTrails = function renderTrails(data) {
+export function renderTrails(data) {
     const payload = data || window.appState?.lastTrailsData;
     if (!payload) return;
 
@@ -240,18 +240,18 @@ window.renderTrails = function renderTrails(data) {
     // time may find the bus undefined and silently never hear anything. The
     // native target always exists.
     window.dispatchEvent(new CustomEvent('trails-rendered'));
-};
+}
 
 /**
  * Repaint from the retained payload and push the result into the stacked view.
  * Bound to every control in the Trails Display view section — all of them are
  * repaint-only, so none of them refetches.
  */
-window.refreshTrailsCategories = function refreshTrailsCategories() {
+export function refreshTrailsCategories() {
     if (!window.appState?.lastTrailsData) return;
-    window.renderTrails();
+    renderTrails();
     emitStackUpdate();
-};
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fetch
@@ -270,7 +270,7 @@ window.refreshTrailsCategories = function refreshTrailsCategories() {
  *   every layer for a region and must leave the visible stack alone, and
  *   `LAYER_AUTOLOAD` has already turned the layer on before it calls in.
  */
-window.loadTrails = async function loadTrails({ activate = true } = {}) {
+export async function loadTrails({ activate = true } = {}) {
     const boundingBox = window.getBoundingBox?.();
     const selectedRegion = window.appState?.selectedRegion;
 
@@ -353,7 +353,7 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
 
             // Retain the payload so the category checkboxes repaint locally.
             if (window.appState) window.appState.lastTrailsData = data;
-            window.renderTrails(data);
+            renderTrails(data);
 
             const skiCount = data.ski_count ?? 0;
             const hikeCount = data.hiking_count ?? 0;
@@ -380,14 +380,14 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
     _trailsInflightPromise = promise;
     _trailsInflightKey = inflightKey;
     return promise;
-};
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Clear
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Clear the trails layer canvas, retained payload, and stacked view entry. */
-window.clearTrails = function clearTrails() {
+export function clearTrails() {
     if (window.appState) {
         window.appState.trailsSourceCanvas = null;
         window.appState.lastTrailsData = null;
@@ -404,9 +404,9 @@ window.clearTrails = function clearTrails() {
     if (statusEl) statusEl.textContent = '';
 
     emitStackUpdate();
-};
+}
 
 /** Abort any in-flight trails request. */
-window.cancelTrailsLoad = function cancelTrailsLoad() {
+export function cancelTrailsLoad() {
     if (_trailsAbortController) _trailsAbortController.abort();
-};
+}

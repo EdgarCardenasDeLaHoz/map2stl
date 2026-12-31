@@ -10,6 +10,7 @@
 import { bboxEqual, formatKmDims, formatMm, mergeRecipeCuts, setCuts } from './cut-state.js';
 import { formatGroundLength } from './print-scale.js';
 import { api } from '../core/api.js';
+import { selectCoordinate } from '../regions/regions.js';
 
 /** The recipe in `file`; throws Error(message) when the server refuses it. */
 export async function uploadRecipe(file) {
@@ -98,7 +99,7 @@ export async function openRecipe(recipe, plan, { useNewName = false } = {}) {
     if (!target) throw new Error('Choose how to open this region.');
     const i = _regionList().findIndex((r) => r.name === target);
     if (i < 0) throw new Error(`Region "${target}" was not found.`);
-    await window.selectCoordinate?.(i, { skipEditReload: true });
+    await selectCoordinate(i, { skipEditReload: true });
 
     // The region's own saved settings are in the form now: the recipe's replace them.
     const settings = recipe.settings || {};

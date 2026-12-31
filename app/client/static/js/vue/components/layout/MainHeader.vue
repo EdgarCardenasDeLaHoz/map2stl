@@ -326,6 +326,7 @@ import {
   missingSources, bannerText, isDismissed, dismiss,
 } from '../../../modules/ui/keys-banner.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
+import { populateDemSources } from '../../../modules/dem/dem-main.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -753,7 +754,7 @@ async function saveTilePath() {
       tileMsgOk.value = true;
       // The source list is built from availability, so refresh it: the option
       // was disabled a moment ago and is selectable now.
-      (window as any).populateDemSources?.();
+      populateDemSources();
     } else {
       tileMsg.value = data.error || 'Could not use that folder.';
       tileMsgOk.value = false;

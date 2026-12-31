@@ -102,13 +102,15 @@ import CollapsibleSection from '../shared/CollapsibleSection.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { api } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
+import { applyMeshToDem, autoRegisterMesh, computeMeshHeightmap, selectLibraryMeshFile, suggestedMeshResolutionM, uploadMeshLayer } from '../../../modules/layers/mesh-layer.js';
+import { openMeshRegistrationModal } from '../../../modules/layers/mesh-registration.js';
 
 /** Suggest a resolution (m/px) for the current DEM bbox — delegates to
  * mesh-layer.js's window.suggestedMeshResolutionM so both the UI's initial
  * slider value and the actual heightmap-fetch default (including auto mode,
  * which doesn't go through this component) use the exact same calculation. */
 function _suggestedResolution(): number {
-  return (window as any).suggestedMeshResolutionM?.((window as any).appState?.currentDemBbox) ?? 5.0;
+  return suggestedMeshResolutionM((window as any).appState?.currentDemBbox) ?? 5.0;
 }
 
 const showLibrary = ref(false);
@@ -164,7 +166,7 @@ async function autoRegister() {
   autoScores.value = null;
   autoReportUrl.value = '';
   try {
-    const result = await (window as any).autoRegisterMesh({ resolution: 512 });
+    const result = await autoRegisterMesh({ resolution: 512 });
     autoScores.value = result?.scores || null;
     autoReportUrl.value = result?.report_url || '';
     if (!result) {
@@ -215,7 +217,7 @@ function onFileChosen(e: Event) {
   hasRegistered.value = false;
   hasSource.value = false;
   resolutionM.value = _suggestedResolution();
-  (window as any).uploadMeshLayer(file).then(() => {
+  uploadMeshLayer(file).then(() => {
     const uploaded = !!(window as any).appState?.meshImport?.uploadId;
     hasSource.value = uploaded;
     if (uploaded) currentFilename.value = (window as any).appState?.meshImport?.filename || file.name;
@@ -229,7 +231,7 @@ function selectLibraryFile(f: any) {
   hasHeightmap.value = false;
   hasRegistered.value = false;
   resolutionM.value = _suggestedResolution();
-  (window as any).selectLibraryMeshFile(f.rel_path, f.filename);
+  selectLibraryMeshFile(f.rel_path, f.filename);
   hasSource.value = true;
   if (f.location) {
     upAxis.value = f.location.up_axis || 'z';
@@ -237,7 +239,7 @@ function selectLibraryFile(f: any) {
 }
 
 async function computeHeightmap() {
-  await (window as any).computeMeshHeightmap({
+  await computeMeshHeightmap({
     resolutionM: resolutionM.value, upAxis: upAxis.value, infill: infill.value,
   });
   const hm = (window as any).appState?.meshImport?.heightmap;
@@ -248,7 +250,7 @@ async function computeHeightmap() {
 }
 
 function openRegistration() {
-  (window as any).openMeshRegistrationModal();
+  openMeshRegistrationModal();
 }
 
 function _onMeshRegistered(e: Event) {
@@ -258,7 +260,7 @@ function _onMeshRegistered(e: Event) {
 }
 
 function applyToDem() {
-  (window as any).applyMeshToDem();
+  applyMeshToDem();
 }
 
 async function saveLibraryLocation() {

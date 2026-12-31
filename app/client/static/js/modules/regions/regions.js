@@ -28,6 +28,12 @@
 import { applyDefaultProjection } from '../dem/projection-default.js';
 import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
+import { setBboxInputValues, setBboxRectangle } from '../map/bbox-panel.js';
+import { _updateCitiesLoadButton } from '../layers/city-render.js';
+import { cancelCityFetch, clearCityOverlay } from '../layers/city-overlay.js';
+import { clearMeshLayer } from '../layers/mesh-layer.js';
+import { clearMeshPointPairs } from '../layers/mesh-registration.js';
+import { clearBorders } from '../layers/borders-overlay.js';
 
 
 // ── Auto-scale thresholds ────────────────────────────────────────────────────
@@ -79,12 +85,12 @@ export async function selectCoordinate(index, opts = {}) {
     window.appState.selectedRegion = selectedRegion;
 
     // Populate bbox inputs immediately so they're never empty after selection
-    window.setBboxInputValues?.(selectedRegion.north, selectedRegion.south,
+    setBboxInputValues(selectedRegion.north, selectedRegion.south,
         selectedRegion.east, selectedRegion.west);
     // The inputs are only the display. `appState.boundingBox` is what every
     // layer fetch reads, and `loadAllLayers()` below is one of those callers, so
     // without this the new region is selected and the old region's data loads.
-    window.setBboxRectangle?.(selectedRegion.north, selectedRegion.south,
+    setBboxRectangle(selectedRegion.north, selectedRegion.south,
         selectedRegion.east, selectedRegion.west);
 
     // CRITICAL: Clear cached layer data and clear visual displays when region changes
@@ -92,19 +98,19 @@ export async function selectCoordinate(index, opts = {}) {
     window.clearLayerCache();
     window.clearLayerDisplays();
     // Clear city overlay so auto-load triggers for the new region
-    if (typeof window.clearCityOverlay === 'function') window.clearCityOverlay();
+    if (typeof clearCityOverlay === 'function') clearCityOverlay();
     // An imported mesh is registered against the previous region's bbox, and so
     // are the control point pairs picked for it.
-    window.clearMeshLayer?.();
-    window.clearMeshPointPairs?.();
-    window.clearBorders?.();
+    clearMeshLayer();
+    clearMeshPointPairs();
+    clearBorders();
     // The 3D viewer keeps the previous mesh until a new preview replaces it, and
     // the dragged puzzle cuts come back on any region of the same size.
     window.clearViewerModel?.();
     // A city fetch task of the old region otherwise keeps its progress on screen
     // and keeps polling into appState.cityFetch; aborting it also cancels the
     // server-side task (over-size regions return before loadCityData clears it).
-    window.cancelCityFetch?.();
+    cancelCityFetch();
     window.appState.cityFetch = null;
 
     // Highlight in sidebar list
@@ -152,7 +158,7 @@ export async function selectCoordinate(index, opts = {}) {
     }
 
     // Show/hide Cities tab based on region diagonal
-    window._updateCitiesLoadButton?.(selectedRegion);
+    _updateCitiesLoadButton(selectedRegion);
 
     // Auto-select water/land cover resolution (sat_scale) and DEM dim based on region diagonal.
     // ESA WorldCover is 10m native; use that for city scale to avoid quality loss.
@@ -217,8 +223,8 @@ export async function selectCoordinate(index, opts = {}) {
  * triggering a full layer load (DEM + water mask + satellite).
  * @param {number} index - Index into `coordinatesData`
  */
-async function goToEdit(index) {
-    await window.selectCoordinate(index, { skipEditReload: true });
+export async function goToEdit(index) {
+    await selectCoordinate(index, { skipEditReload: true });
     window.switchView('dem');
 
     // Keep the region list visible so the user can switch to another region
@@ -238,4 +244,3 @@ async function goToEdit(index) {
         showToast('Error loading layers: ' + (err?.message || err), 'error');
     });
 }
-window.goToEdit = goToEdit;

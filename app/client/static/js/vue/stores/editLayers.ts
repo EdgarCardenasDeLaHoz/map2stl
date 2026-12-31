@@ -10,6 +10,8 @@
  */
 import { defineStore } from 'pinia';
 import { checked, num, setChecked, setField, val } from '../dom-fields';
+import { getActiveLayers, setLayerVisible, setStackMode } from '../../modules/layers/stacked-layers.js';
+import { DEM_CANVAS_SELECTOR } from '../../modules/core/constants.js';
 
 export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders' | 'finalHeight';
 
@@ -60,14 +62,14 @@ export const EDIT_LAYERS: EditLayer[] = [
     inModel: () => true,
     setInModel: () => {},
     pictures: () => [
-      document.querySelector(`#demImage ${w().DEM_CANVAS_SELECTOR || 'canvas'}`) as HTMLCanvasElement | null,
+      document.querySelector(`#demImage ${DEM_CANVAS_SELECTOR || 'canvas'}`) as HTMLCanvasElement | null,
       document.getElementById('layerDemCanvas') as HTMLCanvasElement | null,
     ],
   },
   {
     id: 'landcover', name: 'Land cover', icon: '🌿', stack: 'Sat', viewOnly: true,
     // Preview only: land cover has no server-side channel yet (composite-spec.js).
-    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('Sat'),
+    inModel: () => !!(getActiveLayers() as Set<string> | undefined)?.has('Sat'),
     setInModel: () => {},
     pictures: () => [document.querySelector('#satelliteImage canvas') as HTMLCanvasElement | null],
   },
@@ -94,14 +96,14 @@ export const EDIT_LAYERS: EditLayer[] = [
   {
     id: 'borders', name: 'Borders', icon: '🗺', stack: 'Borders', viewOnly: true,
     // View only (user 2026-10-05): country and state lines on the map, never in the print.
-    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('Borders'),
+    inModel: () => !!(getActiveLayers() as Set<string> | undefined)?.has('Borders'),
     setInModel: () => {},
     pictures: () => [w().appState?.bordersSourceCanvas],
   },
   {
     id: 'finalHeight', name: 'Final height', icon: '📈', stack: 'FinalHeight', viewOnly: true,
     // View only: the height grid the terrain prints from (water, rivers, sea cap, trees).
-    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('FinalHeight'),
+    inModel: () => !!(getActiveLayers() as Set<string> | undefined)?.has('FinalHeight'),
     setInModel: () => {},
     pictures: () => [w().appState?.finalHeightSourceCanvas],
   },
@@ -119,7 +121,7 @@ export const EDIT_LAYERS: EditLayer[] = [
   },
   {
     id: 'mesh', name: 'Import layer', icon: '📐', stack: 'MeshImport', viewOnly: true,
-    inModel: () => !!(w().getActiveLayers?.() as Set<string> | undefined)?.has('MeshImport'),
+    inModel: () => !!(getActiveLayers() as Set<string> | undefined)?.has('MeshImport'),
     setInModel: () => {},
     pictures: () => [],
   },
@@ -145,7 +147,7 @@ export const useEditLayersStore = defineStore('editLayers', {
 export function isEditLayerWanted(id: EditLayerId): boolean {
   const l = EDIT_LAYERS.find((x) => x.id === id);
   if (!l) return true;
-  const active = w().getActiveLayers?.() as Set<string> | undefined;
+  const active = getActiveLayers() as Set<string> | undefined;
   return l.inModel() || !!active?.has(l.stack);
 }
 w().isEditLayerWanted = isEditLayerWanted;
@@ -155,13 +157,13 @@ w().isEditLayerWanted = isEditLayerWanted;
  * rail's eye: a hide is remembered, so it survives the terrain's "show what prints" pass.
  */
 export function setPreviewVisible(stack: string, on: boolean, user = false): void {
-  if (w().setLayerVisible) { w().setLayerVisible(stack, on, user ? { user: true } : {}); return; }
-  const active = w().getActiveLayers?.() as Set<string> | undefined;
+  if (setLayerVisible) { setLayerVisible(stack, on, user ? { user: true } : {}); return; }
+  const active = getActiveLayers() as Set<string> | undefined;
   if (!active) return;
-  if (active.has(stack) !== on) w().setStackMode?.(stack);
+  if (active.has(stack) !== on) setStackMode(stack);
 }
 
 /** Whether a layer's preview is on the map now. */
 export function isPreviewVisible(stack: string): boolean {
-  return !!(w().getActiveLayers?.() as Set<string> | undefined)?.has(stack);
+  return !!(getActiveLayers() as Set<string> | undefined)?.has(stack);
 }

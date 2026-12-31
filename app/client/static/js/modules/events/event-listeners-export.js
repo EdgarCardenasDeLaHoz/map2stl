@@ -9,6 +9,9 @@
  */
 import { reloadBuildingsForRoofShapes } from '../layers/city-detail.js';
 import { showToast } from '../core/ui-helpers.js';
+import { updatePrintDimensions } from '../dem/dem-main.js';
+import { _invalidateCityCache, clearCityOverlay, enhanceBuildingHeights, loadCityData } from '../layers/city-overlay.js';
+import { renderCityOnDEM, renderCityOverlay } from '../layers/city-render.js';
 
 window._setupModelExportListeners = function _setupModelExportListeners() {
     // Generate / Preview buttons removed — model auto-rebuilds via
@@ -18,20 +21,20 @@ window._setupModelExportListeners = function _setupModelExportListeners() {
     document.getElementById('download3MFBtn')?.addEventListener('click', () => window.downloadModel?.('3mf'));
 
     ['mmPerPixel', 'exportModelHeight', 'exportBaseHeight'].forEach(id => {
-        document.getElementById(id)?.addEventListener('change', () => window.updatePrintDimensions?.());
+        document.getElementById(id)?.addEventListener('change', () => updatePrintDimensions());
     });
     const bedSel = document.getElementById('bedSizeSelect');
     if (bedSel) {
         // #bedCustomRow is shown by ModelContainer.vue from the select's value (v-show):
         // toggling it here missed a saved "Custom…" restored before this listener attached.
         bedSel.addEventListener('change', () => {
-            window.updatePrintDimensions?.();
+            updatePrintDimensions();
             window.updateBedOutline?.();
         });
     }
     ['bedCustomW', 'bedCustomH'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', () => {
-            window.updatePrintDimensions?.();
+            updatePrintDimensions();
             window.updateBedOutline?.();
         });
     });
@@ -59,11 +62,11 @@ window._setupModelExportListeners = function _setupModelExportListeners() {
 };
 
 window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
-    document.getElementById('loadCityDataBtn')?.addEventListener('click', () => window.loadCityData?.());
+    document.getElementById('loadCityDataBtn')?.addEventListener('click', () => loadCityData());
     document.getElementById('cityRoofShapes')
-        ?.addEventListener('change', () => reloadBuildingsForRoofShapes(window));
-    document.getElementById('clearCityDataBtn')?.addEventListener('click', () => window.clearCityOverlay?.());
-    document.getElementById('enhanceHeightsBtn')?.addEventListener('click', () => window.enhanceBuildingHeights?.());
+        ?.addEventListener('change', () => reloadBuildingsForRoofShapes({ appState: window.appState, loadCityData }));
+    document.getElementById('clearCityDataBtn')?.addEventListener('click', () => clearCityOverlay());
+    document.getElementById('enhanceHeightsBtn')?.addEventListener('click', () => enhanceBuildingHeights());
 
     ['cityLayerBuildings', 'cityLayerRoads', 'cityLayerWaterways'].forEach(id => {
         const toggle = document.getElementById(id);
@@ -73,17 +76,17 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
                 window.appState.selectedCityBuildingIndex = null;
                 window.syncSelectedCityBuilding?.(null);
             }
-            window._invalidateCityCache?.();
-            window.renderCityOverlay?.();
-            window.renderCityOnDEM?.();
+            _invalidateCityCache();
+            renderCityOverlay();
+            renderCityOnDEM();
         });
     });
     ['layerBuildingsColor', 'layerRoadsColor', 'layerWaterwaysColor'].forEach(id => {
         const swatch = document.getElementById(id);
         if (swatch) swatch.addEventListener('input', () => {
-            window._invalidateCityCache?.();
-            window.renderCityOverlay?.();
-            window.renderCityOnDEM?.();
+            _invalidateCityCache();
+            renderCityOverlay();
+            renderCityOnDEM();
         });
     });
     // "Colour buildings by" (#cityColormap; 'inherit' follows #demColormap) recolours the
@@ -91,9 +94,9 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
     ['cityColormap', 'demColormap'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', () => {
             if (id === 'demColormap' && document.getElementById('cityColormap')?.value !== 'inherit') return;
-            window._invalidateCityCache?.();
-            window.renderCityOverlay?.();
-            window.renderCityOnDEM?.();
+            _invalidateCityCache();
+            renderCityOverlay();
+            renderCityOnDEM();
         });
     });
     // cityRoadWidth removed — road canvas width is now a fixed default; road_depression_m is for 3D export

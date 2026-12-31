@@ -130,5 +130,5 @@ export function loadPrintedModels({ force = false } = {}) {
     return _shared.promise;
 }
 
-window.loadPrintedModels = loadPrintedModels;
 loadPrintedModels();
+

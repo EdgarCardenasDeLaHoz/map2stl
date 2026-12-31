@@ -21,6 +21,8 @@
 /** Link tab name → `switchView` view name. */
 import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
+import { goToEdit } from './regions.js';
+import { selectCoordinate } from './regions.js';
 export const TAB_VIEWS = { explore: 'map', globe: 'globe', edit: 'dem', extrude: 'model' };
 const VIEW_TABS = Object.fromEntries(Object.entries(TAB_VIEWS).map(([t, v]) => [v, t]));
 
@@ -94,9 +96,9 @@ async function openRegionFromLocation() {
     _opening = true;
     try {
         if (link.tab === 'edit') {
-            await window.goToEdit(index);
+            await goToEdit(index);
         } else {
-            await window.selectCoordinate(index);
+            await selectCoordinate(index);
             const view = TAB_VIEWS[link.tab];
             if (window.appState?.activeView !== view) window.switchView(view);
         }

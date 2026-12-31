@@ -32,6 +32,8 @@ import { DEM_CANVAS_SELECTOR } from '../core/constants.js';
 import { EV, events } from '../core/events.js';
 import { emitStackUpdate } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
+import { renderDEMCanvas } from './dem-main.js';
+import { drawColorbar, drawHistogram, enableZoomAndPan } from './dem-loader.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gridlines overlay
@@ -44,7 +46,7 @@ import { showToast } from '../core/ui-helpers.js';
  * checkbox is unchecked.
  * @param {string} [containerId='demImage']
  */
-function drawGridlinesOverlay(containerId = 'demImage') {
+export function drawGridlinesOverlay(containerId = 'demImage') {
     const currentDemBbox = window.appState.currentDemBbox;
     const container = document.getElementById(containerId);
     if (!container || !currentDemBbox) return;
@@ -368,7 +370,7 @@ function getFiniteMinMax(values) {
  * Re-render the DEM canvas using the current colormap selection.
  * If #autoRescale is checked, recalculates vmin/vmax from the data first.
  */
-function recolorDEM() {
+export function recolorDEM() {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || !lastDemData.values.length) {
         console.log('No DEM data cached, cannot recolor');
@@ -386,20 +388,20 @@ function recolorDEM() {
     }
     const { values, width, height, vmin, vmax } = lastDemData;
 
-    const canvas = window.renderDEMCanvas(values, width, height, colormap, vmin, vmax);
+    const canvas = renderDEMCanvas(values, width, height, colormap, vmin, vmax);
     const container = document.getElementById('demImage');
     container.querySelector('canvas')?._zoomPanCleanup?.();
     container.innerHTML = '';
     container.appendChild(canvas);
     canvas.classList.add('canvas-responsive');
 
-    window.drawColorbar(vmin, vmax, colormap);
-    window.drawHistogram(values);
-    window.enableZoomAndPan(canvas);
+    drawColorbar(vmin, vmax, colormap);
+    drawHistogram(values);
+    enableZoomAndPan(canvas);
 
     requestAnimationFrame(() => {
-        window.drawGridlinesOverlay('demImage');
-        window.drawGridlinesOverlay('inlineLayersCanvas');
+        drawGridlinesOverlay('demImage');
+        drawGridlinesOverlay('inlineLayersCanvas');
         events.emit(EV.STACKED_UPDATE);
     });
 }
@@ -410,7 +412,7 @@ function recolorDEM() {
  * @param {number} newVmin
  * @param {number} newVmax
  */
-function rescaleDEM(newVmin, newVmax) {
+export function rescaleDEM(newVmin, newVmax) {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || !lastDemData.values.length) {
         showToast('No DEM data loaded', 'warning');
@@ -423,16 +425,16 @@ function rescaleDEM(newVmin, newVmax) {
     lastDemData.vmin = newVmin;
     lastDemData.vmax = newVmax;
 
-    const canvas = window.renderDEMCanvas(values, width, height, colormap, newVmin, newVmax);
+    const canvas = renderDEMCanvas(values, width, height, colormap, newVmin, newVmax);
     const container = document.getElementById('demImage');
     container.querySelector('canvas')?._zoomPanCleanup?.();
     container.innerHTML = '';
     container.appendChild(canvas);
     canvas.classList.add('canvas-responsive');
 
-    window.drawColorbar(newVmin, newVmax, colormap);
-    window.drawHistogram(values);
-    window.enableZoomAndPan(canvas);
+    drawColorbar(newVmin, newVmax, colormap);
+    drawHistogram(values);
+    enableZoomAndPan(canvas);
     emitStackUpdate();
 
     showToast(`Rescaled to ${newVmin.toFixed(0)}m - ${newVmax.toFixed(0)}m`, 'success');
@@ -441,7 +443,7 @@ function rescaleDEM(newVmin, newVmax) {
 /**
  * Reset the DEM display range to the auto-computed min/max from the data.
  */
-function resetRescale() {
+export function resetRescale() {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || !lastDemData.values.length) {
         showToast('No DEM data loaded', 'warning');
@@ -460,7 +462,3 @@ function resetRescale() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Expose on window (ES module — functions are not auto-global)
 // ─────────────────────────────────────────────────────────────────────────────
-window.drawGridlinesOverlay = drawGridlinesOverlay;
-window.recolorDEM = recolorDEM;
-window.rescaleDEM = rescaleDEM;
-window.resetRescale = resetRescale;

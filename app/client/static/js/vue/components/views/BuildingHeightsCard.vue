@@ -40,6 +40,7 @@
 import { computed, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { panoAppliedCount, panoKeptCount } from '../../../modules/layers/pano-heights.js';
+import { loadCityData } from '../../../modules/layers/city-overlay.js';
 
 const store = useAppStore() as any;
 const what = ref(false);
@@ -88,7 +89,7 @@ watch(() => [store.currentDemBbox, store.selectedRegion], loadReports, { immedia
 
 function change(patch: Record<string, unknown>) {
   store.panoHeights = { ...store.panoHeights, ...patch };
-  (window as any).loadCityData?.();
+  loadCityData();
 }
 const setOn = (v: boolean) => change({ mode: v ? 'auto' : 'off' });
 const setReport = (v: string) => change({ report: v });

@@ -36,6 +36,8 @@ import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js'
 import { getLayerColormap } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { mapElevationToColor } from '../dem/dem-loader.js';
+import { _cancelCityRenders, loadCityRaster, renderCityOnDEM, renderCityOverlay } from './city-render.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
 const PATH_CHUNK = 32;      // footprints per canvas path: one huge path is slow to build (see _drawCityCanvas)
@@ -98,11 +100,11 @@ export const _cityRenderState = {
  * Bump the data version and invalidate all per-layer caches.
  * Call after loading new city data so the next render re-draws all layers.
  */
-window._invalidateCityCache = function () {
+export function _invalidateCityCache() {
     _cityDataVersion++;
     for (const obj of Object.values(_stackLayer)) { obj.canvas = null; obj.key = ''; }
     for (const obj of Object.values(_demLayer))   { obj.canvas = null; obj.key = ''; }
-};
+}
 
 /**
  * Serialise a cache key from the parameters that affect pixel output.
@@ -110,13 +112,12 @@ window._invalidateCityCache = function () {
  * The cache is only invalidated when the actual pixel layout or data changes,
  * not on every zoom step.
  */
-function _makeCacheKey(version, W, H, bboxKey) {
+export function _makeCacheKey(version, W, H, bboxKey) {
     const proj = document.getElementById('paramProjection')?.value || 'none';
     return `${version}|${W}|${H}|${bboxKey}|${proj}`;
 }
 
 // Expose for city-render.js
-window._makeCacheKey = _makeCacheKey;
 
 /**
  * Build a projection-aware geoToPx function.
@@ -129,7 +130,7 @@ window._makeCacheKey = _makeCacheKey;
  * @param {number} canvasW/H             – size of the drawing rect
  * @returns {function(lat:number, lon:number): typeof _pt}
  */
-function _buildGeoToPx(north, south, east, west, canvasX, canvasY, canvasW, canvasH) {
+export function _buildGeoToPx(north, south, east, west, canvasX, canvasY, canvasW, canvasH) {
     const latRange   = north - south;
     const lonRange   = east  - west;
     const projection = document.getElementById('paramProjection')?.value || 'none';
@@ -216,7 +217,6 @@ function _buildGeoToPx(north, south, east, west, canvasX, canvasY, canvasW, canv
 }
 
 // Expose for city-render.js
-window._buildGeoToPx = _buildGeoToPx;
 
 /**
  * PERF4: Pre-bake all features' coordinates into a flat Float32Array in pixel space,
@@ -238,7 +238,7 @@ window._buildGeoToPx = _buildGeoToPx;
  * @param {string}   bakKey   — stable key for the current canvas/bbox/projection config
  * @param {string}   [slot]   — feature property to bake into (default `_px`)
  */
-function _prebakeFeatures(features, geoToPx, bakKey, slot = '_px') {
+export function _prebakeFeatures(features, geoToPx, bakKey, slot = '_px') {
     for (const feat of features) {
         const cur = feat[slot];
         const hasValidPx = !!(
@@ -286,7 +286,6 @@ function _prebakeFeatures(features, geoToPx, bakKey, slot = '_px') {
 }
 
 // Expose for city-render.js
-window._prebakeFeatures = _prebakeFeatures;
 
 // ---------------------------------------------------------------------------
 // Data loading
@@ -298,7 +297,7 @@ window._prebakeFeatures = _prebakeFeatures;
  * and renders the overlay.
  * @returns {Promise<void>}
  */
-window.loadCityData = async function loadCityData() {
+export async function loadCityData() {
     const { selectedRegion } = window.appState || {};
     if (!selectedRegion) { showToast('Select a region first', 'warning'); return; }
     // haversineDiagKm lives on window (model-viewer.js), not appState.
@@ -461,8 +460,8 @@ window.loadCityData = async function loadCityData() {
         };
         window.syncCityBuildingsTable?.();
         window.appState.selectedCityBuildingIndex = null;
-        window._invalidateCityCache();   // new data → force full re-render
-        window.loadCityRaster?.();       // auto-load raster view (fast, server-side)
+        _invalidateCityCache();   // new data → force full re-render
+        loadCityRaster();       // auto-load raster view (fast, server-side)
 
         _updateCityLayerCount('buildings',  data.buildings?.features?.length);
         _updateCityLayerCount('roads',      data.roads?.features?.length);
@@ -483,7 +482,7 @@ window.loadCityData = async function loadCityData() {
             showToast(`Warning: ${skippedCount} feature${skippedCount > 1 ? 's' : ''} had missing geometry and were skipped`, 'warning');
         }
 
-        window.renderCityOverlay?.();
+        renderCityOverlay();
         if (statusEl) {
             const floor = data.coarse_min_area_m2;
             statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km`
@@ -501,12 +500,12 @@ window.loadCityData = async function loadCityData() {
     } finally {
         if (loadBtn) loadBtn.disabled = false;
     }
-};
+}
 
 /** Cancel the running city fetch (CityFetchProgress.vue's Cancel button). */
-window.cancelCityFetch = function cancelCityFetch() {
+export function cancelCityFetch() {
     _cityDataAbortController?.abort();
-};
+}
 
 // ---------------------------------------------------------------------------
 // Feature bounding boxes
@@ -642,17 +641,17 @@ function _ensurePickBuffers(canvas) {
         }
     }
 
-    const geoToPx = window._buildGeoToPx(north, south, east, west, tX, tY, tW, tH);
+    const geoToPx = _buildGeoToPx(north, south, east, west, tX, tY, tW, tH);
     const projection = document.getElementById('paramProjection')?.value || 'none';
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     const bakKey = `pick|${W}|${H}|${bboxKey}|${projection}|${isStackLike ? 'stack' : 'plain'}`;
-    window._prebakeFeatures(features, geoToPx, bakKey);
+    _prebakeFeatures(features, geoToPx, bakKey);
 }
 
 /**
  * Set the active city building and re-render city overlays.
  */
-window.selectCityBuilding = function selectCityBuilding(index) {
+export function selectCityBuilding(index) {
     const features = window.appState?.osmCityData?.buildings?.features || [];
     if (!Number.isInteger(index) || index < 0 || index >= features.length) {
         window.appState.selectedCityBuildingIndex = null;
@@ -661,9 +660,9 @@ window.selectCityBuilding = function selectCityBuilding(index) {
     }
     window.appState.selectedCityBuildingIndex = index;
     window.syncSelectedCityBuilding?.(index);
-    window.renderCityOverlay?.();
-    window.renderCityOnDEM?.();
-};
+    renderCityOverlay();
+    renderCityOnDEM();
+}
 
 /**
  * Annotate each feature in a FeatureCollection with `_bbox`, its geo bounding
@@ -687,7 +686,7 @@ function _computeFeatureBboxes(geojson) {
  * @param {'buildings'|'roads'|'waterways'|'pois'} layer
  * @param {number|null|undefined} count - Feature count, or falsy to clear
  */
-window._updateCityLayerCount = function _updateCityLayerCount(layer, count) {
+export function _updateCityLayerCount(layer, count) {
     const ids = {
         buildings:     'cityBuildingCount',
         roads:         'cityRoadCount',
@@ -695,15 +694,12 @@ window._updateCityLayerCount = function _updateCityLayerCount(layer, count) {
     };
     const el = document.getElementById(ids[layer]);
     if (el) el.textContent = count != null ? `(${count})` : '';
-};
-
-// Convenience alias used internally
-const _updateCityLayerCount = window._updateCityLayerCount;
+}
 
 /**
  * Clear osmCityData and remove the OSM overlay canvas from the stacked-layers view.
  */
-window.clearCityOverlay = function clearCityOverlay() {
+export function clearCityOverlay() {
     if (window.appState) {
         window.appState.set('osmCityData', null);
         window.appState.osmCityTaskId = null;
@@ -711,7 +707,7 @@ window.clearCityOverlay = function clearCityOverlay() {
     window.syncCityBuildingsTable?.();
     if (window.appState) window.appState.selectedCityBuildingIndex = null;
     // Cancel pending renders (RAF IDs live in city-render.js)
-    window._cancelCityRenders?.();
+    _cancelCityRenders();
     // Remove stacked-layers OSM overlay
     document.querySelector('#layersStack .osm-overlay')?.remove();
     // Remove DEM canvas OSM overlay (Cities 8)
@@ -727,7 +723,7 @@ window.clearCityOverlay = function clearCityOverlay() {
     _updateEnhanceButton();
     const enhStatus = document.getElementById('enhanceHeightsStatus');
     if (enhStatus) enhStatus.textContent = '';
-};
+}
 
 // ---------------------------------------------------------------------------
 // Core draw routine (shared between stacked-layers and DEM canvas views)
@@ -769,7 +765,7 @@ export function isBuildingPart(props) {
     return Boolean(v) && !['no', 'none', 'nan'].includes(String(v).toLowerCase());
 }
 
-function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer, pxScale = 1) {
+export function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipRect, onlyLayer, pxScale = 1) {
     const drawW      = tW != null ? tW : W;
     const metrePerPx = bboxLonM / drawW;
     const selectedIndex = window.appState?.selectedCityBuildingIndex;
@@ -1028,10 +1024,10 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
  * (one colour, #layerBuildingsColor, with opacity by height).
  * @returns {string[]|null} ALPHA_BUCKETS css colours, low to high
  */
-function _buildingPalette() {
+export function _buildingPalette() {
     if (document.getElementById('cityColormap')?.value === 'single') return null;
     const cmap = getLayerColormap('city') || 'terrain';
-    const toColor = window.mapElevationToColor;
+    const toColor = mapElevationToColor;
     if (!toColor) return null;
     return Array.from({ length: ALPHA_BUCKETS }, (_, i) => {
         const [r, g, b] = toColor((i + 0.5) / ALPHA_BUCKETS, cmap);
@@ -1045,7 +1041,7 @@ function _buildingPalette() {
  * FeatureCollection (new data = new object).
  * @returns {[number, number]} [low, high] metres, high > low
  */
-function _buildingHeightRange(fc) {
+export function _buildingHeightRange(fc) {
     if (fc?._hRange) return fc._hRange;
     const hs = (fc?.features || []).map(f => f.properties?.height_m || 10).sort((a, b) => a - b);
     let lo = 3, hi = 80;
@@ -1059,9 +1055,6 @@ function _buildingHeightRange(fc) {
 }
 
 // Expose for city-render.js
-window._drawCityCanvas = _drawCityCanvas;
-window._buildingPalette = _buildingPalette;
-window._buildingHeightRange = _buildingHeightRange;
 
 // ---------------------------------------------------------------------------
 // Google 3D height enhancement
@@ -1095,7 +1088,7 @@ function _updateEnhanceButton() {
  * Posts the current buildings GeoJSON + bbox to the backend, which fetches
  * a height raster and samples it at each building centroid.
  */
-window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
+export async function enhanceBuildingHeights() {
     const cityData = window.appState?.osmCityData;
     if (!cityData?.buildings?.features?.length) {
         showToast('Load city data first', 'warning');
@@ -1129,9 +1122,9 @@ window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
         const stats = data.stats || {};
 
         // Invalidate render caches and re-render
-        window._invalidateCityCache?.();
-        window.renderCityOverlay?.();
-        window.renderCityOnDEM?.();
+        _invalidateCityCache();
+        renderCityOverlay();
+        renderCityOnDEM();
 
         const msg = `Enhanced ${stats.enhanced || 0}/${stats.total || 0} buildings`;
         if (statusEl) statusEl.textContent = msg;
@@ -1143,7 +1136,7 @@ window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
     } finally {
         _updateEnhanceButton();
     }
-};
+}
 
 // ---------------------------------------------------------------------------
 // Reactive subscriptions via appState (ARCH1)
@@ -1180,15 +1173,15 @@ function _initCityOverlaySubscriptions() {
             y = (e.clientY - rect.top) * (canvas.height / rect.height);
         }
         const picked = _pickCityBuildingAtPx(x, y);
-        if (picked >= 0) window.selectCityBuilding(picked);
+        if (picked >= 0) selectCityBuilding(picked);
     });
 
     // When bbox changes, cache is stale — re-render with new projection
     window.appState.on('currentDemBbox', () => {
         if (!window.appState.osmCityData) return;
-        window._invalidateCityCache();
-        window.renderCityOverlay?.();
-        window.renderCityOnDEM?.();
+        _invalidateCityCache();
+        renderCityOverlay();
+        renderCityOnDEM();
     });
 }
 

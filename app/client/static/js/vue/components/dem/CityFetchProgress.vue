@@ -25,6 +25,7 @@
 import { computed, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { LAYER_STATE_ICON, summarizeCityFetch } from '../../../modules/layers/city-fetch.js';
+import { cancelCityFetch } from '../../../modules/layers/city-overlay.js';
 
 type Layer = { name: string; state: string };
 type Task = { task_id: string; status: string; layers: Layer[]; mirror?: string | null;
@@ -50,7 +51,7 @@ function icon(state: string): string {
 }
 
 function cancel() {
-  (window as any).cancelCityFetch?.();
+  cancelCityFetch();
 }
 </script>
 <style scoped>

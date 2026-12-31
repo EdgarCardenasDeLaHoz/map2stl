@@ -36,6 +36,7 @@
 /** @type {CurveEditorState} */
 import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
+import { recolorDEM } from '../dem/dem-gridlines.js';
 let _state = null;
 
 let curveCanvas = null;
@@ -460,7 +461,7 @@ function applyCurveTodem() {
         }
     }
 
-    window.recolorDEM?.();
+    recolorDEM();
     showToast('Elevation curve applied!', 'success');
 }
 
@@ -478,7 +479,7 @@ function applyCurveTodemSilent() {
         lastDemData.vmin = newMin;
         lastDemData.vmax = newMax;
     }
-    window.recolorDEM?.();
+    recolorDEM();
 }
 
 function undoCurve() {
@@ -504,7 +505,7 @@ function resetDemToOriginal() {
     const originalDemVals = window.appState.originalDemValues;
     if (originalDemVals && lastDemData) {
         lastDemData.values = [...originalDemVals];
-        window.recolorDEM?.();
+        recolorDEM();
         showToast('DEM reset to original', 'info');
     }
 }

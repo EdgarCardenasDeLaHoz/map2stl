@@ -2,7 +2,15 @@
  * regionLinks.test.js — shortcut links to a saved region
  * (app/client/static/js/modules/regions/region-links.js): `#region=<name>&tab=<tab>`.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// The legacy modules import each other, so loading one evaluates neighbours that register DOM
+// listeners at the top level; a bare document keeps those imports inert in node.
+vi.hoisted(() => {
+    globalThis.document ??= { readyState: 'complete', addEventListener() {}, getElementById: () => null,
+        querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.window ??= { addEventListener() {} };
+});
 import {
     TAB_VIEWS, parseRegionHash, regionHash, findRegionIndex,
 } from '../../app/client/static/js/modules/regions/region-links.js';

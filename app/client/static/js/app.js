@@ -14,6 +14,12 @@
 // Modules can subscribe via window.appState.on('key', fn).
 // Do NOT reassign window.appState — that would destroy the Proxy and its listeners.
 import { EV, events } from './modules/core/events.js';
+import { setupGridToggle } from './modules/map/bbox-panel.js';
+import { _setDemEmptyState, _updateWorkflowStepper } from './modules/dem/dem-main.js';
+import { clearAllLayerBuffers } from './modules/layers/stacked-layers.js';
+import { clearLastWaterMaskData, setupWaterMaskListeners } from './modules/layers/water-mask.js';
+import { clearWaterHydrology } from './modules/layers/water-hydrology-combined.js';
+import { cancelTrailsLoad, clearTrails } from './modules/layers/trails-overlay.js';
 if (!window.appState?.set) window.appState = {};   // fallback if state.js not loaded
 
 // Map & globe instances (set once during init by vue/explore/leafletMap.ts)
@@ -92,11 +98,11 @@ window.appState.demParams = {
  */
 function clearLayerCache() {
     window.appState.lastDemData = null;
-    window.clearLastWaterMaskData?.();
-    window.clearWaterHydrology?.();
+    clearLastWaterMaskData();
+    clearWaterHydrology();
     window.appState.currentDemBbox = null;
     window.appState.selectedCityBuildingIndex = null;
-    window._setDemEmptyState?.(true);
+    _setDemEmptyState(true);
     // The old DEM's request is what the export, composite and hydrology routes
     // read dem_id from, so it must not outlive its DEM: without this a failed
     // or cancelled load leaves them building the previous region.
@@ -121,13 +127,13 @@ function clearLayerCache() {
 
     // A slow trails (Overpass) query started for the old region must not paint
     // over the new one.
-    window.cancelTrailsLoad?.();
-    window.clearTrails?.();
+    cancelTrailsLoad();
+    clearTrails();
     window.appState.trailsSourceCanvas = null;
     window.appState.lastTrailsData = null;
 
     // Free all DOM layer buffer canvases and reset the stacked view
-    window.clearAllLayerBuffers?.();
+    clearAllLayerBuffers();
 
     // Update status indicators
     events.emit(EV.STATUS_UPDATE);
@@ -225,8 +231,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     window.setupEventListeners?.();
     window.setupDemSubtabs?.();
-    window.setupWaterMaskListeners?.();
-    window.setupGridToggle?.();
+    setupWaterMaskListeners();
+    setupGridToggle();
 
     // The sidebar starts in normal mode from SidebarPanel.vue's own onMounted.
     // Setting the classes and the toggle button's text here as well only fought
@@ -293,8 +299,8 @@ window.appState._applyCurveSettings = function (points, presetName) {
 
 document.addEventListener('DOMContentLoaded', () => {
     window._setExportButtonsEnabled?.(false);
-    window._setDemEmptyState?.(true);
-    window._updateWorkflowStepper?.();
+    _setDemEmptyState(true);
+    _updateWorkflowStepper();
 });
 
 window.appState.haversineDiagKm = (...args) => window.haversineDiagKm?.(...args);

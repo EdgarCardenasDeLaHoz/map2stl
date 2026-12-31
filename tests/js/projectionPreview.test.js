@@ -9,6 +9,14 @@ import {
 } from '../../app/client/static/js/modules/dem/projection-preview.js';
 import { projectedFrac } from '../../app/client/static/js/modules/dem/graticule.js';
 
+// Importing the preview now evaluates neighbouring legacy modules that touch document/window
+// at the top level; bare stubs keep that inert in node.
+vi.hoisted(() => {
+    globalThis.document ??= { readyState: 'complete', addEventListener() {}, getElementById: () => null,
+        querySelector: () => null, querySelectorAll: () => [] };
+    globalThis.window ??= { addEventListener() {} };
+});
+
 const EUROPA = { north: 68.65655, south: 27.83908, east: 47.28516, west: -16.34766 };
 
 /** An opaque image whose pixel (i, j) stores i in red/green and j in blue/alpha-free bytes. */

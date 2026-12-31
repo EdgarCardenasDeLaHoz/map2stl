@@ -88,6 +88,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { el as _el } from '../../../dom-fields';
 import { injectModelView } from './useModelView';
+import { loadCityData } from '../../../../modules/layers/city-overlay.js';
 
 const { isCity, panelMode } = injectModelView();
 
@@ -137,7 +138,7 @@ const coarseBuildings = ref<'print' | 'large'>('print');
 async function onCoarseBuildings() {
   const w = window as any;
   if (w.appState?.osmCityDetail !== 'coarse') return;   // a normal-size region has no such cutoff
-  await w.loadCityData?.();                             // the Edit panel's buildings follow the choice
+  await loadCityData();                             // the Edit panel's buildings follow the choice
   _emitChange('cityLayer_buildings_value');             // and the model rebuilds with it
 }
 /** The layer whose drill-in is open, or null for the list. */

@@ -2,6 +2,7 @@
 import { decodeEsaValues, decodeWaterMask, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus, showErrInEl } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { enableZoomAndPan, mapElevationToColor } from '../dem/dem-loader.js';
 /**
  * modules/water-mask.js — Water mask fetch, render, land cover editor.
  *
@@ -178,7 +179,7 @@ let _esaAbortController = null;
  * box, size and projection (`waterMaskCache.findEsa`), which is unrefined.
  * Renders to `#satelliteImage`.
  */
-async function loadEsaLandCover() {
+export async function loadEsaLandCover() {
     if (_esaAbortController) _esaAbortController.abort();
     _esaAbortController = new AbortController();
     const signal = _esaAbortController.signal;
@@ -289,7 +290,7 @@ function renderWaterMask(data) {
 /**
  * Render ESA WorldCover land cover classes to the `#satelliteImage` canvas.
  */
-function renderEsaLandCover(data) {
+export function renderEsaLandCover(data) {
     const container = document.getElementById('satelliteImage');
     const values = decodeEsaValues(data);
     const h = data.esa_dimensions[0];
@@ -376,7 +377,7 @@ export async function renderCombinedView() {
             val = val - (waterVals[i] * ptp * waterScale);
         }
         const t = Math.max(0, Math.min(1, (val - vmin) / (ptp || 1)));
-        const [r, g, b] = window.mapElevationToColor(t, colormap);
+        const [r, g, b] = mapElevationToColor(t, colormap);
         const idx = i * 4;
         if (waterVals[i] && waterVals[i] > 0.5 && opacityVal > 0) {
             imgData.data[idx] = Math.round((r * 255) * (1 - opacityVal) + 30 * opacityVal);
@@ -395,7 +396,7 @@ export async function renderCombinedView() {
     container.appendChild(canvas);
     canvas.style.width = '100%';
     canvas.style.height = 'auto';
-    window.enableZoomAndPan(canvas);
+    enableZoomAndPan(canvas);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -473,7 +474,7 @@ function setupLandCoverEditor() {
 // Event wiring
 // ─────────────────────────────────────────────────────────────────────────────
 
-function setupWaterMaskListeners() {
+export function setupWaterMaskListeners() {
     setupLandCoverEditor();
 }
 
@@ -490,7 +491,4 @@ function _setLastWaterMaskData(data) {
 // Expose on window
 // ─────────────────────────────────────────────────────────────────────────────
 
-window.loadEsaLandCover = loadEsaLandCover;
-window.renderEsaLandCover = renderEsaLandCover;
-window.setupWaterMaskListeners = setupWaterMaskListeners;
-window.clearLastWaterMaskData = () => { lastWaterMaskData = null; window.appState.lastWaterMaskData = null; };
+export const clearLastWaterMaskData = () => { lastWaterMaskData = null; window.appState.lastWaterMaskData = null; };

@@ -77,7 +77,7 @@ function _validateRegionShape(region) {
     };
 }
 
-async function exportRegionsJson() {
+export async function exportRegionsJson() {
     const { data, error } = await api.regions.list();
     if (error) {
         showToast(`Export failed: ${error}`, 'error');
@@ -108,7 +108,7 @@ async function exportRegionsJson() {
     showToast(`Exported ${regionsWithSettings.length} regions`, 'success');
 }
 
-async function importRegionsJsonFile(file) {
+export async function importRegionsJsonFile(file) {
     if (!file) return;
 
     let parsed;
@@ -174,5 +174,3 @@ async function importRegionsJsonFile(file) {
     showToast('Import failed: no regions were imported.', 'error');
 }
 
-window.exportRegionsJson = exportRegionsJson;
-window.importRegionsJsonFile = importRegionsJsonFile;

@@ -22,6 +22,7 @@ import { decodeBordersGrid, emitStackUpdate, getProjectionParams, setLayerStatus
 import { EV, events } from '../core/events.js';
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
+import { getActiveLayers, setStackMode } from './stacked-layers.js';
 let _abort = null;
 let _last = null;     // { values, h, w, key }
 let _inflight = null; // { key, promise }
@@ -34,7 +35,7 @@ function _hexToRgb(hex, fallback) {
 }
 
 /** Repaint the borders canvas from the kept grid with the current switches and colours. */
-window.renderBorders = function renderBorders() {
+export function renderBorders() {
     if (!_last) return null;
     const { values, h, w } = _last;
     const showCountries = document.getElementById('bordersShowCountries')?.checked ?? true;
@@ -59,7 +60,7 @@ window.renderBorders = function renderBorders() {
     window.appState.bordersSourceCanvas = canvas;
     emitStackUpdate();
     return canvas;
-};
+}
 
 /**
  * Fetch the borders for the loaded terrain (same box, size and projection) and paint them.
@@ -70,7 +71,7 @@ window.renderBorders = function renderBorders() {
  *   fetch the borders in parallel with its DEM (event-listeners-map.js)
  * @returns {Promise<object|null>} the kept grid, or null (no terrain, failed, superseded)
  */
-window.loadBorders = async function loadBorders({ activate = true, bbox: nextBbox = null, dim: nextDim = 0 } = {}) {
+export async function loadBorders({ activate = true, bbox: nextBbox = null, dim: nextDim = 0 } = {}) {
     const st = window.appState;
     const bbox = nextBbox || st?.currentDemBbox;
     const dem = st?.lastDemData;
@@ -92,8 +93,8 @@ window.loadBorders = async function loadBorders({ activate = true, bbox: nextBbo
     if (_last?.key === key) {
         // Already fetched (e.g. the DEM_LOADED listener after a projection switch fetched it in
         // parallel): paint only when nothing is painted.
-        if (!st.bordersSourceCanvas) window.renderBorders();
-        if (activate && !window.getActiveLayers?.().has('Borders')) window.setStackMode?.('Borders');
+        if (!st.bordersSourceCanvas) renderBorders();
+        if (activate && !getActiveLayers().has('Borders')) setStackMode('Borders');
         return _last;
     }
     if (_inflight?.key === key) return _inflight.promise;
@@ -112,18 +113,18 @@ window.loadBorders = async function loadBorders({ activate = true, bbox: nextBbo
         const [h, w] = data.grid_dimensions;
         _last = { values: decodeBordersGrid(data), h, w, key, counts: data.counts || {} };
         window.appState.lastBordersData = { counts: _last.counts, h, w };
-        window.renderBorders();
+        renderBorders();
         setLayerStatus('borders', 'loaded');
-        if (activate && !window.getActiveLayers?.().has('Borders')) window.setStackMode?.('Borders');
+        if (activate && !getActiveLayers().has('Borders')) setStackMode('Borders');
         return _last;
     })();
     _inflight = { key, promise };
     promise.finally(() => { if (_inflight?.promise === promise) _inflight = null; });
     return promise;
-};
+}
 
 /** Drop the kept grid and the canvas (a new region). */
-window.clearBorders = function clearBorders() {
+export function clearBorders() {
     _abort?.abort();
     _last = null;
     if (window.appState) {
@@ -132,20 +133,20 @@ window.clearBorders = function clearBorders() {
     }
     setLayerStatus('borders', 'empty');
     emitStackUpdate();
-};
+}
 
 document.addEventListener('change', (e) => {
     const id = e.target?.id || '';
-    if (id.startsWith('borders') && _last) window.renderBorders();
+    if (id.startsWith('borders') && _last) renderBorders();
 });
 document.addEventListener('input', (e) => {
     const id = e.target?.id || '';
-    if ((id === 'bordersCountryColor' || id === 'bordersStateColor') && _last) window.renderBorders();
+    if ((id === 'bordersCountryColor' || id === 'bordersStateColor') && _last) renderBorders();
 });
 
 // A new terrain (box, detail or projection) re-fetches the borders when they are shown.
 window.addEventListener('load', () => {
     events.on?.(EV.DEM_LOADED, () => {
-        if (window.getActiveLayers?.().has('Borders')) window.loadBorders({ activate: false });
+        if (getActiveLayers().has('Borders')) loadBorders({ activate: false });
     });
 });

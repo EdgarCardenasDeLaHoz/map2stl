@@ -15,6 +15,7 @@ import { newRegion } from '../../modules/map/new-region.js';
 import { decodeDemValues } from '../../modules/core/ui-helpers.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
 import { api } from '../../modules/core/api.js';
+import { mapElevationToColor } from '../../modules/dem/dem-loader.js';
 
 declare const L: any;
 
@@ -276,7 +277,7 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
                     for (let i = 0; i < demVals.length; i++) {
                         let t = (demVals[i] - vmin) / ((vmax - vmin) || 1);
                         t = Math.max(0, Math.min(1, t));
-                        const [r, g, b] = (window as any).mapElevationToColor(t, colormap);
+                        const [r, g, b] = mapElevationToColor(t, colormap);
                         imgData.data[i * 4] = Math.round(r * 255); imgData.data[i * 4 + 1] = Math.round(g * 255);
                         imgData.data[i * 4 + 2] = Math.round(b * 255); imgData.data[i * 4 + 3] = 200;
                     }

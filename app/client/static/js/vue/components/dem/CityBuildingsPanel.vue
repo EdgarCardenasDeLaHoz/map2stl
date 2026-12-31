@@ -151,6 +151,8 @@ import { useAppStore } from '../../stores/app';
 import { summarizeBuildingHeights } from '../../../modules/layers/building-heights.js';
 import { EV, events } from '../../../modules/core/events.js';
 import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
+import { recolorDEM } from '../../../modules/dem/dem-gridlines.js';
+import { selectCityBuilding } from '../../../modules/layers/city-overlay.js';
 
 type BuildingRow = {
   index: number;
@@ -345,7 +347,7 @@ async function _syncSelectedRow(index: number | null) {
 }
 
 function selectBuilding(index: number) {
-  (window as any).selectCityBuilding?.(index);
+  selectCityBuilding(index);
 }
 
 function _emitPanelResizeEffects() {
@@ -357,7 +359,7 @@ function _emitPanelResizeEffects() {
     window.getMap?.()?.invalidateSize?.();
     window.dispatchEvent(new Event('resize'));
     if ((window as any).appState?.lastDemData?.values?.length) {
-      (window as any).recolorDEM?.();
+      recolorDEM();
     }
     _rafPending = false;
   });

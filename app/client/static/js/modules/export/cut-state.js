@@ -14,6 +14,8 @@
  */
 import { bboxSizeKm } from '../regions/region-geometry.js';
 import { formatGroundLength } from './print-scale.js';
+import { getProjectionParams } from '../core/ui-helpers.js';
+import { refreshFinalHeight } from '../layers/final-height.js';
 import { geoAtFrac, projectedShape } from '../dem/graticule.js';
 
 /** Smallest cut edge, as a fraction of the region's edge (the server needs 4 grid cells). */
@@ -207,7 +209,7 @@ function _projectedRange(width, height, region, cut, proj) {
  * there is no usable cut or it covers fewer than MIN_CELLS cells on a side (the export refuses
  * such a cut).
  */
-export function cropDemToCut(dem, regionBbox, cutBbox, proj = _win().getProjectionParams?.()) {
+export function cropDemToCut(dem, regionBbox, cutBbox, proj = getProjectionParams()) {
     if (!dem?.values || !cutBbox || !_validBox(regionBbox) || !_validBox(cutBbox)) return dem;
     const { width, height } = dem;
     if (!(width > 0) || !(height > 0) || dem.values.length !== width * height) return dem;
@@ -379,7 +381,7 @@ export function setCuts(next, { rebuild = true, save = true } = {}) {
     if (save) w.scheduleSettingsAutoSave?.();
     if (rebuild) {
         w._modelViewerAutoRebuild?.();
-        w.refreshFinalHeight?.();
+        refreshFinalHeight();
     }
 }
 

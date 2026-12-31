@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint \"app/client/**/*.{js,ts,vue}\" \"tests/js/**/*.{js,ts}\" \"*.config.js\"",
+    "lint": "eslint \"app/client/**/*.{js,ts,vue}\" \"tests/js/**/*.{js,ts}\" \"*.config.js\" && node scripts/check-window-reads.mjs",
     "lint:fix": "eslint --fix \"app/client/**/*.{js,ts,vue}\" \"tests/js/**/*.{js,ts}\" \"*.config.js\"",
     "format": "prettier --write \"app/client/**/*.{js,ts,vue,css}\" \"tests/js/**/*.js\""
   },

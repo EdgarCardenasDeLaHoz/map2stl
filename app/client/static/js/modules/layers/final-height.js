@@ -24,6 +24,7 @@
 
 import { buildColorLUT, emitStackUpdate } from '../core/ui-helpers.js';
 import { EV, events } from '../core/events.js';
+import { getActiveLayers } from './stacked-layers.js';
 const DEBOUNCE_MS = 1500;
 
 let _timer = null;
@@ -42,7 +43,7 @@ export function decodeFloat32(b64) {
 }
 
 function _isOn() {
-    return !!window.getActiveLayers?.().has('FinalHeight');
+    return !!getActiveLayers().has('FinalHeight');
 }
 
 function _setStatus(s) {
@@ -62,7 +63,7 @@ function _body() {
 }
 
 /** Subtitle of the Edit rail row. */
-window.finalHeightSubtitle = function finalHeightSubtitle() {
+export function finalHeightSubtitle() {
     if (!_isOn()) return 'Off';
     if (_status === 'computing') return 'computing…';
     if (_status) return _status;
@@ -71,10 +72,10 @@ window.finalHeightSubtitle = function finalHeightSubtitle() {
         return _notes.length ? `${r} · ${_notes[0]}` : r;
     }
     return 'Waiting for the terrain';
-};
+}
 
 /** Repaint the canvas from the kept grid with the chosen colour map. */
-window.renderFinalHeight = function renderFinalHeight() {
+export function renderFinalHeight() {
     if (!_grid) return null;
     const { values, rows, cols, min, max } = _grid;
     const map = document.getElementById('finalHeightColormap')?.value || 'gray';
@@ -99,7 +100,7 @@ window.renderFinalHeight = function renderFinalHeight() {
     window.appState.finalHeightSourceCanvas = canvas;
     emitStackUpdate();
     return canvas;
-};
+}
 
 async function _fetch(force) {
     if (!_isOn()) return;
@@ -125,17 +126,17 @@ async function _fetch(force) {
         };
         _notes = js.notes || [];
         _setStatus('');
-        window.renderFinalHeight();
+        renderFinalHeight();
     } catch (e) {
         if (e.name === 'AbortError') return;   // superseded: the newer request owns the status
         _setStatus('failed: ' + e.message);
     }
 }
 
-window.refreshFinalHeight = function refreshFinalHeight({ force = false } = {}) {
+export function refreshFinalHeight({ force = false } = {}) {
     clearTimeout(_timer);
     return _fetch(force);
-};
+}
 
 function _schedule() {
     if (!_isOn()) return;
@@ -153,6 +154,6 @@ else setTimeout(_listenForDem, 0);
 // Switched on (or reordered) or any control changed: the body may differ.
 window.addEventListener('layer-stack-changed', _schedule);
 ['input', 'change'].forEach((t) => document.addEventListener(t, (e) => {
-    if (e.target?.id === 'finalHeightColormap') window.renderFinalHeight();
+    if (e.target?.id === 'finalHeightColormap') renderFinalHeight();
     else _schedule();
 }));

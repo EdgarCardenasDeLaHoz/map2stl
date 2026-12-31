@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useRegionsStore, setRegionsApi } from '../../app/client/static/js/vue/stores/regions.ts';
+import { selectCoordinate } from '../../app/client/static/js/modules/regions/regions.js';
 import { useAppStore } from '../../app/client/static/js/vue/stores/app.ts';
 
+vi.mock('../../app/client/static/js/modules/regions/regions.js', () => ({ selectCoordinate: vi.fn() }));
 vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', () => ({ showToast: vi.fn() }));
 
 const R = (name, lat, lon, extra = {}) => ({ name, north: lat + 1, south: lat - 1, east: lon + 1, west: lon - 1, ...extra });
@@ -33,7 +35,7 @@ beforeEach(() => {
     setActivePinia(createPinia());
     const mem = {};
     globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
-    globalThis.window = { setSelectedRegion: vi.fn(), selectCoordinate: vi.fn() };
+    globalThis.window = { setSelectedRegion: vi.fn() };
     globalThis.confirm = () => true;
     api = fakeApi([R('Paris', 48.8, 2.3), R('Lima', -12, -77)]);
     setRegionsApi(api);
@@ -63,7 +65,7 @@ describe('regions store', () => {
         const s = useRegionsStore();
         await s.load();
         await s.select('Lima');
-        expect(window.selectCoordinate).toHaveBeenCalledWith(1, {});
+        expect(selectCoordinate).toHaveBeenCalledWith(1, {});
     });
 
     it('update renames, saves notes, keeps the selection on the fresh object', async () => {

@@ -18,6 +18,7 @@ import {
 } from '../city-fullmodel.js';
 import { noBuildingsNotice } from '../city-notice.js';
 import { CITY_COARSE_MAX_DIAG_KM } from '../../core/constants.js';
+import { _buildGeoToPx } from '../../layers/city-overlay.js';
 
 /** The plain object behind a Vue reactive proxy (or the value itself). */
 export const _raw = (o) => o?.__v_raw ?? o;
@@ -292,7 +293,7 @@ export function _updateCityQuickView(data) {
     feats = withPartPatches(feats, _partPatchesFor(st?.selectedRegion?.name));
     feats = withoutOpenEnclosures(feats);   // the finished model prints these as a wall ring
     feats = withoutCoveredOutlines(feats);  // where parts exist they are the building
-    const geoToPx = window._buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
+    const geoToPx = _buildGeoToPx(box.north, box.south, box.east, box.west, 0, 0, data.cols, data.rows);
     const t0 = performance.now();
     const bySource = st.heightColours !== 'plain' && streetViewCount(feats) > 0;
     const g = buildingPrisms(feats, {

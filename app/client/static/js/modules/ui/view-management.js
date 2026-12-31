@@ -3,6 +3,10 @@ import { EV, events } from '../core/events.js';
 import { emitStackUpdate } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { setBboxInputValues } from '../map/bbox-panel.js';
+import { updateCompareCanvases } from '../map/compare-view.js';
+import { selectCoordinate } from '../regions/regions.js';
+import { loadDEM } from '../dem/dem-main.js';
 // ============================================================
 // VIEW MANAGEMENT — modules/ui/view-management.js
 // Handles top-level tab switching, the new-region save, "Load DEM ›" and DEM sub-tab
@@ -61,8 +65,8 @@ function _ensureDemForExtrude() {
     const loaded = window.appState.lastDemData && box
         && ['north', 'south', 'east', 'west'].every((k) => Math.abs(box[k] - region[k]) < 1e-9);
     if (loaded) return;
-    window.setBboxInputValues?.(region.north, region.south, region.east, region.west);
-    window.loadDEM?.();
+    setBboxInputValues(region.north, region.south, region.east, region.west);
+    loadDEM();
 }
 
 window.switchView = function switchView(view) {
@@ -109,7 +113,7 @@ window.switchView = function switchView(view) {
         // after DEM loads, leaving them blank if the user arrives via the tab button)
         const selectedRegion = window.appState.selectedRegion;
         if (selectedRegion) {
-            window.setBboxInputValues?.(selectedRegion.north, selectedRegion.south, selectedRegion.east, selectedRegion.west);
+            setBboxInputValues(selectedRegion.north, selectedRegion.south, selectedRegion.east, selectedRegion.west);
         }
         // NOTE: Do NOT auto-load layers here. Layer loading is triggered by goToEdit()
         // or explicit user action. Auto-loading here causes duplicate requests when
@@ -193,7 +197,7 @@ window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
         await window.loadCoordinates?.();
         // Select it, so the next step (Load DEM ›, or Extrude) is one click away.
         const i = (window.getCoordinatesData?.() || []).findIndex((r) => r.name === regionName);
-        if (i >= 0) window.selectCoordinate?.(i);
+        if (i >= 0) selectCoordinate(i);
         return true;
     } catch (err) {
         console.error('Error:', err);
@@ -381,7 +385,7 @@ window.switchDemSubtab = function switchDemSubtab(subtab) {
             break;
         case 'compare':
             document.getElementById('compareInlineContainer')?.classList.remove('hidden');
-            window.updateCompareCanvases?.();
+            updateCompareCanvases();
             break;
         default:
             // Default: show layers stack
