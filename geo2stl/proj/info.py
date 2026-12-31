@@ -44,6 +44,12 @@ def get_projection_info() -> dict:
             'preserves': 'Area',
             'best_for': 'Comparing region sizes, thematic maps'
         },
+        'equal_area': {
+            'name': 'Cylindrical Equal-Area (centred)',
+            'description': 'Equal-area cylinder with its true-scale line through the middle of the region.',
+            'preserves': 'Area',
+            'best_for': 'Mid-latitude regions where Lambert cylindrical looks too stretched'
+        },
         'sinusoidal': {
             'name': 'Sinusoidal',
             'description': 'Pseudocylindrical equal-area. Good for single continents.',
@@ -64,16 +70,13 @@ def get_projection_info() -> dict:
         },
         'laea': {
             'name': 'Lambert Azimuthal Equal-Area',
-            'description': 'Azimuthal equal-area, centred on the region. No shear: meridians '
-                           'lean only gradually away from the centre.',
+            'description': 'Azimuthal equal-area centred on the region; meridians lean only gradually.',
             'preserves': 'Area',
             'best_for': 'Continents and large regions (the EU standard, EPSG:3035)'
         },
         'lcc': {
             'name': 'Lambert Conformal Conic',
-            'description': 'Conic conformal, standard parallels at 1/6 and 5/6 of the latitude '
-                           'span. Preserves local shapes. Falls back to Equidistant Cylindrical '
-                           'when the region straddles the equator.',
+            'description': 'Conic conformal; preserves local shapes (equidistant cylindrical across the equator).',
             'preserves': 'Angles and local shapes',
             'best_for': 'Mid-latitude regions wider than tall'
         }
@@ -144,6 +147,11 @@ def expected_aspect_ratio(bbox: NSEW,
         lam_height = abs(y(north) - y(south))
         lam_width = np.radians(east - west)
         return lam_width / lam_height if lam_height else 1.0
+    if projection == 'equal_area':
+        cos_s = np.cos(np.radians((north + south) / 2))
+        height = abs(np.sin(np.radians(north)) - np.sin(np.radians(south))) / cos_s
+        width = np.radians(east - west) * cos_s
+        return width / height if height else 1.0
     if projection == 'sinusoidal':
         widest_cos = max(abs(np.cos(np.radians(north))), abs(np.cos(np.radians(south))))
         lat_height = np.radians(north - south) or 1.0

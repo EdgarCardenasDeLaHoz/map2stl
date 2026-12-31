@@ -2716,6 +2716,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/terrain/projection-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Terrain Projection Preview
+         * @description Render the DEM Edit has loaded for *region* in *projection* at one common print scale.
+         *
+         *     The region's printed width applies to its current projection; every other projection is
+         *     sized by its projected extent against it. 404 when the region is unknown, 409 when its DEM
+         *     is not cached yet (load it in Edit first).
+         */
+        get: operations["get_terrain_projection_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/terrain/river-lines": {
         parameters: {
             query?: never;
@@ -12444,6 +12468,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_terrain_projection_preview: {
+        parameters: {
+            query: {
+                /** @description Saved region whose cached DEM is rendered. */
+                region: string;
+                /** @description Projection to render. */
+                projection: "none" | "cosine" | "mercator" | "equal_area" | "equidistant" | "lambert" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc";
+                /** @description Longest side of the image, in pixels. */
+                width?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hillshaded relief in the projection (PNG, transparent outside the projected footprint), with the distortion numbers in headers. */
+            200: {
+                headers: {
+                    /** @description From the DEM cache key, the projection and the width. */
+                    ETag?: string;
+                    /** @description Largest area error over the box, as a fraction. */
+                    "X-Area-Error-Max"?: number;
+                    /** @description Projected width / height. */
+                    "X-Aspect"?: number;
+                    /** @description Printed height in mm, at the same scale. */
+                    "X-Print-Height-Mm"?: number;
+                    /** @description Printed width in mm, at the current projection's print scale. */
+                    "X-Print-Width-Mm"?: number;
+                    /** @description Largest scale error over the box, as a fraction (0.05 = 5 %). */
+                    "X-Scale-Error-Max"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Not modified. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */

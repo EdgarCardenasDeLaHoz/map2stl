@@ -194,6 +194,33 @@ def _project_cylindrical_y(
     return result, metadata
 
 
+def _project_equal_area(
+    mat: np.ndarray,
+    bbox: NSEW,
+    maintain_dimensions: bool,
+    fill_value: float,
+    metadata: dict,
+    order: int = 1,
+    out_shape: tuple[int, int] | None = None,
+) -> tuple[np.ndarray, dict]:
+    """Cylindrical equal-area with the standard parallel at the bbox centre latitude.
+
+    ``x = lon * cos(phi_s)``, ``y = sin(lat) / cos(phi_s)``. Area is exact everywhere; scale
+    is true along ``phi_s`` rather than along the equator (``lambert``), so a mid-latitude box
+    keeps its shape better. At ``phi_s = 0`` this is ``lambert``.
+    """
+    north, south, _east, _west = bbox
+    cos_s = float(np.cos(np.radians((north + south) / 2)))
+    metadata['standard_parallel'] = (north + south) / 2
+
+    def y_of_lat(lat_deg):
+        return np.sin(np.radians(lat_deg)) / cos_s
+
+    return _project_cylindrical_y(
+        mat, bbox, maintain_dimensions, fill_value, metadata, y_of_lat,
+        order=order, x_scale=cos_s, out_shape=out_shape)
+
+
 def _project_mercator(
     mat: np.ndarray,
     bbox: NSEW,

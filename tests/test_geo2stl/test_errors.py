@@ -28,9 +28,9 @@ def test_class_keeps_old_base_and_gains_map2stl_error(cls, old_base, status):
 def test_kind_statuses():
     assert {k.__name__: k.http_status for k in (
         errors.InputError, errors.NotFoundError, errors.GoneError, errors.TooLargeError,
-        errors.UpstreamError, errors.UnavailableError, errors.CancelledByUser)} == {
+        errors.UpstreamError, errors.UnavailableError, errors.CancelledByUser, errors.ConflictError)} == {
         "InputError": 400, "NotFoundError": 404, "GoneError": 410, "TooLargeError": 413,
-        "UpstreamError": 502, "UnavailableError": 503, "CancelledByUser": 499}
+        "UpstreamError": 502, "UnavailableError": 503, "CancelledByUser": 499, "ConflictError": 409}
 
 
 def test_too_many_tiles_still_constructs():

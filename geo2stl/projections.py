@@ -10,6 +10,7 @@ Projections available:
 - mercator: Web Mercator projection (conformal, preserves angles)
 - equidistant: Equidistant Cylindrical (preserves distances along meridians)
 - lambert: Lambert Cylindrical Equal-Area (preserves area)
+- equal_area: cylindrical equal-area, standard parallel at the box centre (preserves area)
 - sinusoidal: Sinusoidal projection (equal-area, good for continents)
 - laea: Lambert Azimuthal Equal-Area (spherical), centred on the bbox centre
 - lcc: Lambert Conformal Conic (spherical), standard parallels at 1/6 and 5/6 of the
@@ -47,6 +48,7 @@ from geo2stl.proj.cylindrical import (  # noqa: F401 (re-exports)
     _miller_y,
     _project_cosine,
     _project_cylindrical_y,
+    _project_equal_area,
     _project_equidistant,
     _project_lambert,
     _project_mercator,
@@ -93,7 +95,7 @@ def project_coordinates(
         Bounding box as (north, south, east, west) in degrees
     projection : str
         Projection type: 'none', 'cosine', 'mercator', 'equidistant', 'lambert',
-        'sinusoidal', 'miller', 'gall', 'laea', 'lcc'
+        'equal_area', 'sinusoidal', 'miller', 'gall', 'laea', 'lcc'
     maintain_dimensions : bool
         If True, output has same dimensions as input (uses interpolation).
         If False, dimensions may change based on projection.
@@ -168,6 +170,11 @@ def project_coordinates(
 
     elif projection == 'lambert':
         result, metadata = _project_lambert(
+            mat, bbox, maintain_dimensions, fill_value, metadata, order=order,
+            out_shape=out_shape)
+
+    elif projection == 'equal_area':
+        result, metadata = _project_equal_area(
             mat, bbox, maintain_dimensions, fill_value, metadata, order=order,
             out_shape=out_shape)
 
