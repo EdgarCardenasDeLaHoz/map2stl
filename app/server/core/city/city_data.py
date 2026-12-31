@@ -81,7 +81,7 @@ from city2stl.height.service import enhance_city_data
 from city2stl.height.survey_fill import fill_layer_heights, fillable
 from city2stl.panorama_heights import apply_heights as _apply_panorama
 from geo2stl.cache import list_osm_cache_params
-from geo2stl.geo import bbox_diagonal_km
+from geo2stl.geo import NSEW, bbox_diagonal_km
 from geo2stl.osm import require_current_data
 
 logger = logging.getLogger(__name__)
@@ -453,7 +453,7 @@ ON_READ_VERSION = 1
 
 
 _roof_memo: dict = {}
-def _roof_key(bbox: tuple, features: list) -> tuple:
+def _roof_key(bbox: NSEW, features: list) -> tuple:
     """Memo key for :func:`with_roof_shapes`: bbox, and every footprint's geometry and
     properties. The memo returns the whole classified collection, so a key of geometry and
     ``roof:shape`` alone handed back stale heights and tags when only those had changed."""
@@ -495,7 +495,7 @@ def with_roof_shapes(payload: dict, north: float, south: float, east: float,
     features = fc.get("features") if _is_fc(fc) else None
     if not features:
         return payload
-    bbox = (north, south, east, west)
+    bbox: NSEW = (north, south, east, west)
     key = _roof_key(bbox, features) + (_imagery_id(),)
     hit = _memoised(_roof_memo, key,
                     lambda: _add_imagery(fc, _classify_buildings(fc, bbox, progress), bbox))

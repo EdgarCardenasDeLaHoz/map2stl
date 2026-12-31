@@ -8,6 +8,7 @@ import logging
 import math
 
 from app.server.config import COARSE_MIN_BUILDING_AREA_M2
+from geo2stl.geo import NSEW
 
 logger = logging.getLogger(__name__)
 
@@ -108,7 +109,7 @@ def _imagery_id() -> str:
         return ""
 
 
-def _add_imagery(fc: dict, hit: tuple, bbox: tuple) -> tuple[dict | None, dict]:
+def _add_imagery(fc: dict, hit: tuple, bbox: NSEW) -> tuple[dict | None, dict]:
     """``hit`` (the classifier's ``(collection or None, stats)``) with the imagery pass
     (``city2stl.roof_imagery.apply``) run on its result; stats under ``"imagery"``.
     Never raises; with every imagery switch off the input comes back unchanged."""
@@ -147,7 +148,7 @@ def _tiles_settled(feat, roof_tiles) -> bool:
         return False
 
 
-def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | None, dict]:
+def _classify_buildings(fc: dict, bbox: NSEW, progress=None) -> tuple[dict | None, dict]:
     """``(classified collection or None, stats)``; never raises.
 
     Answers already in the on-disk roof cache (``city2stl.roof_cache``) are applied

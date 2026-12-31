@@ -32,6 +32,7 @@ import numpy as np
 
 from app.server.core.storage.cache import read_array_cache, write_array_cache
 from geo2stl.cache_registry import spec_for
+from geo2stl.geo import BBox
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ class DemStore:
         self._lock = threading.RLock()
         self._entries: OrderedDict[str, _Entry] = OrderedDict()
 
-    def put(self, grid: np.ndarray, bbox: dict, meta: dict | None = None) -> str:
+    def put(self, grid: np.ndarray, bbox: BBox | dict, meta: dict | None = None) -> str:
         """Store a grid and write it to the cache. Does disk I/O: call from a thread.
 
         *meta* (source, projection, clip, dim, ... and ``dem_cache_key``) is kept in
@@ -75,7 +76,8 @@ class DemStore:
         works from memory until it is evicted.
         """
         array = np.asarray(grid, dtype=np.float32)
-        box = {k: bbox[k] for k in ("north", "south", "east", "west")}
+        box = (bbox.to_dict() if isinstance(bbox, BBox)
+               else {k: bbox[k] for k in ("north", "south", "east", "west")})
         dem_id = uuid.uuid4().hex[:16]
         entry = _Entry(array, box, time.time())
         self._remember(dem_id, entry)

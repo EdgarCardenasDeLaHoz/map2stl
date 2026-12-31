@@ -46,15 +46,108 @@ def lonlat_to_local_m(lon, lat, lon0, lat0):
     return (lon - lon0) * m_per_deg_lon(lat0), (lat - lat0) * M_PER_DEG_LAT
 
 
-def bbox_size_m(bbox: dict) -> tuple[float, float]:
+#: A bounding box as a plain tuple, order stated: (north, south, east, west).
+NSEW = tuple[float, float, float, float]
+#: A bounding box as a plain tuple, order stated: (west, south, east, north), the Shapely /
+#: GeoPandas / GeoJSON ``bbox`` order.
+WSEN = tuple[float, float, float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class BBox:
+    """An immutable geographic bounding box in degrees (F-BBOX).
+
+    Not iterable and not a tuple: the order is only ever chosen by name (:meth:`as_nsew`,
+    :meth:`as_wsen`). Validation mirrors ``app.server.schemas.BoundingBox``: latitudes in
+    [-90, 90], longitudes in [-180, 180], ``north > south``. ``east > west`` is **not**
+    enforced: an antimeridian box constructs and reaches ``geo2stl.frame.AntimeridianError``,
+    which owns that case.
+    """
+
+    north: float
+    south: float
+    east: float
+    west: float
+
+    def __post_init__(self) -> None:
+        for name in ("north", "south"):
+            if not -90 <= getattr(self, name) <= 90:
+                raise ValueError(f"{name} must be within [-90, 90], got {getattr(self, name)!r}")
+        for name in ("east", "west"):
+            if not -180 <= getattr(self, name) <= 180:
+                raise ValueError(f"{name} must be within [-180, 180], got {getattr(self, name)!r}")
+        if not self.north > self.south:
+            raise ValueError("north must be greater than south")
+
+    @classmethod
+    def from_dict(cls, d) -> BBox:
+        """From a mapping with ``north``/``south``/``east``/``west`` keys; extra keys ignored."""
+        return cls(float(d["north"]), float(d["south"]), float(d["east"]), float(d["west"]))
+
+    @classmethod
+    def from_nsew(cls, north: float, south: float, east: float, west: float) -> BBox:
+        return cls(float(north), float(south), float(east), float(west))
+
+    @classmethod
+    def from_wsen(cls, west: float, south: float, east: float, north: float) -> BBox:
+        return cls(float(north), float(south), float(east), float(west))
+
+    @classmethod
+    def coerce(cls, x) -> BBox:
+        """*x* if it is a ``BBox``; else built from a NSEW-keyed dict. Bare tuples are
+        rejected (their order is ambiguous)."""
+        if isinstance(x, BBox):
+            return x
+        if isinstance(x, dict):
+            return cls.from_dict(x)
+        raise TypeError(
+            f"cannot make a BBox from {type(x).__name__}; pass a BBox or a "
+            "{'north','south','east','west'} dict (tuples have no stated order)")
+
+    def to_dict(self) -> dict[str, float]:
+        return {"north": self.north, "south": self.south, "east": self.east, "west": self.west}
+
+    def as_nsew(self) -> NSEW:
+        return (self.north, self.south, self.east, self.west)
+
+    def as_wsen(self) -> WSEN:
+        return (self.west, self.south, self.east, self.north)
+
+    @property
+    def center(self) -> tuple[float, float]:
+        """``(lat, lon)`` of the middle of the box."""
+        return ((self.north + self.south) / 2.0, (self.east + self.west) / 2.0)
+
+    def size_m(self) -> tuple[float, float]:
+        """``(width_m, height_m)``, width at the mid-latitude."""
+        return bbox_size_m(self)
+
+    def diagonal_km(self) -> float:
+        return bbox_diagonal_km(self)
+
+    def cache_token(self) -> str:
+        """The bbox part of ``geo2stl.cache.make_cache_key`` (byte-identical, never rounded
+        before formatting)."""
+        return f"N{self.north:.4f}_S{self.south:.4f}_E{self.east:.4f}_W{self.west:.4f}"
+
+    def osm_token(self) -> str:
+        """The bbox prefix of ``geo2stl.cache.osm_cache_key``."""
+        return f"{self.north:.4f}_{self.south:.4f}_{self.east:.4f}_{self.west:.4f}"
+
+
+def bbox_size_m(bbox: BBox | dict) -> tuple[float, float]:
     """Return ``(width_m, height_m)`` of ``bbox``, width at the mid-latitude."""
-    mid_lat = (bbox["north"] + bbox["south"]) / 2.0
-    width = abs(bbox["east"] - bbox["west"]) * float(m_per_deg_lon(mid_lat))
-    height = abs(bbox["north"] - bbox["south"]) * M_PER_DEG_LAT
+    if isinstance(bbox, BBox):
+        north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
+    else:
+        north, south, east, west = bbox["north"], bbox["south"], bbox["east"], bbox["west"]
+    mid_lat = (north + south) / 2.0
+    width = abs(east - west) * float(m_per_deg_lon(mid_lat))
+    height = abs(north - south) * M_PER_DEG_LAT
     return width, height
 
 
-def bbox_diagonal_km(bbox: dict) -> float:
+def bbox_diagonal_km(bbox: BBox | dict) -> float:
     """Diagonal of ``bbox`` in kilometres (see :func:`bbox_size_m`)."""
     return math.hypot(*bbox_size_m(bbox)) / 1000.0
 

@@ -9,9 +9,9 @@ import pandas as pd
 
 from ._constants import (
     _KNOWN_COLORMAPS,
-    _VALID_DEM_SOURCES,
     _VALID_PROJECTIONS,
     CITY_LAYERS,
+    valid_dem_sources,
 )
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ class _ValidationMixin:
         _check_enum(p.get("projection"),    "projection.projection",
                     _VALID_PROJECTIONS,  "valid projections")
         _check_enum(d.get("dem_source"),    "dem.dem_source",
-                    _VALID_DEM_SOURCES,  "valid dem_source values")
+                    valid_dem_sources(),  "valid dem_source values")
         _check_enum(w.get("dataset"),       "water.dataset",     {
                     "esa", "jrc"},       "valid dataset values")
         _check_enum(e.get("contour_style"), "export.contour_style", {

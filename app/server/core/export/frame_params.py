@@ -27,6 +27,7 @@ from geo2stl.frame import (
     needs_frame,
     touches_pole,
 )
+from geo2stl.geo import NSEW
 
 MODES = ('cover', 'inside', 'custom')
 ASPECTS = {'free': None, '1:1': 1.0, '4:3': 4.0 / 3.0}
@@ -44,7 +45,7 @@ class ResolvedFrame:
     """
     model: ProjectionModel
     frame: Frame
-    fetch_bbox: tuple[float, float, float, float]
+    fetch_bbox: NSEW
     out_shape: tuple[int, int]
     mode: str
     notice: str | None = None

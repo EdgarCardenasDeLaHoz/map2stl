@@ -39,18 +39,17 @@ from app.server.core.validation import (
 )
 from geo2stl import net
 from geo2stl.dem import (
-    DEM_SOURCE_INFO,
     copernicus_fallback_note,
     dem_sampling,
     regional_dem_source,
 )
-from geo2stl.dem import DEM_SOURCE_INFO as _VALID_DEM_SOURCES  # same set as the session's
 from geo2stl.dem import (
     fetch_dem as _fetch_dem,
 )
 from geo2stl.dem import (
     make_dem_payload as _make_dem_payload,
 )
+from geo2stl.dem_registry import DEM_SOURCES, UnknownDemSource, get_dem_source
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2, dataset_for_area
 from geo2stl.projections import (
     fit_grid as _fit_grid,
@@ -123,9 +122,11 @@ async def get_terrain_dem(
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     dem_source = params.get("dem_source") or default_source()
-    if dem_source not in _VALID_DEM_SOURCES:
+    try:
+        get_dem_source(dem_source)
+    except UnknownDemSource:
         return error_response(
-            f"Unknown dem_source {dem_source!r}. Valid values: {sorted(_VALID_DEM_SOURCES)}",
+            f"Unknown dem_source {dem_source!r}. Valid values: {sorted(DEM_SOURCES)}",
             status=400)
 
     err = _validate_bbox(north, south, east, west) or _validate_dim(dim)
@@ -379,7 +380,7 @@ def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:
     if res:
         best = regional_dem_source(*bbox)
         if best and best != dem_source:
-            info = DEM_SOURCE_INFO[best]
-            res["finer_source"] = {"id": best, "label": info["label"],
-                                   "native_resolution_m": info["native_resolution_m"]}
+            src = get_dem_source(best)
+            res["finer_source"] = {"id": best, "label": src.label,
+                                   "native_resolution_m": src.resolution_m}
     return res

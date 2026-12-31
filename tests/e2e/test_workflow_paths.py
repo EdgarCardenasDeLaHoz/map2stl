@@ -54,8 +54,9 @@ def test_dem_source_dropdown_lists_copernicus_and_switch_requests_it(
     labels = select.locator("option").all_inner_texts()
     assert "Copernicus DEM 30/90 m (free, no key)" in labels, labels
 
-    other = next(v for v in ("SRTMGL1", "COP30", "h5_local")
-                 if select.locator(f"option[value='{v}']:not([disabled])").count())
+    # Any other enabled source (test mode has no key, so the OpenTopography ones are disabled).
+    other = next(v for v in select.locator("option:not([disabled])").evaluate_all(
+        "els => els.map(e => e.value)") if v and v != "COP_AWS")
     pick = """(v) => { const s = document.getElementById('paramDemSource'); s.value = v;
                        s.dispatchEvent(new Event('change', { bubbles: true })); }"""
     page.evaluate(pick, other)  # start elsewhere so the switch is a real change

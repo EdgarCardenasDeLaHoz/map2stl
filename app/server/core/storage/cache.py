@@ -48,6 +48,7 @@ from geo2stl.cache_registry import (
     CacheSpec,
     spec_for,
 )
+from geo2stl.geo import NSEW, BBox
 
 logger = logging.getLogger(__name__)
 
@@ -370,7 +371,7 @@ def cache_inventory() -> list[dict[str, Any]]:
     return rows
 
 
-def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
+def _entry_bbox(paths: list[Path]) -> BBox | None:
     """``(north, south, east, west)`` recorded for one cache entry, or None.
 
     Reads the ``{key}.params.json`` sidecar (osm) or the ``{key}.json`` metadata
@@ -400,12 +401,16 @@ def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
                        float(box["east"]), float(box["west"]))
         except (KeyError, TypeError, ValueError):
             continue
-        return None if not any(out) else out
+        if not any(out):
+            return None
+        try:
+            return BBox(*out)
+        except ValueError:     # an inverted or out-of-range record is no usable box
+            continue
     return None
 
 
-def _bbox_intersects(a: tuple[float, float, float, float],
-                     b: tuple[float, float, float, float]) -> bool:
+def _bbox_intersects(a: NSEW, b: NSEW) -> bool:
     """Whether two ``(north, south, east, west)`` boxes overlap (touching counts)."""
     n1, s1, e1, w1 = a
     n2, s2, e2, w2 = b
@@ -423,7 +428,7 @@ def clear_bbox_cache(north: float, south: float,
 
     Returns ``{"deleted": {namespace: files}, "skipped_no_bbox": {namespace: files}}``.
     """
-    target = (north, south, east, west)
+    target: NSEW = (north, south, east, west)
     deleted: dict[str, int] = {}
     skipped: dict[str, int] = {}
 
@@ -443,7 +448,7 @@ def clear_bbox_cache(north: float, south: float,
             box = _entry_bbox(paths)
             if box is None:
                 n_skip += len(paths)
-            elif _bbox_intersects(box, target):
+            elif _bbox_intersects(box.as_nsew(), target):
                 for f in paths:
                     try:
                         f.unlink()

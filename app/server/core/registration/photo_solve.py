@@ -24,6 +24,7 @@ from pathlib import Path
 
 from app.server import settings as _settings
 from geo2stl import net
+from geo2stl.geo import BBox
 from photo_label import footprints as _footprints
 from photo_label import paths as _paths
 from photo_label import photos as _photos
@@ -301,20 +302,20 @@ def save_heights(region: str, rel: str, rows: list[dict]) -> dict:
 
 # ---------- Commons ---------------------------------------------------------------------------
 
-def _bbox(c) -> tuple[float, float, float, float]:
+def _bbox(c) -> BBox:
     xs, ys = [], []
     for f in c.footprints()["features"]:
         for x, y in f["geometry"]["coordinates"][0]:
             xs.append(x)
             ys.append(y)
-    return max(ys), min(ys), max(xs), min(xs)
+    return BBox(max(ys), min(ys), max(xs), min(xs))
 
 
 def commons_search(region: str, limit: int = 12) -> list[dict]:
     """Located skyline photos of the region on Wikimedia Commons (network: the Commons API only)."""
     c = cfg(region)
     label = regions()._specs[region]["label"]
-    found = cp.find_skyline_photos(label, _bbox(c), max_photos=limit)
+    found = cp.find_skyline_photos(label, _bbox(c).as_nsew(), max_photos=limit)
     return [{"title": p.title, "url": p.url, "page_url": p.page_url, "lat": p.lat, "lon": p.lon,
              "heading_deg": p.heading_deg, "width": p.width, "height": p.height,
              "attribution": p.attribution} for p in found]

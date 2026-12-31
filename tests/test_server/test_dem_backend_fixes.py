@@ -78,7 +78,8 @@ def test_sampling_over_tile_cap_claims_the_coarse_fallback():
 def test_diagnostics_lists_copernicus_and_idee(client):
     body = client.get("/api/diagnostics").json()
     src = body["dem_sources"]
-    assert {"local", "h5_local", "opentopo", "COP_AWS", "IDEE_MDT"} <= set(src)
+    from geo2stl.dem_registry import DEM_SOURCES
+    assert set(src) == set(DEM_SOURCES)
     assert src["COP_AWS"]["available"] and src["COP_AWS"]["label"] == cop.LABEL
     for entry in src.values():
         assert "label" in entry and "available" in entry     # what MainHeader.vue reads
@@ -267,8 +268,9 @@ def test_omitted_dem_source_uses_the_default(monkeypatch, client):
 
 def test_valid_source_set_matches_the_session_and_the_export_default():
     from app.server.core.dem.dem_cache import default_source, normalize_dem_settings
-    from app.session._terrain_session._constants import _VALID_DEM_SOURCES, default_settings
-    assert set(dem.DEM_SOURCE_INFO) == set(_VALID_DEM_SOURCES)
+    from app.session._terrain_session._constants import default_settings, valid_dem_sources
+    from geo2stl.dem_registry import DEM_SOURCES
+    assert set(DEM_SOURCES) == set(valid_dem_sources())
     with mock.patch("geo2stl.opentopo.get_api_key", return_value=None):
         assert default_settings()["dem"]["dem_source"] == dem.default_dem_source(False)
         assert normalize_dem_settings({})["dem_source"] == default_source()

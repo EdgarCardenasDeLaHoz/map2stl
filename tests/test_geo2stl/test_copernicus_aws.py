@@ -134,8 +134,8 @@ def test_default_source_with_and_without_key():
 
 
 def test_registered_everywhere():
-    from app.session._terrain_session._constants import _VALID_DEM_SOURCES
-    assert "COP_AWS" in _VALID_DEM_SOURCES
+    from app.session._terrain_session._constants import valid_dem_sources
+    assert "COP_AWS" in valid_dem_sources()
     assert dem.native_resolution_m("COP_AWS") == 30
     assert dem.is_shared_base_source("COP_AWS")
 

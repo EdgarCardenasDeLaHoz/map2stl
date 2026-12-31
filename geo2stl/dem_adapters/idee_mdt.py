@@ -16,9 +16,6 @@ class IdeeMdtSource(BaseDemSource):
     note = _idee.NOTE
     regional = True
     cache_namespace = "idee_mdt"
-    #: The module itself: ``geo2stl.dem_sources.REGIONAL_SOURCES`` still holds modules
-    #: (``SOURCE_ID``, ``RESOLUTION_M``, ``covers_whole_box``, ``relief_m``) until step 3.
-    module = _idee
 
     def coverage(self, bbox) -> Coverage:
         whole = bbox is not None and _idee.covers_whole_box(*bbox)

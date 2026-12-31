@@ -99,7 +99,7 @@ flowchart TD
 | imagery | Web Mercator tile math, ESRI World Imagery fetch and stitching | `geo2stl/imagery.py::choose_zoom`, `geo2stl/imagery.py::fetch_tile`, `geo2stl/imagery.py::stitch_tiles`, `geo2stl/imagery.py::fetch_rgb` |
 | copernicus_aws | Keyless Copernicus DEM 30/90 m from AWS (`COP_AWS`, the no-key default): tile names, bucket choice, stitching, cache | `geo2stl/copernicus_aws.py::fetch_copernicus_aws`, `geo2stl/copernicus_aws.py::bucket_for`, `geo2stl/copernicus_aws.py::TooManyTiles` |
 | opentopo | OpenTopography key, dataset table, cached GeoTIFF fetch | `geo2stl/opentopo.py::get_api_key`, `geo2stl/opentopo.py::set_api_key`, `geo2stl/opentopo.py::request_geotiff`, `geo2stl/opentopo.py::fetch_opentopo_dem` |
-| dem | DEM source dispatch (Copernicus on AWS / local / h5 / OpenTopography / IDEE), layer-source registry, payloads | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::fetch_layer_data`, `geo2stl/dem_sources.py::register_layer_source`, `geo2stl/dem_sources.py::DEM_SOURCE_INFO`, `geo2stl/dem_payload.py::compute_raw_dem`, `geo2stl/dem_payload.py::make_dem_payload` |
+| dem | DEM source dispatch (Copernicus on AWS / local / h5 / OpenTopography / IDEE), layer-source registry, payloads | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem.py::fetch_layer_data`, `geo2stl/dem_sources.py::register_layer_source`, `geo2stl/dem_registry.py::DEM_SOURCES`, `geo2stl/dem_payload.py::compute_raw_dem`, `geo2stl/dem_payload.py::make_dem_payload` |
 | water_layers | Rivers and lakes as terrain-relative composite sources (relative depth, blended with `add`) | `geo2stl/water_layers.py::register_water_layer_sources`, `geo2stl/water_layers.py::rasterize_river_depth`, `geo2stl/water_layers.py::resize_relative` |
 | hydrology | HydroRIVERS (default) and Natural Earth river rasters | `geo2stl/hydrology.py::HYDROLOGY_LAYER`, `geo2stl/hydrology.py::fetch_and_rasterize_hydrology`, `geo2stl/hydrology.py::merge_rivers_with_dem` |
 | trails | Ski and hiking trails (OSM, USFS) rasterized per category | `geo2stl/trails.py::TRAILS_LAYER`, `geo2stl/trails.py::fetch_and_rasterize_trails`, `geo2stl/trails.py::OsmTrailsLayer` |
@@ -116,6 +116,16 @@ flowchart TD
 | write | Notebook-era save helper; not on the app path | `geo2stl/write.py::savefile` |
 
 ---
+
+### Adding a DEM source
+
+One adapter file and one cache row; no other edit.
+
+1. `geo2stl/dem_adapters/<name>.py`: subclass `BaseDemSource` (`id`, `label`, `provider`, `resolution_m`, `arcsec`, optional `needs_key`, `regional`, `shared_base`, `default_rank`, `cache_namespace`), implement `fetch(bbox, dim, *, api_key, notes)` (raw metres, no water), and `available()` / `coverage()` if not always usable or global. A regional source also gives `covers_whole_box` and `relief_m`.
+2. Register it in `geo2stl/dem_adapters/__init__.py` (`register_dem_source(SOURCE)`).
+3. If it caches, add a `CacheSpec` row to `geo2stl/cache_registry.py::CACHES` for its `cache_namespace`.
+
+`fetch_dem`, `default_dem_source`, `/api/terrain/sources`, `/api/diagnostics`, the `dem_source` validation of `/api/terrain/dem` and the session's `valid_dem_sources()` all read `DEM_SOURCES`. An unknown id raises `UnknownDemSource` (400 from the route); a saved region holding a removed id opens with the default source and a note (`GET /api/regions/{name}/settings` returns `note`; `TerrainSession.select` sets `dem_source_note`).
 
 ## city2stl — OSM city model, heights, registration
 
@@ -214,7 +224,7 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
 | App capability | App module | Library call |
 |---|---|---|
 | DEM fetch | `app/server/routers/terrain.py` | `geo2stl/dem.py::fetch_dem`, `geo2stl/dem_payload.py::make_dem_payload`, `geo2stl/processing.py::upsample_dem` |
-| DEM sources list | `app/server/routers/terrain.py`, `app/server/routers/settings.py` | `geo2stl/dem_sources.py::DEM_SOURCE_INFO`, `geo2stl/dem_sources.py::default_dem_source` |
+| DEM sources list | `app/server/routers/terrain.py`, `app/server/routers/settings.py` | `geo2stl/dem_registry.py::DEM_SOURCES`, `geo2stl/dem_sources.py::default_dem_source` |
 | Composite DEM | `app/server/routers/composite.py` | `geo2stl/dem.py::fetch_layer_data`, `geo2stl/water_layers.py::register_water_layer_sources`, `city2stl/fetch.py::fetch_osm_lakes`, `numpy2stl/src/numpy2stl/raster/burn.py::burn_polygons` |
 | Projection | `app/server/routers/terrain.py`, `app/server/core/export/export_params.py` | `geo2stl/projections.py::project_grid`, `geo2stl/projections.py::project_water_arrays`, `geo2stl/projections.py::project_rgb_image` |
 | Projection metadata | `app/server/routers/settings.py` | `geo2stl/proj/info.py::get_projection_info` |

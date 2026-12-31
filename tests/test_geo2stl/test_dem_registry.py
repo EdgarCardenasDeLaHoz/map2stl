@@ -34,13 +34,16 @@ def test_every_known_id_is_registered():
     assert all(isinstance(s, DemSource) for s in DEM_SOURCES.values())
 
 
-def test_dem_source_info_view_equals_the_pinned_table():
-    assert dem.DEM_SOURCE_INFO == PINNED_INFO
-    assert list(dem.DEM_SOURCE_INFO) == list(PINNED_INFO)
+def test_registry_carries_the_pinned_metadata():
+    """The old DEM_SOURCE_INFO table (retired in step 5) is exactly what the registry holds."""
+    got = {s.id: {"label": s.label, "arcsec": s.arcsec, "native_resolution_m": s.resolution_m}
+           for s in DEM_SOURCES.values()}
+    assert got == PINNED_INFO
+    assert list(got) == list(PINNED_INFO)
 
 
-def test_regional_sources_view_is_the_idee_module():
-    assert dem.REGIONAL_SOURCES == (idee_mdt,)
+def test_the_retired_views_are_gone():
+    assert not hasattr(dem, "DEM_SOURCE_INFO") and not hasattr(dem, "REGIONAL_SOURCES")
 
 
 def test_every_cache_namespace_is_declared():
