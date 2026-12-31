@@ -20,6 +20,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from geo2stl import settings as _settings
+
 #: map2stl/ — registration -> city2stl -> map2stl
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ALIGN_TOOL = REPO_ROOT / "tools" / "align_tool"
@@ -40,4 +42,4 @@ def ground_truth_dir() -> Path:
 WATER_CACHE = ALIGN_TOOL / "data" / "water_cache"
 #: Raw OSM elements and DEM tiles cached by the street placement.
 STREET_CACHE = ALIGN_TOOL / "cache" / "street_place"
-H5_ROOT = Path(os.environ.get("STRM_H5_ROOT") or MAPS_ROOT / "strm_h5")
+H5_ROOT = Path(_settings.current().h5_root or MAPS_ROOT / "strm_h5")

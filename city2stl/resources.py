@@ -28,6 +28,7 @@ import os
 import time
 from pathlib import Path
 
+from geo2stl import settings as _settings
 from geo2stl.cache import unlock_fd
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ gpu_lock_fd: int | None = None
 def _try_gpu_lock() -> bool:
     """Take the machine-wide GPU lock without blocking; True when this process holds it."""
     global gpu_lock_fd
-    if gpu_lock_fd is not None or os.environ.get("MAP2STL_GPU_LOCK", "").lower() == "off":
+    if gpu_lock_fd is not None or _settings.current().gpu_lock_off:
         return True
     from geo2stl.cache import try_lock_fd  # lazy: startup numpy via geo2stl.cache
     GPU_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +224,7 @@ def scratch_guard(gpu_gb: float | None = None, ram_gb: float = HEAVY_JOB_MIN_FRE
         cv2.setNumThreads(0)
     except ImportError:
         pass
-    if os.environ.get("MAP2STL_SKIP_RESOURCE_WAIT") == "1":
+    if _settings.current().skip_resource_wait:
         gpu_gb = None
     else:
         wait_for_ram(ram_gb)

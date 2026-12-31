@@ -106,7 +106,7 @@ for as long as it is used, and does it inside a synced folder.
    `MAP2STL_DB_PATH`, the usage override, `MICROPOLITAN_STL_DIR` and `H5_SRTM_ROOT` keep their
    current names and semantics; only their fallbacks change, from repository-relative or sibling
    paths to `DATA_DIR` subdirectories.
-3. **Replaced by [F-CONFIG](F-CONFIG-one-settings-module.md)** (decided 2026-12-30): the settings object is F-CONFIG's stdlib-dataclass registry (`geo2stl/settings.py`, `app/server/settings.py::AppSettings`), not a `pydantic-settings` class. This plan only adds its `.env`, per-PC config-file and `DATA_DIR` fallback layers as registry rows.
+3. **Replaced by [F-CONFIG](../done/F-CONFIG-one-settings-module.md)** (decided 2026-12-30): the settings object is F-CONFIG's stdlib-dataclass registry (`geo2stl/settings.py`, `app/server/settings.py::AppSettings`), not a `pydantic-settings` class. This plan only adds its `.env`, per-PC config-file and `DATA_DIR` fallback layers as registry rows.
 4. **Migrate on first run**: if `DATA_DIR` is empty and the repository holds a `data.db`, `cache/`,
    `output/` or the two JSON files, move them and log one line per move. Never copy the 12 GB
    cache; either move it, or leave it and record the old root as a read-only secondary cache.

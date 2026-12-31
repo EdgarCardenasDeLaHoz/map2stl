@@ -23,6 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
+from app.server import settings as _settings
+
 logger = logging.getLogger(__name__)
 
 KINDS = {".3mf": "3mf", ".stl": "stl", ".gcode": "gcode"}
@@ -38,9 +40,9 @@ def _default_dirs() -> list[Path]:
 
 def get_gcode_dirs() -> list[Path]:
     """Tile folders: ``MAP2STL_GCODE_DIRS`` if set, else ``<3D Maps>/Map_files``."""
-    env = os.environ.get("MAP2STL_GCODE_DIRS", "").strip()
+    env = _settings.current().gcode_dirs
     if env:
-        return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+        return list(env)
     return [_MAP2STL_DIR.parent.parent / "Map_files"]
 
 
@@ -52,9 +54,9 @@ FOLDER_ALIASES = {"NorthNJ": "North Jersey", "Ibera": "Iberia",
 
 def get_printed_dirs() -> list[Path]:
     """Folders to scan: ``MAP2STL_PRINTED_DIRS`` if set, else ``<3D Maps>/Final3mf``."""
-    env = os.environ.get("MAP2STL_PRINTED_DIRS", "").strip()
+    env = _settings.current().printed_dirs
     if env:
-        return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+        return list(env)
     return _default_dirs()
 
 

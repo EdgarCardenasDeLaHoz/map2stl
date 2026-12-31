@@ -37,6 +37,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 
+from app.server import settings as _settings
 from app.server.core.city.skyline_runs import REPORT_ROOTS as _ROOTS
 from skyline.report_index import parse_pano_rows, read_sidecar, seed_source, stat
 from skyline.tier_display import (
@@ -70,7 +71,7 @@ def _default_registration_roots() -> dict[str, Path]:
     (relative paths resolve against ``Code/``).  A root that does not exist is simply
     skipped by the scan.
     """
-    env = os.environ.get("MAP2STL_REGISTRATION_REPORT_ROOTS") or os.environ.get("STRM2STL_REGISTRATION_REPORT_ROOTS")
+    env = _settings.current().registration_report_roots
     if env:
         out = {}
         for part in env.split(";"):

@@ -66,8 +66,8 @@ def test_one_tile_ocean_other_land(monkeypatch):
     assert (out[:, 0] == 0).all() and (out[:, -1] == 50).all()
 
 
-def test_fetch_bbox_image_uses_aws_and_falls_back(monkeypatch, tmp_path):
-    monkeypatch.delenv("MAP2STL_TEST_MODE", raising=False)
+def test_fetch_bbox_image_uses_aws_and_falls_back(monkeypatch, tmp_path, settings_override):
+    settings_override(test_mode=False)
     monkeypatch.setattr(sat, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(sat, "_from_finer_cache", lambda *a, **k: None)
     args = (37.1873, 37.1693, -3.5780, -3.6093)

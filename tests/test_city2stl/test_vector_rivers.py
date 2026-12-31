@@ -234,11 +234,11 @@ def _context(vector: bool) -> ExportContext:
 
 
 @pytest.fixture
-def synthetic_rivers(monkeypatch):
+def synthetic_rivers(monkeypatch, settings_override):
     monkeypatch.setitem(wl.RIVER_FETCH, "hydrorivers",
                         lambda n, s, e, w, opts: wl.drop_shallow_reaches(
                             _reaches(), float(opts.get("min_depth_m", 0.0))))
-    monkeypatch.setenv("MAP2STL_CITY_CACHE", "0")
+    settings_override(city_cache=False)
 
 
 class TestVectorExport:

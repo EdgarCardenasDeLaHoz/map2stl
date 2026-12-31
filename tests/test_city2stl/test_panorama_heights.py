@@ -92,11 +92,11 @@ def test_row_without_footprint_and_empty_layer():
     assert out["features"] == [] and summary["skipped"] == {"no_match": 1}
 
 
-def test_load_rows_resolves_name_folder_and_file(tmp_path, monkeypatch):
+def test_load_rows_resolves_name_folder_and_file(tmp_path, monkeypatch, settings_override):
     report = tmp_path / "Demo_v1_skyline_report"
     report.mkdir()
     (report / "heights.json").write_text(json.dumps({"buildings": [_row(0, 0), "junk"]}), "utf-8")
-    monkeypatch.setenv("MAP2STL_SKYLINE_REPORTS", str(tmp_path))
+    settings_override(skyline_reports=tmp_path)
     for spec in ("Demo_v1", "Demo_v1_skyline_report", report, report / "heights.json"):
         assert len(load_rows(spec)) == 1
     with pytest.raises(FileNotFoundError):

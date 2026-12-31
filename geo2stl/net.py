@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from geo2stl import cache as _geo_cache
+from geo2stl import settings as _settings
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ def policy_for(host_or_url: str) -> HostPolicy:
 
 
 def is_offline() -> bool:
-    return os.environ.get(OFFLINE_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+    return _settings.current().offline
 
 
 def _under_pytest() -> bool:
@@ -100,7 +101,7 @@ def _retries(policy: HostPolicy) -> int:
 
 # --- budgets -------------------------------------------------------------------------------
 def usage_path() -> Path:
-    env = os.environ.get("MAP2STL_NET_USAGE_FILE")
+    env = _settings.current().net_usage_file
     return Path(env) if env else _geo_cache.CACHE_ROOT / "net_usage.json"
 
 

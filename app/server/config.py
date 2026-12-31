@@ -9,9 +9,9 @@ them across files.
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 
+from app.server import settings as _settings
 from geo2stl import cache as _geo_cache
 from geo2stl import opentopo as _opentopo
 
@@ -21,7 +21,7 @@ _log = logging.getLogger(__name__)
 # Test mode
 # ---------------------------------------------------------------------------
 
-TEST_MODE: bool = os.environ.get("MAP2STL_TEST_MODE", "0") == "1"
+TEST_MODE: bool = _settings.current().test_mode
 
 # ---------------------------------------------------------------------------
 # Filesystem paths
@@ -52,9 +52,7 @@ EE_CACHE_DIR = _geo_cache.CACHE_ROOT / "ee"
 #   ├── Code/                       <- _PROJECT_ROOT
 #   └── Cities/micropolitan/_extracted/
 # The pre-rename variable (STRM2STL_*) is still honoured.
-_MICROPOLITAN_ENV = (os.environ.get("MAP2STL_MICROPOLITAN_DIR")
-                     or os.environ.get("STRM2STL_MICROPOLITAN_DIR")
-                     or "../Cities/micropolitan/_extracted")
+_MICROPOLITAN_ENV = _settings.current().micropolitan_dir or "../Cities/micropolitan/_extracted"
 MICROPOLITAN_STL_DIR: Path = (_PROJECT_ROOT / _MICROPOLITAN_ENV).resolve()
 
 # ---------------------------------------------------------------------------
@@ -87,7 +85,7 @@ OPENTOPO_DATASETS: dict[str, dict] = _opentopo.OPENTOPO_DATASETS
 # Future: if the h5 file is absent, fall back to OpenTopography SRTMGL3 API
 # (same 90m SRTM3 data) or Google Earth Engine (SRTM/NASADEM, higher resolution
 # possible).  See docs/plans/README.md for the roadmap.
-_STRM_H5_ENV = os.environ.get("STRM_H5_ROOT")
+_STRM_H5_ENV = _settings.current().library.h5_root
 H5_SRTM_ROOT: str | None = (
     _STRM_H5_ENV if _STRM_H5_ENV else str((_PROJECT_ROOT / ".." / "strm_h5").resolve())
 )

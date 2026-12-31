@@ -9,9 +9,8 @@ from app.server.server import app
 
 
 @pytest.fixture
-def usage_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("MAP2STL_USAGE_DIR", str(tmp_path))
-    monkeypatch.delenv("MAP2STL_USAGE_LOG", raising=False)
+def usage_dir(tmp_path, monkeypatch, settings_override):
+    settings_override(usage_dir=str(tmp_path), usage_log=True)
     return tmp_path
 
 
@@ -42,18 +41,18 @@ def test_secret_values_are_scrubbed(usage_dir):
     assert [r["value"] for r in _lines(usage_dir)] == ["[redacted]", "[redacted]", "1000"]
 
 
-def test_bad_batches_are_refused_and_the_switch_disables(usage_dir, monkeypatch):
+def test_bad_batches_are_refused_and_the_switch_disables(usage_dir, monkeypatch, settings_override):
     c = TestClient(app)
     assert c.post("/api/usage", json={"events": "nope"}).status_code == 400
     assert c.post("/api/usage", content=b"not json").status_code == 400
-    monkeypatch.setenv("MAP2STL_USAGE_LOG", "0")
+    settings_override(usage_log=False)
     assert c.post("/api/usage", json={"events": [{"kind": "click"}]}).json()["written"] == 0
     assert not list(usage_dir.glob("*.jsonl"))
 
 
-def test_net_usage_lists_calls_and_budget_warnings(tmp_path, monkeypatch):
+def test_net_usage_lists_calls_and_budget_warnings(tmp_path, monkeypatch, settings_override):
     from geo2stl import net
-    monkeypatch.setenv("MAP2STL_NET_USAGE_FILE", str(tmp_path / "net_usage.json"))
+    settings_override(net_usage_file=str(tmp_path / "net_usage.json"))
     host = "portal.opentopography.org"
     for _ in range(net.POLICIES[host].daily_budget + 1):
         net._count_and_check_budget(host, net.POLICIES[host], "https://" + host + "/x")

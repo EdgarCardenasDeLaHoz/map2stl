@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 from itertools import product as _product
 from pathlib import Path
 
 import numpy as np
 
+from geo2stl import settings as _settings
 from geo2stl.dem_sources import DEM_SOURCE_INFO
 from geo2stl.opentopo import fetch_opentopo_dem
 from geo2stl.projections import fit_grid
@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 # geo2stl must not import from app.server (the dependency runs the other way),
 # so the fallback is duplicated here rather than shared. Keep both in sync.
 # dem_h5.py -> geo2stl -> map2stl -> Code -> "3D Maps"; strm_h5 sits beside Code.
-_H5_SRTM_ROOT: str | None = os.environ.get("STRM_H5_ROOT") or str(
+_H5_SRTM_ROOT: str | None = _settings.current().h5_root or str(
     (Path(__file__).resolve().parents[3] / "strm_h5").resolve()
 )
 _H5_SRTM_FILE: Path | None = (

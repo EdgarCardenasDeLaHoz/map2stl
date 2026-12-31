@@ -40,12 +40,12 @@ def _write_summary(root, stamp, results):
 
 
 @pytest.fixture
-def bench(tmp_path, monkeypatch):
+def bench(tmp_path, monkeypatch, settings_override):
     root = tmp_path / "benchmark"
     monkeypatch.setattr(bm_geo, "BENCHMARK_ROOT", root)
     monkeypatch.setattr(bs.bm, "benchmark_runs", lambda: tmp_path / "local")
     monkeypatch.setattr(bs, "_RUNS", tmp_path)
-    monkeypatch.setenv("MAP2STL_BENCHMARK_SCORES_DIR", str(tmp_path / "scores"))
+    settings_override(benchmark_scores_dir=str(tmp_path / "scores"))
     monkeypatch.setattr(bm_geo, "REGIONS", {"miami": "usgs_3dep_ept", "boston": "usgs_3dep_ept"})
     _write_summary(root, "2026-10-20_0900", [_result("miami", 9.0)])
     _write_summary(

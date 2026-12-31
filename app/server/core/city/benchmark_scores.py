@@ -22,12 +22,12 @@ from __future__ import annotations
 import importlib
 import json
 import logging
-import os
 import re
 import threading
 import time
 from pathlib import Path
 
+from app.server import settings as _settings
 from geo2stl import google_usage
 from skyline import benchmark as bm
 from skyline import benchmark_geometry as bm_geo
@@ -50,7 +50,7 @@ _lock = threading.Lock()
 
 def scores_dir() -> Path:
     """Where the page's own scorings are kept (``MAP2STL_BENCHMARK_SCORES_DIR`` overrides)."""
-    env = os.environ.get("MAP2STL_BENCHMARK_SCORES_DIR")
+    env = _settings.current().benchmark_scores_dir
     return Path(env) if env else bm_geo.BENCHMARK_ROOT / "scores"
 
 
