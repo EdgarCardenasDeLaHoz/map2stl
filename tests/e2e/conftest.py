@@ -56,7 +56,7 @@ def _seed_regions(url: str) -> None:
     for region in SEED_REGIONS:
         req = Request(f"{url}/api/regions", data=json.dumps(region).encode(),
                       headers={"Content-Type": "application/json"}, method="POST")
-        urlopen(req, timeout=10).read()
+        urlopen(req, timeout=30).read()
 
 
 def _run_uvicorn(*, test_mode: bool) -> Iterator[str]:
@@ -89,16 +89,18 @@ def _run_uvicorn(*, test_mode: bool) -> Iterator[str]:
             env=env,
         )
         url = f"http://127.0.0.1:{port}"
-        deadline = time.time() + 30
+        # A cold CI runner can take well over a second to answer the first request, and a
+        # read that times out raises TimeoutError, not URLError: retry on both.
+        deadline = time.time() + 90
         while time.time() < deadline:
             try:
-                urlopen(f"{url}/api/regions", timeout=1)
+                urlopen(f"{url}/api/regions", timeout=5)
                 break
-            except URLError:
-                time.sleep(0.3)
+            except (URLError, TimeoutError, ConnectionError):
+                time.sleep(0.5)
         else:
             proc.terminate()
-            raise RuntimeError("uvicorn did not become ready in 30s")
+            raise RuntimeError("uvicorn did not become ready in 90s")
 
         try:
             _seed_regions(url)

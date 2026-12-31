@@ -13,7 +13,9 @@ from fastapi.responses import JSONResponse
 from geo2stl.errors import Map2stlError
 
 
-async def map2stl_error_handler(_request: Request, exc: Map2stlError) -> JSONResponse:
+async def map2stl_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    # Starlette types handlers as taking any Exception; it only calls this one for Map2stlError.
+    assert isinstance(exc, Map2stlError)
     msg = str(exc)
     return JSONResponse(status_code=exc.http_status,
                         content={"error": msg, "detail": msg, "code": type(exc).__name__})

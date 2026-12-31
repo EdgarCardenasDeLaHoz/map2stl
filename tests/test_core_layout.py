@@ -10,7 +10,7 @@ import app.server.core as core_pkg
 CORE = Path(__file__).resolve().parents[1] / "app" / "server" / "core"
 
 #: Shared infrastructure that stays at the root of core/ for good.
-ROOT_MODULES = {"jobs", "inflight", "validation", "responses", "onedrive_check"}
+ROOT_MODULES = {"jobs", "inflight", "validation", "responses", "onedrive_check", "errors"}
 
 #: Flat modules still waiting to move into a subpackage. Each F-CORESPLIT step removes its
 #: modules from this set; the test fails if a module appears or leaves without the set changing.
