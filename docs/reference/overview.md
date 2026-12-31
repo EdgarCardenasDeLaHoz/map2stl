@@ -14,11 +14,16 @@ What the pieces are and how a request moves through them. Detail lives in the li
 
 ```mermaid
 flowchart LR
-    UI["Browser<br/>Vue shell + ES modules"] -->|"fetch /api/*"| R["app/server/routers/"]
-    SDK["app/session/<br/>TerrainSession"] -->|HTTP| R
-    R --> CORE["app/server/core/"]
+    UI["Browser<br/>Vue shell + ES modules"] -->|"fetch /api/*"| R["app/server/routers"]
+    SDK["app/session<br/>TerrainSession"] -->|HTTP| R
+    R --> CORE["app/server/core<br/>registration, dem, city,<br/>export, storage"]
+    R --> DEF["app/defaults.py<br/>region defaults"]
+    SDK -.->|"fallback"| DEF
+    CORE --> SKY["skyline, photo_label<br/>photo and skyline heights"]
     CORE --> C2S["city2stl<br/>city model, heights,<br/>registration, roofs"]
-    CORE --> G2S["geo2stl<br/>DEM, OSM, imagery,<br/>water, cache"]
+    CORE --> G2S["geo2stl<br/>DEM, OSM, imagery,<br/>water, cache, net.py"]
+    SKY --> C2S
+    SKY --> G2S
     C2S --> G2S
     C2S --> N2S["numpy2stl<br/>geo-free mesh maths"]
     G2S --> N2S
@@ -160,7 +165,7 @@ check. `tests/test_net_guard.py` fails on any raw `requests.get/post/head`, `url
 
 ```mermaid
 flowchart LR
-    G2S["geo2stl"] --> DEM["Elevation<br/>Copernicus DEM on AWS (default)<br/>OpenTopography (key)<br/>IDEE MDT (Spain)"]
+    G2S["geo2stl<br/>net.py: every download"] --> DEM["Elevation<br/>Copernicus DEM on AWS (default)<br/>OpenTopography (key)<br/>IDEE MDT (Spain)"]
     G2S --> MAP["Map features<br/>Overpass / OpenStreetMap<br/>Nominatim (place search)"]
     G2S --> WAT["Water and borders<br/>HydroSHEDS, Natural Earth"]
     G2S --> IMG["Imagery and land cover<br/>Esri World Imagery<br/>ESA WorldCover (AWS)<br/>Earth Engine (sign-in)"]
@@ -230,13 +235,11 @@ stateDiagram-v2
     Edit --> Extrude : switchView('model')
     Extrude --> Explore : switchView('map')
     state Edit {
-        [*] --> dem
-        dem --> water : switchDemSubtab
-        water --> landcover
-        landcover --> satellite
-        satellite --> combined
-        combined --> cities
-        cities --> compare
+        [*] --> layers
+        layers --> combined : switchDemSubtab
+        layers --> compare
+        combined --> layers
+        compare --> layers
     }
 ```
 

@@ -9,11 +9,31 @@ to `map2stl/`; numpy2stl paths are under `numpy2stl/src/numpy2stl/`.
 
 ## Layering
 
-```
-app/ (server, client, session SDK)
-  └─► city2stl/  (OSM city model, building heights, registration against OSM)
-  └─► geo2stl/   (lat/lon → rasters: DEM, imagery, water, projections, disk cache)
-        └─► numpy2stl  (geo-free meshes, rasters, STL/OBJ/3MF I/O, registration core)
+Package dependencies (an arrow means "imports"; the contracts below are the forbidden directions):
+
+```mermaid
+flowchart TD
+    TOOLS["tools"] --> SDK
+    TOOLS --> PATHS["app/paths.py"]
+    TOOLS --> LIBS
+    SDK["app/session SDK"] --> DEF["app/defaults.py"]
+    SDK --> LIBS
+    SDK -. "HTTP" .-> R
+    R["app/server/routers"] --> CORE["app/server/core"]
+    R --> DEF
+    R --> LIBS
+    CORE --> DEF
+    CORE --> PATHS
+    CORE --> LIBS
+    subgraph LIBS ["libraries, never import app"]
+        PL["photo_label"] --> SKY["skyline"]
+        PL --> C2S
+        SKY --> C2S["city2stl"]
+        SKY --> G2S
+        C2S --> G2S["geo2stl"]
+        C2S --> N2S["numpy2stl"]
+        G2S --> N2S
+    end
 ```
 
 - **One-way.** `app → city2stl / geo2stl → numpy2stl`; a library never imports `app`, and

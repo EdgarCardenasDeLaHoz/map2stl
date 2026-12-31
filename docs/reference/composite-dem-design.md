@@ -50,6 +50,7 @@ flowchart LR
     C["city Δ × w"] --> ADD
     L["landcover Δ × w"] --> ADD
     S["satellite Δ × w"] --> ADD
+    T["trails Δ × w"] --> ADD
     ADD --> OUT["composite_dem"]
 ```
 

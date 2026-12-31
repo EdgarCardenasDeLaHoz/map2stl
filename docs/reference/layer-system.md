@@ -35,9 +35,11 @@ flowchart LR
         S6["trailsSourceCanvas"]
         S7["meshSourceCanvas"]
         S8["compositeDemSourceCanvas"]
+        S9["bordersSourceCanvas"]
+        S10["finalHeightSourceCanvas"]
     end
     subgraph Buffers ["Layer buffers (hidden, LAYER_CANVAS_IDS)"]
-        B["layer*Canvas x8"]
+        B["layer*Canvas x10"]
     end
     Sources -->|"drawLayerToTarget (letterboxed)"| B
     B -->|"globalAlpha = master x layer opacity, in _layerOrder"| STACK["#stackViewCanvas"]
@@ -143,7 +145,7 @@ sequenceDiagram
     FE->>BE: GET /api/terrain/satellite
     BE->>BE: sat2stl.fetch_satellite_tiles → imagery.fetch_rgb
     BE->>BE: choose_zoom(dim) from bbox diagonal / dim
-    BE->>ESRI: fetch_tile (≤ 64 tiles per side, disk-cached)
+    BE->>ESRI: fetch_tile via geo2stl.net (≤ 64 tiles per side, disk-cached)
     BE->>BE: stitch_tiles, Mercator → plate carrée, resize
     BE-->>FE: {image: base64 JPEG, bbox}
     FE->>FE: appState.satImgSourceCanvas
@@ -208,7 +210,7 @@ sequenceDiagram
     participant USFS as USFS EDW
     FE->>BE: GET /api/terrain/trails
     BE->>OSM: piste + path/footway tags in bbox
-    BE->>USFS: TrailNFSPublish in bbox (US only)
+    BE->>USFS: TrailNFSPublish in bbox via geo2stl.net (US only)
     BE-->>FE: {ski_grid, hiking_grid, area masks, ski_difficulty_grid, counts, sources}
     FE->>FE: appState.trailsSourceCanvas, appState.lastTrailsData
 ```

@@ -50,7 +50,7 @@ flowchart LR
     CORE["core/<br/>state, events, api"] --> DEM["dem/<br/>loader, main"]
     CORE --> LAYERS["layers/<br/>stack, composite, city, water"]
     CORE --> MAP["map/<br/>globe, bbox"]
-    DEM --> EXPORT["export/<br/>viewer, handlers"]
+    DEM --> EXPORT["export/<br/>viewer package, handlers"]
     LAYERS --> UI["ui/<br/>views, presets, curves"]
     MAP --> REGIONS["regions/"]
     UI --> EVENTS["events/<br/>wiring"]
@@ -268,6 +268,8 @@ Not part of `main.js`; each owns its page.
 
 ```mermaid
 flowchart LR
+    DEFS["loadServerDefaults()<br/>GET /api/settings/default"] --> DV["appState.defaults<br/>read by _dv()"]
+    DV -.-> APPLY
     INIT2["initPresetProfiles()"] --> LOAD["Load from localStorage"]
     LOAD --> MIG["_migratePreset(preset)<br/>fill from built-in defaults<br/>_version: PRESET_VERSION"]
     MIG --> READY["Presets ready"]

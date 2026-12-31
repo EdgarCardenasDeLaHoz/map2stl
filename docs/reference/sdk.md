@@ -12,7 +12,7 @@ How the notebooks, the Python session client and the backend routes connect.
 
 - **An SDK over the HTTP server, not the pipeline.**
   - `start()` launches a uvicorn subprocess; almost every method then calls the same REST routes the browser uses (`TerrainSession._api_request`).
-  - Top-level imports: only `app.server.config` constants and `geo2stl.geo` helpers (`bbox_size_m`, `bbox_diagonal_km`). No mesh code; nothing on the browser render path touches this file.
+  - Top-level imports: only `geo2stl.geo` helpers (`bbox_size_m`, `bbox_diagonal_km`) and `geo2stl.opentopo.get_api_key`; `app.defaults.region_defaults` and the `city2stl` imports below are lazy. No mesh code; nothing on the browser render path touches this file.
   - Why: its size and name make it look like the core; tracing the pipeline through it is a dead end. See [architecture decision "TerrainSession is an SDK, not the pipeline"](../decisions/architecture.md#2026-08-26--terrainsession-is-an-sdk-not-the-pipeline).
 - **Exceptions that run in-process** (lazy imports, no server round-trip):
   - Building heights: `fetch_building_heights` uses `city2stl.height` providers directly (see [height-providers.md](height-providers.md))
@@ -48,6 +48,7 @@ sequenceDiagram
 
     NB->>S: start()
     S->>API: server boots (uvicorn subprocess)
+    S->>API: GET /api/settings/default (else app.defaults)
     NB->>S: regions() / select()
     S->>API: GET /api/regions, /api/regions/{name}/settings
     NB->>S: fetch_dem()

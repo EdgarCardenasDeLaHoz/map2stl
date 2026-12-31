@@ -55,7 +55,7 @@ There is one state object, reached two ways. Which object backs it depends on th
 
 ```mermaid
 sequenceDiagram
-    participant V as vue-main.js
+    participant V as main-vue.ts (vue-main bundle)
     participant M as main.js modules
     participant S as state.js Proxy
     participant P as Pinia store
