@@ -97,7 +97,7 @@ Runs last of the code plans, as one agent (see [F-ARCH2-execution-order](../acti
    ([F-IMPORTS](F-IMPORTS-import-structure.md)), `test_bbox_conventions.py`
    ([F-BBOX](../active/F-BBOX-one-bbox-type.md) 9), `test_audit_broad_except.py`
    ([F-ERRORS](../active/F-ERRORS-explicit-errors.md) 1), `test_settings_guard.py` and `test_settings_doc.py`
-   ([F-CONFIG](../active/F-CONFIG-one-settings-module.md) 9–10), `test_core_layout.py`
+   ([F-CONFIG](../done/F-CONFIG-one-settings-module.md) 9–10), `test_core_layout.py`
    ([F-CORESPLIT](F-CORESPLIT-core-subpackages.md)), `test_cache_table_doc.py`
    ([F-CACHEREG](F-CACHEREG-one-cache-registry.md) 6). A plan that later adds another flat guard
    adds its name to this tuple in the same commit. Tests of `scripts/` tooling that are not
