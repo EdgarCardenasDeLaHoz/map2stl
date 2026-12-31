@@ -74,6 +74,4 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 
 ## Progress (2026-12-31)
 
-- Done: 1 (inventory script, `docs/reference/broad-excepts.md`), 2–3 (hierarchy, 33 classes re-parented, status per class tested), 4 (handler), 5 (ruff `BLE`, baseline noqa), 8 (`geo2stl`), 9 outside `city2stl/height/`, 10 (`app/session`, `tools`, `app/server/server.py`), 12 (docs, decision entry).
-- Open: 6 and 7 (`app/server` routers and core silent sites; the `unreviewed (F-ERRORS)` markers still left under `app/server`), 9 for `city2stl/height/**`, 11 (`skyline`, `photo_label`; drop their BLE ignores). Regenerate the inventory (`scripts/audit_broad_except.py --write`) after each.
-- The plan moves to `done/` when no `unreviewed (F-ERRORS)` marker is left.
+- Done: every step, 1–12 (11 in two passes: the BLE exemption dropped, then the silent handlers logged or narrowed). No `unreviewed (F-ERRORS)` marker is left; `docs/reference/broad-excepts.md` counts 0.

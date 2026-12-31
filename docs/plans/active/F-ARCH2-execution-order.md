@@ -60,14 +60,14 @@ Every batch ends with the full suite, run once in the main thread, never by the 
 | 45a | APICONTRACT 10a (one job API; added 2026-12-31) | — | |
 | 45b | APICONTRACT 10b (HTTP method semantics; added 2026-12-31), then APICONTRACT 11 (docs) | — | |
 | 46 | ERRORS 5 (ruff baseline, mechanical, alone) | — | ✓ done 2026-12-31 |
-| 47 | ERRORS 6a | ERRORS 7a | |
-| 48 | ERRORS 6b | ERRORS 7b | |
-| 49 | ERRORS 6c | ERRORS 7c | |
-| 50 | ERRORS 6d | ERRORS 7d | |
-| 51 | ERRORS 6e | ERRORS 8 (`geo2stl`, one module group per agent; repeat the batch until done) | |
-| 52 | ERRORS 9 (`city2stl`, one area per agent, two at a time; repeat until done) | — | partly: ERRORS 9 outside `height/` ✓ 2026-12-31 |
+| 47 | ERRORS 6a | ERRORS 7a | ✓ done 2026-12-31 |
+| 48 | ERRORS 6b | ERRORS 7b | ✓ done 2026-12-31 |
+| 49 | ERRORS 6c | ERRORS 7c | ✓ done 2026-12-31 |
+| 50 | ERRORS 6d | ERRORS 7d | ✓ done 2026-12-31 |
+| 51 | ERRORS 6e | ERRORS 8 (`geo2stl`, one module group per agent; repeat the batch until done) | ✓ done 2026-12-31 |
+| 52 | ERRORS 9 (`city2stl`, one area per agent, two at a time; repeat until done) | — | ✓ done 2026-12-31 |
 | 53 | ERRORS 10 | — | ✓ done 2026-12-31 |
-| 54 | ERRORS 11, then 12 | — | |
+| 54 | ERRORS 11, then 12 | — | ✓ done 2026-12-31 |
 | 55 | PYRIGHT 2 (`geo2stl`) | — | |
 | 56 | PYRIGHT 3 (pre-push) | — | |
 | 57 | PYRIGHT 4 (`city2stl`) | — | |

@@ -29,7 +29,6 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-VUECITY](active/F-VUECITY-city-engine.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | city overlay, render and fetch into Vue |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
 | [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
-| [F-ERRORS](active/F-ERRORS-explicit-errors.md) | steps 1–5, 8, 10, 12 done; 9 and 11 partly (2026-12-31) | steps 6–7 (`app/server`), 9 `city2stl/height/`, 11 skyline/photo_label |
 | [F-FRAME](active/F-FRAME-projected-frame.md) | approved 2026-10-17 | P0, P1, P6 mockups done; paused for F-DETAIL |
 | [F-DETAIL](active/F-DETAIL-survey-detail.md) | in progress 2026-10-17 | D1-D5 built and exported on Granada; roof results cached on disk (cold 124 s, warm 3.4 s); open faults in issues.md |
 | [F-ARCH](active/F-ARCH-consolidation.md) | mostly done (steps 1–9, 12, 13, two-stage pipeline) | the leftover rows listed under Architecture below |
