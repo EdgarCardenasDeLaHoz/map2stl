@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from app.server.core.defaults import REGION_DEFAULTS
+from app.defaults import REGION_DEFAULTS
 
 _EXPORT_DEFAULTS = REGION_DEFAULTS["export"]
 

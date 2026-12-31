@@ -19,9 +19,9 @@ router = APIRouter(tags=["settings"])
 
 
 def _default_region_settings(bbox=None, model_height: float | None = None) -> dict:
-    """Return the grouped region settings defaults (``core/defaults.py``; for the region box
+    """Return the grouped region settings defaults (``app/defaults.py``; for the region box
     *bbox* ``(north, south, east, west)`` when given: its best DEM source)."""
-    from app.server.core.defaults import region_defaults
+    from app.defaults import region_defaults
 
     return region_defaults(bbox, model_height)
 

@@ -23,11 +23,11 @@ _SERVER_DEFAULTS: dict = {}   # base URL -> the server's settings dict, or None 
 def default_settings(base: str | None = None, timeout: float | tuple = (0.5, 2.0)) -> dict:
     """A fresh copy of the region settings defaults.
 
-    The server owns them (``app/server/core/defaults.py``, F-DEFAULTS): with *base* (the
+    The server owns them (``app/defaults.py``, F-DEFAULTS): with *base* (the
     server URL, e.g. ``http://127.0.0.1:9090``) they are read once per process from
     ``GET {base}/api/settings/default`` (*timeout*: connect, read) and remembered, a failed
     read too, so sessions do not retry. With no *base*, or no server answering, the module
-    ``app.server.core.defaults.region_defaults`` is used (same values; ``dem.dem_source`` is
+    ``app.defaults.region_defaults`` is used (same values; ``dem.dem_source`` is
     then resolved at call time). Call ``default_settings.cache_clear()`` to read again.
     """
     import copy
@@ -46,7 +46,7 @@ def default_settings(base: str | None = None, timeout: float | tuple = (0.5, 2.0
             _SERVER_DEFAULTS[base] = got
         if _SERVER_DEFAULTS[base]:
             return copy.deepcopy(_SERVER_DEFAULTS[base])
-    from app.server.core.defaults import region_defaults
+    from app.defaults import region_defaults
 
     return region_defaults()
 

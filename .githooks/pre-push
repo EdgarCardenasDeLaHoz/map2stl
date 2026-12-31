@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the test suites before every push: Python (this repo's and ../numpy2stl's, per
-# pytest.ini) with 6 workers, and at the same time the JS unit tests and eslint.
+# pytest.ini) with 6 workers, and at the same time the JS unit tests, eslint and lint-imports.
 # Enabled by scripts/setup-venv.ps1 (core.hooksPath .githooks).
 #
 # The suites run on a clean checkout of each commit being pushed, not on the working
@@ -103,6 +103,8 @@ run_suites() {  # run_suites <sha>
         # eslint also catches JS syntax errors (it replaced tests/js/syntaxCheck.test.js).
         ( npx vitest run > "$LOG_DIR/vitest.log" 2>&1; echo $? > "$LOG_DIR/vitest.rc" ) &
         ( npx eslint app/client/static/js > "$LOG_DIR/eslint.log" 2>&1; echo $? > "$LOG_DIR/eslint.rc" ) &
+        # Layer contracts ([tool.importlinter] in pyproject.toml), ~seconds.
+        ( "$HOME/.venvs/map2stl/Scripts/lint-imports.exe" > "$LOG_DIR/layers.log" 2>&1; echo $? > "$LOG_DIR/layers.rc" ) &
 
         echo "Running Python test suite..."
         # -n 6 needs pytest-xdist (the dev extra in pyproject.toml).
@@ -112,7 +114,7 @@ run_suites() {  # run_suites <sha>
         wait
         FAILED=0
         [ "$PY_RC" -eq 0 ] || { echo "pre-push: Python tests failed" >&2; FAILED=1; }
-        for step in vitest eslint; do
+        for step in vitest eslint layers; do
             rc=$(cat "$LOG_DIR/$step.rc" 2>/dev/null || echo 1)
             if [ "$rc" -ne 0 ]; then
                 echo "----- $step (failed) -----" >&2

@@ -364,7 +364,7 @@ def test_corrupt_cache_entry_is_refetched(fake):
 
 
 def test_dem_setting_defaults_and_cache_key_are_pinned():
-    """F-DEFAULTS: DEM_SETTING_DEFAULTS is built from core/defaults.py; changing a value
+    """F-DEFAULTS: DEM_SETTING_DEFAULTS is built from app/defaults.py; changing a value
     orphans every cached DEM, so the values and two known keys are pinned."""
     from app.server.core.dem.dem_cache import DEM_SETTING_DEFAULTS, dem_cache_key
     assert DEM_SETTING_DEFAULTS == {

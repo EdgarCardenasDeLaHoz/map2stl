@@ -96,6 +96,7 @@ dev = [
     "pytest-playwright>=0.7",     # tests/e2e fixtures
     "httpx>=0.28",
     "ruff>=0.4",
+    "import-linter>=2.1",         # layer contracts: lint-imports ([tool.importlinter])
     "nbstripout>=0.7",            # git clean filter for notebooks (.gitattributes)
     "playwright>=1.58",           # tests/e2e (chromium, else the installed Edge)
 ]
@@ -111,3 +112,41 @@ include = ["app*", "geo2stl*", "city2stl*", "skyline*", "photo_label*"]
 [tool.setuptools.package-data]
 "app.client" = ["static/**/*", "templates/**/*"]
 "skyline" = ["data/*.csv"]
+
+[tool.importlinter]
+root_packages = ["app", "city2stl", "geo2stl", "numpy2stl", "skyline", "photo_label", "tools"]
+
+[[tool.importlinter.contracts]]
+name = "Libraries never import app"
+type = "forbidden"
+source_modules = ["geo2stl", "city2stl", "numpy2stl", "skyline", "photo_label"]
+forbidden_modules = ["app"]
+
+[[tool.importlinter.contracts]]
+name = "Routers sit above server core"
+type = "layers"
+layers = ["app.server.routers", "app.server.core"]
+
+[[tool.importlinter.contracts]]
+name = "city2stl does not import skyline or photo_label"
+type = "forbidden"
+source_modules = ["city2stl"]
+forbidden_modules = ["skyline", "photo_label"]
+
+[[tool.importlinter.contracts]]
+name = "geo2stl does not import city2stl"
+type = "forbidden"
+source_modules = ["geo2stl"]
+forbidden_modules = ["city2stl"]
+
+[[tool.importlinter.contracts]]
+name = "numpy2stl stays below every map2stl package"
+type = "forbidden"
+source_modules = ["numpy2stl"]
+forbidden_modules = ["app", "city2stl", "geo2stl", "skyline", "photo_label"]
+
+[[tool.importlinter.contracts]]
+name = "tools do not import the server or client"
+type = "forbidden"
+source_modules = ["tools"]
+forbidden_modules = ["app.server", "app.client"]

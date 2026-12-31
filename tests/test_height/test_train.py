@@ -293,10 +293,10 @@ class TestCheckpointRoundtrip:
 
 class TestCollectTiles:
     def test_unknown_city_is_skipped(self, tmp_path, caplog):
-        from app.server.core.city.height.train import collect_tiles
+        from city2stl.height.tiles import collect_tiles
 
         tile_dir = tmp_path / "tiles"
-        with caplog.at_level("WARNING", logger="app.server.core.city.height.train"):
+        with caplog.at_level("WARNING", logger="city2stl.height.tiles"):
             result = collect_tiles(["UnknownCityXYZ"], tile_dir=tile_dir)
         assert result == []
         assert tile_dir.is_dir()            # created even when nothing is collected
@@ -306,7 +306,20 @@ class TestCollectTiles:
     @pytest.mark.integration  # fetches Copernicus / DLR tiles (~40 s)
     def test_returns_list(self, tmp_path):
         """At minimum, the function returns a list (may be empty without network)."""
-        from app.server.core.city.height.train import collect_tiles
+        from city2stl.height.tiles import collect_tiles
 
         result = collect_tiles(["Barcelona"], tile_dir=tmp_path, tiles_per_city=1)
         assert isinstance(result, list)
+
+
+def test_terrain_session_import_pulls_no_server_modules():
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, app.session.terrain_session; "
+        "bad = sorted(m for m in sys.modules if m == 'app.server' or m.startswith('app.server.')); "
+        "print(bad); sys.exit(1 if bad else 0)"
+    )
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr

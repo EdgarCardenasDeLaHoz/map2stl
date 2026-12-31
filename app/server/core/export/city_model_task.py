@@ -98,6 +98,7 @@ import zipfile
 import numpy as np
 from numpy2stl import write3MF
 
+from app.defaults import REGION_DEFAULTS
 from app.server.core.city.city_data import (
     CITY_MIN_AREA_M2,
     CityAreaTooLarge,
@@ -110,7 +111,6 @@ from app.server.core.city.city_data import (
     with_panorama_heights,
 )
 from app.server.core.city.landmarks import resolve as resolve_landmarks
-from app.server.core.defaults import REGION_DEFAULTS
 from app.server.core.export.export import mesh_terrain_stage
 from app.server.core.export.export_params import ExportContext
 from app.server.core.export.export_tasks import ExportTask, new_pieces_path

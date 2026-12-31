@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from app.server.config import OPENTOPO_API_KEY
+from geo2stl.opentopo import get_api_key
 
 if TYPE_CHECKING:
     from ..terrain_session import TerrainSession
@@ -84,9 +84,9 @@ class _HeightsMixin:
         # Registry of available providers
         _registry = {
             "wsf3d": lambda: WSF3DProvider(),
-            "ndsm": lambda: NDSMProvider(api_key=OPENTOPO_API_KEY),
+            "ndsm": lambda: NDSMProvider(api_key=get_api_key()),
             "copernicus": lambda: CopernicusProvider(),
-            "lidar_3dep": lambda: LiDAR3DEPProvider(api_key=OPENTOPO_API_KEY),
+            "lidar_3dep": lambda: LiDAR3DEPProvider(api_key=get_api_key()),
             "ghsl": lambda: GHSLProvider(),
             "open_buildings": lambda: OpenBuildingsProvider(),
             "google3d": lambda: Google3DProvider(),

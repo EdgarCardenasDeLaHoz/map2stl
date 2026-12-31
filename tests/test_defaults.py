@@ -1,7 +1,7 @@
-"""app/server/core/defaults.py: the one set of region defaults (F-DEFAULTS)."""
+"""app/defaults.py: the one set of region defaults (F-DEFAULTS)."""
 from unittest import mock
 
-from app.server.core.defaults import REGION_DEFAULTS, region_defaults
+from app.defaults import REGION_DEFAULTS, region_defaults
 
 
 def test_returns_a_deep_copy():

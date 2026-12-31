@@ -89,3 +89,4 @@ exports/
 # Visual-regression failures (tests/e2e/test_visual.py)
 tests/e2e/__screenshots__/*.actual.png
 tests/e2e/__screenshots__/*.diff.png
+.import_linter_cache/

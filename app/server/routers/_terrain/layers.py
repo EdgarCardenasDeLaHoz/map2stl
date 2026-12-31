@@ -6,6 +6,7 @@ import numpy as np
 from fastapi import Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from app.defaults import region_defaults
 from app.server.config import (
     H5_SRTM_AVAILABLE as _H5_SRTM_AVAILABLE,
 )
@@ -13,7 +14,6 @@ from app.server.config import (
     OPENTOPO_DATASETS,
     TEST_MODE,
 )
-from app.server.core.defaults import region_defaults
 from app.server.core.responses import error_response
 from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import (

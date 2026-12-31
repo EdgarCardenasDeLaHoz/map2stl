@@ -36,6 +36,9 @@ jobs:
       - name: Lint
         working-directory: map2stl
         run: ruff check .
+      - name: Layers
+        working-directory: map2stl
+        run: lint-imports
       - name: Test
         working-directory: map2stl
         env:

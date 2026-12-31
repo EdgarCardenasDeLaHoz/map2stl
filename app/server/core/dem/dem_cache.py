@@ -57,7 +57,7 @@ DEM_CACHE_SCHEMA_VERSION = 5
 # (routers/terrain.py) and the reader (core/export/export_params.py) resolve missing
 # fields through here, so "absent" means the same thing on both sides.
 def _dem_setting_defaults() -> dict[str, Any]:
-    from app.server.core.defaults import REGION_DEFAULTS
+    from app.defaults import REGION_DEFAULTS
 
     dem, proj = REGION_DEFAULTS["dem"], REGION_DEFAULTS["projection"]
     return {
@@ -102,7 +102,7 @@ _COERCE = {
 def default_source() -> str:
     """The DEM source an absent ``dem_source`` means: what ``/api/settings/default`` gives a
     new region (``defaults.region_defaults``)."""
-    from app.server.core.defaults import region_defaults
+    from app.defaults import region_defaults
     return region_defaults()["dem"]["dem_source"]
 
 

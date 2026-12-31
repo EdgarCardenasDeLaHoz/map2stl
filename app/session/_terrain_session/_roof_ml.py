@@ -299,7 +299,7 @@ class _RoofMLMixin:
         dict with ``best_val_loss``, ``epochs_trained``, ``n_train``,
         ``n_val``, ``checkpoint``.
         """
-        from app.server.core.city.height.train import collect_tiles
+        from city2stl.height.tiles import collect_tiles
         from city2stl.height.train import (
             _DEFAULT_CITIES,
             TrainConfig,

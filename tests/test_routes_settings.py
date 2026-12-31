@@ -63,5 +63,5 @@ def test_default_bad_param_is_422(client):
 
 
 def test_default_route_equals_region_defaults(client, no_key):
-    from app.server.core.defaults import region_defaults
+    from app.defaults import region_defaults
     assert client.get("/api/settings/default").json()["settings"] == region_defaults()

@@ -33,12 +33,24 @@ app/ (server, client, session SDK)
 
   | Subpackage | Modules |
   |---|---|
-  | root | `jobs`, `inflight`, `validation`, `responses`, `onedrive_check`, `defaults` |
+  | root | `jobs`, `inflight`, `validation`, `responses`, `onedrive_check` |
   | `storage/` | `db`, `cache`, `region_tags`, `printed_models` |
   | `dem/` | `dem_store`, `dem_cache`, `tile_store`, `landcover`, `river_lines`, `composite` |
   | `registration/` | `mesh_import`, `plate_registration`, `plate_align`, `photo_solve` |
   | `city/` | `city_data`, `city_fetch_tasks`, `landmarks`, `skyline_runs`, `benchmark_scores`, `height/` |
   | `export/` | `export`, `export_params`, `export_tasks`, `preflight`, `puzzle`, `cut`, `recipe`, `slicer`, `cura_settings`, `frame_params`, `city_model_task`, `terrain_height` |
+- **Layer contracts** are enforced by `lint-imports` (`[tool.importlinter]` in `pyproject.toml`;
+  pre-push hook and the CI "Layers" step). Root packages: app, city2stl, geo2stl, numpy2stl,
+  skyline, photo_label, tools.
+
+  | # | Contract | Type |
+  |---|---|---|
+  | 1 | geo2stl, city2stl, numpy2stl, skyline, photo_label do not import `app` | forbidden |
+  | 2 | `app.server.routers` above `app.server.core` | layers |
+  | 3 | city2stl does not import skyline or photo_label | forbidden |
+  | 4 | geo2stl does not import city2stl | forbidden |
+  | 5 | numpy2stl does not import app, city2stl, geo2stl, skyline, photo_label | forbidden |
+  | 6 | tools do not import `app.server` or `app.client` | forbidden |
 - **Metres per degree are defined once**, in `geo2stl/geo.py::M_PER_DEG_LAT` and
   `geo2stl/geo.py::m_per_deg_lon`.
   - Why → [architecture.md](../decisions/architecture.md), "Metres per degree are defined once,

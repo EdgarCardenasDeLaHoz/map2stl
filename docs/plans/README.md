@@ -20,7 +20,7 @@ _Last updated: 2026-12-30._ The one place for "what's next".
 |---|---|---|
 | [F-ARCH2](active/F-ARCH2-execution-order.md) | approved 2026-12-30; batch order for the plans below | batch 0 |
 | [F-FETCHLAYER](active/F-FETCHLAYER-shared-downloads.md) | approved 2026-12-30 | nDSM reuses the Copernicus reader, then `geo2stl/net.py` |
-| [F-DEFAULTS](active/F-DEFAULTS-server-owned-settings.md) | approved 2026-12-30 (server values win) | `app/server/core/defaults.py` |
+| [F-DEFAULTS](active/F-DEFAULTS-server-owned-settings.md) | approved 2026-12-30 (server values win) | `app/defaults.py` |
 | [F-CACHEPRUNE](active/F-CACHEPRUNE-explicit-cleanup.md) | approved 2026-12-30 | opt-in startup prune |
 | [F-DEMSTORE](active/F-DEMSTORE-persistent-dem-handles.md) | approved 2026-12-30 (disk cache) | write-through handle store |
 | [F-CORESPLIT](active/F-CORESPLIT-core-subpackages.md) | approved 2026-12-30 | layout guard, then `registration/` |
