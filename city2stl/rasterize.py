@@ -93,13 +93,10 @@ def rasterize_city_data(
                 s = s.buffer(pixel_deg * 0.5)
             if not s.is_empty:
                 water_shapes.append(s)
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception:  # noqa: BLE001 reason: one malformed feature is skipped, counted and logged
             skipped["waterways"] += 1
     if water_shapes:
-        try:
-            _burn_over(grid, water_shapes, water_depression_m, bounds)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.warning(f"rasterize waterways failed: {e}")
+        _burn_over(grid, water_shapes, water_depression_m, bounds)
 
     # -- Roads ------------------------------------------------------------
     road_shapes = []
@@ -116,13 +113,10 @@ def rasterize_city_data(
             s = shape(geom).buffer(max(buf_deg, (north - south) / dim * 0.5))
             if not s.is_empty:
                 road_shapes.append(s)
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception:  # noqa: BLE001 reason: one malformed feature is skipped, counted and logged
             skipped["roads"] += 1
     if road_shapes:
-        try:
-            _burn_over(grid, road_shapes, road_depression_m, bounds)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.warning(f"rasterize roads failed: {e}")
+        _burn_over(grid, road_shapes, road_depression_m, bounds)
 
     # -- Buildings --------------------------------------------------------
     # Tallest building wins where footprints overlap (burn mode "max"); the
@@ -140,18 +134,14 @@ def rasterize_city_data(
                 height_m = _DEFAULT_BUILDING_HEIGHT_M
             h = float(height_m) * building_scale
             building_shapes.append((shape(geom), h))
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception:  # noqa: BLE001 reason: one malformed feature is skipped, counted and logged
             skipped["buildings"] += 1
     if building_shapes:
-        try:
-            tmp = burn_polygons([g for g, _ in building_shapes], (dim, dim), bounds=bounds,
-                                values=[h for _, h in building_shapes], mode="max",
-                                dtype=np.float32, fill=-np.inf)
-            # -inf off the footprints: a water / road depression there stays negative.
-            np.maximum(grid, tmp, out=grid)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            skipped["buildings"] += len(building_shapes)
-            logger.warning(f"rasterize buildings failed: {e}")
+        tmp = burn_polygons([g for g, _ in building_shapes], (dim, dim), bounds=bounds,
+                            values=[h for _, h in building_shapes], mode="max",
+                            dtype=np.float32, fill=-np.inf)
+        # -inf off the footprints: a water / road depression there stays negative.
+        np.maximum(grid, tmp, out=grid)
 
     if any(skipped.values()):
         logger.warning("rasterize_city_data skipped features: %s",

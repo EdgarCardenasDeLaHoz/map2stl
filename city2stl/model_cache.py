@@ -167,7 +167,7 @@ def read_polygons(key: str) -> tuple[list, list[dict], dict] | None:
         if len(polys) and (grid > 0).any():
             polys = shapely.set_precision(polys, grid, mode="pointwise")
         return list(polys), got["props"], got["counts"]
-    except Exception as exc:   # a corrupt entry is a miss  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:   # a corrupt entry is a miss  # noqa: BLE001 reason: a corrupt entry is a miss; logged
         logger.warning("city polygon cache %s unreadable: %s", key[:8], exc)
         return None
 

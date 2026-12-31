@@ -380,13 +380,13 @@ def api_refetch(body: dict) -> dict:
     try:
         sem = get_osm_semantic_masks((N, S, E, W), resolution=resolution)
         water = (np.asarray(sem["water"], dtype=bool) * 255).astype(np.uint8)
-    except Exception as exc:  # semantic masks are optional  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # semantic masks are optional  # noqa: BLE001 reason: semantic masks are optional; a blank mask is used, logged
         logger.warning("refetch: water mask failed: %s", exc)
         water = np.zeros_like(osm_u8)
 
     try:
         sat = fetch_sat((N, S, E, W), osm_u8.shape[:2])
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: the satellite image is optional here; a blank image is used, logged
         logger.warning("refetch: satellite failed: %s", exc)
         sat = np.zeros((*osm_u8.shape[:2], 3), dtype=np.uint8)
 

@@ -110,7 +110,7 @@ def _detect_shadows(rgb: np.ndarray) -> np.ndarray:
         v = hsv[:, :, 2].astype(np.float32)
         s = hsv[:, :, 1].astype(np.float32)
         return (v < 80) & (s < 100)
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: optional cv2; falls back to a brightness threshold
         # Fall back: dark pixels (value < 80 in any channel)
         dark = (rgb[:, :, :3].astype(np.float32).mean(axis=2) < 80)
         return dark.astype(bool)
@@ -227,7 +227,7 @@ def _ring_to_footprint_mask(
     try:
         import cv2
         cv2.fillPoly(mask, [pts], 1)
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: optional cv2; falls back to the bounding-box fill
         r0, r1 = pts[:, 1].min(), pts[:, 1].max()
         c0, c1 = pts[:, 0].min(), pts[:, 0].max()
         mask[r0:r1 + 1, c0:c1 + 1] = 1
@@ -405,13 +405,13 @@ def _sobel_gradients(gray: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
         return gx, gy
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: optional cv2; falls back to scipy
         pass
     try:
         from scipy.ndimage import convolve
         kx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float32)
         return convolve(gray, kx), convolve(gray, kx.T)
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: optional scipy; falls back to np.gradient
         return np.gradient(gray, axis=1).astype(np.float32), np.gradient(gray, axis=0).astype(np.float32)
 
 
@@ -626,7 +626,7 @@ def _flow_parallax_rise(
             # Rise ≈ difference between 90th and 10th percentile of flow magnitude
             # inside the footprint: edge/eave pixels shift less than ridge pixels
             return float(max(0.0, np.percentile(fp_flow, 90) - np.percentile(fp_flow, 10)))
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: optional signal; 0.0 means no rise evidence, as for a flat footprint
         pass
     return 0.0
 
@@ -724,7 +724,7 @@ def _roofnet_classify_patch(
             return _SHAPE_LABELS[best_idx], float(probs[best_idx])
         return None, 0.0
 
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional classifier; (None, 0.0) means unclassified and is logged
         logger.debug("RoofNet classify patch failed: %s", exc)
         return None, 0.0
 

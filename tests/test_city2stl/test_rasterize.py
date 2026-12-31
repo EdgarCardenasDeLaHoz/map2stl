@@ -55,3 +55,26 @@ def test_rasterize_null_height_uses_default():
 def test_rasterize_explicit_height_kept():
     grid = _plain_building(25.0)
     assert grid.max() == pytest.approx(25.0, abs=0.01)
+
+
+@pytest.mark.parametrize("layer", ["buildings", "roads", "waterways"])
+def test_burn_failure_raises_instead_of_dropping_the_layer(monkeypatch, layer):
+    """F-ERRORS: a failed burn used to log a warning and return the grid without the layer."""
+    import city2stl.rasterize as rz
+
+    def boom(*a, **k):
+        raise RuntimeError("burn failed")
+
+    monkeypatch.setattr(rz, "burn_polygons", boom)
+    monkeypatch.setattr(rz, "_burn_over", boom)
+    n, s, e, w = 40.001, 40.000, -75.000, -75.001
+    poly = {"type": "Polygon", "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}
+    line = {"type": "LineString", "coordinates": [[w, s], [e, n]]}
+    feat = lambda g: {"type": "FeatureCollection", "features": [  # noqa: E731
+        {"type": "Feature", "properties": {"height_m": 5.0}, "geometry": g}]}
+    empty = {"type": "FeatureCollection", "features": []}
+    args = {"buildings": empty, "roads": empty, "waterways": empty}
+    args[layer] = feat(poly if layer == "buildings" else line)
+    with pytest.raises(RuntimeError, match="burn failed"):
+        rz.rasterize_city_data(n, s, e, w, dim=16, buildings_geojson=args["buildings"],
+                               roads_geojson=args["roads"], waterways_geojson=args["waterways"])

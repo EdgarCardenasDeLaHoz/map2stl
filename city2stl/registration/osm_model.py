@@ -104,7 +104,7 @@ def areal(els, keep_holes=True):
                         outer = outer.difference(unary_union(inner))
                 if not outer.is_empty:
                     out.append((outer, tags))
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception:  # noqa: BLE001 reason: a malformed element is skipped
             continue
     return out
 
@@ -174,7 +174,7 @@ RAIL_W = 6.0
 def _num(v):
     try:
         return float(str(v).strip().split()[0].rstrip("m"))
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: an unparseable tag value reads as absent
         return None
 
 
