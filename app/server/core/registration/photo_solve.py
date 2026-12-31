@@ -24,6 +24,7 @@ from pathlib import Path
 
 from app.server import settings as _settings
 from geo2stl import net
+from geo2stl.errors import NotFoundError
 from geo2stl.geo import BBox
 from photo_label import footprints as _footprints
 from photo_label import paths as _paths
@@ -43,8 +44,8 @@ _lock = threading.Lock()
 _regions = None
 
 
-class UnknownRegion(LookupError):
-    pass
+class UnknownRegion(LookupError, NotFoundError):
+    http_status = 404
 
 
 def annotations_dir() -> Path:

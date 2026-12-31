@@ -29,6 +29,7 @@ from pathlib import Path
 
 from app.server import settings as _settings
 from geo2stl import google_usage
+from geo2stl.errors import InputError
 from skyline import benchmark as bm
 from skyline import benchmark_geometry as bm_geo
 from skyline import tier_display as td
@@ -360,8 +361,10 @@ def _save(region: str, entry: dict) -> None:
         bm.write_json_atomic(path, {"region": region, "history": hist[-20:]})
 
 
-class NeedsPaidFetches(Exception):
+class NeedsPaidFetches(InputError):
     """Cached truth cannot score this report and fetching was not allowed."""
+
+    http_status = 400
 
 
 def score_region(region: str, heights_from: str, allow_paid_fetches: bool, job=None) -> dict:

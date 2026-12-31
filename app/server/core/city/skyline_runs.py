@@ -34,6 +34,7 @@ from app.server import settings as _settings
 from app.server.core.jobs import Job
 from city2stl import resources
 from geo2stl import google_usage
+from geo2stl.errors import CancelledByUser
 from geo2stl.repo_paths import skyline_dir
 from skyline import streetview_io as sv
 from skyline.config import SkylineConfig
@@ -66,8 +67,10 @@ class RunJob(Job):
                 "gpu": gpu_state(self.alive(), self.step)}
 
 
-class RunCancelled(Exception):
+class RunCancelled(CancelledByUser):
     """Raised from the progress callback to stop a run at a step boundary."""
+
+    http_status = 499
 
 
 _SKYLINE_RUNS = skyline_dir() / "runs"

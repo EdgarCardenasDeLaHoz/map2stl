@@ -32,6 +32,7 @@ import numpy as np
 
 from app.server.core.storage.cache import read_array_cache, write_array_cache
 from geo2stl.cache_registry import spec_for
+from geo2stl.errors import GoneError
 from geo2stl.geo import BBox
 
 logger = logging.getLogger(__name__)
@@ -43,8 +44,10 @@ FORMAT_VERSION = 1
 _ID_RE = re.compile(r"^[0-9a-f]{16}$")   # ids become file names: nothing else is looked up
 
 
-class DemGone(LookupError):
+class DemGone(LookupError, GoneError):
     """A dem_id that never existed, expired, or whose cache entry is gone."""
+
+    http_status = 410
 
     def __init__(self, dem_id: str):
         super().__init__(f"DEM {dem_id} is no longer available; reload the DEM and try again")

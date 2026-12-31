@@ -35,6 +35,7 @@ from rasterio.transform import Affine
 from geo2stl import net
 from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
 from geo2stl.cache_registry import assert_declared
+from geo2stl.errors import UpstreamError
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
 
 logger = logging.getLogger(__name__)
@@ -46,8 +47,10 @@ MAX_GRID_SIDE = 4096
 NdsmResult = tuple[np.ndarray, Affine]
 
 
-class SurveyError(RuntimeError):
+class SurveyError(RuntimeError, UpstreamError):
     """A survey endpoint failed (HTTP error, undecodable payload, oversize request)."""
+
+    http_status = 502
 
 
 def as_nsew(bbox) -> tuple[float, float, float, float]:

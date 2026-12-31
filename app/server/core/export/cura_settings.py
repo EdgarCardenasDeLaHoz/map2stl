@@ -30,6 +30,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from geo2stl.errors import InputError
+
 _MATERIAL_KEYS = {
     "print temperature": "default_material_print_temperature",
     "heated bed temperature": "default_material_bed_temperature",
@@ -51,8 +53,10 @@ _SAFE_BUILTINS = {
 }
 
 
-class FormulaError(Exception):
+class FormulaError(InputError):
     """A formula could not be evaluated (message says why)."""
+
+    http_status = 400
 
 
 @dataclass

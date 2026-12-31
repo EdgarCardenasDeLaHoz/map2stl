@@ -22,14 +22,18 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 
+from geo2stl.errors import CancelledByUser, UpstreamError
+
 logger = logging.getLogger(__name__)
 
 
-class FetchCancelled(RuntimeError):
+class FetchCancelled(RuntimeError, CancelledByUser):
     """The caller's ``should_cancel`` returned True; layers not yet started were skipped."""
 
+    http_status = 499
 
-class OverpassUpstreamError(RuntimeError):
+
+class OverpassUpstreamError(RuntimeError, UpstreamError):
     """Every Overpass mirror failed to serve a layer the caller asked for.
 
     Distinct from a bbox that genuinely contains no buildings. The two used to be
@@ -38,6 +42,8 @@ class OverpassUpstreamError(RuntimeError):
     empty answer that is really an outage is a wrong answer, not a missing one, and it poisons
     the OSM cache and every export built on it.
     """
+
+    http_status = 502
 
 
 from geo2stl.geo import M_PER_DEG_LAT  # noqa: E402

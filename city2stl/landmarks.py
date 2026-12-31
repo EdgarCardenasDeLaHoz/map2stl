@@ -80,6 +80,7 @@ from rasterio.transform import Affine
 from shapely.geometry import Polygon
 
 from city2stl.heights import min_height_from_tags, parse_length_m
+from geo2stl.errors import InputError
 from geo2stl.geo import M_PER_DEG_SPHERE
 
 logger = logging.getLogger(__name__)
@@ -112,8 +113,10 @@ HISTORIC = {"castle", "palace", "fort", "fortress", "citadel", "monastery"}
 TOURISM = {"attraction", "museum"}
 
 
-class LandmarkError(ValueError):
+class LandmarkError(ValueError, InputError):
     """An override that cannot be applied (bad mesh, no survey data, bad spec)."""
+
+    http_status = 400
 
 
 # ---------------------------------------------------------------------------

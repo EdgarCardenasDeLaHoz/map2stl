@@ -50,6 +50,8 @@ from pathlib import Path
 
 import numpy as np
 
+from geo2stl.errors import UnavailableError
+
 from .scene import mpp
 
 log = logging.getLogger(__name__)
@@ -65,12 +67,16 @@ GEOPOSE_CONF = 0.5
 LEAN_SIGN = (1.0, 1.0)
 
 
-class BackendUnavailable(RuntimeError):
+class BackendUnavailable(RuntimeError, UnavailableError):
     """A backend's weights or architecture are not available."""
 
+    http_status = 503
 
-class GpuUnavailable(RuntimeError):
+
+class GpuUnavailable(RuntimeError, UnavailableError):
     """No CUDA GPU (the module never falls back to the CPU unless ``device="cpu"``)."""
+
+    http_status = 503
 
 
 def model_root() -> Path:

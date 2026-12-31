@@ -53,6 +53,7 @@ from city2stl.height.stl_import import stl_to_heightmap as _stl_to_heightmap
 from city2stl.osm_raster import get_city_bbox as _get_city_bbox
 from city2stl.osm_raster import get_city_center_point as _get_city_center_point
 from city2stl.registration import register_city_stl as _register_city_stl
+from geo2stl.errors import InputError, TooLargeError
 from geo2stl.geo import bbox_size_m
 
 logger = logging.getLogger(__name__)
@@ -62,8 +63,10 @@ ALLOWED_EXTENSIONS = {".stl", ".obj", ".glb", ".gltf"}
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024  # 200 MB
 
 
-class MeshImportError(ValueError):
+class MeshImportError(ValueError, InputError):
     """Raised for invalid uploads or malformed registration input."""
+
+    http_status = 400
 
 
 def _check_grid_size(bbox: dict, resolution_m: float) -> None:
@@ -119,8 +122,10 @@ def _check_upload_name(filename: str) -> str:
     return ext
 
 
-class UploadTooLarge(MeshImportError):
+class UploadTooLarge(MeshImportError, TooLargeError):
     """The upload exceeded MAX_UPLOAD_BYTES (HTTP 413)."""
+
+    http_status = 413
 
 
 def save_upload(filename: str, data: bytes) -> tuple[str, str, int]:

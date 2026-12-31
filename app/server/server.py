@@ -11,13 +11,13 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse as _FileResponse
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import geo2stl.cache as _gc
 from app.server import settings as _settings
-from app.server.core.dem.dem_store import DemGone
+from app.server.core.errors import install_error_handlers
 from app.server.core.storage.cache import prune_all_caches
 from app.server.routers.auth import router as _auth_router
 from app.server.routers.benchmark import router as _benchmark_router
@@ -276,10 +276,7 @@ async def _perf_request(request: Request, call_next):
     return response
 
 
-@app.exception_handler(DemGone)
-async def _dem_gone(_request: Request, exc: DemGone):
-    # An expired or pre-restart DEM handle: the client should reload, not retry.
-    return JSONResponse(status_code=410, content={"error": str(exc)})
+install_error_handlers(app)
 
 # Template path using absolute path
 templates_path = os.path.join(os.path.dirname(
