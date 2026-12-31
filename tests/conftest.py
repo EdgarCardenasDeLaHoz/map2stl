@@ -5,6 +5,7 @@ Sets MAP2STL_TEST_MODE=1 so the DEM endpoint returns a fast deterministic
 response without any Earth Engine or network calls.
 """
 import os
+import threading
 from pathlib import Path
 
 import pytest
@@ -137,52 +138,76 @@ def _proxy_addresses() -> set[tuple[str, int]]:
     return out
 
 
-@pytest.fixture(autouse=True)
-def _block_network(request):
-    """No outbound connections unless the test is marked ``integration`` or
-    ``requires_network`` (those are skipped offline, see ``pytest_collection_modifyitems``).
+#: State of the network guard. ``allowed`` is True only inside a test marked ``integration`` or
+#: ``requires_network``; ``current`` is the nodeid of the running test (None between tests).
+_NET = {"allowed": False, "current": None, "last": None, "proxies": set()}
 
-    The default run must not depend on the internet: two skyline report tests
-    used to fetch 192 live ESRI tiles (~50 s; audit 2026-10-05). Loopback
-    stays allowed (live-server tests), except a proxy listening there.
-    """
-    if (request.node.get_closest_marker("integration")
-            or request.node.get_closest_marker("requires_network")):
-        yield
-        return
+
+def _check_address(sock, address):
     import socket
 
-    proxies = _proxy_addresses()
-    proxy_vars = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY")
-    saved_env = {v: os.environ.pop(v) for v in proxy_vars if v in os.environ}
+    if _NET["allowed"]:
+        return
+    if sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple):
+        host, port = address[0], address[1]
+        local = host in ("127.0.0.1", "::1", "localhost")
+        if not local or (host, port) in _NET["proxies"]:
+            where = (_NET["current"] or f"outside any test (after {_NET['last']})")
+            raise NetworkBlocked(
+                f"network access to {host}:{port} in {where} (thread {threading.current_thread().name}); "
+                "stub it, join the job before the test ends, or mark the test @pytest.mark.requires_network")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _network_guard_session():
+    """Block outbound connections for the whole session, not only inside a test.
+
+    A job a test starts and does not join (a registration job, an export warm-up) can outlive
+    the test and fetch terrain after teardown; a per-test patch would already be lifted by then
+    (a live OpenTopography call from the pre-push run, 2026-12-31). The guard lifts only
+    inside tests marked ``integration`` or ``requires_network`` (see ``_block_network``).
+    """
+    import socket
+
+    _NET["proxies"] = _proxy_addresses()
     real_connect = socket.socket.connect
     real_connect_ex = socket.socket.connect_ex
 
-    def _check(sock, address):
-        if sock.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple):
-            host, port = address[0], address[1]
-            local = host in ("127.0.0.1", "::1", "localhost")
-            if not local or (host, port) in proxies:
-                raise NetworkBlocked(
-                    f"network access to {host}:{port} in {request.node.nodeid}; "
-                    "stub it, or mark the test @pytest.mark.requires_network")
-
     def connect(sock, address):
-        _check(sock, address)
+        _check_address(sock, address)
         return real_connect(sock, address)
 
     def connect_ex(sock, address):
-        _check(sock, address)
+        _check_address(sock, address)
         return real_connect_ex(sock, address)
 
-    # Patched by hand, not with ``monkeypatch``: requesting that fixture here
-    # would make it outlive other fixtures' teardown, so a test's own patches
-    # (e.g. a fake ``time.monotonic``) would still be live during it.
     socket.socket.connect, socket.socket.connect_ex = connect, connect_ex
     try:
         yield
     finally:
         socket.socket.connect, socket.socket.connect_ex = real_connect, real_connect_ex
+
+
+@pytest.fixture(autouse=True)
+def _block_network(request, _network_guard_session):
+    """No outbound connections unless the test is marked ``integration`` or
+    ``requires_network`` (those are skipped offline, see ``pytest_collection_modifyitems``).
+
+    The default run must not depend on the internet: two skyline report tests
+    used to fetch 192 live ESRI tiles (~50 s; audit 2026-10-05). Loopback
+    stays allowed (live-server tests), except a proxy listening there. The patch itself is
+    session-wide (``_network_guard_session``); this fixture only opens the window for a
+    marked test and records which test is running.
+    """
+    marked = bool(request.node.get_closest_marker("integration")
+                  or request.node.get_closest_marker("requires_network"))
+    proxy_vars = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY")
+    saved_env = {} if marked else {v: os.environ.pop(v) for v in proxy_vars if v in os.environ}
+    _NET["allowed"], _NET["current"] = marked, request.node.nodeid
+    try:
+        yield
+    finally:
+        _NET["allowed"], _NET["current"], _NET["last"] = False, None, request.node.nodeid
         os.environ.update(saved_env)
 
 

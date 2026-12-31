@@ -25,3 +25,21 @@ def test_loopback_is_allowed():
         srv.listen(1)
         with socket.socket() as c:
             c.connect(srv.getsockname())
+
+
+def test_connect_between_tests_is_blocked():
+    """A job that outlives its test connects outside any test's window: still blocked."""
+    state = socket.socket.connect.__globals__["_NET"]  # conftest's own module, not a re-import
+    saved = dict(state)
+    state.update(allowed=False, current=None, last="tests/test_x.py::test_leaker")
+    try:
+        with socket.socket() as s, pytest.raises(OSError, match=r"outside any test \(after tests/test_x"):
+            s.connect(("93.184.216.34", 80))
+    finally:
+        state.update(saved)
+
+
+def test_guard_is_installed_for_the_whole_session():
+    """The patch is not undone at a test's teardown, only the allow-window closes."""
+    assert socket.socket.connect.__name__ == "connect"
+    assert "_NET" in socket.socket.connect.__globals__
