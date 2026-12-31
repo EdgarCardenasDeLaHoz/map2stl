@@ -54,6 +54,7 @@ from geo2stl.dem import (
     make_dem_payload as _make_dem_payload,
 )
 from geo2stl.dem_registry import DEM_SOURCES, UnknownDemSource, get_dem_source
+from geo2stl.errors import Map2stlError
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2, dataset_for_area
 from geo2stl.projections import (
     fit_grid as _fit_grid,
@@ -324,8 +325,11 @@ async def _terrain_dem_response(params, bbox: BboxQueryParams):
                     response_content["sat_values_b64"] = _b64(sat_arr)
                     response_content["sat_dimensions"] = [
                         sat_height, sat_width]
-            except Exception as sat_err:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as sat_err:  # noqa: BLE001 reason: the overlay is optional, the DEM is still returned; the failure is reported in source_note
                 logger.warning(f"Satellite fetch failed: {sat_err}")
+                response_content["source_note"] = " ".join(
+                    [n for n in (response_content.get("source_note"),
+                                 f"The satellite overlay could not be fetched: {sat_err}") if n])
 
         if from_cache:
             response_content["from_cache"] = True
@@ -351,7 +355,9 @@ async def _terrain_dem_response(params, bbox: BboxQueryParams):
 
         return JSONResponse(content=response_content)
 
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Error in get_terrain_dem: {e}", exc_info=True)
         msg = str(e)
         # OpenTopography rejects requests whose bbox exceeds the per-dataset

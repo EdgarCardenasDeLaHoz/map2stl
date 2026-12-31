@@ -36,6 +36,7 @@ from app.server.core.storage.region_tags import (
 from app.server.core.validation import model_to_dict
 from city2stl.landmarks import LandmarkError, load_parts_files
 from geo2stl.dem_registry import DEM_SOURCES
+from geo2stl.errors import InputError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["regions"])
@@ -54,6 +55,9 @@ from app.server.schemas import RegionCreate, RegionParameters  # noqa: E402
 # ---------------------------------------------------------------------------
 # SQLite helpers
 # ---------------------------------------------------------------------------
+
+#: What a region route's database work can raise: sqlite, the file under it, a stored JSON blob.
+_DB_ERRORS = (sqlite3.Error, OSError, ValueError)
 
 _TAG_FIELDS = ("tags", "tags_auto", "tags_removed")
 _PARAM_FIELDS = ("dim", "depth_scale", "water_scale",
@@ -179,7 +183,7 @@ async def list_regions():
             ).fetchall()
         regions = [_row_to_region(r) for r in rows]
         return {"regions": regions}
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error reading regions: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -193,7 +197,7 @@ async def printed_regions():
             names = [r[0] for r in conn.execute("SELECT name FROM regions").fetchall()]
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, printed_report, names)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: route boundary, a scan of user files can fail any way; answers 500 with the message
         logger.error(f"Error scanning printed models: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -256,7 +260,7 @@ async def create_region(region: RegionCreate):
         return payload
     except sqlite3.IntegrityError as e:
         return JSONResponse(content={"error": str(e)}, status_code=400)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error creating region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -344,7 +348,7 @@ async def update_region(region: str, body: RegionCreate):
         payload["name"] = region
         payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         return payload
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error updating region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -396,7 +400,7 @@ async def delete_region(region: str):
             if cur.rowcount == 0:
                 return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
         return {"status": "deleted", "name": region}
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error deleting region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -432,7 +436,7 @@ async def get_region_settings(region: str):
         if note:
             content["note"] = note
         return content
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error fetching region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -447,7 +451,10 @@ async def save_region_settings_route(region: str, request: Request):
     """
     try:
         _ensure_db()
-        payload = await request.json()
+        try:
+            payload = await request.json()
+        except ValueError as exc:
+            raise InputError("Body must be JSON") from exc
         if not isinstance(payload, dict):
             return JSONResponse(content={"error": "Body must be a JSON object"}, status_code=400)
         settings_json = json.dumps(payload)
@@ -460,7 +467,7 @@ async def save_region_settings_route(region: str, request: Request):
         logger.info(
             f"Settings saved for region '{region}' ({len(payload)} top-level keys)")
         return {"status": "saved", "name": region, "settings": payload}
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except _DB_ERRORS as e:
         logger.error(f"Error saving region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 

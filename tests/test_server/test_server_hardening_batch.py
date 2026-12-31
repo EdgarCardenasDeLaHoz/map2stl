@@ -44,7 +44,7 @@ def test_opentopo_key_endpoint_keeps_other_keys_and_refuses_broken(client, cfg):
     assert json.loads(cfg.read_text()) == {"ocean_root": "/t/", "opentopo_api_key": "abc"}
     cfg.write_text("nope")
     r = client.post("/api/auth/opentopo-key", json={"key": "abc"})
-    assert r.status_code == 500
+    assert r.status_code == 503  # ConfigUnreadableError (F-ERRORS 6a)
     assert cfg.read_text() == "nope"
 
 
