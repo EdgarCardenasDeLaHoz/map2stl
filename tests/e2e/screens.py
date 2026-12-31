@@ -156,7 +156,13 @@ def open_screen(page, base_url: str, screen_id: str) -> None:
         else page.locator("span.coordinate-item-name")
     region = names.first
     region.wait_for(state="visible", timeout=10_000)
-    region.click()
+    try:
+        region.click(timeout=10_000)
+    except PlaywrightTimeoutError:
+        # On a slow CI runner the globe can still be laid out over the region list when the
+        # click lands ("#globe subtree intercepts pointer events"); selecting the region is
+        # the point here, not the pointer path, so deliver the click to the row itself.
+        region.dispatch_event("click")
     if kind == "tab":
         if target != "#tabExplore":
             page.locator(target).click()
