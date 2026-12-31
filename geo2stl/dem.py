@@ -335,7 +335,7 @@ def water_fraction_for_dem(
                 water = _cv2.resize(water.astype(np.float32), (w, h),
                                     interpolation=_cv2.INTER_LINEAR)
                 return np.clip(water.astype(np.float64), 0.0, 1.0), None
-    except Exception as exc:     # Earth Engine missing / not authenticated / offline  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:     # Earth Engine missing / not authenticated / offline  # noqa: BLE001 reason: optional enrichment; falls back to the elevation-based ocean mask
         logger.warning("water_fraction_for_dem: %s water unavailable (%s)", dataset, exc)
 
     if elevation is not None and np.size(elevation):

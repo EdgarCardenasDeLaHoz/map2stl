@@ -186,7 +186,7 @@ def estimate_bbox_from_stl(
             N, S, E, W = get_city_bbox(city_name)
             clat, clon = (N + S) / 2.0, (E + W) / 2.0
             logger.info("Geocoded centre for %r: (%.4f, %.4f)", city_name, clat, clon)
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: a failed geocode means no tight bbox; the caller falls back, logged
             logger.warning("Could not geocode centre for %r (%s); "
                            "no tight bbox.", city_name, exc)
             return None
@@ -288,13 +288,13 @@ def get_city_center_point(city_name: str) -> tuple[float, float] | None:
     try:
         lat, lon = _ox().geocode(f"Downtown {city_name}")
         return (float(lat), float(lon))
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: falls back to the city centroid, logged
         logger.info("Could not geocode 'Downtown %s' (%s); falling back to city centroid.",
                     city_name, exc)
     try:
         n, s, e, w = get_city_bbox(city_name)
         return ((n + s) / 2.0, (e + w) / 2.0)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: None means no centre could be determined; documented and logged
         logger.warning("Could not determine a center point for %r (%s).", city_name, exc)
         return None
 
@@ -322,7 +322,7 @@ def _no_data_error():
     """osmnx's "no data" exception class (``()`` when osmnx's layout changed)."""
     try:
         from osmnx._errors import InsufficientResponseError
-    except Exception:  # pragma: no cover  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # pragma: no cover  # noqa: BLE001 reason: optional import; without it every failure is treated as a failed request
         return ()
     return InsufficientResponseError
 
@@ -540,7 +540,7 @@ def _rasterize_semantic(tags: dict, N, S, E, W, resolution: int) -> tuple[np.nda
     empty = np.zeros((resolution, resolution), dtype=bool)
     try:
         gdf = _features_from_bbox(N, S, E, W, tags)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: returned as (empty mask, fetch_ok=False) so the caller does not cache it
         logger.warning("OSM semantic fetch failed for %s (%s); empty mask.",
                        list(tags), e)
         return empty, False
@@ -588,7 +588,7 @@ def _rasterize_elevated_roadways(N, S, E, W, resolution: int) -> tuple[np.ndarra
         # legitimate roads).
         gdf = _features_from_bbox(
             N, S, E, W, {"bridge": ["yes", "viaduct", "aqueduct"]})
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: returned as (empty mask, fetch_ok=False) so the caller does not cache it
         logger.warning("OSM elevated-roadway fetch failed (%s); empty mask.", e)
         return empty, False
 
@@ -649,7 +649,7 @@ def _rasterize_elevated_roadways(N, S, E, W, resolution: int) -> tuple[np.ndarra
     def _safe_buffer(row):
         try:
             return _buffer(row)
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: one bridge way that cannot be buffered is skipped
             logger.debug("Skipping one bridge way (buffer failed: %s)", exc)
             return None
 

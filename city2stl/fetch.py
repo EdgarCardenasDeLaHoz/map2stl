@@ -100,7 +100,7 @@ def _is_mirror_error(e: BaseException) -> bool:
     try:
         from osmnx._errors import ResponseStatusCodeError
         kinds += (ResponseStatusCodeError,)
-    except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: optional import; without it only requests errors count as mirror errors
         pass
     return isinstance(e, kinds)
 
@@ -129,7 +129,7 @@ def _insufficient_response_error():
     """
     try:
         from osmnx._errors import InsufficientResponseError
-    except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: optional import; without it every failure keeps the worth-another-mirror reading
         return ()
     return InsufficientResponseError
 
@@ -150,7 +150,7 @@ def _to_metric(gdf):
     """
     try:
         return gdf.to_crs(gdf.estimate_utm_crs())
-    except Exception as e:  # pragma: no cover - depends on pyproj grid availability  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # pragma: no cover - depends on pyproj grid availability  # noqa: BLE001 reason: falls back to EPSG:3857 areas, logged
         logger.warning(f"UTM estimation failed ({e}); falling back to EPSG:3857 areas")
         return gdf.to_crs(epsg=3857)
 
@@ -246,7 +246,7 @@ def _fetch_buildings(ox, bbox, tol_deg: float, simplify_tolerance: float, min_ar
     except _insufficient_response_error() as e:
         logger.info(f"OSM buildings: none in region ({e})")
         return _empty_fc()
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
         if not _is_mirror_error(e):
             return _non_mirror_fc("buildings", e)
         _log_fetch_failure("buildings", e)
@@ -285,7 +285,7 @@ def _fetch_roads(ox, bbox) -> dict:
     except _insufficient_response_error() as e:
         logger.info(f"OSM roads: none in region ({e})")
         return _empty_fc()
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
         if not _is_mirror_error(e):
             return _non_mirror_fc("roads", e)
         _log_fetch_failure("roads", e)
@@ -331,7 +331,7 @@ def _fetch_waterways(ox, bbox, tol_deg: float, simplify_tolerance: float) -> dic
     except _insufficient_response_error() as e:
         logger.info(f"OSM waterways: none in region ({e})")
         return _empty_fc()
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
         if not _is_mirror_error(e):
             return _non_mirror_fc("waterways", e)
         _log_fetch_failure("waterways", e)
@@ -349,7 +349,7 @@ def _fetch_pois(ox, bbox) -> dict:
     except _insufficient_response_error() as e:
         logger.info(f"OSM pois: none in region ({e})")
         return _empty_fc()
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
         if not _is_mirror_error(e):
             return _non_mirror_fc("pois", e)
         _log_fetch_failure("pois", e)
@@ -381,7 +381,7 @@ def _fetch_polygon_layer(
     except _insufficient_response_error() as e:
         logger.info(f"OSM {label}: none in region ({e})")
         return _empty_fc()
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
         if not _is_mirror_error(e):
             return _non_mirror_fc(f"{label}", e)
         _log_fetch_failure(f"{label}", e)
@@ -709,7 +709,7 @@ def _fetch_layers(ox, bbox, layers: list[str], tol_deg: float,
             result[name] = futures[name].result()
         except FetchCancelled:
             cancelled = True
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: the layer's failure is returned as a collection carrying `error`; _layers_failed reports it
             if not _is_mirror_error(e):
                 if progress:
                     progress(name, "failed")

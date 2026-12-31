@@ -11,6 +11,7 @@ from collections import OrderedDict
 import numpy as np
 from skimage import io
 
+from geo2stl.errors import UnavailableError
 from geo2stl.perf import perf_step
 
 logger = logging.getLogger(__name__)
@@ -112,7 +113,10 @@ _STITCH_LOCK = threading.Lock()
 
 
 def stitch_tiles_no_rasterio(target_bbox):
-    """Stitch the local SRTM tiles over *target_bbox* (N, S, E, W); None when none match."""
+    """Stitch the local SRTM tiles over *target_bbox* (N, S, E, W); None when none match.
+
+    Raises :class:`UnavailableError` when a matching tile file cannot be read.
+    """
     key = tuple(round(float(v), 6) for v in target_bbox)
     with _STITCH_LOCK:            # also makes concurrent identical calls stitch once
         if key in _STITCH_MEMO:
@@ -140,9 +144,9 @@ def _stitch_tiles(target_bbox):
 
         try:
             image_array = io.imread(filename)
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.warning(f"Failed to open {filename}: {exc}")
-            continue
+        except Exception as exc:
+            # Skipping it left a gap that np.hstack/vstack turned into a ragged or shifted grid.
+            raise UnavailableError(f"Cannot read elevation tile {filename}: {exc}") from exc
 
         cropped = crop_tile_np(image_array, tile_bbox, intersection)
         row_key = intersection[0]
