@@ -32,7 +32,7 @@ import threading
 import numpy as np
 
 from geo2stl import net
-from geo2stl.geo import M_PER_DEG_LAT
+from geo2stl.geo import M_PER_DEG_LAT, NSEW
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +153,7 @@ def _decode_tile(page, idx: int) -> np.ndarray | None:
     return np.asarray(seg).reshape(shape[-3:-1] if len(shape) >= 3 else shape)
 
 
-def read_window(bbox) -> tuple[np.ndarray, float, tuple[float, float, float, float]]:
+def read_window(bbox) -> tuple[np.ndarray, float, NSEW]:
     """Heights in metres over *bbox*, on the mosaic's own grid.
 
     Returns ``(array, resolution_m, geo)`` where *geo* is the (north, south, east, west) actually

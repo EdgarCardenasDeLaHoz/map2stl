@@ -28,6 +28,7 @@ from rasterio.transform import from_bounds
 
 from city2stl.heights import parse_length_m
 from geo2stl import cache as _geo_cache
+from geo2stl.geo import NSEW
 from geo2stl.osm import configure_osmnx
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,7 @@ def tight_bbox_from_extent(
     center_lon: float,
     extent_m: float,
     margin: float = 1.5,
-) -> tuple[float, float, float, float]:
+) -> NSEW:
     """
     Return (N, S, E, W) bbox centered on (lat, lon) with side length
     extent_m * margin (metres).
@@ -140,7 +141,7 @@ def estimate_bbox_from_stl(
     center: tuple[float, float] | None = None,
     tallest_m: float | None = None,
     scale_m_per_unit: float | None = None,
-) -> tuple[float, float, float, float] | None:
+) -> NSEW | None:
     """
     Estimate a tight (N, S, E, W) OSM bbox from the STL's scale anchor:
         scale (m/unit) = tallest_m / stl_z_max  (or `scale_m_per_unit` directly)
@@ -218,7 +219,7 @@ def _ox():
 # Core functions
 # ---------------------------------------------------------------------------
 
-def get_city_bbox(city_name: str) -> tuple[float, float, float, float]:
+def get_city_bbox(city_name: str) -> NSEW:
     """
     Geocode a city name and return its bounding box.
 
@@ -243,7 +244,7 @@ def get_city_bbox(city_name: str) -> tuple[float, float, float, float]:
     return (float(N), float(S), float(E), float(W))
 
 
-def resolve_bbox(bbox_or_city: Union[tuple, str]) -> tuple[float, float, float, float]:
+def resolve_bbox(bbox_or_city: Union[tuple, str]) -> NSEW:
     """(N, S, E, W) for a bbox or a city name (hardcoded full-city bbox, else geocoded)."""
     if isinstance(bbox_or_city, str):
         key = _CITY_ALIASES.get(bbox_or_city.lower().strip())

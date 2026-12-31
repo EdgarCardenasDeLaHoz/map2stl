@@ -15,6 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
+from geo2stl.geo import NSEW
+
 if TYPE_CHECKING:
     import numpy as np
 
@@ -28,7 +30,7 @@ class Coverage:
     ``(north, south, east, west)`` rectangles for the client to draw; empty for global."""
 
     kind: CoverageKind
-    extents: tuple[tuple[float, float, float, float], ...] = ()
+    extents: tuple[NSEW, ...] = ()
 
 
 class UnknownDemSource(KeyError):

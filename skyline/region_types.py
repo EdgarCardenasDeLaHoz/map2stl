@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np  # noqa: F401  (referenced by lazy string annotations below)
 
+from geo2stl.geo import BBox
+
 # --- compact pixel storage (T21) -------------------------------------------------------
 # A region run keeps every view's pixels until the report, so the result types hold them
 # packed and give back the original array on access (same dtype, shape and values).
@@ -76,6 +78,11 @@ class RegionBBox:
     south: float
     east: float
     west: float
+
+    @property
+    def bbox(self) -> BBox:
+        """The box as a :class:`~geo2stl.geo.BBox` (the name is dropped)."""
+        return BBox(self.north, self.south, self.east, self.west)
 
 
 @dataclass(frozen=True)

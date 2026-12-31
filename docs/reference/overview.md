@@ -199,6 +199,14 @@ flowchart LR
 - The skyline tool (`skyline/`) has its own sources (Street View, Open-Meteo, Wikimedia,
   Flickr) and is not on the app's export path.
 
+## Bounding boxes
+
+- **Type:** `geo2stl/geo.py::BBox` is a frozen value (`north, south, east, west`, degrees). It is not iterable: pick an order by name with `as_nsew()` or `as_wsen()`. Build with `from_dict`, `from_nsew`, `from_wsen` or `coerce` (a `BBox` or an NSEW-keyed dict; bare tuples are rejected).
+- **Validation:** latitude in [-90, 90], longitude in [-180, 180], `north > south`. `east > west` is not checked, so an antimeridian box constructs and reaches `geo2stl/frame.py::AntimeridianError`; only `app/server/core/validation.py::validate_bbox` (route boundary) also requires `east > west`.
+- **Tuple orders:** a bare `tuple[float, float, float, float]` says nothing about order. Annotate `geo2stl/geo.py::NSEW` (north, south, east, west; projections, city, storage) or `::WSEN` (west, south, east, north; shapely, GeoPandas, hydrology, borders, `polygon_fill`, the `"bbox"` JSON of the terrain routes). `tests/test_bbox_conventions.py` fails on a bbox, bounds, extents or view parameter annotated with the bare tuple.
+- **Cache keys:** `BBox.cache_token()` and `osm_token()` reproduce the strings `make_cache_key` and `osm_cache_key` hash (`.4f`, no rounding first), so no key moves; `tests/test_geo2stl/test_cache_keys_pinned.py` pins them.
+- **Boundaries:** `schemas.py::BoundingBox.bbox` and `validation.py::BboxQueryParams.to_bbox()` produce a `BBox`; `skyline/region_types.py::RegionBBox.bbox` too. Library internals keep positional floats.
+
 ## Caches and storage
 
 - **Disk cache primitives:** `geo2stl/cache.py`

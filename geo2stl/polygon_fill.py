@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from geo2stl.geo import WSEN
+
 #: Pixel-space margin of the fragility test in ``burn_segment_buffers_max``. A
 #: vertex computed here and the one GEOS computes differ by a few ulps of the
 #: coordinate (about 1e-13 px at 4.7 km/px, 1e-10 px at 0.1 m/px), far inside it.
@@ -39,7 +41,7 @@ def _pixel_coords(x: np.ndarray, y: np.ndarray, west: float, north: float,
 
 
 def burn_polygons_max(polys, values, layer, n_layers: int, shape: tuple[int, int],
-                      bounds: tuple[float, float, float, float],
+                      bounds: WSEN,
                       out: np.ndarray | None = None) -> np.ndarray:
     """Burn polygons into ``n_layers`` grids, keeping the largest value per cell.
 
@@ -139,7 +141,7 @@ def stadium_rings(p0: np.ndarray, p1: np.ndarray, radius: np.ndarray) -> np.ndar
 
 
 def burn_segment_buffers_max(p0, p1, radius, values, layer, n_layers: int,
-                             shape: tuple[int, int], bounds: tuple[float, float, float, float],
+                             shape: tuple[int, int], bounds: WSEN,
                              out: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Burn round-capped segment buffers as :func:`burn_polygons_max` burns their GEOS buffers.
 

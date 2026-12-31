@@ -36,6 +36,7 @@ from geo2stl import net
 from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
 from geo2stl.cache_registry import assert_declared
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
+from geo2stl.geo import NSEW
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ class SurveyError(RuntimeError):
     """A survey endpoint failed (HTTP error, undecodable payload, oversize request)."""
 
 
-def as_nsew(bbox) -> tuple[float, float, float, float]:
+def as_nsew(bbox) -> NSEW:
     """``(north, south, east, west)`` from a tuple or a ``{north, south, east, west}`` dict."""
     if isinstance(bbox, dict):
         return (float(bbox["north"]), float(bbox["south"]),
@@ -59,7 +60,7 @@ def as_nsew(bbox) -> tuple[float, float, float, float]:
     return n, s, e, w
 
 
-def intersects(bbox, extents: list[tuple[float, float, float, float]]) -> bool:
+def intersects(bbox, extents: list[NSEW]) -> bool:
     """True when ``bbox`` overlaps any of ``extents`` (each ``(n, s, e, w)``)."""
     n, s, e, w = as_nsew(bbox)
     return any(s < en and n > es and w < ee and e > ew for en, es, ee, ew in extents)

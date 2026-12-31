@@ -24,7 +24,7 @@ from numpy2stl.raster import burn_polygons
 
 from geo2stl import net
 from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
-from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
+from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, WSEN
 from geo2stl.osm import guard_osmnx_responses, use_overpass_endpoint
 
 logger = logging.getLogger(__name__)
@@ -153,7 +153,7 @@ class TrailsLayerBase:
 
 def rasterize_trails(
     geojson: dict,
-    bbox: tuple[float, float, float, float],
+    bbox: WSEN,
     dim: int,
     relief_m: float = -2.0,
     width_m: float = 8.0,

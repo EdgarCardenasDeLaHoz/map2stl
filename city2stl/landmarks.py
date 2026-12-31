@@ -80,7 +80,7 @@ from rasterio.transform import Affine
 from shapely.geometry import Polygon
 
 from city2stl.heights import min_height_from_tags, parse_length_m
-from geo2stl.geo import M_PER_DEG_SPHERE
+from geo2stl.geo import M_PER_DEG_SPHERE, NSEW
 
 logger = logging.getLogger(__name__)
 
@@ -371,7 +371,7 @@ def load_mesh(path: str | Path):
     return mesh
 
 
-def footprint_bbox(features: list[dict], margin_m: float) -> tuple[float, float, float, float]:
+def footprint_bbox(features: list[dict], margin_m: float) -> NSEW:
     geoms = [shapely.geometry.shape(f["geometry"]) for f in features if f.get("geometry")]
     w, s, e, n = shapely.total_bounds(np.asarray(geoms, dtype=object))
     dlat = margin_m / M_PER_DEG_SPHERE

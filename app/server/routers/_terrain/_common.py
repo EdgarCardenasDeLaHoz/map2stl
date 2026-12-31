@@ -5,6 +5,7 @@ import logging
 import numpy as np
 from fastapi import APIRouter
 
+from geo2stl.geo import NSEW
 from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 from geo2stl.projections import (
     source_dim as _source_dim,
@@ -22,7 +23,7 @@ router = APIRouter(tags=["terrain"])
 # ---------------------------------------------------------------------------
 
 
-def _layer_source_dim(dim: int, bbox: tuple[float, float, float, float],
+def _layer_source_dim(dim: int, bbox: NSEW,
                       projection: str, maintain_dimensions: bool) -> int:
     """Sampling size for a layer that is fetched once per box (water, ESA).
 

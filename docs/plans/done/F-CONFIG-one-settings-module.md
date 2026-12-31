@@ -75,7 +75,7 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 
 - **Import-time readers** (`CACHE_ROOT`, `DB_PATH`, `MICROPOLITAN_STL_DIR`, `TEST_MODE`) stay frozen at import, as today; `override` cannot move them after import. Tests that need it keep their current reload until F-DATADIR turns them into call-time lookups; step 8 lists them.
 - **Subprocess workers** (exports, skyline runs) inherit `os.environ`, not the override; `override` is test-only and the fixture also sets the env var when a test spawns a process.
-- **`MAP2STL_CACHE` drives cache keys' location, not keys:** no cache entry moves; the pinned-key test from [F-BBOX](../active/F-BBOX-one-bbox-type.md) step 2 still applies.
+- **`MAP2STL_CACHE` drives cache keys' location, not keys:** no cache entry moves; the pinned-key test from [F-BBOX](F-BBOX-one-bbox-type.md) step 2 still applies.
 - **Overlap with F-DATADIR** (same `config.py`, `cache.py`, `db.py` lines): F-DATADIR steps 1–2 run after this plan and change only fallbacks in the registry rows.
 
 ## Acceptance

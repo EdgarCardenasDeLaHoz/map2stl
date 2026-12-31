@@ -25,7 +25,6 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) | approved 2026-12-30 (reverses F-FE1 "not pursued"; component-test devDependencies approved) | guard, conventions, happy-dom env; batch 19 |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
 | [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
-| [F-BBOX](active/F-BBOX-one-bbox-type.md) | planned | see plan |
 | [F-ERRORS](active/F-ERRORS-explicit-errors.md) | approved 2026-12-30 | `Map2stlError` hierarchy, one handler, broad-except audit |
 | [F-FRAME](active/F-FRAME-projected-frame.md) | approved 2026-10-17 | P0, P1, P6 mockups done; paused for F-DETAIL |
 | [F-DETAIL](active/F-DETAIL-survey-detail.md) | in progress 2026-10-17 | D1-D5 built and exported on Granada; roof results cached on disk (cold 124 s, warm 3.4 s); open faults in issues.md |

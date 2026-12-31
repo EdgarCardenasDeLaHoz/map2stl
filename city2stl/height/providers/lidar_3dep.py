@@ -31,6 +31,7 @@ import numpy as np
 
 from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import opentopo
+from geo2stl.geo import NSEW
 
 from ._cache import (
     assert_declared,
@@ -57,7 +58,7 @@ _TIMEOUT = 180
 #: (``Guam_2012``), the Northern Marianas (``PI_CNMI_*_2019``) and St. Lawrence Island
 #: (``AK_NativeAKVillages_7_D22``, west of -170) sat outside the old three boxes, so the
 #: EPT reader returned nothing for San Juan.
-US_EXTENTS: dict[str, tuple[float, float, float, float]] = {
+US_EXTENTS: dict[str, NSEW] = {
     "conus": (50.0, 24.0, -66.0, -125.0),
     "alaska": (72.0, 51.0, -129.9, -180.0),
     "aleutians_east_of_180": (53.5, 51.0, 180.0, 172.0),

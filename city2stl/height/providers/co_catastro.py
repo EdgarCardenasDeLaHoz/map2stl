@@ -59,7 +59,7 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl import net
-from geo2stl.geo import M_PER_DEG_SPHERE
+from geo2stl.geo import M_PER_DEG_SPHERE, NSEW
 
 from ._cache import assert_declared, make_cache_key
 
@@ -116,7 +116,7 @@ class CadastreDataset:
     #: path prefix of the shapefile members inside the zip
     member_prefix: str
     #: (north, south, east, west) the cadastre covers (the district)
-    bbox: tuple[float, float, float, float]
+    bbox: NSEW
     attribution: str
     licence: str = "CC BY-SA 4.0"
     layer: str = "Construccion"

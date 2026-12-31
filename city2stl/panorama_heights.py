@@ -61,6 +61,7 @@ from shapely.strtree import STRtree
 from city2stl.height.providers.co_catastro import dataset_for
 from city2stl.report_sidecar import read_sidecar
 from geo2stl import settings as _settings
+from geo2stl.geo import NSEW
 from geo2stl.repo_paths import skyline_dir
 
 logger = logging.getLogger(__name__)
@@ -199,7 +200,7 @@ def _sidecar(report_dir: Path) -> dict | None:
     return read_sidecar(report_dir)
 
 
-def _bbox4(bbox) -> tuple[float, float, float, float]:
+def _bbox4(bbox) -> NSEW:
     """``(north, south, east, west)`` from a tuple / list or a dict with those keys."""
     if isinstance(bbox, dict):
         return (float(bbox["north"]), float(bbox["south"]), float(bbox["east"]),
