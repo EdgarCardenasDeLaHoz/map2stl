@@ -98,18 +98,6 @@
  {
   "file": "app/server/routers/_terrain/dem.py",
   "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
-  "count": 1
- },
- {
-  "file": "app/server/routers/_terrain/dem.py",
-  "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
-  "count": 1
- },
- {
-  "file": "app/server/routers/_terrain/dem.py",
-  "rule": "reportArgumentType",
   "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float | None, float | None, float | None, float | None]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 1 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
   "count": 1
  },
@@ -434,31 +422,7 @@
  {
   "file": "app/server/routers/_terrain/layers.py",
   "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
-  "count": 1
- },
- {
-  "file": "app/server/routers/_terrain/layers.py",
-  "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
-  "count": 2
- },
- {
-  "file": "app/server/routers/_terrain/layers.py",
-  "rule": "reportArgumentType",
   "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
-  "count": 2
- },
- {
-  "file": "app/server/routers/_terrain/layers.py",
-  "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
-  "count": 1
- },
- {
-  "file": "app/server/routers/_terrain/layers.py",
-  "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
   "count": 2
  },
  {

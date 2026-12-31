@@ -14,6 +14,8 @@ The per-kind endpoints (``/api/export/status``, ``/api/cities/status``,
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
@@ -31,7 +33,7 @@ KEEPALIVE_S = 15.0   # idle wait before a ``: keepalive`` comment goes out
 
 router = APIRouter(tags=["jobs"])
 
-_NOT_FOUND = {404: {"description": "No job has this id (finished jobs are swept after their TTL)."}}
+_NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"description": "No job has this id (finished jobs are swept after their TTL)."}}
 
 
 def _found(task_id: str):

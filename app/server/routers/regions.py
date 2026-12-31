@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 import sqlite3
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -42,7 +43,7 @@ router = APIRouter(tags=["regions"])
 # Bodies of the error statuses the routes return (``{"error": message}``).
 _ERR = {"model": ApiError}
 # ``response_model_exclude_unset``: a field the route did not return is never added as a default.
-_MODEL = {"response_model_exclude_unset": True}
+_MODEL: dict[str, Any] = {"response_model_exclude_unset": True}
 
 
 # ---------------------------------------------------------------------------

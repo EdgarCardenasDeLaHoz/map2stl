@@ -69,7 +69,7 @@ class DemSettings(ApiModel):
     depth_scale: Number = 0.5
     water_scale: Number = 0.05
     subtract_water: bool = True
-    dem_source: str | None = Field(None, description="Resolved per request from the box and the API key.")
+    dem_source: str | None = Field(default=None, description="Resolved per request from the box and the API key.")
     show_sat: bool = False
 
 
