@@ -102,7 +102,7 @@ def plate_relief(rep):
     low-rise is called ground; clipping the tail first takes Miami from 74% of the best any
     threshold could do to 99%, and moves the cities that have no tail by at most two percent.
     """
-    from numpy2stl.raster.segment import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from numpy2stl.raster.segment import (  # lazy: optional heavy import (numpy2stl raster stack) paid only by the command that segments
         adaptive_residual_threshold,
         terrain_residual,
     )
@@ -392,7 +392,7 @@ def semantic_exclusion(bbox_nsew, matrix, shape_hw):
     """
     import cv2
 
-    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from city2stl.osm_raster import (  # lazy: optional heavy import (osmnx, ~3 s) paid only by the command that fetches OSM
         get_osm_semantic_masks,
     )
 
@@ -423,7 +423,7 @@ def fetch_sat(bbox_nsew, shape_hw: tuple[int, int]) -> np.ndarray:
     """
     import cv2
 
-    from geo2stl.sat2stl import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from geo2stl.sat2stl import (  # lazy: optional heavy import (Earth Engine client) paid only by the command that fetches imagery
         fetch_satellite_tiles,
     )
 
@@ -441,10 +441,10 @@ def fetch_sat(bbox_nsew, shape_hw: tuple[int, int]) -> np.ndarray:
 def main(only: list[str] | None = None):
     import locate
 
-    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from city2stl.osm_raster import (  # lazy: optional heavy import (osmnx, ~3 s) paid only by the command that fetches OSM
         get_osm_semantic_masks,
     )
-    from city2stl.registration import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from city2stl.registration import (  # lazy: optional heavy import (OpenCV/scipy registration stack) paid only by the command that registers
         register_city_stl,
     )
 

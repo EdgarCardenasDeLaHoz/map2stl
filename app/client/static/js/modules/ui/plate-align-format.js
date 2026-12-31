@@ -282,6 +282,16 @@ export function refineText(r) {
         + `${(r.delta_translation_px ?? 0).toFixed(1)} px, ${(r.delta_rot_deg ?? 0).toFixed(2)}°.`;
 }
 
+const LAYER_NAMES = { osm_water: 'water map', sat: 'satellite image' };
+
+/** Status line for a refetch result; names the layers that came back as blank stand-ins. */
+export function fetchedText(r) {
+    const base = `Fetched ${Math.round(r.side_m)} m across at ${r.cell_size_m.toFixed(2)} m per pixel.`;
+    const missing = (r.unavailable || []).map((k) => LAYER_NAMES[k] || k);
+    if (!missing.length) return base;
+    return `${base} The ${missing.join(' and ')} could not be fetched and ${missing.length > 1 ? 'are' : 'is'} shown blank, not real data.`;
+}
+
 /** Keyboard step for the arrow, rotate and scale keys. Returns an op or null. */
 export function keyOp(key, shift) {
     const step = shift ? 5 : 0.5, rstep = shift ? 1 : 0.1;

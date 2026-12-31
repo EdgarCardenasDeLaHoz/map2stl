@@ -205,7 +205,7 @@ _mesh_cache: dict[tuple[str, int], np.ndarray] = {}
 def _heightmap(stl_path, resolution: int) -> np.ndarray:
     key = (str(stl_path), resolution)
     if key not in _mesh_cache:
-        from numpy2stl.stl2numpy.heightmap import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        from numpy2stl.stl2numpy.heightmap import (  # lazy: optional heavy import (mesh rasteriser) paid only by the command that reads an STL
             mesh_to_heightmap,
         )
         hm = mesh_to_heightmap(str(stl_path), resolution=resolution, isotropic=True,
@@ -387,7 +387,7 @@ def solve_center(
     real figure anywhere from 1651 m to 2269 m, so it is searched over together
     with the position.
     """
-    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from city2stl.osm_raster import (  # lazy: optional heavy import (osmnx, ~3 s) paid only by the command that fetches OSM
         tight_bbox_from_extent,
     )
 
@@ -548,7 +548,7 @@ def seed_center(region: str) -> tuple[float, float]:
     `get_city_center_point` geocodes "Downtown {region}" and falls back to the bounding
     box midpoint itself, so this is strictly better informed than what it replaces.
     """
-    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+    from city2stl.osm_raster import (  # lazy: optional heavy import (osmnx, ~3 s) paid only by the command that fetches OSM
         get_city_bbox,
         get_city_center_point,
     )

@@ -3,7 +3,7 @@ import {
     apply, invert2x3, decompose, plateCorners, plateCentre, translate, rotateAbout, scaleLocal,
     flipPlate, scaleAbout, rotatePlate, cornerScale, rotateDelta, rotateHandle, offsetMetres,
     offsetText, fmtIou, iouTone, fmtGap, parseCenter, windowCentreText, buildGroundTruth,
-    placementFromSaved, fitPoints, toScreen, fromScreen, zoomView, hitPlate, refineText, keyOp,
+    placementFromSaved, fitPoints, toScreen, fromScreen, zoomView, hitPlate, refineText, fetchedText, keyOp,
 } from '../../app/client/static/js/modules/ui/plate-align-format.js';
 
 const near = (a, b, d = 1e-6) => expect(Math.abs(a - b)).toBeLessThan(d);
@@ -104,6 +104,14 @@ describe('texts', () => {
         expect(refineText({ improved: false, iou_before: 0.3 })).toContain('Nothing better');
         expect(refineText({ improved: true, iou_before: 0.3, iou_after: 0.5, delta_translation_px: 2, delta_rot_deg: 0.5 }))
             .toBe('Refined: overlap 0.30 → 0.50, moved 2.0 px, 0.50°.');
+    });
+
+    it('fetched text names the layers that failed', () => {
+        const r = { side_m: 812.4, cell_size_m: 1.587 };
+        expect(fetchedText({ ...r, unavailable: [] })).toBe('Fetched 812 m across at 1.59 m per pixel.');
+        expect(fetchedText(r)).toBe('Fetched 812 m across at 1.59 m per pixel.');
+        expect(fetchedText({ ...r, unavailable: ['sat'] })).toContain('The satellite image could not be fetched and is shown blank');
+        expect(fetchedText({ ...r, unavailable: ['osm_water', 'sat'] })).toContain('water map and satellite image could not be fetched and are shown blank');
     });
 
     it('window centre and centre parsing', () => {
