@@ -11,6 +11,7 @@ some unrelated init issue.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -105,8 +106,8 @@ def _draw_view_panel(ax_img, ax_txt, artefacts: dict[str, Any],
         try:
             ax_img.contour(mask.astype(bool), levels=[0.5],
                            colors=["#FFD24A"], linewidths=0.8, alpha=0.7)
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: mask contour overlay failed; logged at debug
+            logging.getLogger(__name__).debug("mask contour overlay failed: %s", exc)
 
     # Projected x_range vertical band.
     r = idx.get("roof_y_from_mask")

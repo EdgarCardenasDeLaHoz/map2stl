@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import threading
 import traceback
@@ -91,8 +92,8 @@ def _compute_depth(cfg: Config, key: tuple[str, str], photo: Path, rgb) -> None:
     finally:
         try:
             free_gpu_cache()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: GPU cache release after depth failed; logged at debug
+            logging.getLogger(__name__).debug("GPU cache release after depth failed: %s", exc)
     with cfg.depth_lock:
         cfg.depth_state[key] = {"state": "error", "error": err} if err else {"state": "ready"}
 

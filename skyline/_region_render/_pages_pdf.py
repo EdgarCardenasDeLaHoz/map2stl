@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -273,7 +274,7 @@ def _render_pdf(
                     continue
                 try:
                     w = float(seg.get("x_right", 0.0)) - float(seg.get("x_left", 0.0))
-                except Exception:
+                except (TypeError, ValueError):
                     w = 0.0
                 if w > 0:
                     widths_px.append(w)
@@ -482,7 +483,7 @@ def _render_pdf(
     # installed.
     try:
         import fitz  # noqa: PLC0415
-    except Exception:
+    except ImportError:
         return
     try:
         doc = fitz.open(out_pdf)
@@ -501,6 +502,6 @@ def _render_pdf(
             )
         doc.saveIncr()
         doc.close()
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 reason: page numbering failed; logged at debug
+        logging.getLogger(__name__).debug("page numbering failed: %s", exc)
         # Page numbering is cosmetic; never let it break the report.
-        pass

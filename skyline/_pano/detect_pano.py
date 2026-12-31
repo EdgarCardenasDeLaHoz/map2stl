@@ -81,7 +81,7 @@ def _build_and_detect_pano(
         # Late import — vegetation mask is opt-in (F-SKY18).
         try:
             from .._core.segmentation import _neural_vegetation_mask  # noqa: PLC0415
-        except Exception:
+        except ImportError:
             _neural_vegetation_mask = None
         with _sub("pano mask assembly (SegFormer cache hits/misses)"):
           # Batch the stitch_source label_maps through SegFormer in ONE
@@ -105,7 +105,8 @@ def _build_and_detect_pano(
             if _neural_vegetation_mask is not None:
                 try:
                     vmask = _neural_vegetation_mask(img)
-                except Exception:
+                except Exception as exc:  # noqa: BLE001 reason: vegetation mask for one view failed; logged at debug
+                    logger.debug("vegetation mask for one view failed: %s", exc)
                     vmask = None
             spin_views_for_pano.append({
                 "image": img,
@@ -129,7 +130,8 @@ def _build_and_detect_pano(
             from .._core.pano import stitch_pano_mask_channel as _stitch_chan_xc  # noqa: PLC0415
             pano_veg_arr_xc = _stitch_chan_xc(
                 spin_views_for_pano, seed.fov, spin_step_deg, "vegetation_mask")
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: pano vegetation channel (xcorr) failed; logged at debug
+            logger.debug("pano vegetation channel (xcorr) failed: %s", exc)
             pano_veg_arr_xc = None
         if pano_bmask.shape[1] != pano_img.shape[1]:
             raise ValueError(
@@ -219,7 +221,7 @@ def _build_and_detect_pano(
             logger.info(f"[pano_depth] seed={seed.name} {pano_depth_arr.shape} "
                         f"band-cropped tiled-inference "
                         f"{time.perf_counter() - t_dep:.2f}s")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[pano_depth] unavailable: {exc}")
 
         # F-SKY24 Phase 3: bearing recovery via silhouette × OSM
@@ -381,7 +383,7 @@ def _build_and_detect_pano(
                                 ("favors_mirror"
                                  if v_mirror > v_best + 0.02 else "tie")
                             )
-                except Exception as _e_veg:
+                except Exception as _e_veg:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[F-SKY18-4] seed={seed.name} veg-agree "
                                    f"diagnostic failed: {_e_veg}")
 
@@ -422,7 +424,7 @@ def _build_and_detect_pano(
                                 f"veg_agree@best={v_best:.2f} "
                                 f"@mirror={v_mirror:.2f} "
                                 f"verdict={veg_verdict}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[bearing_xcorr] skipped: {exc}")
 
         # F-SKY22 + F-SKY24: sliding-window pano splitter with depth-
@@ -475,7 +477,7 @@ def _build_and_detect_pano(
             if post_n != pre_n:
                 logger.info(f"[pano_split] OSM-anchored split: {pre_n} -> {post_n} "
                             f"(+{post_n - pre_n})")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[pano_split] OSM-anchored split skipped: {exc}")
         # F-SKY20: prepend SAM instance segments so they're first-class
         # in the splitter output; the matcher will then prefer the SAM
@@ -598,7 +600,8 @@ def _build_and_detect_pano(
             from .._core.pano import stitch_pano_mask_channel  # noqa: PLC0415
             pano_veg_arr = stitch_pano_mask_channel(
                 spin_views_for_pano, seed.fov, spin_step_deg, "vegetation_mask")
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: pano vegetation channel failed; logged at debug
+            logger.debug("pano vegetation channel failed: %s", exc)
             pano_veg_arr = None
 
         footprint_overlap = matched_footprint_overlap(
@@ -631,7 +634,7 @@ def _build_and_detect_pano(
                         for _k in ("x_left", "x_right", "peak_x", "mid_x"):
                             if _seg.get(_k) is not None:
                                 _seg[_k] = int(_seg[_k] + roll) % _W
-        except Exception as _exc:
+        except Exception as _exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[pano] north-center roll skipped: {_exc}")
 
         return StitchedPanoResult(
@@ -656,6 +659,6 @@ def _build_and_detect_pano(
             bearing_shift_deg=bearing_shift_deg,
             footprint_overlap=footprint_overlap,
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[pano] seed={seed.name} failed: {e}")
         return None

@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -64,7 +65,7 @@ def _negative_cache_hit(cache_key: str) -> bool:
             path.unlink(missing_ok=True)
             return False
         return True
-    except Exception:
+    except OSError:
         return False
 
 
@@ -73,7 +74,7 @@ def _write_negative_cache(cache_key: str) -> None:
     try:
         _sv_image_cache_dir().mkdir(parents=True, exist_ok=True)
         _negative_cache_path(cache_key).write_text("", encoding="utf-8")
-    except Exception:
+    except OSError:
         pass
 
 
@@ -96,7 +97,7 @@ def _streetview_get(url: str) -> tuple[bytes | None, bool]:
         try:
             google_usage.record("streetview_image")  # counted where it is sent; cache hits never get here
             r = requests.get(_sign_streetview_url(url), timeout=40)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             last = f"{type(exc).__name__}: {exc}"
         else:
             if r.status_code == 200:
@@ -183,8 +184,8 @@ def parse_streetview_url(url: str) -> tuple[float, float, float, float, float, s
                 elif tag == "t":
                     pitch = 90.0 - val
             return lat, lon, heading % 360.0, fov, pitch, pano_id
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: Street View URL segment parse failed; logged at debug
+            logging.getLogger(__name__).debug("Street View URL segment parse failed: %s", exc)
 
     try:
         parsed = urlparse(text)
@@ -195,7 +196,8 @@ def parse_streetview_url(url: str) -> tuple[float, float, float, float, float, s
         fov = float(qs.get("fov", ["80"])[0])
         pitch = float(qs.get("pitch", ["0"])[0])
         return lat, lon, heading, fov, pitch, pano_id
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 reason: Street View URL parse failed; logged at debug
+        logging.getLogger(__name__).debug("Street View URL parse failed: %s", exc)
         return None
 
 def _streetview_signing_enabled() -> bool:
@@ -253,7 +255,7 @@ def _sign_streetview_url(url: str) -> str:
     path_and_query = parsed.path + ("?" + parsed.query if parsed.query else "")
     try:
         key = base64.urlsafe_b64decode(secret)
-    except Exception:
+    except (ValueError, TypeError):
         # Malformed secret — emit unsigned URL rather than crashing the run.
         return url
     sig = hmac.new(key, path_and_query.encode("utf-8"), hashlib.sha1)
@@ -447,6 +449,6 @@ def _meta_location(meta: dict) -> tuple[float, float] | None:
     if isinstance(loc, dict):
         try:
             return float(loc["lat"]), float(loc["lng"])
-        except Exception:
+        except (KeyError, TypeError, ValueError):
             return None
     return None

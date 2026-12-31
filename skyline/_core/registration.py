@@ -10,6 +10,8 @@ from scipy.ndimage import median_filter
 from scipy.optimize import linear_sum_assignment
 from scipy.signal import find_peaks
 
+from skyline.region_types import BAD_GEOMETRY
+
 # F-CLEAN14: the F-SKY12 depth except-branches reference ``logger`` but the
 # module never defined one (latent NameError, only reachable on a depth-module
 # failure). Defined here so those branches log instead of crashing.
@@ -259,7 +261,8 @@ def osm_sam_instance_silhouettes(
                         point_labels=np.array([1], dtype=np.int32),
                         multimask_output=True,
                     )
-            except Exception:
+            except Exception as exc:  # noqa: BLE001 reason: MobileSAM mask for one footprint failed; logged at debug
+                logger.debug("MobileSAM mask for one footprint failed: %s", exc)
                 continue
             # Pick the highest-confidence mask from the 3 multimask outputs.
             best_idx = int(np.argmax(scores_arr))
@@ -433,7 +436,7 @@ def match_segments_to_buildings(
             return []
         try:
             xs, ys = geom.exterior.xy
-        except Exception:
+        except BAD_GEOMETRY:
             return []
         return [(float(x), float(y)) for x, y in zip(xs, ys, strict=False)]
 
@@ -485,7 +488,8 @@ def match_segments_to_buildings(
                     try:
                         cv = float(cross_view_scorer(seg, ring).get(
                             "combined", 0.5))
-                    except Exception:
+                    except Exception as exc:  # noqa: BLE001 reason: cross-view score for one segment failed; logged at debug
+                        logger.debug("cross-view score for one segment failed: %s", exc)
                         cv = None
             if cv is not None:
                 combined = 0.85 * combined_intra + 0.15 * cv
@@ -965,7 +969,8 @@ def register_view_to_osm(
                     hit += int(np.count_nonzero(is_b_col[xL : xR + 1]))
                 if pred > 0:
                     best_iou = float(hit) / float(pred)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: IoU refinement mask handling failed; logged at debug
+            logger.debug("IoU refinement mask handling failed: %s", exc)
             pass  # leave best_iou as found by the optimizer
 
     matched_projections: list[dict] = []

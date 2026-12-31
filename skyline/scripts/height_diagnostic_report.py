@@ -33,6 +33,7 @@ import numpy as np
 
 from city2stl.heights import height_from_tags
 from geo2stl.geo import EARTH_RADIUS_M
+from skyline.region_types import BAD_GEOMETRY
 from skyline.report_render import page
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -233,7 +234,7 @@ def _crop_footprint(sat_img: np.ndarray,
         if x1 <= x0 or y1 <= y0:
             return None
         return sat_img[y0:y1, x0:x1]
-    except Exception:
+    except BAD_GEOMETRY:
         return None
 
 
@@ -370,7 +371,7 @@ def _sat_overlay_png_b64(sat_img: np.ndarray,
             pts = [(x * sx, y * sy) for x, y in pts_raw]
             if len(pts) >= 3:
                 draw.polygon(pts, fill=color, outline=(255, 255, 255, 60))
-        except Exception:
+        except BAD_GEOMETRY:
             pass
 
     base_rgba = base.convert("RGBA")
@@ -690,7 +691,7 @@ def _run(region_name: str, bbox: tuple[float, float, float, float],
     try:
         osm_data, osm_src = _load_osm_for_region(rbb)
         print(f"[height_report] OSM: {osm_src}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         print(f"[height_report] OSM fetch failed: {exc}")
         osm_data = {}
     features = (osm_data.get("buildings") or {}).get("features") or []
@@ -706,7 +707,7 @@ def _run(region_name: str, bbox: tuple[float, float, float, float],
             (south, west, north, east), target_m_per_px=2.0)
         print(f"[height_report] satellite: {sat_img.shape} "
               f"zoom={sat_meta.get('zoom')} tiles={sat_meta.get('n_tiles')}")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         print(f"[height_report] satellite fetch failed: {exc}")
 
     # -- Height providers --
@@ -743,7 +744,7 @@ def _run(region_name: str, bbox: tuple[float, float, float, float],
                       f">1m={above1m_pct:.0f}%  "
                       f"mean={pr.stats.get('mean_m'):.1f}m  "
                       f"max={pr.stats.get('max_m'):.1f}m")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             pr.status = "failed"
             pr.error = str(exc)
             print(f"FAILED: {exc}")

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from skyline.region_types import BAD_GEOMETRY
+
 from .. import footprint_detect as fd
 from .._core.types import BuildingRecord
 from ..region_types import SkylinePoint
@@ -263,7 +265,7 @@ def _cached_layers(bbox, names: list[str], region_name: str) -> dict:
         from city2stl.fetch import fetch_osm_data
 
         got = fetch_osm_data(bbox.north, bbox.south, bbox.east, bbox.west, list(names))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning("[elevated] OSM %s fetch failed: %s", names, exc)
         return {}
     if any((got.get(k) or {}).get("features") for k in names):
@@ -295,7 +297,7 @@ def ground_layers(osm: dict, bbox, region_name: str) -> dict:
         try:
             roads.append((shape(f["geometry"]),
                           float(p.get("road_width_m") or ROAD_WIDTH_M.get(hw, 6.0))))
-        except Exception:
+        except BAD_GEOMETRY:
             continue
 
     def shapes(feats):
@@ -303,7 +305,7 @@ def ground_layers(osm: dict, bbox, region_name: str) -> dict:
         for f in feats:
             try:
                 out.append(shape(f["geometry"]))
-            except Exception:
+            except BAD_GEOMETRY:
                 continue
         return out
 

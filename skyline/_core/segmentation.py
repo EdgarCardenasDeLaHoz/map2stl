@@ -137,7 +137,7 @@ def _ensure_segformer() -> bool:
         try:
             _segformer_processor.size = {"height": _input_n, "width": _input_n}
             _segformer_processor.do_resize = True
-        except Exception as _e_size:
+        except Exception as _e_size:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             print(f"[segformer] failed to set input size to {_input_n}: {_e_size}")
         # Device selection: respect the override env var, otherwise pick CUDA
         # if it's available, falling back to CPU.
@@ -189,7 +189,8 @@ def _ensure_mobilesam() -> bool:
         model.eval()
         _mobilesam_predictor = SamPredictor(model)
         _MOBILESAM_OK = True
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 reason: MobileSAM availability check failed; logged at debug
+        logger.debug("MobileSAM availability check failed: %s", exc)
         _MOBILESAM_OK = False
     return _MOBILESAM_OK
 
@@ -302,7 +303,8 @@ def ensure_label_map(image_rgb: np.ndarray) -> np.ndarray | None:
             label_map = _upsampled_labels(outputs.logits, h, w)
         _neural_cache_put(img_id, {"label_map": label_map}, image_rgb)
         return label_map
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 reason: SegFormer label map for one image failed; logged at debug
+        logger.debug("SegFormer label map for one image failed: %s", exc)
         _neural_cache_put(img_id, {"label_map": None}, image_rgb)
         return None
 
@@ -397,7 +399,8 @@ def prefetch_label_maps(images: list[np.ndarray]) -> int:
                     _neural_cache_put(id(img), {"label_map": label_map}, img)
                     ran += 1
         return ran
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 reason: SegFormer cache prefetch failed; logged at debug
+        logger.debug("SegFormer cache prefetch failed: %s", exc)
         # Leave the cache untouched; lazy per-image inference still works.
         return 0
 

@@ -41,8 +41,8 @@ def outline_into(row: dict, img: np.ndarray, arrs: dict, masks: MaskFn) -> None:
         from city2stl.resources import free_gpu_cache
 
         free_gpu_cache()                # other jobs share the card
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001 reason: GPU cache release failed; logged at debug
+        logging.getLogger(__name__).debug("GPU cache release failed: %s", exc)
     if sky is None:
         row["skip"] = "segmentation failed"
         return

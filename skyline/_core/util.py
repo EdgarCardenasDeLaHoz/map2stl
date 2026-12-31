@@ -45,7 +45,7 @@ def _load_env_file_if_present() -> None:
             value = value.strip().strip('"').strip("'")
             if key and key not in os.environ:
                 os.environ[key] = value
-    except Exception:
+    except OSError:
         return
 
 def _polygon_area_m2(coords: list[tuple[float, float]]) -> float:

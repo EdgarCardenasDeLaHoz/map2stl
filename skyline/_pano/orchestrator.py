@@ -115,7 +115,7 @@ def _seed_multiview_registration(
         try:
             _resolve_cache = json.loads(
                 _resolve_cache_path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             _resolve_cache = {}
 
     def _cache_save() -> None:
@@ -123,7 +123,7 @@ def _seed_multiview_registration(
             _resolve_cache_path.parent.mkdir(parents=True, exist_ok=True)
             _resolve_cache_path.write_text(
                 json.dumps(_resolve_cache, indent=2), encoding="utf-8")
-        except Exception:
+        except OSError:
             pass
 
     def _seed_cache_key(s: SkylinePoint) -> str:
@@ -155,8 +155,8 @@ def _seed_multiview_registration(
                         score=seed.score, fov=seed.fov,
                         pitch=seed.pitch, pano_id=cached_pano,
                     )
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 reason: cached pano id lookup failed; logged at debug
+                logger.debug("cached pano id lookup failed: %s", exc)
 
         if bound is None and seed.pano_id:
             probe = _streetview_image(
@@ -175,7 +175,8 @@ def _seed_multiview_registration(
                         fov=seed.fov, pitch=seed.pitch,
                         pano_id=None, radius_m=r,
                     )
-                except Exception:
+                except Exception as exc:  # noqa: BLE001 reason: Street View metadata for a candidate failed; logged at debug
+                    logger.debug("Street View metadata for a candidate failed: %s", exc)
                     continue
                 if str(meta.get("status")) != "OK":
                     continue
@@ -307,7 +308,7 @@ def _seed_multiview_registration(
                           if _cfg().elevated_hires else None)
                     got = measure_elevated_seed(seed, prefetch, effective_pitch, spin_step_deg,
                                                 seed_buildings, elevated_state, pano=hi)
-                except Exception as exc:          # never lose the run to the new path
+                except Exception as exc:          # never lose the run to the new path  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[elevated] {seed.name}: failed ({exc!r})")
                     got = None
             if got is not None:

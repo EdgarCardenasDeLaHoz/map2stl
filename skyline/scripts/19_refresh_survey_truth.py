@@ -45,6 +45,7 @@ makes them) and in the pipeline's own footprints (full precision and report prec
 from __future__ import annotations
 
 from city2stl.resources import scratch_guard
+from skyline.region_types import BAD_GEOMETRY
 
 # one BLAS thread (the tile reads are I/O threads); start only with 6 GB free: a region holds
 # up to --fetch-workers tile rasters (~0.5-1 GB each over Miami)
@@ -130,7 +131,7 @@ def osm_rings(region: str, wanted: set[str], osm: dict | None = None) -> dict[st
     for f in osm["buildings"]["features"]:
         try:
             g = shape(f["geometry"])
-        except Exception:  # noqa: BLE001
+        except BAD_GEOMETRY: # noqa: BLE001
             continue
         if g.is_empty or g.geom_type not in ("Polygon", "MultiPolygon"):
             continue
@@ -161,7 +162,7 @@ def pipeline_footprints(region: str, osm: dict | None = None) -> list[dict]:
                 continue
             if not poly.is_valid:
                 poly = poly.buffer(0)
-        except Exception:  # noqa: BLE001
+        except BAD_GEOMETRY: # noqa: BLE001
             continue
         c = poly.centroid
         oid = (f.get("properties") or {}).get("osm_id")

@@ -113,7 +113,7 @@ def _sidecar(region: str, report_dir: Path, summary: dict, cost: dict, cfg: Skyl
             "config": cfg.to_dict(),
         })
         paths["sidecar"] = str(side)
-    except Exception as exc:          # a sidecar failure must not fail the run
+    except Exception as exc:          # a sidecar failure must not fail the run  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.warning(f"[sidecar] failed: {exc}")
     return rows, paths
 

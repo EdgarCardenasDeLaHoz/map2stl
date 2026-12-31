@@ -12,8 +12,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np  # noqa: F401  (referenced by lazy string annotations below)
+from shapely.errors import ShapelyError
 
 from geo2stl.geo import BBox
+
+#: What ``shapely.geometry.shape`` or a geometry predicate raises on a malformed GeoJSON geometry.
+BAD_GEOMETRY = (AttributeError, KeyError, TypeError, ValueError, ShapelyError)
 
 # --- compact pixel storage (T21) -------------------------------------------------------
 # A region run keeps every view's pixels until the report, so the result types hold them

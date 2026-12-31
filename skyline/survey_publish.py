@@ -49,6 +49,8 @@ import math
 from collections import Counter
 from collections.abc import Iterable, Sequence
 
+from skyline.region_types import BAD_GEOMETRY
+
 from ._core.tiers import SATELLITE_KINDS, agree, log_ratio, selection_reason
 
 logger = logging.getLogger(__name__)
@@ -80,7 +82,7 @@ def _ring_of(rec) -> list | None:
     key matches the benchmark's."""
     try:
         return [[round(x, 6), round(y, 6)] for x, y in rec.geometry.exterior.coords]
-    except Exception:  # noqa: BLE001 - a multipolygon or an empty geometry has no ring
+    except BAD_GEOMETRY: # noqa: BLE001 - a multipolygon or an empty geometry has no ring
         return None
 
 
@@ -103,7 +105,7 @@ def _osm_ids(osm_data: dict | None, records: Iterable) -> dict[str, str]:
             if not poly.is_valid:
                 poly = poly.buffer(0)
             c = poly.centroid
-        except Exception:  # noqa: BLE001
+        except BAD_GEOMETRY: # noqa: BLE001
             continue
         ids[(round(c.y, 7), round(c.x, 7))] = str(oid)
     return {r.feature_id: ids[k] for r in records

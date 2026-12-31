@@ -42,7 +42,7 @@ def _render_pano_segformer_overlay_png(
         from PIL import Image  # noqa: PLC0415
 
         from .._core.pano import stitch_pano_mask_channel  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano mask stitch unavailable: %s", exc)
         return False
     if pano_image is None or pano_image.size == 0:
@@ -80,7 +80,7 @@ def _render_pano_segformer_overlay_png(
                 spin_for_stitch, fov_deg, spin_step_deg, "water_mask")
             veg = stitch_pano_mask_channel(
                 spin_for_stitch, fov_deg, spin_step_deg, "vegetation_mask")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             logger.warning("pano mask channel stitch failed: %s", exc)
             return False
     if bld is None:
@@ -161,7 +161,7 @@ def _render_pano_bearing_scan_png(
         import matplotlib.pyplot as plt  # noqa: PLC0415
 
         from ..depth_estimation import predict_pano_depth  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("bearing scan skipped: %s", exc)
         return False
     if pano_result is None:
@@ -176,7 +176,8 @@ def _render_pano_bearing_scan_png(
             return False
         try:
             depth = predict_pano_depth(np.asarray(pano_result.pano_image))
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: pano depth for the bearing scan failed; logged at debug
+            logger.debug("pano depth for the bearing scan failed: %s", exc)
             return False
 
     fig = None
@@ -425,7 +426,7 @@ def _render_pano_bearing_scan_png(
         out_path.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_path, dpi=100, bbox_inches="tight", pad_inches=0.02)
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("bearing scan render failed: %s", exc)
         return False
     finally:
@@ -458,7 +459,8 @@ def _render_pano_depth_png(
         try:
             import matplotlib.pyplot as plt  # noqa: PLC0415
             cmap = plt.get_cmap("turbo")
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: colormap lookup for the pano depth png failed; logged at debug
+            logger.debug("colormap lookup for the pano depth png failed: %s", exc)
             cmap = None
         depth_rel = getattr(pano_result, "pano_depth", None)
         if depth_rel is None:
@@ -495,6 +497,6 @@ def _render_pano_depth_png(
         out_path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(out_arr).save(out_path, optimize=True)
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano depth render failed: %s", exc)
         return False

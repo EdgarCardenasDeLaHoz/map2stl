@@ -30,7 +30,7 @@ def _save_view_image_png(out_path: Path, sv: SeedViewRegistration) -> bool:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(image).save(out_path, optimize=True)
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning(
             "F-SKY15 view image save failed for seed=%s view=%s: %s",
             sv.seed_name, getattr(sv, "heading", "?"), exc,
@@ -50,7 +50,7 @@ def _render_screening_map_png(out_path: Path, region_bbox, screened: list, osm_d
         import matplotlib.pyplot as plt
 
         from .._region_render._draw import _draw_location_map  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("F-SKY15 screening map skipped (matplotlib unavailable): %s", exc)
         return False
     fig, ax = plt.subplots(figsize=(10.0, 9.0))
@@ -59,7 +59,7 @@ def _render_screening_map_png(out_path: Path, region_bbox, screened: list, osm_d
         out_path.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_path, dpi=120, bbox_inches="tight")
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("F-SKY15 screening map render failed: %s", exc)
         return False
     finally:
@@ -137,7 +137,7 @@ def _render_view_mask_png(out_path: Path, sv: SeedViewRegistration) -> bool:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(out).save(out_path, optimize=True)
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("F-SKY15 mask render failed for seed=%s: %s", sv.seed_name, exc)
         return False
 
@@ -166,7 +166,8 @@ def _render_view_depth_png(out_path: Path, sv: SeedViewRegistration) -> bool:
         try:
             import matplotlib.pyplot as plt  # noqa: PLC0415
             cmap = plt.get_cmap("turbo")
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 reason: colormap lookup for the view depth png failed; logged at debug
+            logger.debug("colormap lookup for the view depth png failed: %s", exc)
             cmap = None
         depth_rel = predict_pano_depth(np.asarray(img))
         # Normalise to [0, 1] for the colormap.
@@ -183,7 +184,7 @@ def _render_view_depth_png(out_path: Path, sv: SeedViewRegistration) -> bool:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         Image.fromarray(rgb).save(out_path, optimize=True)
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning(
             "F-SKY12 depth render failed for seed=%s: %s", sv.seed_name, exc)
         return False
@@ -226,7 +227,7 @@ def _render_view_reconstruction_png(
 
         from ..depth_estimation import predict_pano_depth  # noqa: PLC0415
         from ..region_data import _bearing_deg, _distance_m  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning(
             "F-SKY12 reconstruction skipped for seed=%s: %s",
             sv.seed_name, exc)
@@ -325,8 +326,8 @@ def _render_view_reconstruction_png(
                             ax.add_patch(MPP(
                                 pts_cart, closed=True, color=grey_rgba,
                                 zorder=0, linewidth=0.0))
-            except Exception:
-                pass
+            except Exception as exc:  # noqa: BLE001 reason: grey context footprints in the reconstruction plot failed; logged at debug
+                logger.debug("grey context footprints in the reconstruction plot failed: %s", exc)
 
         # Connect each matched pair with a thin line so the reviewer
         # can see depth-vs-OSM disagreement at a glance.
@@ -367,7 +368,7 @@ def _render_view_reconstruction_png(
         out_path.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_path, dpi=110, bbox_inches="tight")
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning(
             "F-SKY12 reconstruction render failed for seed=%s: %s",
             sv.seed_name, exc)
@@ -412,7 +413,7 @@ def _render_seed_minimap_png(
 
         # Late import to avoid the heavy region_pdf module at module load
         from .._region_render._draw import _draw_view_minimap  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("F-SKY15 minimap render skipped (matplotlib unavailable): %s", exc)
         return False
 
@@ -453,13 +454,13 @@ def _render_seed_minimap_png(
                     resample=Image.BICUBIC,
                 )
                 rotated.save(out_path, optimize=True)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 logger.warning(
                     "F-SKY15 minimap rotate skipped for seed %s: %s",
                     sv.seed_name, exc,
                 )
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("F-SKY15 minimap render failed for seed %s: %s", sv.seed_name, exc)
         return False
     finally:

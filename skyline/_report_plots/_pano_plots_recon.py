@@ -43,7 +43,7 @@ def _render_pano_reconstruction_png(
         from ..depth_estimation import predict_pano_depth  # noqa: PLC0415
         from ..region_config import _SEGMENT_PALETTE  # noqa: PLC0415
         from ..region_data import _bearing_deg, _distance_m  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano reconstruction skipped: %s", exc)
         return False
     pano_img = pano_result.pano_image
@@ -172,7 +172,7 @@ def _render_pano_reconstruction_png(
                             ax.add_patch(MPLPolygon(
                                 pts_polar, closed=True, color=grey_rgba,
                                 zorder=1, linewidth=0.0))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 logger.warning("recon OSM context skipped: %s", exc)
 
         # Per-degree depth × mask intersection silhouette. For each
@@ -245,7 +245,7 @@ def _render_pano_reconstruction_png(
                                    marker="o", alpha=0.65, zorder=2.4,
                                    edgecolors="none",
                                    label="OSM nearest")
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                     logger.warning("OSM-nearest signal skipped: %s", exc)
                 if silh_theta:
                     th_arr = np.array(silh_theta)
@@ -267,7 +267,7 @@ def _render_pano_reconstruction_png(
                     ax.scatter(th_arr, d_arr, c="#1f77b4", s=8,
                                marker="o", alpha=0.7, zorder=2.5,
                                edgecolors="none")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 logger.warning("per-degree silhouette skipped: %s", exc)
 
         # Hollow markers + plain coloured text (no filled badges) so the
@@ -302,7 +302,7 @@ def _render_pano_reconstruction_png(
         out_path.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_path, dpi=110, bbox_inches="tight")
         return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano reconstruction render failed: %s", exc)
         return False
     finally:

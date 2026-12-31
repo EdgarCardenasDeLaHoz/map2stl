@@ -42,6 +42,7 @@ from shapely.geometry import box, shape
 from shapely.strtree import STRtree
 
 from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
+from skyline.region_types import BAD_GEOMETRY
 
 from ._core.types import BuildingRecord
 from ._core.util import _polygon_area_m2
@@ -159,19 +160,19 @@ def _fetch_tile(qk: str, url: str, listed_size: int = 0) -> Path | None:
     try:
         r = requests.get(url, timeout=300)
         r.raise_for_status()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.warning(f"[ms_buildings] tile fetch failed qk={qk}: {e}")
         return None
     content = r.content
     if content[:2] == b"\x1f\x8b":
         try:
             content = gzip.decompress(content)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             logger.warning(f"[ms_buildings] gzip decompress failed qk={qk}: {e}")
             return None
     try:
         out_path.write_bytes(content)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.warning(f"[ms_buildings] cache write failed qk={qk}: {e}")
         return None
     return out_path
@@ -192,7 +193,7 @@ def fetch_microsoft_buildings_for_bbox(
         return []
     try:
         links = _load_dataset_links()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.warning(f"[ms_buildings] dataset-links fetch failed: {e}")
         return []
 
@@ -237,7 +238,7 @@ def fetch_microsoft_buildings_for_bbox(
                         "source": "ms_buildings",
                         "height_m": height_m,
                     })
-                except Exception:
+                except ValueError:
                     continue
     return out
 
@@ -281,7 +282,7 @@ def _estimate_ms_osm_offset(
         # Nearest OSM polygon by geometry; STRtree.nearest returns an index.
         try:
             idx = int(tree.nearest(sg))
-        except Exception:
+        except BAD_GEOMETRY:
             continue
         og = osm_geoms[idx]
         oc = og.centroid
@@ -382,7 +383,7 @@ def merge_satellite_into_osm(
                     if union > 0.0 and inter / union >= iou_dedup_threshold:
                         is_dup = True
                         break
-                except Exception:
+                except BAD_GEOMETRY:
                     continue
         if is_dup:
             continue

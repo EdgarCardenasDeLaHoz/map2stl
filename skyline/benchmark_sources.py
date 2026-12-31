@@ -102,7 +102,7 @@ def source_heights(region: str, footprints: dict[str, list],
         for src in sources:
             try:
                 grids[src] = reader(src, tile.bbox, resolution_m)
-            except Exception as exc:  # one bad source must not lose the others
+            except Exception as exc:  # one bad source must not lose the others  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
                 complete = False
                 logger.warning("[bench] source %s failed on %s: %s", src, tile.bbox, exc)
         for src in sources:

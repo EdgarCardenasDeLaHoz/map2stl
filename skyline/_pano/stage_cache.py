@@ -193,7 +193,8 @@ def _feed(h, obj: Any, depth: int = 0) -> None:
     else:
         try:
             b = pickle.dumps(obj, protocol=4)
-        except Exception:                                           # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 reason: pickling for the stage-cache key failed; the repr is hashed instead; logged at debug
+            logger.debug("pickling for the stage-cache key failed; the repr is hashed instead: %s", exc)
             b = repr(obj).encode("utf-8", "replace")
         h.update(b"P" + type(obj).__qualname__.encode() + b"%d:" % len(b) + b)
 
