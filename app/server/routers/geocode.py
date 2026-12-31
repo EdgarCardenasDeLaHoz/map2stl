@@ -41,7 +41,7 @@ async def geocode_search(
     lat, lon, bbox: {north, south, east, west} | null, class, type, osm_type, osm_id}]}``."""
     try:
         results = await run_sync(_geocode.search_places, q, limit)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except (OSError, ValueError) as e:   # requests errors are OSError; bad JSON is ValueError
         logger.warning("Geocode search failed for %r: %s", q, e)
         return error_response(f"Place search failed: {e}", 502)
     return JSONResponse(content={"query": q, "results": results})
@@ -75,7 +75,7 @@ async def edge_landmarks(
     try:
         body["landmarks"] = await run_sync(
             _landmarks.edge_landmarks, bbox, warn_m, body["band_m"])
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: advisory check, any failure is reported in the body so the browser logs no error
         # The check is advisory: an Overpass outage (429/504) is reported in the body, not as a
         # 502 the browser logs as a console error on every region open.
         logger.warning("Edge landmark query failed: %s", e)

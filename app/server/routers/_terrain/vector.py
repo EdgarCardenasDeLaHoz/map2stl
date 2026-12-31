@@ -40,6 +40,7 @@ from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
 from geo2stl.borders import borders_grid
+from geo2stl.errors import Map2stlError
 from geo2stl.geo import bbox_size_m
 from geo2stl.projections import (
     project_grid as _project_grid,
@@ -452,7 +453,9 @@ async def get_terrain_trails(
         logger.info("Trails in-flight join: %s", cache_key[:8])
     try:
         payload = await dedupe(_TRAILS_INFLIGHT, cache_key, _compute)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Error in get_terrain_trails: {e}", exc_info=True)
         return error_response("Trails fetch failed")
     return JSONResponse(content=payload)

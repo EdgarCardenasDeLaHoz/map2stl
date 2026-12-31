@@ -115,7 +115,7 @@ async def height_fetch(req: HeightFetchRequest):
             results.append(hr)
             logger.info(f"Height provider '{p.name}': fetched "
                         f"{np.count_nonzero(~np.isnan(hr.raster))} valid pixels")
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: one provider failing must not stop the others; its error is listed
             logger.warning(f"Height provider '{p.name}' failed: {e}")
             errors.append(f"{p.name}: {str(e)}")
 

@@ -51,6 +51,7 @@ from city2stl.heights import enhance_buildings_with_raster
 from city2stl.landmarks import LandmarkError, list_landmarks
 from city2stl.panorama_heights import find_reports, photo_rows
 from city2stl.rasterize import rasterize_city_data as _rasterize_city_data
+from geo2stl.errors import Map2stlError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cities"])
@@ -130,7 +131,9 @@ async def get_city_data(city_req: CityRequest):
                                 roof_shapes=_roof_mode(city_req),
                                 panorama_heights=city_req.panorama_heights,
                                 refresh=city_req.refresh)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fetch fault answers 500 with its message (domain errors keep their status)
         logger.error(f"OSM fetch error: {e}")
         return error_response(f"OSM fetch failed: {str(e)}")
     result["diagonal_km"] = round(diag_km, 2)
@@ -176,7 +179,7 @@ async def city_height_reports(north: float, south: float, east: float, west: flo
 
     try:
         return JSONResponse(content=await run_sync(run))
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except (OSError, ValueError, KeyError) as exc:   # unreadable or malformed report files
         logger.warning("Height reports failed: %s", exc)
         return error_response(f"Height reports failed: {exc}")
 
@@ -317,7 +320,7 @@ async def get_city_raster(req: CityRasterRequest):
                          "east": req.east, "west": req.west},
             })
             return JSONResponse(content=_raster_wire_payload(cached_result))
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: optional cache read: any failure is a cache miss, the raster is rebuilt below
             logger.debug(f"City raster cache read failed: {e}")
 
     try:
@@ -344,7 +347,7 @@ async def get_city_raster(req: CityRasterRequest):
             vmin=np.array(raw_result["vmin"]),
             vmax=np.array(raw_result["vmax"]),
         )
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except (OSError, ValueError) as e:   # best-effort cache write
         logger.debug(f"City raster cache write failed: {e}")
 
     # Apply map projection (all raster layers use the same pipeline)

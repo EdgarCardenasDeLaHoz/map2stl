@@ -50,6 +50,7 @@ from app.server.core.validation import (
 from app.server.schemas import EsaLandCoverRequest, WaterMaskRequest
 from geo2stl import opentopo as _opentopo
 from geo2stl.dem_registry import DEM_SOURCES
+from geo2stl.errors import Map2stlError
 from geo2stl.geo import BBox, bbox_size_m
 from geo2stl.projections import (
     project_grid as _project_grid,
@@ -231,9 +232,11 @@ async def _terrain_water_mask_response(params, bbox: BboxQueryParams):
 
         return JSONResponse(content=await run_sync(_water_store))
 
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
     except ValueError as ve:
         return error_response(str(ve), 400)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Unhandled error in get_terrain_water_mask: {e}")
         return error_response(str(e))
 
@@ -397,9 +400,11 @@ async def _terrain_esa_land_cover_response(params, bbox: BboxQueryParams):
 
         return JSONResponse(content=await run_sync(_esa_store))
 
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
     except ValueError as ve:
         return error_response(str(ve), 400)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Unhandled error in get_terrain_esa_land_cover: {e}")
         return error_response(str(e))
 
@@ -497,7 +502,9 @@ async def get_terrain_satellite(
         b64 = await run_sync(_decode_project_encode)
 
         return JSONResponse(content=_satellite_payload(b64, north, south, east, west))
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Error fetching satellite tiles: {e}", exc_info=True)
         return error_response(str(e))
 

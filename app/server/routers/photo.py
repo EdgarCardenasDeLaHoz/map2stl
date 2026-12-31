@@ -123,7 +123,7 @@ def _start(op: str, params: dict, run) -> dict:
         try:
             with google_usage.cache_only():
                 job.result = run(job)
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: job boundary, any failure becomes the job error
             job.error = str(exc)
             job.finish("error", f"Failed: {exc}")
             return

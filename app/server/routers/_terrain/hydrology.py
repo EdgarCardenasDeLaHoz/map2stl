@@ -38,6 +38,7 @@ from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
 from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
+from geo2stl.errors import Map2stlError
 from geo2stl.hydrology import (
     fetch_and_rasterize_hydrology as _fetch_and_rasterize_hydrology,
 )
@@ -384,7 +385,9 @@ async def get_terrain_hydrology(
             return await run_sync(_cached_print)
         try:
             payload = await dedupe(_HYDRO_INFLIGHT, key, _compute_print)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+            raise
+        except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
             logger.error(f"Error in get_terrain_hydrology: {e}", exc_info=True)
             return error_response("Hydrology fetch failed")
         return JSONResponse(content=payload)
@@ -401,7 +404,9 @@ async def get_terrain_hydrology(
             payload = await dedupe(_HYDRO_INFLIGHT, inflight_key + f":{depression_m}:"
                                    f"{order_exponent}:{projection}:{clip_valid_region}:"
                                    f"{maintain_dimensions}", _compute_orders)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+            raise
+        except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
             logger.error(f"Error in get_terrain_hydrology: {e}", exc_info=True)
             return error_response("Hydrology fetch failed")
         return JSONResponse(content=payload)
@@ -512,7 +517,9 @@ async def get_terrain_hydrology(
         logger.info("Hydrology in-flight join: %s", cache_key[:8])
     try:
         payload = await dedupe(_HYDRO_INFLIGHT, cache_key, _compute)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Map2stlError:   # a domain error answers with its own status (core/errors.py)
+        raise
+    except Exception as e:  # noqa: BLE001 reason: route boundary: an unforeseen fault answers 500 (domain errors keep their status)
         logger.error(f"Error in get_terrain_hydrology: {e}", exc_info=True)
         return error_response("Hydrology fetch failed")
     return JSONResponse(content=payload)
