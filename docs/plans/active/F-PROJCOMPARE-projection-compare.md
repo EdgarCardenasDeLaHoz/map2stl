@@ -66,3 +66,4 @@ Mockup script: real reprojections through `geo2stl/projections.py::project_coord
 ## Progress
 
 - 2026-12-31: plan and mockup approved.
+- 2026-12-31: steps 5-8 built (frontend): `vue/components/dem/ProjectionCompare.vue`, `vue/lib/projection/compare.ts`, the Compare projections row in Edit's Canvas group (`layerGroups.ts` -> hidden `#projectionCompareBtn` in `ProjectionSection.vue`), `equal_area` option in the projection select, vitest `tests/js/projectionCompare.test.js`, e2e `test_compare_projections_opens_loads_every_panel_and_applies` (skips until the route exists), docs. Open: a11y/visual screen entry (needs baselines from a run with the route), unskip e2e after the backend merge.

@@ -37,7 +37,7 @@ Links are relative to `map2stl/docs/`.
   - [frontend.md](reference/frontend.md) — Vue + ES modules, `window.appState` ↔ Pinia, what is still on `window` and why (`vue-bridge.js`, `test-hooks.js`), control ownership.
   - [frontend-modules.md](reference/frontend-modules.md) — JS/Vue module map and function index.
   - [packages.md](reference/packages.md) — geo2stl / city2stl / numpy2stl boundaries, app → library calls.
-  - [layer-system.md](reference/layer-system.md), [projections.md](reference/projections.md), [composite-dem-design.md](reference/composite-dem-design.md)
+  - [layer-system.md](reference/layer-system.md), [projections.md](reference/projections.md) (the Compare projections view: `vue/components/dem/ProjectionCompare.vue`, route in [api.md](reference/api.md)), [composite-dem-design.md](reference/composite-dem-design.md)
   - [height-providers.md](reference/height-providers.md), [survey-sources.md](reference/survey-sources.md), [roof-shape-model.md](reference/roof-shape-model.md), [align-refinement.md](reference/align-refinement.md)
 - [decisions/](decisions/README.md) — **why** the code is the way it is; one file per topic, entry format in its README.
 - [plans/](plans/README.md) — the roadmap (every open item, one line each); plan files in `plans/active/`, `plans/done/`, `plans/archive/`.

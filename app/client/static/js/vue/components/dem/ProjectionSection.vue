@@ -11,6 +11,7 @@
           <option value="mercator">Web Mercator (conformal)</option>
           <option value="equidistant">Equidistant Cylindrical</option>
           <option value="lambert">Lambert Equal-Area</option>
+          <option value="equal_area">Cylindrical Equal-Area</option>
           <option value="miller">Miller Cylindrical</option>
           <option value="gall">Gall Stereographic</option>
         </optgroup>
@@ -27,6 +28,16 @@
         <input type="checkbox" id="paramClipNans" checked aria-label="Clip projection NaN edges"> Clip edges
       </label>
     </div>
+    <button type="button" id="projectionCompareBtn" class="btn btn-secondary"
+            style="font-size:11px;margin-top:6px;width:100%;"
+            :disabled="!store.selectedRegion"
+            title="See the loaded DEM in every projection side by side, with the distortion of each."
+            @click="openCompare">
+      Compare projections…
+    </button>
+    <ProjectionCompare :open="compareOpen" :region="store.selectedRegion?.name || ''" :current="compareCurrent"
+                       :bbox="compareBbox" :maintain-dimensions="compareMaintain"
+                       @close="compareOpen = false" @applied="onApplied" />
     <div id="projectionDescription" style="font-size:11px;color:var(--text-dim);margin-top:3px;">
       Horizontal scaling by cos(latitude). Corrects east-west distances.
     </div>
@@ -52,5 +63,32 @@
   </CollapsibleSection>
 </template>
 <script setup lang="ts">
+import { ref } from 'vue';
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
+import ProjectionCompare from './ProjectionCompare.vue';
+import { useAppStore } from '../../stores/app';
+
+const store = useAppStore();
+const compareOpen = ref(false);
+const compareCurrent = ref('none');
+const compareBbox = ref<{ north: number; south: number; east: number; west: number } | null>(null);
+const compareMaintain = ref(false);
+
+/** The view reads the legacy controls (the live state) when it opens. */
+function openCompare() {
+  const select = document.getElementById('paramProjection') as HTMLSelectElement | null;
+  compareCurrent.value = select?.value || 'none';
+  compareMaintain.value = !!(document.getElementById('paramMaintainDimensions') as HTMLInputElement | null)?.checked;
+  const b = (store.currentDemBbox || store.selectedRegion) as { north: number; south: number; east: number; west: number } | null;
+  compareBbox.value = b && Number.isFinite(b.north) ? { north: b.north, south: b.south, east: b.east, west: b.west } : null;
+  compareOpen.value = true;
+}
+
+/** The choice is already saved; make Edit follow it like a change of the select would. */
+function onApplied(id: string) {
+  const select = document.getElementById('paramProjection') as HTMLSelectElement | null;
+  if (!select) return;
+  select.value = id;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
 </script>

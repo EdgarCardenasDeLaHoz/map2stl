@@ -851,6 +851,7 @@
       "Composite",
       "Reset",
       "Projection",
+      "Compare projections",
       "Detail",
       "Reload all layers after a Detail change",
       "Open Saved presets",
