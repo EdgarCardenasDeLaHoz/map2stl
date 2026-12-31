@@ -66,7 +66,7 @@ def test_dem_merge_payload_and_errors(client):
     assert r.status_code == 200
     assert not cm.DemMerge.model_validate(r.json()).model_extra
     empty = client.post("/api/composite/dem-merge", json={"bbox": bbox, "dim": 64, "layers": []})
-    assert empty.status_code == 422 and empty.json() == {"error": "At least one layer required"}
+    assert empty.status_code == 422 and empty.json()["detail"] == "At least one layer required"
 
 
 def test_height_payloads(client, monkeypatch):

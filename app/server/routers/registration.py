@@ -27,7 +27,7 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.registration import (
     CriticReferences,
     CriticScore,
@@ -43,7 +43,7 @@ from city2stl.registration import critic
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["registration"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 @router.get("/api/registration/packs", responses={200: {"model": RegistrationPacks}})

@@ -22,7 +22,7 @@ def test_region_list_database_fault_is_500_with_the_message(client, monkeypatch)
 
     monkeypatch.setattr(regions_router, "_ensure_db", boom)
     r = client.get("/api/regions")
-    assert r.status_code == 500 and r.json() == {"error": "disk I/O error"}
+    assert r.status_code == 500 and r.json()["detail"] == "disk I/O error"
 
 
 def test_region_list_bug_is_not_swallowed(client, monkeypatch):
@@ -42,14 +42,15 @@ def test_region_database_faults_answer_500(client, monkeypatch, method, url, kwa
 
     monkeypatch.setattr(regions_router, "_ensure_db", boom)
     r = getattr(client, method)(url, **kwargs)
-    assert r.status_code == 500 and r.json() == {"error": "locked"}
+    assert r.status_code == 500 and r.json()["detail"] == "locked"
 
 
 def test_save_settings_with_a_body_that_is_not_json_is_400_with_a_code(client):
     client.post("/api/regions", json={"name": "A", "north": 2, "south": 1, "east": 2, "west": 1})
     r = client.put("/api/regions/A/settings", content=b"not json", headers={"content-type": "application/json"})
     assert r.status_code == 400
-    assert r.json() == {"error": "Body must be JSON", "detail": "Body must be JSON", "code": "InputError"}
+    body = r.json()
+    assert (body["error"], body["detail"], body["code"]) == ("Body must be JSON", "Body must be JSON", "InputError")
 
 
 @pytest.fixture
@@ -72,7 +73,7 @@ def test_opentopo_key_write_failure_is_500(client, tmp_path, monkeypatch):
 
     monkeypatch.setattr(tile_store, "update_config", boom)
     r = client.post("/api/auth/opentopo-key", json={"key": "abc"})
-    assert r.status_code == 500 and r.json() == {"error": "read-only"}
+    assert r.status_code == 500 and r.json()["detail"] == "read-only"
 
 
 def test_tile_store_bug_is_not_swallowed(client, monkeypatch):

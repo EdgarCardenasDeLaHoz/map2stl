@@ -26,7 +26,7 @@ from app.api_models.cities import (
     LandmarkPreview,
     SurveySources,
 )
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
 from app.server.core.city import city_fetch_tasks
 from app.server.core.city import landmarks as lm_core
@@ -56,7 +56,7 @@ from geo2stl.errors import Map2stlError
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cities"])
 
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 # ---------------------------------------------------------------------------

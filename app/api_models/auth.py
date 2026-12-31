@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.api_models.base import ApiModel
+from app.api_models.errors import Problem
 
 
 class ServiceStatus(ApiModel):
@@ -35,11 +36,10 @@ class TileStoreStatus(ApiModel):
     saved: bool | None = None
 
 
-class TileStoreRejected(ApiModel):
+class TileStoreRejected(Problem):
     """``POST /api/auth/tile-store`` answering 400: the folder was not saved."""
 
     saved: bool
-    error: str
 
 
 class FolderPicked(ApiModel):

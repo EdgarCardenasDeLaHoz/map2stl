@@ -22,14 +22,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from numpy2stl.io import read_parts_file, write3MF
 from pydantic import BaseModel
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.print import CuraOpened, PrintProfiles, PrintSliceStarted, PrintStatus
 from app.server.core.export import export_tasks, slicer
 from app.server.core.jobs import Job, JobRegistry
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["print"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 CURA_EXPORT_DIR = _REPO_ROOT / "exports" / "cura"

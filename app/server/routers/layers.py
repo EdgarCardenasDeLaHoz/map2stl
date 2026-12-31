@@ -18,7 +18,7 @@ import numpy as np
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import JSONResponse
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.layers import (
     MeshAutoRegistered,
     MeshDeleted,
@@ -42,7 +42,7 @@ from app.server.schemas import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["layers"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 def _b64_mask(mask: np.ndarray) -> str:

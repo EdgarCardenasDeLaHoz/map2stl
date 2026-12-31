@@ -25,7 +25,7 @@ def _client(exc):
 def test_each_status_through_one_route(kind):
     r = _client(kind("it broke")).get("/boom")
     assert r.status_code == kind.http_status
-    assert r.json() == {"error": "it broke", "detail": "it broke", "code": kind.__name__}
+    assert {k: r.json()[k] for k in ("error", "detail", "code")} == {"error": "it broke", "detail": "it broke", "code": kind.__name__}
 
 
 def test_job_cancelled_is_499():

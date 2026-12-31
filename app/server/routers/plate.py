@@ -23,12 +23,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.plate import PlateDetail, PlateJob, PlateList, PlateSaved, PlateScore
 from app.server.core.registration import plate_align as pa
 
 router = APIRouter(tags=["plate"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 _MODEL: dict[str, Any] = {"response_model_exclude_unset": True}
 
 

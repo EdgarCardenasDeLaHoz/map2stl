@@ -161,5 +161,5 @@ def test_detect_ski_bytes(client, monkeypatch):
 def test_errors_keep_their_body(client):
     r = client.get("/api/regions/Missing/notes")
     assert r.status_code == 404
-    assert r.content == _old({"error": "Region 'Missing' not found"})
+    assert r.json()["detail"] == "Region 'Missing' not found"
     assert client.delete("/api/regions/Missing").status_code == 404

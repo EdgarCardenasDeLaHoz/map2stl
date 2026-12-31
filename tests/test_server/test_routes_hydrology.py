@@ -71,4 +71,4 @@ def test_fetch_exception_is_clean_500(client, live, monkeypatch):
     monkeypatch.setattr(hy, "_fetch_and_rasterize_hydrology", boom)
     r = client.get("/api/terrain/hydrology", params={**Q, "dim": 21})
     assert r.status_code == 500
-    assert r.json() == {"error": "Hydrology fetch failed"}
+    assert r.json()["detail"] == "Hydrology fetch failed"

@@ -16,8 +16,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import geo2stl.cache as _gc
+from app.api_models.errors import Problem, ValidationProblem
 from app.server import settings as _settings
-from app.server.core.errors import install_error_handlers
+from app.server.core.errors import ProblemDetailsMiddleware, install_error_handlers
 from app.server.core.storage.cache import prune_all_caches
 from app.server.routers.auth import router as _auth_router
 from app.server.routers.benchmark import router as _benchmark_router
@@ -257,6 +258,7 @@ app = FastAPI(
     description=_API_DESCRIPTION,
     openapi_tags=_OPENAPI_TAGS,
     lifespan=_lifespan,
+    responses={422: {"model": ValidationProblem}, 500: {"model": Problem}},
 )
 
 # Compress JSON responses. The DEM payload is base64-encoded float32 elevation
@@ -267,6 +269,7 @@ app = FastAPI(
 # the 10.6 MB hydrology payload took 0.5-1 s, holding every other response behind it
 # (borders, hydrology and dem-merge all ended together). Level 1 takes ~50 ms; the body
 # grows from 0.29 to 0.43 MB, which does not matter on localhost.
+app.add_middleware(ProblemDetailsMiddleware)   # inside gzip: it must see the body uncompressed
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=1)
 
 

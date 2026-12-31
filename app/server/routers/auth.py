@@ -22,7 +22,7 @@ from app.api_models.auth import (
 
 # config.json lives at the map2stl root (tile_store.CONFIG_PATH); every write goes
 # through tile_store.update_config, the one locked, atomic writer.
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.server.core.dem import tile_store
 from app.server.core.validation import run_sync
 from city2stl.height.service import set_opentopo_api_key
@@ -30,7 +30,7 @@ from geo2stl import opentopo
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 def _apply_opentopo_key(key: str) -> bool:

@@ -21,6 +21,19 @@ if TYPE_CHECKING:
 logger = logging.getLogger("app.session.terrain_session")
 
 
+def problem_message(response) -> str:
+    """The message of an error response: ``detail`` of the problem details, else ``error``, else the text."""
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text
+    if isinstance(body, dict):
+        for key in ("detail", "error"):
+            if isinstance(body.get(key), str) and body[key]:
+                return body[key]
+    return response.text
+
+
 class ResponseMismatchWarning(UserWarning):
     """A server response did not fit its ``app.api_models`` model (the SDK still returns it)."""
 
@@ -92,8 +105,9 @@ class _BaseMixin:
         model = kwargs.pop("model", None)
         method_lc, r = self._send_request(method, endpoint, **kwargs)
         if not r.ok:
-            logger.warning(f"ERROR {r.status_code}: {r.text}")
-        r.raise_for_status()
+            message = problem_message(r)
+            logger.warning(f"ERROR {r.status_code}: {message}")
+            raise requests.HTTPError(f"{r.status_code} {r.reason} for {r.url}: {message}", response=r)
         try:
             data = r.json()
         except ValueError as exc:

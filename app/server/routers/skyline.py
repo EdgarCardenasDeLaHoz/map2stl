@@ -19,7 +19,7 @@ import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.skyline import SkylineEstimate, SkylineMap, SkylineReports, SkylineRun
 from app.server.core import jobs
 from app.server.core.city import skyline_runs
@@ -32,7 +32,7 @@ def status_body(job) -> dict:
 
 
 router = APIRouter(tags=["skyline"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 _jobs = JobRegistry("skyline", ttl=900)
 
 

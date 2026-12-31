@@ -176,7 +176,7 @@ def test_hydrology_route_error_and_empty(client, live_terrain, monkeypatch):
     monkeypatch.setattr(live_terrain.hydrology, "_fetch_and_rasterize_hydrology", boom)
     r = client.get(f"/api/terrain/hydrology?{_QS}")
     assert r.status_code == 500
-    assert r.json() == {"error": "Hydrology fetch failed"}
+    assert r.json()["detail"] == "Hydrology fetch failed"
     assert live_terrain.hydrology._HYDRO_INFLIGHT == {}
 
     monkeypatch.setattr(live_terrain.hydrology, "_fetch_and_rasterize_hydrology",

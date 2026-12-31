@@ -17,7 +17,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.api_models import regions as m
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.defaults import region_defaults
 from app.server.core.city.landmarks import (
     delete_region_override,
@@ -42,7 +42,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["regions"])
 
 # Bodies of the error statuses the routes return (``{"error": message}``).
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 # ``response_model_exclude_unset``: a field the route did not return is never added as a default.
 _MODEL: dict[str, Any] = {"response_model_exclude_unset": True}
 

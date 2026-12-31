@@ -14,7 +14,7 @@ import logging
 from fastapi import APIRouter
 from pydantic import Field
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.height import HeightFetch, HeightSourcesResponse, ProviderInfo
 from app.server.core.responses import error_response
 from app.server.schemas import BoundingBox
@@ -24,7 +24,7 @@ from geo2stl.projections import project_grid as _project_grid
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/height", tags=["height"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 # ── Request / response models ───────────────────────────────────
