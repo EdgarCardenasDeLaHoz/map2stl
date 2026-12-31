@@ -171,3 +171,66 @@ def test_grid_withheld_30m_tile_reads_from_90m(fake):
 def test_grid_rejects_unknown_bucket(fake):
     with pytest.raises(ValueError):
         cop.fetch_copernicus_grid(*BOX, (10, 10), "10m")
+
+
+class TestTileRetries:
+    """A truncated or dropped tile read is retried on a fresh handle; exhausted retries fail loudly."""
+
+    @pytest.fixture(autouse=True)
+    def _no_wait(self, monkeypatch):
+        self.sleeps = []
+        monkeypatch.setattr(cop, "_sleep", self.sleeps.append)
+
+    def test_one_failure_then_success(self, monkeypatch):
+        from rasterio.errors import RasterioIOError
+        calls = []
+
+        def read(lat0, lon0, bucket, bounds, shape):
+            calls.append((lat0, lon0))
+            if len(calls) == 1:
+                raise RasterioIOError("TIFFFillTile: got 82846 bytes, expected 160488")
+            return np.full(shape, 7.0, np.float32)
+
+        monkeypatch.setattr(cop, "_read_block", read)
+        out = cop._read_block_retrying(10, -76, "30m", (-76, 10, -75, 11), (4, 4))
+        assert len(calls) == 2 and (out == 7.0).all()
+        assert self.sleeps == [1.0]
+
+    def test_always_failing_raises_naming_the_tile(self, monkeypatch):
+        from rasterio.errors import RasterioIOError
+        calls = []
+
+        def read(*a):
+            calls.append(a)
+            raise RasterioIOError("HTTP error code: 0")
+
+        monkeypatch.setattr(cop, "_read_block", read)
+        with pytest.raises(cop.TileReadError, match=r"N10_00_W076_00.*3 tries"):
+            cop._read_block_retrying(10, -76, "30m", (-76, 10, -75, 11), (4, 4))
+        assert len(calls) == 3 and self.sleeps == [1.0, 3.0]
+        from geo2stl.errors import UpstreamError
+        assert issubclass(cop.TileReadError, UpstreamError) and cop.TileReadError.http_status == 502
+
+    def test_a_blocked_network_is_not_retried(self, monkeypatch):
+        from geo2stl import net
+        calls = []
+
+        def read(*a):
+            calls.append(a)
+            raise net.NetworkDisabled("offline")
+
+        monkeypatch.setattr(cop, "_read_block", read)
+        with pytest.raises(net.NetworkDisabled):
+            cop._read_block_retrying(10, -76, "30m", (-76, 10, -75, 11), (4, 4))
+        assert len(calls) == 1 and self.sleeps == []
+
+    def test_stitch_fails_the_request_rather_than_leaving_a_zero_tile(self, monkeypatch):
+        from rasterio.errors import RasterioIOError
+        monkeypatch.setattr(cop, "_tile_exists", lambda *a: True)
+
+        def read(*a):
+            raise RasterioIOError("truncated")
+
+        monkeypatch.setattr(cop, "_read_block", read)
+        with pytest.raises(cop.TileReadError):
+            cop._stitch(11, 10, -75, -76, (8, 8), "30m", workers=1)
