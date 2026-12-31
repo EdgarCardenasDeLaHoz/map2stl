@@ -109,7 +109,7 @@ def test_upload_and_preview_heightmap(strict_page, live_server_url_testmode, box
     file_input = page.locator('input[type="file"][accept*="stl"]')
     with page.expect_response(lambda r: "/api/layers/mesh/upload" in r.url, timeout=15_000) as up:
         file_input.set_input_files(str(box_stl))
-    assert up.value.status == 200
+    assert up.value.status == 201  # a created mesh (F-APICONTRACT 10b)
 
     preview_btn = page.locator("#meshComputeHeightmapBtn")
     preview_btn.wait_for(state="visible", timeout=5_000)

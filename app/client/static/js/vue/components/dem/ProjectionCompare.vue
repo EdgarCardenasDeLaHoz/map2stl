@@ -27,8 +27,8 @@
           </div>
           <div v-if="p.description" class="pc-desc" :title="p.description">{{ p.description }}</div>
 
-          <div class="pc-view">
-            <div v-if="p.state.status === 'ready'" class="pc-frame" :style="{ aspectRatio: String(p.state.stats.aspect) }">
+          <div class="pc-view" :ref="setViewBox">
+            <div v-if="p.state.status === 'ready'" class="pc-frame" :style="frameStyle(p.state.stats)">
               <img :src="p.state.url" :alt="`${p.id} projection of ${region}`" class="pc-img" draggable="false">
               <svg v-if="graticule" class="pc-grat" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
                 <polyline v-for="(l, i) in lines(p.id)" :key="i" :points="l" />
@@ -67,7 +67,7 @@ import { useEscapeClose } from '../../composables/useEscapeClose';
 import { graticuleLines } from '../../../modules/dem/graticule.js';
 import {
   applyProjection, errorTone, failureText, fmtPct, fmtSize, orderPanels, parsePreviewHeaders,
-  previewUrl, sameAs, type Panel, type ProjectionInfo,
+  frameSize, previewUrl, pxPerMm, sameAs, type Panel, type PreviewStats, type ProjectionInfo,
 } from '../../lib/projection/compare';
 
 const props = defineProps<{
@@ -93,6 +93,26 @@ const applyError = ref('');
 const closeBtn = ref<HTMLButtonElement | null>(null);
 let aborter: AbortController | null = null;
 const urls: string[] = [];
+
+// Every picture is drawn at one print scale: the largest printed size fills the panel box.
+const viewBox = ref({ w: 300, h: 230 });
+let observer: ResizeObserver | null = null;
+let observed: Element | null = null;
+function setViewBox(el: any) {
+  if (!el || el === observed || typeof ResizeObserver === 'undefined') return;
+  observer?.disconnect();
+  observed = el;
+  observer = new ResizeObserver(() => {
+    const r = (el as HTMLElement).getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) viewBox.value = { w: r.width, h: r.height };
+  });
+  observer.observe(el as Element);
+}
+const scale = computed(() => pxPerMm(panels.value, viewBox.value.w, viewBox.value.h));
+function frameStyle(stats: PreviewStats) {
+  const s = frameSize(stats, scale.value);
+  return s ? { width: `${s.width}px`, height: `${s.height}px` } : { aspectRatio: String(stats.aspect) };
+}
 
 const ordered = computed(() => orderPanels(panels.value));
 const same = computed(() => sameAs(ordered.value));
@@ -191,6 +211,7 @@ function trapTab(ev: KeyboardEvent) {
 
 watch(() => props.open, (v) => { if (v) void start(); else stop(); }, { immediate: true });
 onBeforeUnmount(stop);
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <style scoped>
@@ -213,7 +234,7 @@ onBeforeUnmount(stop);
 .pc-same { font-size: 12px; color: #a1a1a6; }
 .pc-desc { font-size: 12px; color: #a1a1a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-view { position: relative; background: #1e1e1e; border-radius: 10px; height: 230px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pc-frame { position: relative; max-width: 100%; max-height: 100%; height: 100%; }
+.pc-frame { position: relative; max-width: 100%; max-height: 100%; flex: none; }
 .pc-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pc-grat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .pc-grat polyline { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; vector-effect: non-scaling-stroke; }
