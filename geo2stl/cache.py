@@ -45,6 +45,7 @@ from typing import Any
 import numpy as np
 
 from geo2stl.cache_registry import spec_for, ttl_view
+from geo2stl.geo import BBox
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,17 @@ def make_cache_key(namespace: str, north: float, south: float,
     extra_str = json.dumps(extra or {}, sort_keys=True, separators=(',', ':'))
     raw = f"{namespace}:{bbox_str}:{extra_str}"
     return hashlib.md5(raw.encode()).hexdigest()
+
+
+def make_cache_key_bbox(namespace: str, bbox: BBox, extra: dict | None = None) -> str:
+    """:func:`make_cache_key` for a :class:`~geo2stl.geo.BBox` (same key)."""
+    extra_str = json.dumps(extra or {}, sort_keys=True, separators=(',', ':'))
+    return hashlib.md5(f"{namespace}:{bbox.cache_token()}:{extra_str}".encode()).hexdigest()
+
+
+def osm_cache_key_bbox(bbox: BBox, tol: float = 0.5, min_area: float = 5.0) -> str:
+    """:func:`osm_cache_key` for a :class:`~geo2stl.geo.BBox` (same key)."""
+    return hashlib.md5(f"{bbox.osm_token()}_t{tol}_a{min_area}".encode()).hexdigest()
 
 
 def osm_cache_key(north: float, south: float, east: float, west: float,

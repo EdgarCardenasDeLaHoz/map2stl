@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from geo2stl.geo import BBox
+
 # Pydantic V2: use field_validator + @classmethod; V1: fall back to validator
 try:
     from pydantic import field_validator as _fv
@@ -50,6 +52,11 @@ class BoundingBox(BaseModel):
                          description="Western longitude bound")
 
     north_gt_south = _north_validator
+
+    @property
+    def bbox(self) -> BBox:
+        """This box as a :class:`~geo2stl.geo.BBox`. Subclasses must not declare a ``bbox`` field."""
+        return BBox(self.north, self.south, self.east, self.west)
 
 
 # ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ from fastapi import Query, Request
 from fastapi.responses import JSONResponse
 
 from app.server.config import MAX_BBOX_DIAGONAL_KM, MAX_DIM
-from geo2stl.geo import bbox_diagonal_km
+from geo2stl.geo import BBox, bbox_diagonal_km
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,13 @@ class BboxQueryParams:
     south: float | None
     east: float | None
     west: float | None
+
+    def to_bbox(self) -> BBox:
+        """The box as a :class:`~geo2stl.geo.BBox`; call only after ``validate_bbox`` passed
+        (a missing or invalid value raises)."""
+        if None in (self.north, self.south, self.east, self.west):
+            raise ValueError("bbox is incomplete")
+        return BBox(self.north, self.south, self.east, self.west)
 
 
 # ---------------------------------------------------------------------------
