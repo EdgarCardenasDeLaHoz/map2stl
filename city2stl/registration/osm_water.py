@@ -8,6 +8,7 @@ still work for the other tools.  Rasters are square grids with row 0 = south.
 
 from __future__ import annotations
 
+import logging
 import math
 from pathlib import Path
 
@@ -18,6 +19,8 @@ from city2stl.registration.align_paths import WATER_CACHE
 from city2stl.registration.correlate import edges
 from geo2stl import osm as _osm
 from geo2stl.geo import M_PER_DEG_LAT
+
+logger = logging.getLogger(__name__)
 
 OSM_CACHE: Path = WATER_CACHE
 
@@ -129,8 +132,7 @@ def fetch_layer(key: str, selector: str, bbox, grid: int, verbose: bool,
     try:
         elements = overpass(selector, bbox, attempts)
     except Exception as exc:
-        if verbose:
-            print(f"  osm {key} failed: {exc}", flush=True)
+        logger.log(logging.INFO if verbose else logging.DEBUG, "osm %s failed: %s", key, exc)
         return None
 
     if key == "coast":

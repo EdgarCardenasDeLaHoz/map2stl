@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import logging
 
-from geo2stl import copernicus_aws, idee_mdt
-from geo2stl.opentopo import OPENTOPO_DATASETS
+from geo2stl import copernicus_aws, dem_adapters, idee_mdt  # noqa: F401 (dem_adapters registers)
+from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger(__name__)
 
@@ -20,23 +20,14 @@ logger = logging.getLogger(__name__)
 # DEM source metadata: native resolution and the default source
 # ---------------------------------------------------------------------------
 
-#: Native grid of every DEM source. ``arcsec`` is the sample spacing (exact for
-#: counting samples across a bbox); ``native_resolution_m`` is its nominal ground
-#: size at the equator, for display ("~30 m"). ``local`` is whatever GeoTIFF store
+#: Native grid of every DEM source, a view of ``geo2stl.dem_registry.DEM_SOURCES`` (F-DEMSOURCES).
+#: ``arcsec`` is the sample spacing (exact for counting samples across a bbox);
+#: ``native_resolution_m`` is its nominal ground size at the equator, for display ("~30 m"). ``local`` is whatever GeoTIFF store
 #: ``config.json``'s ``ocean_root`` points at; the project's store is GEBCO 2025
 #: (15 arc-second, ~460 m), not SRTM, despite the source's historical label.
 DEM_SOURCE_INFO: dict[str, dict] = {
-    "local": {"label": "Local tile store (GEBCO 2025)", "arcsec": 15,
-              "native_resolution_m": 460},
-    "h5_local": {"label": "Local SRTM3 H5", "arcsec": 3, "native_resolution_m": 90},
-    **{demtype: {"label": info["label"], "arcsec": info["arcsec"],
-                 "native_resolution_m": info["resolution_m"]}
-       for demtype, info in OPENTOPO_DATASETS.items()},
-    idee_mdt.SOURCE_ID: {"label": idee_mdt.LABEL, "arcsec": idee_mdt.ARCSEC,
-                         "native_resolution_m": idee_mdt.RESOLUTION_M},
-    copernicus_aws.SOURCE_ID: {"label": copernicus_aws.LABEL, "arcsec": 1,
-                               "native_resolution_m": copernicus_aws.RESOLUTION_M},
-}
+    src.id: {"label": src.label, "arcsec": src.arcsec, "native_resolution_m": src.resolution_m}
+    for src in DEM_SOURCES.values()}
 
 
 def native_resolution_m(source: str) -> float | None:
@@ -92,10 +83,11 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
     }
 
 
-#: Regional ground models: each a module with SOURCE_ID, RESOLUTION_M and
-#: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
+#: Regional ground models, a view of the registry's ``regional`` sources: each a module with
+#: SOURCE_ID, RESOLUTION_M and covers_whole_box(north, south, east, west) (data for the whole
+#: box, not just its centre). Where one covers a region it beats every global DEM
 #: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
-REGIONAL_SOURCES: tuple = (idee_mdt,)
+REGIONAL_SOURCES: tuple = tuple(src.module for src in DEM_SOURCES.values() if src.regional)
 #: Typical error of the global models (SRTMGL1, Copernicus 30 m) against lidar ground: p90 over
 #: 14 Spanish towns, 4.5-12 m, median 8 m, and it hardly falls with coarser pixels (building and
 #: tree tops, not resolution; docs/plans/README.md, 2026-12-23).

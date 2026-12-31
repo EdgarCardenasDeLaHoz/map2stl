@@ -57,7 +57,7 @@ class _RegionsMixin:
             df = df[df[filter_col] == filter_val].reset_index(drop=True)
         from IPython.display import display  # notebook-only; ~1 s to import
         display(df)
-        print(f"Showing {len(df)} regions")
+        logger.info("Showing %d regions", len(df))
         return df
 
     def select(self, name: str) -> TerrainSession:

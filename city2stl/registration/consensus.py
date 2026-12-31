@@ -16,6 +16,7 @@ row 0 = south; the matrix maps plate pixels to map pixels.
 from __future__ import annotations
 
 import json
+import logging
 import math
 from pathlib import Path
 
@@ -23,6 +24,8 @@ import numpy as np
 
 from city2stl.registration.align_paths import data_dir as _data_dir
 from city2stl.registration.correlate import find_peaks, height_channel, ncc_surface
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # Thresholds
@@ -456,7 +459,7 @@ def record_verdict(slug: str, out: dict, data_dir: Path | None = None) -> None:
     try:
         bundle = json.loads(js_path.read_text().split("=", 1)[1].rstrip().rstrip(";"))
     except Exception as exc:                       # a half-written bundle is not worth losing
-        print(f"could not read align_data.js to record the verdict ({exc})", flush=True)
+        logger.warning("could not read align_data.js to record the verdict (%s)", exc)
         return
     entry = bundle.get(slug)
     if entry is None:

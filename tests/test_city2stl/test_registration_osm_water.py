@@ -234,3 +234,15 @@ def test_overpass_builds_one_selector_query(monkeypatch):
     assert q.endswith("out geom;")
     assert seen["kw"]["attempts"] == 2
     assert seen["kw"]["urls"] == ow.OVERPASS_URLS
+
+
+@pytest.mark.parametrize("verbose, level", [(True, "INFO"), (False, "DEBUG")])
+def test_fetch_layer_failure_logs_at_the_level_verbose_picks(monkeypatch, caplog, capsys,
+                                                             verbose, level):
+    import logging
+    _fake_overpass(monkeypatch, {ow.SELECTORS["coast"]: RuntimeError("429")})
+    with caplog.at_level(logging.DEBUG, logger=ow.logger.name):
+        assert ow.fetch_layer("coast", ow.SELECTORS["coast"], BBOX, GRID, verbose) is None
+    recs = [r for r in caplog.records if "osm coast failed" in r.getMessage()]
+    assert [r.levelname for r in recs] == [level]
+    assert capsys.readouterr().out == ""

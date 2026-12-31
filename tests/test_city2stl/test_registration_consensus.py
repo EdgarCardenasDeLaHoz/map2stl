@@ -281,11 +281,14 @@ def test_record_verdict_without_a_correction_leaves_the_matrix(tmp_path, osm):
     assert meta["pipeline_guess"]["matrix"] == IDENTITY.tolist()
 
 
-def test_record_verdict_tolerates_missing_pack_and_broken_bundle(tmp_path, osm, capsys):
+def test_record_verdict_tolerates_missing_pack_and_broken_bundle(tmp_path, osm, capsys, caplog):
     cs.record_verdict("ghost", {"status": "pass"}, data_dir=tmp_path)       # nothing to write
     assert not (tmp_path / "ghost").exists()
     _write_pack(tmp_path, "ville", osm, IDENTITY)
     (tmp_path / "align_data.js").write_text("window.ALIGN_DATA = {broken")
     cs.record_verdict("ville", {"status": "pass"}, data_dir=tmp_path)
-    assert "could not read align_data.js" in capsys.readouterr().out
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert any(r.levelname == "WARNING" and "could not read align_data.js" in r.getMessage()
+               for r in caplog.records)
     assert (tmp_path / "align_data.js").read_text() == "window.ALIGN_DATA = {broken"
