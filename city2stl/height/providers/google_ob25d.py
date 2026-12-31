@@ -67,13 +67,13 @@ import requests
 from city2stl.height import BBox, HeightResult
 from geo2stl import net
 
-from ._cache import make_cache_key, read_height_result, register_ttl, write_height_result
+from ._cache import assert_declared, make_cache_key, read_height_result, write_height_result
 
 logger = logging.getLogger(__name__)
 
 NAMESPACE = "google_ob25d"
 TTL_DAYS = 365                     # v1 is frozen (files dated 2024-10-31)
-register_ttl(NAMESPACE, TTL_DAYS)
+assert_declared(NAMESPACE)
 
 BUCKET = "open-buildings-temporal-data"
 BASE_URL = f"https://storage.googleapis.com/{BUCKET}/"

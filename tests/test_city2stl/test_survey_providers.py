@@ -526,7 +526,7 @@ def test_cached_ndsm_fetches_once_for_concurrent_requests():
 
     out = []
     threads = [threading.Thread(target=lambda: out.append(
-        _survey.cached_ndsm("test_lock", BOSTON, 2.0, fetch))) for _ in range(2)]
+        _survey.cached_ndsm("survey_test_lock", BOSTON, 2.0, fetch))) for _ in range(2)]
     for t in threads:
         t.start()
     for t in threads:

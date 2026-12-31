@@ -15,7 +15,11 @@ import json
 import re
 from pathlib import Path
 
-from city2stl.report_sidecar import SCHEMA, SIDECAR, read_sidecar  # noqa: F401 - SCHEMA, SIDECAR, read_sidecar re-exported
+from city2stl.report_sidecar import (  # noqa: F401 - SCHEMA, SIDECAR, read_sidecar re-exported
+    SCHEMA,
+    SIDECAR,
+    read_sidecar,
+)
 
 #: Regions whose seeds were hand-picked; other seeds are "seed" / "auto" / "web".
 CURATED_REGIONS = {"cartagena", "chicago", "miami"}

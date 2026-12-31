@@ -166,7 +166,9 @@ def footprint_readings(*, lean: dict | None = None, shadows: dict | None = None,
         by["multiview"] = SatReading("multiview", float(mv["height_m"]), float(mv["conf"]),
                                      n_scenes=int(mv.get("n_pairs") or 0))
     if geopose and geopose.get("h_m") and geopose["h_m"] >= GEOPOSE_MIN_M:
-        from .geopose import to_reading  # noqa: PLC0415 - keeps torch-free imports light  # lazy: cycle city2stl.height.satellite.readings|.geopose
+        from .geopose import (
+            to_reading,  # noqa: PLC0415 - keeps torch-free imports light  # lazy: cycle city2stl.height.satellite.readings|.geopose
+        )
 
         by["geopose"] = to_reading(geopose, ref_scene)
     if "lean" in by and "shadow" in by and by["lean"].height_m >= 40.0 \

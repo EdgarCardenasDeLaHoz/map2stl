@@ -33,16 +33,16 @@ from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import opentopo
 
 from ._cache import (
+    assert_declared,
     make_cache_key,
     read_height_result,
-    register_ttl,
     write_height_result,
 )
 from ._survey import intersects
 
 logger = logging.getLogger(__name__)
 
-register_ttl("lidar_3dep", 180)
+assert_declared("lidar_3dep")
 
 _CONFIDENCE = 0.82
 _RESOLUTION_M = 30.0

@@ -27,16 +27,16 @@ from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import net
 
 from ._cache import (
+    assert_declared,
     make_cache_key,
     read_height_result,
-    register_ttl,
     write_height_result,
 )
 from ._raster import read_geotiff_bytes
 
 logger = logging.getLogger(__name__)
 
-register_ttl("ghsl", 180)  # 180 days
+assert_declared("ghsl")  # 180 days
 
 _CONFIDENCE = 0.4  # low — 100m is very coarse for building heights
 _RESOLUTION_M = 100.0

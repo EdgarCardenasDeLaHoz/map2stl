@@ -39,10 +39,9 @@ _RESOLUTION_M = 90.0
 _NAMESPACE = "wsf3d"
 _DOWNLOAD_TIMEOUT = 60  # seconds per tile
 
-# Register TTL if not already present
-import geo2stl.cache as _cache_mod  # noqa: E402
+from geo2stl.cache_registry import assert_declared  # noqa: E402
 
-_cache_mod.NAMESPACE_TTL.setdefault(_NAMESPACE, 90 * 86400)
+assert_declared(_NAMESPACE)
 
 
 # ── tile naming helpers ──────────────────────────────────────────

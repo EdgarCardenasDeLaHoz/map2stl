@@ -670,12 +670,10 @@ def _terrain_tile(lat, lon):
     by `geo2stl.opentopo`, so a lost entry is rebuilt without another API call.
     """
     from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_array_cache
-        NAMESPACE_TTL,
         make_cache_key,
         read_array_cache,
         write_array_cache,
     )
-    NAMESPACE_TTL.setdefault(_TERRAIN_CACHE_NS, 365 * 86400)
     snap = 0.05
     clat, clon = round(lat / snap) * snap, round(lon / snap) * snap
     half_lat = 0.5 * TERRAIN_TILE_SIDE_M / M_PER_DEG_LAT

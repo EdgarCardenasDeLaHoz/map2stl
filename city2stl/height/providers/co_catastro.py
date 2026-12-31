@@ -42,7 +42,7 @@ city payloads by ``city2stl/cadastre_towers.py``.
 Licence: CC BY-SA 4.0 (``ATTRIBUTION``). Heights derived from it and published carry the
 attribution and the share-alike terms.
 
-Cached once per dataset through ``_cache.register_ttl`` (``NAMESPACE``, ``TTL_DAYS``: the
+Cached once per dataset (``NAMESPACE`` declared in ``geo2stl.cache_registry``; ``TTL_DAYS``: the
 cadastre is republished about quarterly).
 """
 
@@ -61,13 +61,13 @@ import numpy as np
 from geo2stl import net
 from geo2stl.geo import M_PER_DEG_SPHERE
 
-from ._cache import make_cache_key, register_ttl
+from ._cache import assert_declared, make_cache_key
 
 logger = logging.getLogger(__name__)
 
 NAMESPACE = "co_catastro"
 TTL_DAYS = 90
-register_ttl(NAMESPACE, TTL_DAYS)
+assert_declared(NAMESPACE)
 
 #: Floor counts at or above this are data errors (Cartagena's tallest tower has 52 floors; 62
 #: polygons read 50-123).

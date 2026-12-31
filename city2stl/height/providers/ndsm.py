@@ -27,15 +27,15 @@ from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import copernicus_aws, opentopo
 
 from ._cache import (
+    assert_declared,
     make_cache_key,
     read_height_result,
-    register_ttl,
     write_height_result,
 )
 
 logger = logging.getLogger(__name__)
 
-register_ttl("ndsm", 90)  # 90 days
+assert_declared("ndsm")  # 90 days
 
 NDSM_CONFIDENCE = 0.8
 

@@ -34,9 +34,8 @@ from rasterio.transform import Affine
 
 from geo2stl import net
 from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
+from geo2stl.cache_registry import assert_declared
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
-
-from ._cache import register_ttl
 
 logger = logging.getLogger(__name__)
 
@@ -146,13 +145,13 @@ def read_geotiff_array(data: bytes, context: str):
 
 
 def cached_ndsm(namespace: str, bbox, resolution_m: float,
-                fetch: Callable[[], NdsmResult | None], ttl_days: int = 180) -> NdsmResult | None:
+                fetch: Callable[[], NdsmResult | None]) -> NdsmResult | None:
     """Return the cached nDSM for (namespace, bbox, resolution), else ``fetch()`` and cache it.
 
     A ``None`` (no coverage) and an all-NaN grid are not cached, so a survey that
     is extended later is picked up.
     """
-    register_ttl(namespace, ttl_days)
+    assert_declared(namespace)
     n, s, e, w = as_nsew(bbox)
     key = make_cache_key(namespace, n, s, e, w, {"resolution_m": round(float(resolution_m), 3)})
     hit = _read_ndsm(namespace, key)

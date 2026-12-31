@@ -98,10 +98,9 @@ _ERROR_PER_CELL = 6.0
 _MIN_TARGET_ERROR_M = 4.0
 _MAX_TARGET_ERROR_M = 64.0
 
-# Register cache TTL
-import geo2stl.cache as _cache_mod  # noqa: E402
+from geo2stl.cache_registry import assert_declared  # noqa: E402
 
-_cache_mod.NAMESPACE_TTL.setdefault(_NAMESPACE, 30 * 86400)
+assert_declared(_NAMESPACE)
 
 _ROOT_URL = "https://tile.googleapis.com/v1/3dtiles/root.json"
 

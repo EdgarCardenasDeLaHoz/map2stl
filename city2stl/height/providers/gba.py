@@ -88,15 +88,15 @@ import numpy as np
 from city2stl.height import BBox, HeightResult, _resample
 
 from ._cache import (
+    assert_declared,
     make_cache_key,
     read_height_result,
-    register_ttl,
     write_height_result,
 )
 
 logger = logging.getLogger(__name__)
 
-register_ttl("gba", 90)
+assert_declared("gba")
 
 _CONFIDENCE = 0.55   # below Overture's 0.60: complete, but not validated here
 _RESOLUTION_M = 3.0  # native GBA.Height grid, aggregated per footprint

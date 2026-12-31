@@ -44,6 +44,8 @@ from typing import Any
 
 import numpy as np
 
+from geo2stl.cache_registry import spec_for, ttl_view
+
 logger = logging.getLogger(__name__)
 
 # map2stl/ root  (geo2stl/cache.py → geo2stl → map2stl)
@@ -71,36 +73,18 @@ def image_dir(default: str | os.PathLike, *kind: str) -> Path:
     return Path(root).expanduser().joinpath(*kind) if root else Path(default)
 
 
-# Per-namespace TTLs in seconds
-NAMESPACE_TTL = {
-    "dem":        30 * 86400,   # 30 days
-    "water":      14 * 86400,   # 14 days
-    "satellite":  14 * 86400,   # 14 days
-    "osm":         7 * 86400,  # 7 days
-    "composite":  30 * 86400,   # 30 days (city rasters tied to OSM data)
-    "opentopo":   90 * 86400,   # 90 days (raw GeoTIFFs rarely change)
-    "copernicus_aws": 90 * 86400,   # 90 days (static DEM; same as opentopo)
-    "idee_mdt":   90 * 86400,   # 90 days (static DEM; the folder idee_mdt.CACHE_PATH uses)
-    "shared_base": 30 * 86400,  # 30 days (derived from DEM grids, like "dem")
-    "hydrology":  30 * 86400,   # 30 days (river network rarely changes)
-    "trails":      7 * 86400,   # 7 days (OSM-derived; tracks OSM's own TTL)
-    "trails_osm":  7 * 86400,   # 7 days (trail FeatureCollections, geo2stl.trails)
-    "geocode":    30 * 86400,   # 30 days (Nominatim search results)
-    "landmarks":   7 * 86400,   # 7 days (OSM notable features near a bbox edge)
-    # city2stl.model_cache: derived city-model geometry (keyed by content digests)
-    "city_polygons": 30 * 86400,  # layer polygons after print-scale simplification
-    "city_solids":   30 * 86400,  # finished per-layer union solids
-    "city_terrain":  30 * 86400,  # adaptive terrain TIN solids
-    "city_models":   30 * 86400,  # finished models (merged + parts) for unchanged inputs
-    "city_canopy":   30 * 86400,  # finished canopy layers (city2stl.canopy.canopy_layer)
-    "city_onread":   30 * 86400,  # survey fill applied on read (app city_data.with_survey_heights)
-    "dem_handle":     7 * 86400,  # 7 days (grids behind a dem_id; app core/dem/dem_store.py)
-}
+# Per-namespace TTLs in seconds: a view derived from geo2stl.cache_registry.CACHES (the
+# ttl_cap / ttl_only rows). Declare new caches there; families such as ``survey_*`` are
+# resolved by ``cache_registry.spec_for``, not listed here.
+NAMESPACE_TTL: dict[str, int] = ttl_view()
 
 
 def _is_stale(cached_at: float, namespace: str) -> bool:
     """Return True if a cache entry's timestamp exceeds its namespace TTL."""
-    ttl = NAMESPACE_TTL.get(namespace, 7 * 86400)
+    ttl = NAMESPACE_TTL.get(namespace)
+    if ttl is None:
+        spec = spec_for(namespace)
+        ttl = spec.ttl_s if spec is not None and spec.ttl_s else 7 * 86400
     return time.time() - cached_at > ttl
 
 

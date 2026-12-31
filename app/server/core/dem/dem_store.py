@@ -13,7 +13,7 @@ settings that made the grid) and read back on a miss, so a handle survives a
 restart and is visible to other workers sharing the cache root. The in-memory
 layer is an LRU of MEMORY_LIMIT grids; eviction just drops the array, because the
 disk copy is the source of truth. Handles expire with the namespace TTL
-(``geo2stl.cache.NAMESPACE_TTL['dem_handle']``, pruned at startup). An unknown,
+(``geo2stl.cache_registry`` row ``dem_handle``, pruned at startup). An unknown,
 expired or unreadable id raises DemGone, which the server maps to 410 "reload
 the DEM". See docs/plans/done/F-DEMSTORE-persistent-dem-handles.md.
 """
@@ -30,12 +30,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.server.core.storage.cache import NAMESPACE_TTL, read_array_cache, write_array_cache
+from app.server.core.storage.cache import read_array_cache, write_array_cache
+from geo2stl.cache_registry import spec_for
 
 logger = logging.getLogger(__name__)
 
 NAMESPACE = "dem_handle"
-TTL_SECONDS = NAMESPACE_TTL[NAMESPACE]
+TTL_SECONDS = spec_for(NAMESPACE).ttl_s
 MEMORY_LIMIT = 8
 FORMAT_VERSION = 1
 _ID_RE = re.compile(r"^[0-9a-f]{16}$")   # ids become file names: nothing else is looked up

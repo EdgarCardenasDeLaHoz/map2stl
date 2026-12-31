@@ -43,7 +43,9 @@ log = logging.getLogger(__name__)
 
 def _ram(min_gb: float | None) -> None:
     if min_gb:
-        from city2stl.resources import wait_for_ram  # noqa: PLC0415  # lazy: patched city2stl.resources.wait_for_ram
+        from city2stl.resources import (
+            wait_for_ram,  # noqa: PLC0415  # lazy: patched city2stl.resources.wait_for_ram
+        )
         wait_for_ram(min_gb)
 
 

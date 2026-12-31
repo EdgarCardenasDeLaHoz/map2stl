@@ -2,16 +2,16 @@
 
 Every height provider persists a single ``HeightResult`` (raster + confidence +
 ``resolution_m``) per ``(bbox, dim)`` key in the shared array cache
-(``geo2stl.cache``), and registers a namespace TTL at import time. That
+(``geo2stl.cache``), and declares its namespace in ``geo2stl.cache_registry``. That
 contract was copy-pasted into each provider; this module centralises it so the
 providers only express the parts that actually differ (namespace, default
 resolution, the fetch body).
 
 Usage::
 
-    from ._cache import register_ttl, make_cache_key, read_height_result, write_height_result
+    from ._cache import assert_declared, make_cache_key, read_height_result, write_height_result
 
-    register_ttl("ndsm", 90)
+    assert_declared("ndsm")
     ...
     key = make_cache_key("ndsm", north, south, east, west, {"dim": list(dim)})
     hit = read_height_result("ndsm", key, self.name, default_resolution_m=30.0)
@@ -25,24 +25,18 @@ from __future__ import annotations
 
 from city2stl.height import HeightResult
 from geo2stl.cache import (  # noqa: F401 – make_cache_key re-exported for callers
-    NAMESPACE_TTL,
     make_cache_key,
     read_array_cache,
     write_array_cache,
 )
+from geo2stl.cache_registry import assert_declared  # noqa: F401 - re-exported for providers
 
 __all__ = [
-    "register_ttl",
+    "assert_declared",
     "make_cache_key",
     "read_height_result",
     "write_height_result",
 ]
-
-
-def register_ttl(namespace: str, days: int) -> None:
-    """Register a cache TTL (in days) for *namespace* without clobbering an
-    existing value."""
-    NAMESPACE_TTL.setdefault(namespace, days * 86400)
 
 
 def read_height_result(

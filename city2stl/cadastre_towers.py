@@ -83,7 +83,9 @@ def _stereo_ok(method: str, h: float) -> bool:
 
 def _file_points(path: Path) -> list[dict]:
     """``[{lon, lat, readings: [(method, h)]}]`` of one readings file, memoised by stamp."""
-    from city2stl.height.satellite import readings as sr  # noqa: PLC0415  # lazy: cycle city2stl.cadastre_towers|city2stl.height.satellite
+    from city2stl.height.satellite import (
+        readings as sr,  # noqa: PLC0415  # lazy: cycle city2stl.cadastre_towers|city2stl.height.satellite
+    )
 
     key, stamp = str(path), _stamp(path)
     hit = _POINTS_MEMO.get(key)

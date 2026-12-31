@@ -36,15 +36,15 @@ from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import net
 
 from ._cache import (
+    assert_declared,
     make_cache_key,
     read_height_result,
-    register_ttl,
     write_height_result,
 )
 
 logger = logging.getLogger(__name__)
 
-register_ttl("open_buildings", 90)
+assert_declared("open_buildings")
 
 _CONFIDENCE = 0.6  # ML-derived heights, reasonable but not survey-grade
 _RESOLUTION_M = 5.0  # effective per-building resolution
