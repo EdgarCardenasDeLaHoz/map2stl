@@ -378,6 +378,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel City Fetch
+         * @deprecated
          * @description Cancel a running fetch; returns its status. Layers already being fetched
          *     finish in the background and are discarded.
          */
@@ -577,6 +578,7 @@ export interface paths {
         };
         /**
          * City Fetch Status
+         * @deprecated
          * @description ``{task_id, status: running|done|error|cancelled, layers: [{name, state}],
          *     mirror, message, error, elapsed_s, diagonal_km}``; layer state is one of
          *     pending, fetching, done, failed, cached, cancelled.
@@ -915,6 +917,7 @@ export interface paths {
         };
         /**
          * Export Status
+         * @deprecated
          * @description Poll progress of an async export task.
          */
         get: operations["export_status_api_export_status__task_id__get"];
@@ -1107,7 +1110,11 @@ export interface paths {
         get: operations["job_status_api_jobs__task_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Job Delete
+         * @description Cancel a running background job (a finished job is left as it is); answers 204.
+         */
+        delete: operations["job_delete_api_jobs__task_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1124,7 +1131,8 @@ export interface paths {
         put?: never;
         /**
          * Job Cancel
-         * @description Ask a running background job to stop.
+         * @deprecated
+         * @description Deprecated: ``DELETE /api/jobs/{task_id}``. Ask a running background job to stop.
          */
         post: operations["job_cancel_api_jobs__task_id__cancel_post"];
         delete?: never;
@@ -1678,6 +1686,7 @@ export interface paths {
         };
         /**
          * Job
+         * @deprecated
          * @description Status of a plate background job.
          */
         get: operations["job_api_plate_jobs__task_id__get"];
@@ -2006,6 +2015,7 @@ export interface paths {
         };
         /**
          * Detect Ski Status
+         * @deprecated
          * @description Progress of a detection run (``region_tags.get_status``); 404 for an unknown id.
          */
         get: operations["detect_ski_status_api_regions_detect_ski_status__task_id__get"];
@@ -2276,6 +2286,7 @@ export interface paths {
         put?: never;
         /**
          * Registration Plate Cancel
+         * @deprecated
          * @description Cancel a running plate-registration background task.
          */
         post: operations["registration_plate_cancel_api_registration_plate_cancel__task_id__post"];
@@ -2314,6 +2325,7 @@ export interface paths {
         };
         /**
          * Registration Plate Status
+         * @deprecated
          * @description Status of a plate-registration background task.
          */
         get: operations["registration_plate_status_api_registration_plate_status__task_id__get"];
@@ -2592,6 +2604,7 @@ export interface paths {
         };
         /**
          * Run Status
+         * @deprecated
          * @description Status of a skyline run background task.
          */
         get: operations["run_status_api_skyline_runs__task_id__get"];
@@ -7552,7 +7565,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8285,7 +8298,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8964,7 +8977,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9011,7 +9024,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9481,6 +9494,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobStatus"];
                 };
+            };
+            /** @description No job has this id (finished jobs are swept after their TTL). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    job_delete_api_jobs__task_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description No job has this id (finished jobs are swept after their TTL). */
             404: {
@@ -10219,7 +10277,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10831,7 +10889,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11214,7 +11272,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11267,7 +11325,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11855,7 +11913,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12719,7 +12777,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13279,7 +13337,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };

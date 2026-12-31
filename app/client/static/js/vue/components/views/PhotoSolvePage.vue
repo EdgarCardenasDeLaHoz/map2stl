@@ -424,7 +424,7 @@ function runJob(taskId: string, on: (j: any) => void, set: (j: any) => void) {
   };
   const pollJob = async () => {
     let j: any;
-    try { j = await getJson(`/api/photo/jobs/${taskId}`); } catch (e) { set({ status: 'error', error: (e as Error).message }); return; }
+    try { j = await getJson(`/api/jobs/${taskId}`); } catch (e) { set({ status: 'error', error: (e as Error).message }); return; }
     if (j.status === 'running') { set(j); later(pollJob, 800); return; }
     handle(j);
   };

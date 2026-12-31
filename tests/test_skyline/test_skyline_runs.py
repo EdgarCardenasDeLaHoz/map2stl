@@ -137,7 +137,7 @@ def test_run_is_cache_only_without_the_flag(client, root, monkeypatch):
 
     monkeypatch.setattr("skyline.region_pdf._run_pipeline", fake)
     r = client.post("/api/skyline/runs", json={"region": "Cartagena"})
-    assert r.status_code == 200
+    assert r.status_code == 202
     j = _wait(client, r.json()["task_id"], "done")
     assert seen["paid"] is False and seen["skip_pdf"] is True
     assert j["report"] == "Cartagena_v21_skyline_report" and j["result"]["report"] == j["report"]

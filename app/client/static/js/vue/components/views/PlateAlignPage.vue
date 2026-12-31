@@ -379,7 +379,7 @@ function applyJob(op: string, j: any, on: (r: any) => void): boolean {
 async function pollJobLoop(op: string, taskId: string, on: (r: any) => void) {
   let j: any;
   try {
-    j = await getJson(`/api/plate/jobs/${taskId}`);
+    j = await getJson(`/api/jobs/${taskId}`);
   } catch (e) {
     job.value = { op, status: 'error', error: (e as Error).message };
     return;
@@ -478,7 +478,7 @@ function pollAuto(taskId: string, forSlug: string) {
 
 async function pollAutoLoop(taskId: string, forSlug: string) {
   let j: any;
-  try { j = await getJson(`/api/registration/plate/status/${taskId}`); } catch (e) {
+  try { j = await getJson(`/api/jobs/${taskId}`); } catch (e) {
     autoJob.value = { status: 'error' }; autoNote.value = (e as Error).message; autoBad.value = true; return;
   }
   if (applyAuto(j, forSlug)) setTimeout(() => pollAutoLoop(taskId, forSlug), 800);

@@ -6,7 +6,10 @@
 * ``GET /api/jobs/{id}/events`` — server-sent events: one ``status`` event per change,
   the same body the kind's own status route returns (``status_body``), closing after a
   terminal state; ``: keepalive`` comments while idle; 404 for an unknown id.
-* ``POST /api/jobs/{id}/cancel`` — cancel a running job of any kind.
+* ``DELETE /api/jobs/{id}`` — cancel a running job of any kind (204); ``POST /api/jobs/{id}/cancel`` is the
+  deprecated alias.
+
+Every job start answers 202 with ``Location: /api/jobs/{id}``.
 
 The per-kind endpoints (``/api/export/status``, ``/api/cities/status``,
 ``/api/registration/tasks``) stay; new pages (the Tools menu) use these.
@@ -16,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
@@ -43,17 +46,26 @@ def _found(task_id: str):
     return hit
 
 
-@router.get("/api/jobs/{task_id}", response_model=JobStatus, response_model_exclude_unset=True, responses=_NOT_FOUND)
+# Not a response_model: each kind's own status body (its extra fields, its result) is returned as it is.
+@router.get("/api/jobs/{task_id}", responses={**_NOT_FOUND, 200: {"model": JobStatus}})
 async def job_status(task_id: str):
     """Snapshot of a background job (state, progress, result or error)."""
     kind, job = _found(task_id)
-    return {"kind": kind, **job.snapshot()}
+    return {"kind": kind, **status_body(kind, job)}
+
+
+@router.delete("/api/jobs/{task_id}", status_code=204, response_class=Response, responses=_NOT_FOUND)
+async def job_delete(task_id: str):
+    """Cancel a running background job (a finished job is left as it is); answers 204."""
+    _, job = _found(task_id)
+    job.cancel()
+    return Response(status_code=204)
 
 
 @router.post("/api/jobs/{task_id}/cancel", response_model=JobStatus, response_model_exclude_unset=True,
-             responses=_NOT_FOUND)
+             deprecated=True, responses=_NOT_FOUND)
 async def job_cancel(task_id: str):
-    """Ask a running background job to stop."""
+    """Deprecated: ``DELETE /api/jobs/{task_id}``. Ask a running background job to stop."""
     kind, job = _found(task_id)
     job.cancel()
     return {"kind": kind, **job.snapshot()}
@@ -68,6 +80,8 @@ _BODIES = {
     "photo": _photo.status_body,
     "plate-align": plate_align.snapshot,
     "ski-detect": lambda job: _ski_status(job.task_id) or job.snapshot(),
+    "city-fetch": lambda job: job.snapshot(),
+    "plate-reg": lambda job: {**jobs.Job.snapshot(job), **job.snapshot()},   # its own snapshot lacks alive/idle_s
 }
 
 

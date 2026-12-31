@@ -145,13 +145,13 @@ class TestPuzzleRouter:
 
     def test_puzzle_endpoint_returns_task_id(self, client):
         resp = client.post("/api/export/puzzle", json=_puzzle_request())
-        assert resp.status_code == 200
+        assert resp.status_code == 202
         assert len(resp.json()["task_id"]) == 12
 
     def test_puzzle_via_start_endpoint(self, client):
         data = {**_puzzle_request(), "format": "puzzle"}
         resp = client.post("/api/export/start", json=data)
-        assert resp.status_code == 200
+        assert resp.status_code == 202
         assert "task_id" in resp.json()
 
 

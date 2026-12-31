@@ -131,7 +131,7 @@ class TestExport3MF:
 class TestAsyncExportFlow:
     def test_start_status_download_stl(self, client):
         start = client.post("/api/export/start", json={**_EXPORT_BODY, "format": "stl"})
-        assert start.status_code == 200
+        assert start.status_code == 202
 
         task_id = start.json()["task_id"]
         assert task_id

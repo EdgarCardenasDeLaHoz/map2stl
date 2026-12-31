@@ -141,7 +141,7 @@ def test_score_cached_only_runs_job_and_stores_history(client, bench, monkeypatc
 
     monkeypatch.setattr(bs, "_score_report", fake)
     r = client.post("/api/benchmark/score", json={"region": "miami"})
-    assert r.status_code == 200
+    assert r.status_code == 202
     job = _wait(client, r.json()["task_id"])
     assert job["status"] == "done" and calls == {"cached_truth": True}
     d = client.get("/api/benchmark/regions/miami").json()

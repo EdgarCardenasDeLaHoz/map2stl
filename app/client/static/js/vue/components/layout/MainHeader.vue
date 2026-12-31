@@ -596,7 +596,7 @@ function watchDetectSki(taskId: string) {
 
 async function pollDetectSki(taskId: string) {
   try {
-    const res = await fetch(`/api/regions/detect-ski/status/${encodeURIComponent(taskId)}`);
+    const res = await fetch(`/api/jobs/${encodeURIComponent(taskId)}`);
     const data = (await res.json()) as SkiStatus;
     if (await applySkiStatus(data)) skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
   } catch {

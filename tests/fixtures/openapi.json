@@ -10019,7 +10019,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -10498,6 +10498,7 @@
     },
     "/api/cities/cancel/{task_id}": {
       "post": {
+        "deprecated": true,
         "description": "Cancel a running fetch; returns its status. Layers already being fetched\nfinish in the background and are discarded.",
         "operationId": "cancel_city_fetch_api_cities_cancel__task_id__post",
         "parameters": [
@@ -11017,7 +11018,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -11066,6 +11067,7 @@
     },
     "/api/cities/status/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "``{task_id, status: running|done|error|cancelled, layers: [{name, state}],\nmirror, message, error, elapsed_s, diagonal_km}``; layer state is one of\npending, fetching, done, failed, cached, cancelled.",
         "operationId": "city_fetch_status_api_cities_status__task_id__get",
         "parameters": [
@@ -11828,7 +11830,7 @@
         "description": "Start an async puzzle 3MF export. Returns {task_id} for polling.",
         "operationId": "export_puzzle_api_export_puzzle_post",
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -11880,7 +11882,7 @@
         "description": "Start an async export task. Returns {task_id} for polling.",
         "operationId": "export_start_api_export_start_post",
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -11929,6 +11931,7 @@
     },
     "/api/export/status/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "Poll progress of an async export task.",
         "operationId": "export_status_api_export_status__task_id__get",
         "parameters": [
@@ -12494,6 +12497,53 @@
       }
     },
     "/api/jobs/{task_id}": {
+      "delete": {
+        "description": "Cancel a running background job (a finished job is left as it is); answers 204.",
+        "operationId": "job_delete_api_jobs__task_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No job has this id (finished jobs are swept after their TTL)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Job Delete",
+        "tags": [
+          "jobs"
+        ]
+      },
       "get": {
         "description": "Snapshot of a background job (state, progress, result or error).",
         "operationId": "job_status_api_jobs__task_id__get",
@@ -12551,7 +12601,8 @@
     },
     "/api/jobs/{task_id}/cancel": {
       "post": {
-        "description": "Ask a running background job to stop.",
+        "deprecated": true,
+        "description": "Deprecated: ``DELETE /api/jobs/{task_id}``. Ask a running background job to stop.",
         "operationId": "job_cancel_api_jobs__task_id__cancel_post",
         "parameters": [
           {
@@ -13462,7 +13513,7 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -14248,7 +14299,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -14466,6 +14517,7 @@
     },
     "/api/plate/jobs/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "Status of a plate background job.",
         "operationId": "job_api_plate_jobs__task_id__get",
         "parameters": [
@@ -14729,7 +14781,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -14802,7 +14854,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -15525,7 +15577,7 @@
         "description": "Start (or join) the background ski-area detection; ``{\"task_id\"}``.",
         "operationId": "detect_ski_api_regions_detect_ski_post",
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -15564,6 +15616,7 @@
     },
     "/api/regions/detect-ski/status/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "Progress of a detection run (``region_tags.get_status``); 404 for an unknown id.",
         "operationId": "detect_ski_status_api_regions_detect_ski_status__task_id__get",
         "parameters": [
@@ -16577,6 +16630,7 @@
     },
     "/api/registration/plate/cancel/{task_id}": {
       "post": {
+        "deprecated": true,
         "description": "Cancel a running plate-registration background task.",
         "operationId": "registration_plate_cancel_api_registration_plate_cancel__task_id__post",
         "parameters": [
@@ -16653,7 +16707,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16702,6 +16756,7 @@
     },
     "/api/registration/plate/status/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "Status of a plate-registration background task.",
         "operationId": "registration_plate_status_api_registration_plate_status__task_id__get",
         "parameters": [
@@ -17378,7 +17433,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
@@ -17437,6 +17492,7 @@
     },
     "/api/skyline/runs/{task_id}": {
       "get": {
+        "deprecated": true,
         "description": "Status of a skyline run background task.",
         "operationId": "run_status_api_skyline_runs__task_id__get",
         "parameters": [

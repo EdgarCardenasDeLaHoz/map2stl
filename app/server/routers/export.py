@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.api_models.errors import Problem
@@ -40,6 +40,7 @@ from app.server.core.export.export_tasks import (  # noqa: E402
 )
 from app.server.core.export.preflight import preflight  # noqa: E402
 from app.server.core.export.terrain_height import terrain_height  # noqa: E402
+from app.server.core.responses import locate  # noqa: E402
 
 
 async def _off_loop(fn, data):
@@ -120,13 +121,14 @@ async def export_fit_test(request: Request):
 
 
 @router.post("/api/export/puzzle", response_model=ExportStarted, response_model_exclude_unset=True,
-             responses={400: _ERR})
-async def export_puzzle(request: Request):
+             status_code=202, responses={400: _ERR})
+async def export_puzzle(request: Request, response: Response):
     """Start an async puzzle 3MF export. Returns {task_id} for polling."""
     data = await request.json()
     if err := _inline_grid_error(data):
         return err
     task_id = start_export_task(data, "puzzle")
+    locate(response, task_id)
     return {"task_id": task_id}
 
 
@@ -135,8 +137,8 @@ async def export_puzzle(request: Request):
 # ---------------------------------------------------------------------------
 
 @router.post("/api/export/start", response_model=ExportStarted, response_model_exclude_unset=True,
-             responses={400: _ERR})
-async def export_start(request: Request):
+             status_code=202, responses={400: _ERR})
+async def export_start(request: Request, response: Response):
     """Start an async export task. Returns {task_id} for polling."""
     data = await request.json()
     fmt = data.pop("format", "stl")
@@ -145,11 +147,12 @@ async def export_start(request: Request):
     if err := _inline_grid_error(data):
         return err
     task_id = start_export_task(data, fmt)
+    locate(response, task_id)
     return {"task_id": task_id}
 
 
 @router.get("/api/export/status/{task_id}", response_model=ExportStatus, response_model_exclude_unset=True,
-            responses={404: _ERR})
+            deprecated=True, responses={404: _ERR})
 async def export_status(task_id: str):
     """Poll progress of an async export task."""
     status = get_task_status(task_id)

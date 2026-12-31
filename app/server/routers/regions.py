@@ -13,7 +13,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.api_models import regions as m
@@ -24,6 +24,7 @@ from app.server.core.city.landmarks import (
     load_region_overrides,
     save_region_override,
 )
+from app.server.core.responses import locate
 from app.server.core.storage.db import get_db, init_db
 from app.server.core.storage.printed_models import printed_report
 from app.server.core.storage.region_tags import (
@@ -202,13 +203,16 @@ async def printed_regions():
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
-@router.post("/api/regions/detect-ski", response_model=m.DetectSkiStarted, **_MODEL)
-async def detect_ski():
+@router.post("/api/regions/detect-ski", response_model=m.DetectSkiStarted, status_code=202, **_MODEL)
+async def detect_ski(response: Response):
     """Start (or join) the background ski-area detection; ``{"task_id"}``."""
-    return {"task_id": start_detect_ski()}
+    task_id = start_detect_ski()
+    locate(response, task_id)
+    return {"task_id": task_id}
 
 
-@router.get("/api/regions/detect-ski/status/{task_id}", response_model=m.DetectSkiStatus, responses={404: _ERR}, **_MODEL)
+@router.get("/api/regions/detect-ski/status/{task_id}", response_model=m.DetectSkiStatus, deprecated=True,
+            responses={404: _ERR}, **_MODEL)
 async def detect_ski_status(task_id: str):
     """Progress of a detection run (``region_tags.get_status``); 404 for an unknown id."""
     st = get_status(task_id)

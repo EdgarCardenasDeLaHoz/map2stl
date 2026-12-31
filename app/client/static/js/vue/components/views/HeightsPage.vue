@@ -256,7 +256,7 @@ async function applyStatus(j: any): Promise<boolean> {
 async function pollLoop(taskId: string) {
   let j: any;
   try {
-    j = await getJson(`/api/skyline/runs/${taskId}`);
+    j = await getJson(`/api/jobs/${taskId}`);
   } catch (e) {
     job.value = { status: 'error', error: (e as Error).message, message: '' };
     return;
