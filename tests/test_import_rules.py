@@ -4,6 +4,7 @@ import ast
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -108,3 +109,43 @@ def test_server_import():
     out = json.loads(r.stdout.strip().splitlines()[-1])
     assert not out["heavy"], f"server import pulls in {out['heavy']}"
     assert out["seconds"] <= SERVER_IMPORT_LIMIT_S, f"server import took {out['seconds']:.1f} s"
+
+
+LAZY_PACKAGES = ("app", "city2stl", "geo2stl", "tools")  # importers checked; skyline/photo_label/tests excluded
+LAZY_COMMENT = re.compile(r"#\s*lazy:\s*(optional|startup|cycle|patched|unknown)\b\s*\S")
+
+
+def _lazy_offenders(path: Path) -> list[str]:
+    """path:line of function-level first-party imports lacking a trailing `# lazy: <reason>`."""
+    src = path.read_text(encoding="utf-8-sig")
+    lines = src.splitlines()
+    rel = path.relative_to(ROOT).as_posix()
+    out: list[str] = []
+
+    def visit(node: ast.AST, in_func: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            if in_func and isinstance(child, ast.Import | ast.ImportFrom):
+                if isinstance(child, ast.ImportFrom):
+                    mods = [child.module or ""] if child.level == 0 else []
+                else:
+                    mods = [a.name for a in child.names]
+                if any(m.split(".")[0] in FIRST_PARTY for m in mods):
+                    # the comment may trail any line of a parenthesised import
+                    span = lines[child.lineno - 1:child.end_lineno]
+                    if not any(LAZY_COMMENT.search(ln) for ln in span):
+                        out.append(f"{rel}:{child.lineno}")
+            visit(child, in_func or isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef))
+
+    visit(ast.parse(src), False)
+    return out
+
+
+def test_lazy_imports_are_annotated():
+    """Every function-level first-party import says why it is lazy: `# lazy: <reason> <text>`."""
+    bad: list[str] = []
+    for pkg in LAZY_PACKAGES:
+        for path in sorted((ROOT / pkg).rglob("*.py")):
+            bad += _lazy_offenders(path)
+    assert not bad, ("function-level first-party imports without a trailing "
+                     "`# lazy: optional|startup|cycle|patched|unknown <text>` comment:\n"
+                     + "\n".join(f"  {b}" for b in bad))

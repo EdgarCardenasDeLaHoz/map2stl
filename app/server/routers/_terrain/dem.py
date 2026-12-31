@@ -40,6 +40,7 @@ from app.server.core.validation import (
 from geo2stl import net
 from geo2stl.dem import (
     DEM_SOURCE_INFO,
+    copernicus_fallback_note,
     dem_sampling,
     regional_dem_source,
 )
@@ -50,7 +51,7 @@ from geo2stl.dem import (
 from geo2stl.dem import (
     make_dem_payload as _make_dem_payload,
 )
-from geo2stl.opentopo import OPENTOPO_DATASETS
+from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2, dataset_for_area
 from geo2stl.projections import (
     fit_grid as _fit_grid,
 )
@@ -263,11 +264,6 @@ async def get_terrain_dem(
         # Flag DEMs that came back with no real relief (source had no coverage
         # for this bbox) so the client can warn instead of showing a flat map.
         # A box over the dataset's area cap was fetched from a coarser one: say so.
-        from geo2stl.opentopo import (  # lazy: optional geo2stl.opentopo
-            OPENTOPO_DATASETS,
-            bbox_area_km2,
-            dataset_for_area,
-        )
         used = dataset_for_area(dem_source, north, south, east, west)
         if used != dem_source:
             asked, got = OPENTOPO_DATASETS[dem_source], OPENTOPO_DATASETS[used]
@@ -275,7 +271,6 @@ async def get_terrain_dem(
                 f"{asked['label']} covers at most {asked['max_area_km2']:,} km²; this "
                 f"{bbox_area_km2(north, south, east, west):,.0f} km² area uses {got['label']}.")
         if dem_source == "COP_AWS":
-            from geo2stl.dem import copernicus_fallback_note  # lazy: optional geo2stl.dem
             _cop_note = copernicus_fallback_note(north, south, east, west)
             if _cop_note and _cop_note not in _water_notes:
                 _water_notes.append(_cop_note)    # a noted DEM is not cached

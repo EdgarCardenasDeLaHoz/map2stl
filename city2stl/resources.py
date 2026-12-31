@@ -91,7 +91,7 @@ def _try_gpu_lock() -> bool:
     global gpu_lock_fd
     if gpu_lock_fd is not None or os.environ.get("MAP2STL_GPU_LOCK", "").lower() == "off":
         return True
-    from geo2stl.cache import try_lock_fd  # lazy: geo2stl.cache imports numpy (see scratch_guard)
+    from geo2stl.cache import try_lock_fd  # lazy: startup numpy via geo2stl.cache
     GPU_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(GPU_LOCK_PATH, os.O_RDWR | os.O_CREAT)
     try:

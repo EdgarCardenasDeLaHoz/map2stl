@@ -71,10 +71,6 @@ def _run_export_pipeline(data: dict, fmt: str, task: ExportTask) -> None:
     mesh = _prepare_export_mesh(p, data, progress=task.update)
     task.check_cancel()
     vertices, faces = mesh.vertices, mesh.faces
-    if fmt == "obj":
-        from numpy2stl import writeOBJ
-    elif fmt == "3mf":
-        from numpy2stl import write3MF
     is_watertight = _watertight(mesh)
     face_count = int(len(mesh.faces))
     if not is_watertight:
