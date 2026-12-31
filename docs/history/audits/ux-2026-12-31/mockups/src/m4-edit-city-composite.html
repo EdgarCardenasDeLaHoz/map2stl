@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>.ed{position:absolute;left:0;top:46px;width:1016px;height:774px;overflow:hidden}.ed img{display:block}
+.rp{position:absolute;left:1016px;top:46px;width:284px;height:774px;background:#1c1c1e;padding:12px 14px;overflow:hidden}
+.rp h2{font-size:20px}.rp .card{background:#2c2c2e;padding:6px 12px;margin-top:10px;border-radius:14px}
+.rp .row{padding:7px 0}.rp .nm b{font-size:13px}.rp .cap{margin:12px 0 0}</style></head><body>
+<div class="hdr"><b class="t">3D Maps</b><span class="pill">📍 ZZ E2E Town <i>· 4.3 × 5.5 km · SRTM 30 m</i> ▾</span>
+<div class="tabs"><span class="done">Explore</span><span class="on">Edit</span><span>Extrude</span></div>
+<div class="sp"></div><span class="rbtn">Tools ▾</span><span class="saved">Saved</span><span class="round">?</span></div>
+<div class="ed"><img src="mock_edit.png"></div>
+<div class="notes" style="left:30px;bottom:40px;width:440px"><b>Mockup notes (what changed vs today)</b>• Was: road depth in 3 places (0.5 m, 0 m, 0.4 mm) and water in 3 (3 m, −2 m, 1 mm)<br>• Now: one print value per feature, in print mm, signed</div>
+<div class="rp">
+ <h2>Buildings & roads</h2><div class="sub">Raised from the terrain in the 3D model</div>
+ <div class="seg" style="margin-top:10px"><span>View</span><span>Fetch</span><span class="on">Composite</span></div>
+ <div class="cap">In the print, in mm <a>Reset</a></div>
+ <div class="card">
+  <div class="row"><div class="nm"><b>Buildings</b><small>× true height</small></div><span class="inp">1.0</span></div>
+  <div class="row"><div class="nm"><b>Roads</b><small>Raised / engraved</small></div><span class="inp">+0.4</span></div>
+  <div class="row"><div class="nm"><b>Water</b><small>Cut into the ground</small></div><span class="inp">−1.0</span></div>
+  <div class="row"><div class="nm"><b>Rail, parks, walls</b></div><span class="val">3 on</span></div>
+ </div>
+ <div class="cap">Shape</div>
+ <div class="card">
+  <div class="row"><div class="nm"><b>Roof shapes</b></div><div class="seg" style="width:100px"><span class="on">Auto</span><span>Off</span></div></div>
+  <div class="row"><div class="nm"><b>Level ground</b><small>Flat terrace per building</small></div><div class="sw"></div></div>
+  <div class="row"><div class="nm"><b>Trees</b></div><div class="sw"></div></div>
+ </div>
+ <div class="cap">Height map only <span class="adv" style="margin:0">ADVANCED</span></div>
+ <div class="card">
+  <div class="row"><div class="nm"><b>Map depths</b><small>Road, water, wall on the 2D map (m)</small></div><span class="val">0.5 · 3 · ×1</span></div>
+ </div>
+ <div class="note">Same values as Extrude › Layers: one setting, shown in both places.</div>
+</div>
+</body></html>

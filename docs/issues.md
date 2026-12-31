@@ -1,6 +1,6 @@
 # Known Issues — map2stl
 
-_Last updated: 2026-11-21_
+_Last updated: 2026-12-31_
 
 - Live bugs and technical debt only. Planned work is in the roadmap,
   [plans/README.md](plans/README.md); ideas are in [proposals.md](proposals.md).
@@ -248,6 +248,37 @@ the coasts (the open sea showed bathymetry colours, -1552 m at 64.8 N 2.6 E) and
   `widthMm = cols * mmPerPx`) is computed from the uncropped grid, so it over-reports the print;
   buildings / vector features place through the (now shrunk) bbox as a plate carree, which is already
   inexact for non-linear projections. The "projected frame" feature replaces this crop.
+
+## Active bugs — UX review (2026-12-31)
+
+Source, screenshots and the lower-severity findings: [history/audits/ux-heuristic-2026-12-31.md](history/audits/ux-heuristic-2026-12-31.md)
+(F-UXREVIEW phase 1). Settings duplicates and default mismatches: [history/audits/settings-inventory-2026-12-31.md](history/audits/settings-inventory-2026-12-31.md).
+Fixes follow the mockup-first rule; the Extrude regrouping mockups await approval (F-UXREVIEW step 10).
+
+- **U1 (sev 3) The default size never fits the default printer.** A new region opens at Max size
+  600 mm on the Ender 220×220 bed and is silently split into 3×3 pieces; the only signals are
+  "Printed in 3 × 3 pieces" and the viewer's debug line. Fix: start at Fill bed, and ask
+  "Fit the bed / Keep size, N pieces" when larger.
+- **U2 (sev 3) The Download button ignores the chosen format.** 3MF selected → "Download puzzle
+  (.zip)"; a town → "Download model + pieces (.zip)". Fix: "Download {format}" + " · N pieces (.zip)".
+- **U3 (sev 3) "Height" is four controls.** Size › Height (relief mm, or "true scale ×1.0" under a
+  hidden Auto z-mode), More › Exaggeration and Fit height (same fields), and Edit › Terrain ›
+  Composite Height 0.5 × (`dem.depth_scale`, also reaches the print). Fix: one Relief slider in mm.
+- **U4 (sev 3) Edit does not load the terrain; Extrude does.** Edit with a region selected says
+  "Select a region, then load terrain data to begin". Fix: load on opening Edit, as Extrude does.
+- **U5 (sev 3) Road and water depth are each set in three places**, in metres and millimetres with
+  opposite signs (Edit City Composite "Road cut on the map", "3D city: road depth", "Water cut on
+  the map", "3D city: water offset"; Extrude Layers roads/water amount). Fix: one signed print-mm
+  value per feature, shown in both tabs.
+- **U6 (sev 3) Network failures show developer text.** Town Extrude footer: "finished model failed:
+  Network access to planetarycomputer.microsoft.com is disabled: MAP2STL_OFFLINE is set…" with no
+  toast; offline DEM "Failed to fetch"; regions list "HTTP 500 Internal Server Error" with no retry.
+  Fix: plain sentence, next step, Try again; raw text behind Details.
+- **U7 (sev 3) Slow loads look empty or idle.** At 6 s latency the region list shows the *empty*
+  state ("Draw a region on the map to begin") while loading, and after Load DEM the Edit canvas
+  stays blank over 5 s with Terrain "Not loaded yet". Fix: a loading state from the first click.
+- **U8 (sev 3) At 200 % zoom the Explore region list collapses** to one clipped row and New region
+  overlaps the map (WCAG 1.4.10). Fix: stack list over map below ~800 px width.
 
 ## Active bugs — Extrude tab audit (2026-10-13)
 
