@@ -26,7 +26,7 @@ from numpy2stl.raster import burn_polygons
 
 from geo2stl import cache as _gc
 from geo2stl import net
-from geo2stl.errors import UnavailableError
+from geo2stl.errors import Map2stlError, UnavailableError, UpstreamError
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, WSEN
 from geo2stl.perf import perf_step
 
@@ -53,7 +53,7 @@ class HydrologyLayerBase:
         raise NotImplementedError()
 
 
-def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
+def fetch_natural_earth_rivers(scale_m: int = 10) -> dict:
     """
     Fetch Natural Earth rivers dataset as GeoJSON.
 
@@ -61,14 +61,16 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
         scale_m: 10, 50, or 110 (1:10M, 1:50M, 1:110M)
 
     Returns:
-        Dict with 'type'='FeatureCollection' and 'features' list, or None if failed
+        Dict with 'type'='FeatureCollection' and 'features' list.
+
+    Raises:
+        UnavailableError: geopandas is not installed.
+        UpstreamError: the download or the read failed (not "no rivers").
     """
     try:
         import geopandas as gpd  # noqa: F401
     except ImportError:
-        logger.warning(
-            "geopandas not installed for hydrology fetch")
-        return None
+        raise UnavailableError("geopandas is not installed; Natural Earth rivers cannot be read") from None
 
     url = f"https://naciscdn.org/naturalearth/{scale_m}m/physical/ne_{scale_m}m_rivers_lake_centerlines.zip"
 
@@ -80,8 +82,7 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
         with zipfile.ZipFile(io.BytesIO(resp.content)) as z:
             shp_files = [f for f in z.namelist() if f.endswith('.shp')]
             if not shp_files:
-                logger.warning("No .shp file in Natural Earth archive")
-                return None
+                raise UpstreamError("Natural Earth rivers archive holds no .shp file")
 
             import os
             import tempfile
@@ -96,9 +97,10 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
                     f"Fetched {len(gdf)} river features from Natural Earth")
                 return geojson
 
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-        logger.error(f"Natural Earth rivers fetch failed: {e}")
-        return None
+    except Map2stlError:
+        raise
+    except Exception as e:
+        raise UpstreamError(f"Natural Earth rivers fetch failed: {e}") from e
 
 
 def filter_rivers_by_bbox(geojson: dict, bbox: WSEN) -> dict:
@@ -193,7 +195,7 @@ def rasterize_rivers_with_buffering(
             if geom.geom_type in ('LineString', 'MultiLineString'):
                 # Buffer to ensure minimum width
                 shapes.append(geom.buffer(min_buffer_deg))
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: one malformed feature is skipped and logged; the rest still rasterize
             logger.debug(f"Skipping river feature: {e}")
             continue
 
@@ -202,16 +204,10 @@ def rasterize_rivers_with_buffering(
         return np.zeros((dim, dim), dtype=np.float32)
 
     # Every river carries the same depression, so overlaps simply keep it ("set").
-    try:
-        river_grid = burn_polygons(shapes, (dim, dim), bounds=(west, south, east, north),
-                                   values=depression_m, mode="set", dtype=np.float32)
-
-        logger.info(
-            f"Rasterized {len(shapes)} river features to {dim}x{dim} grid")
-        return river_grid
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-        logger.error(f"Rasterization failed: {e}")
-        return np.zeros((dim, dim), dtype=np.float32)
+    river_grid = burn_polygons(shapes, (dim, dim), bounds=(west, south, east, north),
+                               values=depression_m, mode="set", dtype=np.float32)
+    logger.info(f"Rasterized {len(shapes)} river features to {dim}x{dim} grid")
+    return river_grid
 
 
 class NaturalEarthHydrologyLayer(HydrologyLayerBase):
@@ -232,9 +228,6 @@ class NaturalEarthHydrologyLayer(HydrologyLayerBase):
         order_exponent=1.5,
     ):
         geojson = fetch_natural_earth_rivers(scale_m=scale_m)
-        if geojson is None:
-            logger.warning("Natural Earth hydrology fetch failed")
-            return None
 
         bbox_tuple = (west, south, east, north)
         geojson_filtered = filter_rivers_by_bbox(geojson, bbox_tuple)
@@ -436,11 +429,11 @@ def _parquet_is_valid(pq: Path) -> bool:
             logger.debug("HydroRIVERS parquet valid: %s (%.1f MB, %d rows)",
                          pq.name, pq.stat().st_size / 1e6, meta.num_rows)
             return True
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: validity probe; any read fault means invalid and the file is rebuilt
         logger.warning("HydroRIVERS parquet invalid (%s): %s", pq.name, exc)
     try:
         pq.unlink(missing_ok=True)
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: best-effort removal of an invalid file
         pass
     return False
 
@@ -532,7 +525,7 @@ def _download_zip(region: str, dest: Path) -> bool:
                 if chunk:
                     fh.write(chunk)
         return dest.stat().st_size > 0
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: False is turned into HydroRiversUnavailable by _read_region_parquets
         logger.error("HydroRIVERS download failed for region '%s': %s", region, e)
         return False
 
@@ -593,7 +586,7 @@ def _ensure_region_parquet(region: str, tier: str = "full") -> Path | None:
                 _write_v2(o3, _region_parquet_path(region, "o3"))
                 _write_v2(_merge_reaches(o3), _region_parquet_path(region, "merged"))
             return want if _parquet_is_valid(want) else None
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: None is turned into HydroRiversUnavailable by _read_region_parquets
             logger.error("HydroRIVERS '%s': parquet build failed: %s", region, e)
             return None
 
@@ -636,7 +629,7 @@ def _read_region_parquets(regions, west, south, east, north, tier, _time):
                 gdfs.append(gdf)
                 logger.info("  %s: %d features (%s parquet bbox read, %.2fs, %.1f MB)",
                             region, len(gdf), tier, dt_read, pq.stat().st_size / 1e6)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: collected in `failed` and raised as HydroRiversUnavailable below
             logger.error(
                 "HydroRIVERS parquet read failed for '%s': %s", region, e)
             failed.append(region)
@@ -818,11 +811,7 @@ def rasterize_hydrorivers_orders(
                 dt_prep, len(buffered))
 
     t_rast = _time.perf_counter()
-    try:
-        orders = _burn_orders(buffered, order_arr, wide, dim, (west, south, east, north))
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-        logger.warning("HydroRIVERS rasterize: %s", e)
-        orders = np.zeros((dim, dim), dtype=np.uint8)
+    orders = _burn_orders(buffered, order_arr, wide, dim, (west, south, east, north))
     dt_rast = _time.perf_counter() - t_rast
     dt_total = _time.perf_counter() - t0
     logger.info("rasterize_hydrorivers done: %d river pixels at %dx%d, "
@@ -1019,7 +1008,7 @@ def water_surface_mask(north, south, east, west, shape,
         if esa is not None and esa.size:
             esa_water = ((esa == 80) | (esa == 0)).astype(np.uint8)
             masks.append(_cv2.resize(esa_water, (w, h), interpolation=_cv2.INTER_NEAREST) > 0)
-    except Exception as exc:   # Earth Engine missing / not authenticated / offline  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:   # Earth Engine missing / not authenticated / offline  # noqa: BLE001 reason: optional enrichment; the other masks and the DEM still apply
         logger.warning("water_surface_mask: ESA water unavailable (%s)", exc)
     try:
         from geo2stl.tiles import stitch_tiles_no_rasterio  # lazy: optional geo2stl
@@ -1028,7 +1017,7 @@ def water_surface_mask(north, south, east, west, shape,
         if elev is not None and np.size(elev):
             sea = ocean_mask(np.asarray(elev, dtype=np.float64)).astype(np.uint8)
             masks.append(_cv2.resize(sea, (w, h), interpolation=_cv2.INTER_NEAREST) > 0)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional enrichment; the other masks still apply
         logger.warning("water_surface_mask: local elevation store unavailable (%s)", exc)
     if not masks:
         return None
@@ -1067,53 +1056,49 @@ def fetch_and_rasterize_hydrology(
 
     Returns dict with keys ``river_grid``, ``feature_count``, ``source``,
     ``water_surface`` (bool: open water was merged) or None if no features
-    were found.
+    were found. A failed fetch or rasterization raises (``UpstreamError``,
+    ``HydroRiversUnavailable``...) instead of reading as "no rivers".
     """
     import time as _time
 
     t0 = _time.perf_counter()
-    try:
-        result = HYDROLOGY_LAYER.fetch_and_rasterize(
-            north,
-            south,
-            east,
-            west,
-            dim,
-            scale_m,
-            depression_m,
-            source=source,
-            min_order=min_order,
-            order_exponent=order_exponent,
-            width_factor=width_factor,
-        )
-        if result is None:
-            if not water_surface:
-                return None
-            # No river reaches here, but the sea / lakes still belong in the layer.
-            result = {"river_grid": np.zeros((dim, dim), dtype=np.float32),
-                      "feature_count": 0, "source": source}
-        result["water_surface"] = False
-        if water_surface:
-            water = water_surface_mask(north, south, east, west, result["river_grid"].shape)
-            if water is not None:
-                result["river_grid"] = union_water_surface(result["river_grid"], water,
-                                                           depression_m)
-                result["water_surface"] = True
-            elif result["feature_count"] == 0:
-                return None
+    result = HYDROLOGY_LAYER.fetch_and_rasterize(
+        north,
+        south,
+        east,
+        west,
+        dim,
+        scale_m,
+        depression_m,
+        source=source,
+        min_order=min_order,
+        order_exponent=order_exponent,
+        width_factor=width_factor,
+    )
+    if result is None:
+        if not water_surface:
+            return None
+        # No river reaches here, but the sea / lakes still belong in the layer.
+        result = {"river_grid": np.zeros((dim, dim), dtype=np.float32),
+                  "feature_count": 0, "source": source}
+    result["water_surface"] = False
+    if water_surface:
+        water = water_surface_mask(north, south, east, west, result["river_grid"].shape)
+        if water is not None:
+            result["river_grid"] = union_water_surface(result["river_grid"], water,
+                                                       depression_m)
+            result["water_surface"] = True
+        elif result["feature_count"] == 0:
+            return None
 
-        dt_total = _time.perf_counter() - t0
-        logger.info(
-            "Hydrology total: %.2fs, %s features via %s",
-            dt_total,
-            result.get("feature_count", 0),
-            result.get("source", source),
-        )
-        return result
-
-    except Exception as e:
-        logger.error(f"Hydrology fetch/rasterize failed: {e}", exc_info=True)
-        return None
+    dt_total = _time.perf_counter() - t0
+    logger.info(
+        "Hydrology total: %.2fs, %s features via %s",
+        dt_total,
+        result.get("feature_count", 0),
+        result.get("source", source),
+    )
+    return result
 
 
 def merge_rivers_with_dem(dem: np.ndarray, rivers: np.ndarray) -> np.ndarray:

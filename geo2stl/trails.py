@@ -217,7 +217,7 @@ def rasterize_trails(
     for feature in geojson.get("features", []):
         try:
             geom = shape(feature["geometry"])
-        except Exception as e:  # malformed geometry in a 20k-feature response  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # malformed geometry in a 20k-feature response  # noqa: BLE001 reason: one malformed feature is skipped; the rest still rasterize
             logger.debug(f"Skipping trail feature: {e}")
             continue
         if geom.is_empty:
@@ -251,12 +251,8 @@ def rasterize_trails(
         # identical number ("set"); "sum" would stack relief where trails cross.
         if not items:
             return np.zeros((dim, dim), dtype=np.float32)
-        try:
-            return burn_polygons(items, (dim, dim), bounds=bounds, values=value,
-                                 mode="set", dtype=np.float32)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.error(f"Trail rasterization failed: {e}")
-            return np.zeros((dim, dim), dtype=np.float32)
+        return burn_polygons(items, (dim, dim), bounds=bounds, values=value,
+                             mode="set", dtype=np.float32)
 
     grid = _burn(shapes, relief_m)
 
@@ -291,12 +287,8 @@ def _burn_difficulty(items, dim: int, bounds) -> np.ndarray:
     """
     if not items:
         return np.zeros((dim, dim), dtype=np.uint8)
-    try:
-        return burn_polygons([geom for _, geom in items], (dim, dim), bounds=bounds,
-                             values=[cls for cls, _ in items], mode="max", dtype=np.uint8)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-        logger.error(f"Trail difficulty rasterization failed: {e}")
-        return np.zeros((dim, dim), dtype=np.uint8)
+    return burn_polygons([geom for _, geom in items], (dim, dim), bounds=bounds,
+                         values=[cls for cls, _ in items], mode="max", dtype=np.uint8)
 
 
 def _blank(dim: int, with_areas: bool, with_difficulty: bool = False):
@@ -448,7 +440,7 @@ class OsmTrailsLayer(TrailsLayerBase):
         """
         try:
             from osmnx._errors import InsufficientResponseError
-        except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: optional import; without it every error is treated as a failed request
             InsufficientResponseError = ()
 
         try:
@@ -456,7 +448,7 @@ class OsmTrailsLayer(TrailsLayerBase):
         except InsufficientResponseError as e:
             logger.info(f"OSM {label} trails: none in region ({e})")
             return _empty_fc(), None
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: returned as the error string; the caller reports it and tries the next mirror
             logger.warning(f"OSM {label} trails: request failed ({e})")
             return _empty_fc(), f"{label}: {e}"
         return _line_features(gdf, keep_cols), None
@@ -499,14 +491,12 @@ class UsfsTrailsLayer(TrailsLayerBase):
             resp = net.get(USFS_TRAILS_URL, params=params, timeout=60)
             resp.raise_for_status()
             data = resp.json()
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.info(f"USFS trails unavailable: {e}")
-            return {"hiking": _empty_fc()}
+        except Exception as e:
+            raise TrailsUpstreamError(f"USFS trails unavailable: {e}") from e
 
         if not isinstance(data, dict) or "features" not in data:
             # ArcGIS reports errors as 200 + {"error": {...}}.
-            logger.info(f"USFS trails returned no features: {str(data)[:200]}")
-            return {"hiking": _empty_fc()}
+            raise TrailsUpstreamError(f"USFS trails answered without features: {str(data)[:200]}")
         return {"hiking": data}
 
 
@@ -568,7 +558,7 @@ class TrailsService:
                 logger.warning(f"Trails provider {provider.name} unreachable: {e}")
                 upstream_errors.append(f"{provider.name}: {e}")
                 continue
-            except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as e:  # noqa: BLE001 reason: provider boundary; the failure is kept in upstream_errors and reported if nothing else answers
                 logger.warning(f"Trails provider {provider.name} failed: {e}")
                 upstream_errors.append(f"{provider.name}: {e}")
                 continue
