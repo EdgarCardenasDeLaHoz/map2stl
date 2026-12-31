@@ -22,7 +22,7 @@ import { onToast } from './ui-helpers.js';
 const STORAGE_KEY = 'map2stl_usage_log';
 const FLUSH_MS = 5000;
 const SECRET = /pass|key|token|secret|auth|credential/i;
-const POLLING = /\/status(\/|$)|\/progress(\/|$)|\/api\/usage/;
+const POLLING = /\/status(\/|$)|\/events(\/|$)|\/progress(\/|$)|\/api\/usage/;
 
 const rawFetch = window.fetch.bind(window);
 const session = (window.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);

@@ -21,6 +21,7 @@ export const LAYER_STATE_ICON = {
 };
 
 import { modelScale } from '../export/print-scale.js';
+import { watchJob } from '../core/job-stream.js';
 
 /** Cities panel defaults (#citySimplifyTolerance, #cityMinArea in FetchLayersSection.vue). */
 const CITY_SIMPLIFY_TOLERANCE_DEFAULT = 3.0;
@@ -133,6 +134,46 @@ const _sleep = (ms, signal) => new Promise((resolve) => {
 });
 
 /**
+ * Follow a running task to a terminal status: over its event stream, or by polling
+ * `api.status` every `intervalMs` when the stream is not available. Resolves
+ * `{status}` (the terminal status), `{aborted: true}` or `{error}`.
+ */
+function _follow(api, taskId, { onStatus, signal, intervalMs }) {
+    const poll = async () => {
+        for (;;) {
+            await _sleep(intervalMs, signal);
+            if (signal?.aborted) return { aborted: true };
+            const { data, error } = await api.status(taskId);
+            if (error || !data) return { error: error || 'Status unavailable' };
+            onStatus?.(data);
+            if (FINISHED.has(data.status)) return { status: data };
+        }
+    };
+    return new Promise((resolve) => {
+        let over = false;
+        let close = () => {};
+        const end = (v) => {
+            if (over) return;
+            over = true;
+            signal?.removeEventListener?.('abort', onAbort);
+            close();
+            resolve(v);
+        };
+        const onAbort = () => end({ aborted: true });
+        if (signal?.aborted) return end({ aborted: true });
+        signal?.addEventListener?.('abort', onAbort, { once: true });
+        close = watchJob(taskId, {
+            onStatus: (s) => {
+                if (over) return;
+                onStatus?.(s);
+                if (FINISHED.has(s.status)) end({ status: s });
+            },
+            fallbackPoll: () => { if (!over) poll().then(end); },
+        });
+    });
+}
+
+/**
  * Start a background fetch and follow it to the end.
  *
  * Resolves `{status, data}` (`data` is the city payload when status is "done"),
@@ -149,17 +190,15 @@ export async function runCityFetch(api, body, { onStatus, signal, intervalMs = 7
     const taskId = started.task_id;
     let status = started;
     onStatus?.(status);
-    while (!FINISHED.has(status.status)) {
-        await _sleep(intervalMs, signal);
-        if (signal?.aborted) {
+    if (!FINISHED.has(status.status)) {
+        const r = await _follow(api, taskId, { onStatus, signal, intervalMs });
+        if (r.aborted) {
             const { data } = await api.cancel(taskId);
             if (data) onStatus?.(data);
             return { status: 'cancelled', taskId };
         }
-        const { data, error } = await api.status(taskId);
-        if (error || !data) return { status: 'error', error: error || 'Status unavailable', taskId };
-        status = data;
-        onStatus?.(status);
+        if (r.error) return { status: 'error', error: r.error, taskId };
+        status = r.status;
     }
     if (status.status !== 'done') {
         return { status: status.status, error: status.error || status.message, taskId };

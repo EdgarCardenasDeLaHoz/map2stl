@@ -5,6 +5,7 @@
  */
 import { computed, inject, onBeforeUnmount, provide, ref, watch, type InjectionKey } from 'vue';
 import { formatFilament, formatPrintTime, layerText, parseGcode } from '../../../../modules/export/gcode-view.js';
+import { watchJob } from '../../../../modules/core/job-stream.js';
 import { PRINT_BED, bedLabel } from '../../../../modules/export/print-scale.js';
 import type { ModelView } from './useModelView';
 import type { PiecesState } from './usePieces';
@@ -83,6 +84,38 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
     slice.value = null; sliceStats.value = null; layerCount.value = 0; layerNo.value = 0; layerZs.value = []; legend.value = null;
     sliceRunning.value = false; sliceError.value = ''; curaNote.value = '';
   }
+  // Follows a slice job (event stream, polling /api/print/status as the fallback) until it is
+  // complete: resolves to the final status, or null when a newer run replaced this one. Rejects
+  // on an error or a cancel.
+  function _followSlice(jobId: string, run: number): Promise<any> {
+    return new Promise((resolve, reject) => {
+      let over = false;
+      let close = () => {};
+      const stop = () => { over = true; close(); };
+      const see = (st: any) => {
+        if (over) return;
+        if (run !== _sliceRun) { stop(); resolve(null); return; }
+        slicePct.value = Math.round(st.progress ?? 0);
+        sliceMsg.value = st.message ?? '';
+        if (st.status === 'error') { stop(); reject(new Error(st.error || 'Slicing failed')); return; }
+        if (st.status === 'cancelled') { stop(); reject(new Error('Cancelled')); return; }
+        if (st.status === 'complete' || st.done) { stop(); resolve(st); }
+      };
+      const poll = async () => {
+        try {
+          while (!over) {
+            await new Promise((res) => setTimeout(res, 1000));
+            if (run !== _sliceRun) { stop(); resolve(null); return; }
+            const sr = await fetch(`/api/print/status/${encodeURIComponent(jobId)}`);
+            const st = await _json(sr);
+            if (!sr.ok || !st) throw new Error(_apiError(sr, st, 'Status failed'));
+            see(st);
+          }
+        } catch (e) { stop(); reject(e); }
+      };
+      close = watchJob(jobId, { onStatus: see, fallbackPoll: () => { void poll(); } });
+    });
+  }
   async function sliceNow() {
     const t = splitTask.value;
     if (!t || !printPiece.value || sliceRunning.value) return;
@@ -99,17 +132,10 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
       const j = await _json(r);
       if (!r.ok || !j?.job_id) throw new Error(_apiError(r, j, 'Slice failed'));
       const jobId: string = j.job_id;
-      for (;;) {
-        await new Promise((res) => setTimeout(res, 1000));
-        if (run !== _sliceRun) return;
-        const sr = await fetch(`/api/print/status/${encodeURIComponent(jobId)}`);
-        const st = await _json(sr);
-        if (!sr.ok || !st) throw new Error(_apiError(sr, st, 'Status failed'));
-        slicePct.value = Math.round(st.progress ?? 0);
-        sliceMsg.value = st.message ?? '';
-        if (st.status === 'error') throw new Error(st.error || 'Slicing failed');
-        if (st.status === 'cancelled') throw new Error('Cancelled');
-        if (st.status === 'complete' || st.done) {
+      {
+        const st = await _followSlice(jobId, run);
+        if (!st || run !== _sliceRun) return;
+        {
           sliceMsg.value = 'Reading the G-code…';
           const gr = await fetch(`/api/print/gcode/${encodeURIComponent(jobId)}`);
           if (!gr.ok) throw new Error(_apiError(gr, await _json(gr), 'G-code download failed'));
@@ -125,7 +151,6 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
           setGcodeTravel(travelOn.value);
           setGcodeColorBy(colorBy.value);
           refreshLegend();
-          break;
         }
       }
     } catch (e: any) {
