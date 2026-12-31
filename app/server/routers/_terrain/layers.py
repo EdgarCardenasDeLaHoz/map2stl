@@ -19,6 +19,8 @@ from app.server.core.responses import error_response
 from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import (
     BboxQueryParams,
+    bbox_from_params,
+    merged_params,
     run_sync,
 )
 from app.server.core.validation import (
@@ -39,6 +41,7 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from app.server.schemas import EsaLandCoverRequest, WaterMaskRequest
 from geo2stl import opentopo as _opentopo
 from geo2stl.dem_registry import DEM_SOURCES
 from geo2stl.geo import bbox_size_m
@@ -64,11 +67,10 @@ from geo2stl.sat2stl import (
     fetch_water_mask_images as _fetch_water_mask_images,
 )
 
-from ._common import _layer_source_dim, logger, router
+from ._common import _ERR, _layer_source_dim, logger, router
 
 
-@router.get("/api/terrain/water-mask", tags=["terrain"], operation_id="get_terrain_water_mask")
-@router.post("/api/terrain/water-mask", tags=["terrain"], operation_id="post_terrain_water_mask")
+@router.get("/api/terrain/water-mask", tags=["terrain"], operation_id="get_terrain_water_mask", responses={400: _ERR, 500: _ERR})
 async def get_terrain_water_mask(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -86,9 +88,20 @@ async def get_terrain_water_mask(
         None, description="Maintain output dimensions after projection"),
 ):
     """Fetch a binary water mask and ESA WorldCover land-cover data."""
+    return await _terrain_water_mask_response(request.query_params, bbox)
+
+
+@router.post("/api/terrain/water-mask", tags=["terrain"], operation_id="post_terrain_water_mask", responses={400: _ERR, 500: _ERR})
+async def post_terrain_water_mask(request: Request, body: WaterMaskRequest | None = None):
+    """Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins)."""
+    params = merged_params(request.query_params, body)
+    return await _terrain_water_mask_response(params, bbox_from_params(params))
+
+
+async def _terrain_water_mask_response(params, bbox: BboxQueryParams):
+    """The body of ``get_terrain_water_mask`` and ``post_terrain_water_mask``: *params* is the query string, with a JSON body's fields laid over it."""
     logger.info("Received request for /api/terrain/water-mask")
     try:
-        params = request.query_params
 
         north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
         dim = _parse_int(params, "dim", 600)
@@ -217,8 +230,7 @@ async def get_terrain_water_mask(
         return error_response(str(e))
 
 
-@router.get("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="get_terrain_esa_land_cover")
-@router.post("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="post_terrain_esa_land_cover")
+@router.get("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="get_terrain_esa_land_cover", responses={400: _ERR, 500: _ERR})
 async def get_terrain_esa_land_cover(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -241,9 +253,20 @@ async def get_terrain_esa_land_cover(
     With ``refine`` (default) the projected grid goes through
     ``app.server.core.dem.landcover.refine_land_cover``; the response's ``refined`` names what
     each step did. The raw ESA cache is unchanged: refinement runs after projection."""
+    return await _terrain_esa_land_cover_response(request.query_params, bbox)
+
+
+@router.post("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="post_terrain_esa_land_cover", responses={400: _ERR, 500: _ERR})
+async def post_terrain_esa_land_cover(request: Request, body: EsaLandCoverRequest | None = None):
+    """Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins)."""
+    params = merged_params(request.query_params, body)
+    return await _terrain_esa_land_cover_response(params, bbox_from_params(params))
+
+
+async def _terrain_esa_land_cover_response(params, bbox: BboxQueryParams):
+    """The body of ``get_terrain_esa_land_cover`` and ``post_terrain_esa_land_cover``: *params* is the query string, with a JSON body's fields laid over it."""
     logger.info("Received request for /api/terrain/esa-land-cover")
     try:
-        params = request.query_params
         north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
         dim = _parse_int(params, "dim", 600)
         projection = params.get("projection", "none")

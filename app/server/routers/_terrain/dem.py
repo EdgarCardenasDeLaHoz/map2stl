@@ -5,6 +5,7 @@ import numpy as np
 from fastapi import Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models.terrain import DemResponse
 from app.server.config import (
     TEST_MODE,
 )
@@ -14,6 +15,8 @@ from app.server.core.responses import error_response
 from app.server.core.storage.cache import read_array_cache, write_array_cache
 from app.server.core.validation import (
     BboxQueryParams,
+    bbox_from_params,
+    merged_params,
     run_sync,
 )
 from app.server.core.validation import (
@@ -37,6 +40,7 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from app.server.schemas import DemRequest
 from geo2stl import net
 from geo2stl.dem import (
     copernicus_fallback_note,
@@ -67,14 +71,13 @@ from geo2stl.sat2stl import (
     fetch_sat_overlay as _fetch_sat_overlay,
 )
 
-from ._common import _dem_empty_warning, logger, router
+from ._common import _ERR, _dem_empty_warning, logger, router
 
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/api/terrain/dem", tags=["terrain"], operation_id="get_terrain_dem")
-@router.post("/api/terrain/dem", tags=["terrain"], operation_id="post_terrain_dem")
+@router.get("/api/terrain/dem", tags=["terrain"], operation_id="get_terrain_dem", responses={200: {"model": DemResponse}, 400: _ERR, 410: _ERR, 500: _ERR})
 async def get_terrain_dem(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -105,7 +108,18 @@ async def get_terrain_dem(
     Fetch a Digital Elevation Model preview for a bounding box.
     Returns raw elevation values for client-side colormap rendering.
     """
-    params = request.query_params
+    return await _terrain_dem_response(request.query_params, bbox)
+
+
+@router.post("/api/terrain/dem", tags=["terrain"], operation_id="post_terrain_dem", responses={200: {"model": DemResponse}, 400: _ERR, 410: _ERR, 500: _ERR})
+async def post_terrain_dem(request: Request, body: DemRequest | None = None):
+    """Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins)."""
+    params = merged_params(request.query_params, body)
+    return await _terrain_dem_response(params, bbox_from_params(params))
+
+
+async def _terrain_dem_response(params, bbox: BboxQueryParams):
+    """The body of ``get_terrain_dem`` and ``post_terrain_dem``: *params* is the query string, with a JSON body's fields laid over it."""
 
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
     dim = _parse_int(params, "dim", 600)

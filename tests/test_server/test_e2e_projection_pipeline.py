@@ -459,8 +459,10 @@ class TestDEMLocalNormalization:
         """Inspect DEM endpoint to verify projection is applied for ALL sources."""
         import inspect
 
-        from app.server.routers.terrain import get_terrain_dem
-        source = inspect.getsource(get_terrain_dem)
+        from app.server.routers._terrain.dem import (
+            _terrain_dem_response,  # the body of GET and POST
+        )
+        source = inspect.getsource(_terrain_dem_response)
         # Should NOT contain the old guard that skipped local sources
         assert 'dem_source != "local"' not in source, (
             "DEM endpoint still has the old dem_source != 'local' guard "

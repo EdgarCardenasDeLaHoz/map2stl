@@ -836,6 +836,363 @@
         "title": "DefaultSettings",
         "type": "object"
       },
+      "DemRequest": {
+        "description": "Body of ``POST /api/terrain/dem`` (the fields of ``GET /api/terrain/dem``).",
+        "properties": {
+          "clip_valid_region": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip Valid Region"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Land-use dataset: 'esa' or 'jrc'",
+            "title": "Dataset"
+          },
+          "dem_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dem Source"
+          },
+          "depth_scale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Scale"
+          },
+          "dim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest side of the returned grid, after projection (pixels)",
+            "title": "Dim"
+          },
+          "east": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "East"
+          },
+          "maintain_dimensions": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintain Dimensions"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "North"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection"
+          },
+          "show_sat": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Sat"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "South"
+          },
+          "subtract_water": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtract Water"
+          },
+          "water_scale": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Scale"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "title": "DemRequest",
+        "type": "object"
+      },
+      "DemResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/dem`` (GET and POST): the projected elevation grid and how it was made.\n\nThe route returns ``JSONResponse`` (a grid whose statistics are NaN must not be turned into\n``null`` by re-serialising), so this model documents the body and is checked by a test.",
+        "properties": {
+          "bbox": {
+            "description": "[west, south, east, north].",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "dem_empty": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the source had no relief for the box.",
+            "title": "Dem Empty"
+          },
+          "dem_id": {
+            "description": "Handle of this exact grid; export asks for it instead of the cache key.",
+            "title": "Dem Id",
+            "type": "string"
+          },
+          "dem_values_b64": {
+            "description": "Little-endian float32 grid, row-major, base64; NaN marks projection padding.",
+            "title": "Dem Values B64",
+            "type": "string"
+          },
+          "dem_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dem Warning"
+          },
+          "dimensions": {
+            "description": "[rows, columns] of the grid after projection.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "from_cache": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Cache"
+          },
+          "max_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Max Elevation"
+          },
+          "mean_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Mean Elevation"
+          },
+          "min_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Min Elevation"
+          },
+          "sat_available": {
+            "title": "Sat Available",
+            "type": "boolean"
+          },
+          "sat_dimensions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sat Dimensions"
+          },
+          "sat_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sat Values B64"
+          },
+          "show_sat": {
+            "title": "Show Sat",
+            "type": "boolean"
+          },
+          "source_dimensions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grid size before projection.",
+            "title": "Source Dimensions"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Note"
+          },
+          "source_resolution": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Native resolution of the source and samples across the box; maybe a finer_source.",
+            "title": "Source Resolution"
+          }
+        },
+        "required": [
+          "dem_values_b64",
+          "dimensions",
+          "min_elevation",
+          "max_elevation",
+          "mean_elevation",
+          "bbox",
+          "show_sat",
+          "sat_available",
+          "dem_id"
+        ],
+        "title": "DemResponse",
+        "type": "object"
+      },
       "DemSettings": {
         "additionalProperties": true,
         "properties": {
@@ -1052,6 +1409,113 @@
         "title": "EnhanceHeightsRequest",
         "type": "object"
       },
+      "EsaLandCoverRequest": {
+        "description": "Body of ``POST /api/terrain/esa-land-cover``.",
+        "properties": {
+          "clip_valid_region": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip Valid Region"
+          },
+          "dim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest side of the returned grid, after projection (pixels)",
+            "title": "Dim"
+          },
+          "east": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "East"
+          },
+          "maintain_dimensions": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintain Dimensions"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "North"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection"
+          },
+          "refine": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refine"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "South"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "title": "EsaLandCoverRequest",
+        "type": "object"
+      },
       "EsaSettings": {
         "additionalProperties": true,
         "properties": {
@@ -1195,6 +1659,109 @@
           }
         },
         "title": "ExportSettings",
+        "type": "object"
+      },
+      "ExportStarted": {
+        "additionalProperties": true,
+        "description": "``POST /api/export/start`` and ``/api/export/puzzle``: poll ``/api/export/status/{task_id}``.",
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "ExportStarted",
+        "type": "object"
+      },
+      "ExportStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/export/status/{task_id}``: the job snapshot without ``error`` (the message carries it).",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "piece_info": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PieceInfo"
+                    },
+                    {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Info"
+          },
+          "pieces": {
+            "description": "True when the finished puzzle has a pieces file to fetch.",
+            "title": "Pieces",
+            "type": "boolean"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "description": "running | complete | error | cancelled",
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s",
+          "pieces"
+        ],
+        "title": "ExportStatus",
         "type": "object"
       },
       "FlagIn": {
@@ -1457,6 +2024,81 @@
           }
         },
         "title": "HydrologySettings",
+        "type": "object"
+      },
+      "JobStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/jobs/{task_id}`` and ``POST /api/jobs/{task_id}/cancel``: ``kind`` plus the job snapshot.\n\nKinds add their own fields (an export adds ``pieces`` and ``piece_info``); they are carried as extras.",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s"
+        ],
+        "title": "JobStatus",
         "type": "object"
       },
       "LabelsIn": {
@@ -2213,6 +2855,42 @@
           "lon"
         ],
         "title": "PairIn",
+        "type": "object"
+      },
+      "PieceInfo": {
+        "additionalProperties": true,
+        "description": "One cut puzzle piece: its key (``r1c1``) and box in mm.",
+        "properties": {
+          "bbox_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox Mm"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "PieceInfo",
         "type": "object"
       },
       "PlateRegistrationStartRequest": {
@@ -3643,6 +4321,114 @@
         "title": "ViewSettings",
         "type": "object"
       },
+      "WaterMaskRequest": {
+        "description": "Body of ``POST /api/terrain/water-mask``.",
+        "properties": {
+          "clip_valid_region": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip Valid Region"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Water dataset: 'esa' or 'jrc'",
+            "title": "Dataset"
+          },
+          "dim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest side of the returned grid, after projection (pixels)",
+            "title": "Dim"
+          },
+          "east": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "East"
+          },
+          "maintain_dimensions": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintain Dimensions"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "North"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "South"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "title": "WaterMaskRequest",
+        "type": "object"
+      },
       "WaterSettings": {
         "additionalProperties": true,
         "properties": {
@@ -4928,9 +5714,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Bad Request"
           }
         },
         "summary": "Export 3Mf",
@@ -4948,9 +5745,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Bad Request"
           }
         },
         "summary": "Export Crosssection",
@@ -4979,9 +5787,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5009,9 +5828,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Bad Request"
           }
         },
         "summary": "Export Fit Test",
@@ -5040,9 +5870,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5070,9 +5911,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Bad Request"
           }
         },
         "summary": "Export Obj",
@@ -5101,9 +5953,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5170,10 +6033,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStarted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           }
         },
         "summary": "Export Puzzle",
@@ -5190,10 +6065,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStarted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           }
         },
         "summary": "Export Start",
@@ -5221,10 +6108,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5252,9 +6151,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "application/octet-stream": {}
+            },
+            "description": "The file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Bad Request"
           }
         },
         "summary": "Export Stl",
@@ -5600,10 +6510,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "No job has this id (finished jobs are swept after their TTL)."
           },
           "422": {
             "content": {
@@ -5641,10 +6556,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "No job has this id (finished jobs are swept after their TTL)."
           },
           "422": {
             "content": {
@@ -5683,9 +6603,13 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/event-stream": {}
             },
-            "description": "Successful Response"
+            "description": "Server-sent events."
+          },
+          "404": {
+            "description": "No job has this id (finished jobs are swept after their TTL)."
           },
           "422": {
             "content": {
@@ -9632,10 +10556,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DemResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Gone"
           },
           "422": {
             "content": {
@@ -9646,6 +10592,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Dem",
@@ -9655,270 +10611,55 @@
         ]
       },
       "post": {
-        "description": "Fetch a Digital Elevation Model preview for a bounding box.\nReturns raw elevation values for client-side colormap rendering.",
+        "description": "Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins).",
         "operationId": "post_terrain_dem",
-        "parameters": [
-          {
-            "description": "Longest side of the returned grid, after projection (pixels)",
-            "in": "query",
-            "name": "dim",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Longest side of the returned grid, after projection (pixels)",
-              "title": "Dim"
-            }
-          },
-          {
-            "description": "Depth scaling factor for ocean/bathymetry",
-            "in": "query",
-            "name": "depth_scale",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Depth scaling factor for ocean/bathymetry",
-              "title": "Depth Scale"
-            }
-          },
-          {
-            "description": "Water subtraction strength",
-            "in": "query",
-            "name": "water_scale",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Water subtraction strength",
-              "title": "Water Scale"
-            }
-          },
-          {
-            "description": "Subtract water bodies from terrain",
-            "in": "query",
-            "name": "subtract_water",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Subtract water bodies from terrain",
-              "title": "Subtract Water"
-            }
-          },
-          {
-            "description": "Include ESA land-use overlay in response",
-            "in": "query",
-            "name": "show_sat",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Include ESA land-use overlay in response",
-              "title": "Show Sat"
-            }
-          },
-          {
-            "description": "Land-use dataset: 'esa' or 'jrc'",
-            "in": "query",
-            "name": "dataset",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Land-use dataset: 'esa' or 'jrc'",
-              "title": "Dataset"
-            }
-          },
-          {
-            "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-            "in": "query",
-            "name": "projection",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-              "title": "Projection"
-            }
-          },
-          {
-            "description": "Maintain output dimensions after projection",
-            "in": "query",
-            "name": "maintain_dimensions",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Maintain output dimensions after projection",
-              "title": "Maintain Dimensions"
-            }
-          },
-          {
-            "description": "Clip projection padding to valid data extent (recommended).",
-            "in": "query",
-            "name": "clip_valid_region",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Clip projection padding to valid data extent (recommended).",
-              "title": "Clip Valid Region"
-            }
-          },
-          {
-            "description": "DEM source: 'local', 'h5_local', or OpenTopography key",
-            "in": "query",
-            "name": "dem_source",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "DEM source: 'local', 'h5_local', or OpenTopography key",
-              "title": "Dem Source"
-            }
-          },
-          {
-            "description": "Northern latitude bound (degrees)",
-            "in": "query",
-            "name": "north",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Northern latitude bound (degrees)",
-              "title": "North"
-            }
-          },
-          {
-            "description": "Southern latitude bound (degrees)",
-            "in": "query",
-            "name": "south",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Southern latitude bound (degrees)",
-              "title": "South"
-            }
-          },
-          {
-            "description": "Eastern longitude bound (degrees)",
-            "in": "query",
-            "name": "east",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Eastern longitude bound (degrees)",
-              "title": "East"
-            }
-          },
-          {
-            "description": "Western longitude bound (degrees)",
-            "in": "query",
-            "name": "west",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Western longitude bound (degrees)",
-              "title": "West"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DemRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DemResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Gone"
           },
           "422": {
             "content": {
@@ -9929,9 +10670,19 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
-        "summary": "Get Terrain Dem",
+        "summary": "Post Terrain Dem",
         "tags": [
           "terrain",
           "terrain"
@@ -10115,6 +10866,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -10124,6 +10885,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Esa Land Cover",
@@ -10133,172 +10904,25 @@
         ]
       },
       "post": {
-        "description": "Fetch ESA WorldCover land-cover class data independently of the water mask.\n\nWith ``refine`` (default) the projected grid goes through\n``app.server.core.dem.landcover.refine_land_cover``; the response's ``refined`` names what\neach step did. The raw ESA cache is unchanged: refinement runs after projection.",
+        "description": "Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins).",
         "operationId": "post_terrain_esa_land_cover",
-        "parameters": [
-          {
-            "description": "Output grid resolution (pixels per side)",
-            "in": "query",
-            "name": "dim",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Output grid resolution (pixels per side)",
-              "title": "Dim"
-            }
-          },
-          {
-            "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-            "in": "query",
-            "name": "projection",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-              "title": "Projection"
-            }
-          },
-          {
-            "description": "Clip projection padding to valid data extent (recommended).",
-            "in": "query",
-            "name": "clip_valid_region",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Clip projection padding to valid data extent (recommended).",
-              "title": "Clip Valid Region"
-            }
-          },
-          {
-            "description": "Maintain output dimensions after projection",
-            "in": "query",
-            "name": "maintain_dimensions",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Maintain output dimensions after projection",
-              "title": "Maintain Dimensions"
-            }
-          },
-          {
-            "description": "Refine to the output grid (default true): satellite-guided class edges, then OSM land-use polygons on boxes up to 25 km",
-            "in": "query",
-            "name": "refine",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Refine to the output grid (default true): satellite-guided class edges, then OSM land-use polygons on boxes up to 25 km",
-              "title": "Refine"
-            }
-          },
-          {
-            "description": "Northern latitude bound (degrees)",
-            "in": "query",
-            "name": "north",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Northern latitude bound (degrees)",
-              "title": "North"
-            }
-          },
-          {
-            "description": "Southern latitude bound (degrees)",
-            "in": "query",
-            "name": "south",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Southern latitude bound (degrees)",
-              "title": "South"
-            }
-          },
-          {
-            "description": "Eastern longitude bound (degrees)",
-            "in": "query",
-            "name": "east",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Eastern longitude bound (degrees)",
-              "title": "East"
-            }
-          },
-          {
-            "description": "Western longitude bound (degrees)",
-            "in": "query",
-            "name": "west",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Western longitude bound (degrees)",
-              "title": "West"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EsaLandCoverRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "content": {
@@ -10307,6 +10931,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -10317,9 +10951,19 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
-        "summary": "Get Terrain Esa Land Cover",
+        "summary": "Post Terrain Esa Land Cover",
         "tags": [
           "terrain",
           "terrain"
@@ -11466,6 +12110,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -11475,6 +12129,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Water Mask",
@@ -11484,172 +12148,25 @@
         ]
       },
       "post": {
-        "description": "Fetch a binary water mask and ESA WorldCover land-cover data.",
+        "description": "Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins).",
         "operationId": "post_terrain_water_mask",
-        "parameters": [
-          {
-            "description": "Output grid resolution (pixels per side)",
-            "in": "query",
-            "name": "dim",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Output grid resolution (pixels per side)",
-              "title": "Dim"
-            }
-          },
-          {
-            "description": "Water dataset: 'esa' or 'jrc'",
-            "in": "query",
-            "name": "dataset",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Water dataset: 'esa' or 'jrc'",
-              "title": "Dataset"
-            }
-          },
-          {
-            "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-            "in": "query",
-            "name": "projection",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
-              "title": "Projection"
-            }
-          },
-          {
-            "description": "Clip projection padding to valid data extent (recommended).",
-            "in": "query",
-            "name": "clip_valid_region",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Clip projection padding to valid data extent (recommended).",
-              "title": "Clip Valid Region"
-            }
-          },
-          {
-            "description": "Maintain output dimensions after projection",
-            "in": "query",
-            "name": "maintain_dimensions",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Maintain output dimensions after projection",
-              "title": "Maintain Dimensions"
-            }
-          },
-          {
-            "description": "Northern latitude bound (degrees)",
-            "in": "query",
-            "name": "north",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Northern latitude bound (degrees)",
-              "title": "North"
-            }
-          },
-          {
-            "description": "Southern latitude bound (degrees)",
-            "in": "query",
-            "name": "south",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Southern latitude bound (degrees)",
-              "title": "South"
-            }
-          },
-          {
-            "description": "Eastern longitude bound (degrees)",
-            "in": "query",
-            "name": "east",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Eastern longitude bound (degrees)",
-              "title": "East"
-            }
-          },
-          {
-            "description": "Western longitude bound (degrees)",
-            "in": "query",
-            "name": "west",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Western longitude bound (degrees)",
-              "title": "West"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WaterMaskRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "content": {
@@ -11658,6 +12175,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11668,9 +12195,19 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
-        "summary": "Get Terrain Water Mask",
+        "summary": "Post Terrain Water Mask",
         "tags": [
           "terrain",
           "terrain"

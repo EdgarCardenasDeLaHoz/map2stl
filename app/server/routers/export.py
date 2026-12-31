@@ -12,8 +12,15 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models.errors import ApiError
+from app.api_models.export import ExportStarted, ExportStatus
+
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["export"])
+
+_ERR = {"model": ApiError}
+#: A route that answers with a file (``FileResponse``) rather than JSON.
+_FILE = {200: {"description": "The file.", "content": {"application/octet-stream": {}}}}
 
 from app.server.core.export.export import (  # noqa: E402
     generate_3mf,
@@ -56,19 +63,19 @@ def _inline_grid_error(data: dict) -> JSONResponse | None:
     return None
 
 
-@router.post("/api/export/stl")
+@router.post("/api/export/stl", responses={**_FILE, 400: _ERR})
 async def export_stl(request: Request):
     """Generate and download an STL file from DEM data."""
     return await _off_loop(generate_stl, await request.json())
 
 
-@router.post("/api/export/obj")
+@router.post("/api/export/obj", responses={**_FILE, 400: _ERR})
 async def export_obj(request: Request):
     """Generate and download an OBJ file from DEM data."""
     return await _off_loop(generate_obj, await request.json())
 
 
-@router.post("/api/export/3mf")
+@router.post("/api/export/3mf", responses={**_FILE, 400: _ERR})
 async def export_3mf(request: Request):
     """Generate and download a 3MF file from DEM data."""
     return await _off_loop(generate_3mf, await request.json())
@@ -100,33 +107,35 @@ async def export_terrain_height(request: Request):
     return JSONResponse(content=result)
 
 
-@router.post("/api/export/crosssection")
+@router.post("/api/export/crosssection", responses={**_FILE, 400: _ERR})
 async def export_crosssection(request: Request):
     """Generate a cross-section STL along a chosen latitude or longitude line."""
     return await _off_loop(generate_crosssection, await request.json())
 
 
-@router.post("/api/export/fit-test")
+@router.post("/api/export/fit-test", responses={**_FILE, 400: _ERR})
 async def export_fit_test(request: Request):
     """STL of the puzzle fit-test coupon: one joint per clearance (0.2 to 0.5 mm)."""
     return await _off_loop(generate_fit_test, await request.json())
 
 
-@router.post("/api/export/puzzle")
+@router.post("/api/export/puzzle", response_model=ExportStarted, response_model_exclude_unset=True,
+             responses={400: _ERR})
 async def export_puzzle(request: Request):
     """Start an async puzzle 3MF export. Returns {task_id} for polling."""
     data = await request.json()
     if err := _inline_grid_error(data):
         return err
     task_id = start_export_task(data, "puzzle")
-    return JSONResponse(content={"task_id": task_id})
+    return {"task_id": task_id}
 
 
 # ---------------------------------------------------------------------------
 # Async export with progress polling
 # ---------------------------------------------------------------------------
 
-@router.post("/api/export/start")
+@router.post("/api/export/start", response_model=ExportStarted, response_model_exclude_unset=True,
+             responses={400: _ERR})
 async def export_start(request: Request):
     """Start an async export task. Returns {task_id} for polling."""
     data = await request.json()
@@ -136,19 +145,20 @@ async def export_start(request: Request):
     if err := _inline_grid_error(data):
         return err
     task_id = start_export_task(data, fmt)
-    return JSONResponse(content={"task_id": task_id})
+    return {"task_id": task_id}
 
 
-@router.get("/api/export/status/{task_id}")
+@router.get("/api/export/status/{task_id}", response_model=ExportStatus, response_model_exclude_unset=True,
+            responses={404: _ERR})
 async def export_status(task_id: str):
     """Poll progress of an async export task."""
     status = get_task_status(task_id)
     if status is None:
         return JSONResponse(content={"error": "Task not found"}, status_code=404)
-    return JSONResponse(content=status)
+    return status
 
 
-@router.get("/api/export/model-parts/{task_id}")
+@router.get("/api/export/model-parts/{task_id}", responses={**_FILE, 404: _ERR})
 async def export_model_parts(task_id: str):
     """The finished city model's parts for the Extrude viewer (binary, see
     ``numpy2stl.io.write_parts_file``); the task stays for the download."""
@@ -159,7 +169,7 @@ async def export_model_parts(task_id: str):
     return response
 
 
-@router.get("/api/export/pieces/{task_id}")
+@router.get("/api/export/pieces/{task_id}", responses={**_FILE, 404: _ERR})
 async def export_pieces(task_id: str):
     """The finished puzzle's pieces as one parts file (binary, see
     ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
@@ -171,7 +181,7 @@ async def export_pieces(task_id: str):
     return response
 
 
-@router.get("/api/export/download/{task_id}")
+@router.get("/api/export/download/{task_id}", responses={**_FILE, 404: _ERR})
 async def export_download(task_id: str):
     """Download the result file of a completed export task."""
     response = get_task_file(task_id)

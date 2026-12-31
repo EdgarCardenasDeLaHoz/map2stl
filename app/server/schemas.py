@@ -88,6 +88,43 @@ class RegionCreate(BoundingBox):
 
 
 # ---------------------------------------------------------------------------
+# Terrain layers: the JSON body of the POST form of the fetch routes
+# ---------------------------------------------------------------------------
+
+class _TerrainBody(BaseModel):
+    """The box and the options of a terrain fetch; a field left out keeps its query-string value
+    or the route's default (the routes parse them leniently, so no range checks here)."""
+    north: float | None = None
+    south: float | None = None
+    east: float | None = None
+    west: float | None = None
+    dim: int | None = Field(None, description="Longest side of the returned grid, after projection (pixels)")
+    projection: str | None = None
+    maintain_dimensions: bool | None = None
+    clip_valid_region: bool | None = None
+
+
+class DemRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/dem`` (the fields of ``GET /api/terrain/dem``)."""
+    depth_scale: float | None = None
+    water_scale: float | None = None
+    subtract_water: bool | None = None
+    show_sat: bool | None = None
+    dataset: str | None = Field(None, description="Land-use dataset: 'esa' or 'jrc'")
+    dem_source: str | None = None
+
+
+class WaterMaskRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/water-mask``."""
+    dataset: str | None = Field(None, description="Water dataset: 'esa' or 'jrc'")
+
+
+class EsaLandCoverRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/esa-land-cover``."""
+    refine: bool | None = None
+
+
+# ---------------------------------------------------------------------------
 # Cities / OSM
 # ---------------------------------------------------------------------------
 
