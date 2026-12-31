@@ -87,7 +87,7 @@ import { computed, ref } from 'vue';
 import CutCard from '../CutCard.vue';
 import { guideHref } from '../../../../modules/ui/guide-links.js';
 import { BED_PRESETS, fillBedMmPerPx } from '../../../../modules/export/print-scale.js';
-import { val as _val, setField as _setField } from '../../../dom-fields';
+import { val as _val, setField as _setField } from '../../../composables/dom-fields';
 import { DEFAULT_BASE_MM, DEFAULT_FIT_HEIGHT_MM, FIELD_RANGE, injectModelView } from './useModelView';
 
 // City SOP step 5 covers the model settings and step 6 the download.

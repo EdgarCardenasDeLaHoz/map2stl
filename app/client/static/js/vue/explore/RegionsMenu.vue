@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { useEscapeClose } from '../useEscapeClose';
+import { useEscapeClose } from '../composables/useEscapeClose';
 import { useRegionsStore } from '../stores/regions';
 import { useRegionImportExport } from '../composables/useRegionImportExport';
 

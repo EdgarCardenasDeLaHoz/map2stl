@@ -8,7 +8,7 @@ import { useAppStore } from '../../../stores/app';
 import { activeCut, cutPrintMm, cutScaleNote, normalizeCuts, regionBox } from '../../../../modules/export/cut-state.js';
 import {
   el as _el, val as _val, num, checked as _checked, setField as _setField, setChecked as _setChecked,
-} from '../../../dom-fields';
+} from '../../../composables/dom-fields';
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, formatGroundLength, modelScale, parseBedSize, piecesNeeded,
 } from '../../../../modules/export/print-scale.js';

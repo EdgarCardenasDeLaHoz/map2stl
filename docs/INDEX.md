@@ -100,12 +100,12 @@ Paths in this part are relative to `map2stl/`.
 - Markup is Vue (`vue/components/{layout,sidebar,views,dem,shared}/`); behaviour is mostly ES modules (`modules/`).
   - Control ids are the interface between them: grep an `id=` before renaming it.
   - every JS/`.vue`/`.ts` edit, `modules/**` included, needs `npm run build` (one bundle: `vue/main-vue.ts` imports `main.js` after mounting).
-- Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
+- Explore: `vue/lib/regions/`, `vue/lib/map/`, `vue/composables/{useRegionSelection,useNewRegionDraw}.ts`, `vue/explore/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`. Legacy `modules/map/` and `modules/regions/` are gone (F-VUEMIGRATE); new client code goes under `vue/` (`lib/`, `composables/`, `components/`).
   - Region tags / ski filter: list filter `vue/explore/regionList.ts::regionMatchesCategory` (+ `continentPool`; category state `vue/stores/regions.ts::setCategory`, menu `vue/explore/RegionList.vue` `#coordCategoryFilter`), editor chips `vue/explore/RegionEditor.vue` (tags / tags_auto / tags_removed); Printed chip and "differs" test `modules/regions/printed-models.js::printedDiff` (list row in `vue/explore/RegionList.vue`, header chip `vue/components/layout/MainHeader.vue::printedChip`), Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.
   - Layer not applicable to the region (city/trails over the area limit): `vue/components/dem/layerApplicability.ts::notApplicableReason`, used by `EditLayersPanel.vue` and `LayerSettings.vue`; saved view angle `modules/layers/view-rotation.js::storedRotation` (`view.rotation` in region settings, applied in `modules/ui/presets.js`).
   - Rotate the Edit map (display only): `modules/layers/view-rotation.js::stackPoint` (pointer → stack pixels), `::stackLayoutRect` (stack size), control `vue/components/dem/ViewRotateControl.vue`.
-- Dialogs, menus, Tools pages: Escape stack `modules/ui/escape-stack.js` (vue wrapper `vue/useEscapeClose.ts`; menus close when a dialog opens), Tools pages open on the header region via `modules/ui/tool-region.js::pickForRegion`, place search states `vue/lib/map/landmarks.ts::searchStatus`.
+- Dialogs, menus, Tools pages: Escape stack `modules/ui/escape-stack.js` (vue wrapper `vue/composables/useEscapeClose.ts`; menus close when a dialog opens), Tools pages open on the header region via `modules/ui/tool-region.js::pickForRegion`, place search states `vue/lib/map/landmarks.ts::searchStatus`.
 - Extrude: `modules/export/` (3D viewer: entry `model-viewer.js`, parts in `modules/export/viewer/`), `app/client/static/js/vue/components/views/ModelContainer.vue` (layout; cards, overlays and composables in `views/model/`).
 - Shared state: `window.appState` (bridged into the Pinia store `app/client/static/js/vue/stores/app.ts`) — [reference/frontend.md](reference/frontend.md).
 
@@ -121,7 +121,7 @@ Paths in this part are relative to `map2stl/`.
 | Slice a piece / open in Cura (Print view) | `app/server/routers/print.py`, `app/server/core/export/slicer.py::slice_mesh`, Cura V3 SE profile resolved by `cura_settings.py::resolve_settings`, passed by `slicer.py::engine_command` |
 | Add a composite layer | `app/server/routers/composite.py`, `app/client/static/js/modules/layers/composite-spec.js`, `app/client/static/js/vue/components/dem/CompositeDemSection.vue` |
 | Add a height provider | `city2stl/height/providers/`, register in `city2stl/height/service.py` |
-| Fix region save/load | `app/server/routers/regions.py`, `modules/regions/`, `app/client/static/js/modules/ui/presets.js` |
+| Fix region save/load | `app/server/routers/regions.py`, `vue/lib/regions/`, `vue/composables/useRegionSelection.ts`, `app/client/static/js/modules/ui/presets.js` |
 | Add a notebook helper | `app/session/_terrain_session/` (pick the mixin by concern) |
 | Write or fix a user guide | `docs/guides/` (keep file names: they are the `/guides/<slug>` URLs) |
 

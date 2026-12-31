@@ -57,7 +57,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { checked, options, setChecked, setField, val } from '../../../dom-fields';
+import { checked, options, setChecked, setField, val } from '../../../composables/dom-fields';
 import { useEditLayersStore } from '../../../stores/editLayers';
 import { useEditPanelStore } from '../../../stores/editPanel';
 import { SUB_TITLES, click, type Row } from './layerGroups';

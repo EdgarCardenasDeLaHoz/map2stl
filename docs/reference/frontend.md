@@ -131,7 +131,7 @@ Consequences to know:
 | Edit-tab map tile / terrain overlay mirrors (`#mapTileLayer`, `#showTerrainOverlay`, `#terrainOverlayOpacity`) | View → 🖼 Canvas in `VisualizationSection.vue` | synced with the Explore tab in `event-listeners-map.js` |
 | DEM source list | `#paramDemSource` in `FetchLayersSection.vue` | `window.populateDemSources` in `dem-main.js` fills it from `GET /api/terrain/sources`; unavailable sources are disabled, not hidden |
 | Edit Layers rail (picture tiles, status dots; owns visibility, opacity on the selected row, drag/Alt+arrow order, top drawn on top; replaces the region list on Edit) | `app/client/static/js/vue/components/dem/EditLayersPanel.vue` | layer definitions `app/client/static/js/vue/stores/editLayers.ts::EDIT_LAYERS`; order maths `app/client/static/js/modules/layers/layer-stack-state.js::moveRow`; saved per region as `view.layers` via `stacked-layers.js::getLayerStackState` |
-| Selected layer's settings (Edit, right) | `app/client/static/js/vue/components/dem/LayerSettings.vue` (rows `components/dem/settings/layerGroups.ts::GROUPS`, `SetRow.vue`) | writes existing controls by id: `app/client/static/js/vue/dom-fields.ts::setField`; sub-pages via `components/shared/CollapsibleSection.vue` (`sub`), `stores/editPanel.ts` |
+| Selected layer's settings (Edit, right) | `app/client/static/js/vue/components/dem/LayerSettings.vue` (rows `components/dem/settings/layerGroups.ts::GROUPS`, `SetRow.vue`) | writes existing controls by id: `app/client/static/js/vue/composables/dom-fields.ts::setField`; sub-pages via `components/shared/CollapsibleSection.vue` (`sub`), `stores/editPanel.ts` |
 | Layer rack (legacy view of the stack; the rail above is the Edit UI) | `app/client/static/js/vue/components/dem/LayerViewSection.vue` | `app/client/static/js/modules/layers/stacked-layers.js::getLayerOrder`, `getActiveLayers`, `moveLayer` |
 | Edit map grids: straight, true (real lat/lon bent by the projection), pixel; all default on, a saved off stays off | Canvas > View rows (`layerGroups.ts`), sub-page Grid & map options in `VisualizationSection.vue` (`#showGridlines`, `#showRealGrid`, `#showPixelGrid`) | `app/client/static/js/modules/layers/stacked-layers.js::drawLayerGrid`; maths `app/client/static/js/modules/dem/graticule.js::graticuleLines`; saved as `view.real_grid_show`, `view.pixel_grid_show` |
 | Composite panel | `app/client/static/js/vue/components/dem/CompositeDemSection.vue` | `app/client/static/js/modules/layers/composite-dem.js::_computeCompositeDem`, `window.applyCompositeToDem` |
@@ -182,6 +182,15 @@ Consequences to know:
 ---
 
 ## Conventions a change must respect
+
+- **Where new client code goes** (F-VUEMIGRATE). Never a new file under `modules/` (the guard
+  `tests/js/legacy-modules-allowlist.test.js` fails; `node scripts/legacy-js-size.mjs` prints the
+  size per folder). Pure logic is a typed module in `vue/lib/<area>/`; an engine that owns a canvas
+  or map is a composable `vue/composables/useX.ts` with a `dispose()`; markup you used to fill by id
+  is a template in the owning component; shared state is a Pinia store (or a small reactive object
+  when node tests must load it, see `vue/lib/map/bbox-fields.ts`). Do not import `vue` from a
+  module that legacy code loads in node tests (it stubs `document`). Component tests:
+  `// @vitest-environment happy-dom` plus `@vue/test-utils`, under `tests/js/components/`.
 
 - **Control ids are the interface.** Renaming an `id=` in a `.vue` file silently breaks the module
   that reads it — no import fails. Grep for the id before renaming.

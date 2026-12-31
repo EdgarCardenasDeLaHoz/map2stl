@@ -315,7 +315,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
-import { useEscapeClose } from '../../useEscapeClose';
+import { useEscapeClose } from '../../composables/useEscapeClose';
 import { formatBboxDims } from '../../lib/regions/region-geometry';
 import {
   printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,

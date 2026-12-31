@@ -124,14 +124,19 @@ flowchart LR
 
 ### `map/` — map, globe, bbox
 
+_F-VUEMIGRATE slice (2026-12-31): `bbox-panel`, `compare-view`, `new-region`, `landmarks`, `bed-preference` left `modules/map/`; their new homes are below._
+
 | File | Key symbols | Purpose |
 |---|---|---|
 | `map-globe.js` | `initMap`, `initGlobe`, `setTileLayer`, `toggleDemOverlay`, `toggleTerrainOverlay`, `toggleMapGrid` | Leaflet map + Three.js globe; raster overlays go through Mercator ([why](../decisions/frontend.md#2026-08-30--raster-overlays-are-resampled-to-mercator-before-they-touch-the-map)) |
 | `vue/composables/useBboxEditor.ts` (panel: `vue/components/views/BboxPanel.vue`) | `setBboxRectangle`, `setBboxInputValues`, `reloadFromInputs`, `saveBboxToRegion`, `useBboxMiniMap`, `syncBboxMiniMap`, `useGridRedraw` | Bbox bar + mini-map. `setBboxRectangle` is the one writer of `appState.boundingBox`; `setBboxInputValues` is display only ([why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)) |
 | `vue/composables/useCompareView.ts` (`vue/components/views/CompareView.vue`) | `updateCompareCanvases` | Inline side-by-side layer compare in the Edit view |
-| `landmarks.js` | `toBbox`, `bboxKey`, `extendBboxToInclude`, `bboxContains`, `placeCaption` | Pure helpers for `LandmarkSearch.vue` and `EdgeLandmarkWarnings.vue` |
+| `vue/lib/map/landmarks.ts` | `toBbox`, `bboxKey`, `extendBboxToInclude`, `bboxContains`, `placeCaption` | Pure helpers for `LandmarkSearch.vue` and `EdgeLandmarkWarnings.vue` |
+| `vue/lib/map/bed-preference.ts` | `readBedPreference`, `bedAspect`, `BED_KEY` | The bed chosen in Extrude, shaping the new-region suggestion box |
+| `vue/composables/useNewRegionDraw.ts` | `newRegion` (`suggest`, `startDraw`, `fromSuggestion`, `onCreated`, `cancel`, `save`, `requestSave`, `sizeText`), `useNewRegionDraw` | New-region flow on the Explore map; announces `map2stl:new-region` (phase, box, `drawing`) for `NewRegionCard.vue` and `RegionList.vue` |
+| `vue/lib/map/bbox-fields.ts` | `bboxFields`, `bboxNumbers`, `setBboxFields` | Reactive N/S/E/W field state bound by `BboxPanel.vue` |
 
-### `regions/`
+### `regions/` (all moved into `vue/`; the folder is gone)
 
 | File | Key symbols | Purpose |
 |---|---|---|
@@ -481,7 +486,7 @@ F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the F-DETAIL l
 | `initMap()` / `initGlobe()` | Leaflet map + draw control / Three.js globe |
 | `setTileLayer(key)` | Switch base tiles |
 | `toggleDemOverlay(show)` | Terrain overlay on the map |
-| `updateCompareCanvases()` | Inline layer compare (Edit view) |
+| `updateCompareCanvases()` | Inline layer compare (Edit view); now `vue/composables/useCompareView.ts` |
 
 ### `guides.js` (standalone, ES module)
 

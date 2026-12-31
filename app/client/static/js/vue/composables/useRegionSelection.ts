@@ -42,7 +42,7 @@ import { switchView } from '../../modules/ui/view-management.js';
 import { setSelectedRegion, getMap, getSidebarState } from '../../modules/core/app-accessors.js';
 import { clearLayerCache, clearLayerDisplays } from '../../modules/layers/layer-cache.js';
 import { setSidebarMode, setRegionEditorOpen } from '../../modules/core/vue-bridge.js';
-import { applyLegacyRegionParameters, copyDimToLayerResolutions, raiseDimToAuto } from '../dom-fields';
+import { applyLegacyRegionParameters, copyDimToLayerResolutions, raiseDimToAuto } from './dom-fields';
 
 // ── Auto-scale thresholds ────────────────────────────────────────────────────
 

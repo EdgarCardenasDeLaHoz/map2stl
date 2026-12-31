@@ -85,7 +85,7 @@ import {
 import { moveRow, stackToRailOrder } from '../../../modules/layers/layer-stack-state.js';
 import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
-import { val } from '../../dom-fields';
+import { val } from '../../composables/dom-fields';
 import { notApplicableReason, switchShownOn } from './layerApplicability';
 import { riverLoadingMessage } from '../../../modules/layers/hydrology-print.js';
 import { finalHeightSubtitle } from '../../../modules/layers/final-height.js';

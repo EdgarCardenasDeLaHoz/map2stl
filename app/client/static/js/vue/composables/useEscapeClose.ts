@@ -1,5 +1,5 @@
 import { onBeforeUnmount, watch, type Ref } from 'vue';
-import { pushEscape } from '../modules/ui/escape-stack.js';
+import { pushEscape } from '../../modules/ui/escape-stack.js';
 
 /**
  * Close a dialog or popup menu with Escape while `open` is true. The most recently opened one

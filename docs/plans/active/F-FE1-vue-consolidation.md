@@ -69,6 +69,8 @@ Each step: vitest + Playwright e2e green, ESLint clean, no new `window.*` export
    lived on as `app/server/core/dem/dem_store.py`). v2's cancel/SSE job model can follow as its
    own item.
 
+Steps 2, 4 and 5 above are superseded by [F-VUEMIGRATE](../done/F-VUEMIGRATE-finish-vue-consolidation.md) (first slice done 2026-12-31; later phases F-VUEUI, F-VUEDEM, F-VUEVIEWER, F-VUELAYERS, F-VUECITY).
+
 ## Risks
 
 - Behavioural drift in the DEM canvas / stacked layers during step 5: add Playwright

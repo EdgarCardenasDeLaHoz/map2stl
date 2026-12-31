@@ -63,7 +63,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { EDIT_LAYERS, useEditLayersStore } from '../../stores/editLayers';
 import { useEditPanelStore, type PanelTab } from '../../stores/editPanel';
-import { setChecked, setField, val } from '../../dom-fields';
+import { setChecked, setField, val } from '../../composables/dom-fields';
 import { resetActions, type Probe } from './settings/resetRows';
 import SetRow from './settings/SetRow.vue';
 import { GROUPS, RES_IDS, click, type Row } from './settings/layerGroups';
