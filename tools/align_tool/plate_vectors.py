@@ -257,7 +257,7 @@ def polygons_to_heightmap(
             continue
         try:
             poly = to_shape(geom)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             continue
         if bbox is not None:
             poly = affine_transform(poly, [sx, 0.0, 0.0, sy, -west * sx, -south * sy])

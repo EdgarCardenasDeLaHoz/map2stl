@@ -415,7 +415,7 @@ class TestProviderErrors:
         assert "network down" in caplog.text
 
     def test_all_providers_fail(self, monkeypatch, tmp_path, caplog):
-        """If all providers fail, building_heights is None."""
+        """If all providers fail, the session raises (F-ERRORS) instead of reading as no data."""
         caplog.set_level(logging.INFO, logger="app.session.terrain_session")
         s = _make_session(monkeypatch=monkeypatch, tmp_path=tmp_path)
 
@@ -423,7 +423,8 @@ class TestProviderErrors:
             "city2stl.height.providers.wsf3d.WSF3DProvider.fetch_heights",
             side_effect=RuntimeError("timeout"),
         ):
-            s.fetch_building_heights(providers=["wsf3d"])
+            with pytest.raises(RuntimeError, match="wsf3d: timeout"):
+                s.fetch_building_heights(providers=["wsf3d"])
 
         assert s.building_heights is None
 

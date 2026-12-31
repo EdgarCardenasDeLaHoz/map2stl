@@ -55,7 +55,7 @@ def predict_and_plot(
         buildings = _fetch_buildings_via_osmnx(north, south, east, west)
         gt = _rasterize_buildings(buildings, north, south, east, west, tile_size)
         print(f"  OSM ground truth: {(gt > 0).sum()} building pixels, max={gt.max():.1f}m")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         print(f"  OSM fetch failed: {exc}")
         gt = None
 

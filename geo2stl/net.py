@@ -32,6 +32,20 @@ OFFLINE_ENV = "MAP2STL_OFFLINE"
 WINDOW_S = 24 * 3600.0
 
 
+#: GDAL's /vsicurl/ reads (rasterio) have no timeout unless one is set: a stalled server hangs the read.
+GDAL_CONNECT_TIMEOUT_S = 10
+
+
+def gdal_http_env(timeout_s: float, **extra: str) -> dict[str, str]:
+    """``rasterio.Env`` options for a remote read: total and connect timeouts, two retries.
+
+    Every ``/vsicurl/`` read in the library builds its environment from this, so none can hang.
+    """
+    return {"GDAL_HTTP_TIMEOUT": str(int(timeout_s)),
+            "GDAL_HTTP_CONNECTTIMEOUT": str(GDAL_CONNECT_TIMEOUT_S),
+            "GDAL_HTTP_MAX_RETRY": "2", **extra}
+
+
 class NetworkDisabled(RuntimeError, UnavailableError):
     """A network call was refused because ``MAP2STL_OFFLINE`` is set."""
     http_status = 503

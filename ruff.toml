@@ -29,7 +29,7 @@ ignore = [
 "tests/*" = ["F811", "T201", "BLE"]   # redefinition of unused name (fixture overrides are expected)
 # Research / operator scripts: correctness rules (F, B0xx bugs) still apply; the
 # style-only rules below are not worth churning one-off analysis code for.
-"tools/**" = ["E701", "E702", "E731", "E741", "UP031", "B904", "B905", "T201", "BLE"]
+"tools/**" = ["E701", "E702", "E731", "E741", "UP031", "B904", "B905", "T201"]
 "tests/manual/**" = ["E701", "E702", "E731", "E741", "UP031", "B904", "B905", "T201"]
 "city2stl/registration/scripts/*" = ["E701", "E702", "E731", "E741", "UP031", "B904", "B905", "T201"]
 # Promoted from tools/align_tool (2026-09-27) with their research-script style intact.

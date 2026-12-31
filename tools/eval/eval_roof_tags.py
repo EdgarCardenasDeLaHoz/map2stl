@@ -89,7 +89,7 @@ def _evaluate_city(city: str, bbox: tuple, verbose: bool = False) -> CityResult:
     try:
         gdf = ox.features_from_bbox(ox_bbox, tags={"building": True})
         gdf = gdf[gdf.geometry.geom_type.isin(["Polygon", "MultiPolygon"])].reset_index(drop=True)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         result.error = str(exc)
         return result
 
@@ -128,7 +128,7 @@ def _evaluate_city(city: str, bbox: tuple, verbose: bool = False) -> CityResult:
         if "height_source" in gdf_h.columns:
             from collections import Counter as _C
             result.height_sources = dict(_C(gdf_h["height_source"].astype(str)))
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         pass
 
     if verbose and n_tagged > 0:

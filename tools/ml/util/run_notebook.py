@@ -30,7 +30,7 @@ def run_notebook(nb_path: str | Path, working_dir: str | Path | None = None) -> 
         print(f"\n=== Cell {i} ===", flush=True)
         try:
             exec(compile(src, f"<{nb_path.name} cell {i}>", "exec"), ns)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             print(f"ERROR: {type(exc).__name__}: {exc}", flush=True)
             traceback.print_exc(limit=8)
             return False

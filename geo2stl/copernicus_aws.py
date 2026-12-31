@@ -143,9 +143,9 @@ def _read_block(lat0, lon0, bucket, bounds, shape) -> np.ndarray:
     from rasterio.enums import Resampling
     from rasterio.windows import from_bounds
 
-    env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
-               GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2",
-               GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
+    env = net.gdal_http_env(_TIMEOUT_S, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif", GDAL_HTTP_MULTIPLEX="YES",
+                            GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
     url = tile_url(lat0, lon0, bucket)
     net.check(url)
     with rasterio.Env(**env), rasterio.open("/vsicurl/" + url) as ds:

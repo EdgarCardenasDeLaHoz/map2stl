@@ -105,9 +105,8 @@ ATTRIBUTION = ("Building heights: Google Open Buildings 2.5D Temporal v1, CC BY 
                "contains modified Copernicus Sentinel-2 data")
 
 _TIMEOUT_S = 60
-_GDAL_ENV = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
-             "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
-             "GDAL_HTTP_TIMEOUT": str(_TIMEOUT_S), "GDAL_HTTP_MAX_RETRY": "2"}
+_GDAL_ENV = net.gdal_http_env(_TIMEOUT_S, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                              CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")
 
 
 def cache_dir() -> Path:

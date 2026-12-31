@@ -237,14 +237,14 @@ def harvest_roof_crops(
 
         try:
             session.select(city_name)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             try:
                 session.create_region(
                     name=city_name,
                     north=cfg["north"], south=cfg["south"],
                     east=cfg["east"], west=cfg["west"],
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 if verbose:
                     print(f"  SKIP {city_name}: cannot select/create region — {exc}")
                 continue
@@ -252,7 +252,7 @@ def harvest_roof_crops(
         # ── Fetch OSM data ─────────────────────────────────────────────
         try:
             session.fetch_cities()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             if verbose:
                 print(f"  SKIP {city_name}: OSM fetch failed — {exc}")
             continue
@@ -271,7 +271,7 @@ def harvest_roof_crops(
         # ── Fetch satellite image ──────────────────────────────────────
         try:
             session.fetch_satellite()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             if verbose:
                 print(f"  SKIP {city_name}: satellite fetch failed — {exc}")
             continue

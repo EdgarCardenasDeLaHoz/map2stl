@@ -152,7 +152,7 @@ def seed_regions(
                     source=cfg.get("source"),
                 )
                 result["region_created"] = True
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 # Region may already exist — attempt to select it
                 if verbose:
                     print(f"  create_region failed ({exc}); trying select()")
@@ -200,11 +200,11 @@ def seed_regions(
                 # fetch_building_heights may not exist in all versions
                 if verbose:
                     print("  fetch_building_heights() not available — skipping height cache")
-            except Exception as hgt_exc:
+            except Exception as hgt_exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 if verbose:
                     print(f"  Height fetch skipped: {hgt_exc}")
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             result["error"] = str(exc)
             if verbose:
                 print(f"  ERROR for {name}: {exc}")

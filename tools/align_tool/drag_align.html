@@ -709,6 +709,7 @@ document.getElementById("refetch").addEventListener("click", async () => {
     entry.meta.osm_shape = r.osm_shape;
     entry.meta.resolution = r.resolution;
     showWindowCenter(r.bbox_nsew);
+    const blank = (r.unavailable || []).map((k) => (k === "sat" ? "satellite image" : "water map"));
     const keepRot = st.rot;
     cur = await buildCity(m.slug);
     lockScale = r.fit_scale;
@@ -722,7 +723,8 @@ document.getElementById("refetch").addEventListener("click", async () => {
     fitView();
     status("Re-fetched: " + r.side_m.toFixed(0) + " m across, "
       + r.cell_size_m.toFixed(2) + " m/px, " + r.buildings_px + " building px. "
-      + "Scale lock now " + lockScale.toFixed(3) + ".");
+      + "Scale lock now " + lockScale.toFixed(3) + "."
+      + (blank.length ? " NOT FETCHED (shown blank): " + blank.join(", ") + "." : ""));
   } catch (exc) {
     status("Re-fetch failed: " + exc.message);
   } finally {

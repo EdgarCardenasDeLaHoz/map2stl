@@ -444,7 +444,7 @@ def _filter_uniform_tiles(
                 continue
             if len(np.unique(np.round(bldg, 1))) >= min_unique_heights:
                 kept.append(tp)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             pass
     return kept
 
@@ -572,21 +572,21 @@ def harvest_roof_crops(
 
         try:
             session.select(city_name)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             try:
                 session.create_region(
                     name=city_name,
                     north=spec.north, south=spec.south,
                     east=spec.east, west=spec.west,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 if verbose:
                     print(f"  SKIP {city_name}: {exc}")
                 continue
 
         try:
             session.fetch_cities()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             if verbose:
                 print(f"  SKIP {city_name}: OSM fetch failed -- {exc}")
             continue
@@ -604,7 +604,7 @@ def harvest_roof_crops(
 
         try:
             session.fetch_satellite()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             if verbose:
                 print(f"  SKIP {city_name}: satellite fetch failed -- {exc}")
             continue

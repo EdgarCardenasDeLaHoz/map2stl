@@ -137,7 +137,7 @@ import {
   apply, decompose, plateCorners, plateCentre, translate, rotatePlate, scaleAbout, flipPlate,
   cornerScale, rotateDelta, rotateHandle, offsetText, fmtIou, iouTone, fmtGap, parseCenter,
   windowCentreText, buildGroundTruth, placementFromSaved, fitPoints, toScreen, fromScreen, zoomView,
-  hitPlate, refineText, keyOp,
+  hitPlate, refineText, fetchedText, keyOp,
 } from '../../../modules/ui/plate-align-format.js';
 
 const MARGINS = [1.2, 1.5, 2, 3, 4];
@@ -434,7 +434,7 @@ function refetch() {
       const c = plateCentre(N, sw.value, sh.value);
       N = translate(N, r.osm_shape[1] / 2 - c[0], r.osm_shape[0] / 2 - c[1]);
       M.value = rotatePlate(N, sw.value, sh.value, rot);
-      say(`Fetched ${Math.round(r.side_m)} m across at ${r.cell_size_m.toFixed(2)} m per pixel.`);
+      say(fetchedText(r), (r.unavailable || []).length > 0);
       fit();
       schedule();
     });

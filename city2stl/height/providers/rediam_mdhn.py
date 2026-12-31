@@ -58,8 +58,8 @@ def _read_window(bbox):
     from rasterio.windows import Window, from_bounds
 
     n, s, e, w = as_nsew(bbox)
-    env = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
-           "GDAL_HTTP_TIMEOUT": "60", "GDAL_HTTP_MAX_RETRY": "2"}
+    env = net.gdal_http_env(60, GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
+                            CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif")
     net.check(COG_URL)
     try:
         with rasterio.Env(**env), rasterio.open("/vsicurl/" + COG_URL) as ds:

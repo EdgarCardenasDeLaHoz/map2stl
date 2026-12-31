@@ -377,17 +377,20 @@ def api_refetch(body: dict) -> dict:
     osm_hm = np.nan_to_num(np.asarray(osm["heightmap"], dtype=np.float64), nan=0.0)
     osm_u8 = norm_u8(osm_hm)
 
+    unavailable: list[str] = []   # layers whose image below is a blank stand-in, not data
     try:
         sem = get_osm_semantic_masks((N, S, E, W), resolution=resolution)
         water = (np.asarray(sem["water"], dtype=bool) * 255).astype(np.uint8)
-    except Exception as exc:  # semantic masks are optional  # noqa: BLE001 reason: semantic masks are optional; a blank mask is used, logged
+    except Exception as exc:  # semantic masks are optional  # noqa: BLE001 reason: semantic masks are optional; a blank mask is used and named in `unavailable`
         logger.warning("refetch: water mask failed: %s", exc)
+        unavailable.append("osm_water")
         water = np.zeros_like(osm_u8)
 
     try:
         sat = fetch_sat((N, S, E, W), osm_u8.shape[:2])
-    except Exception as exc:  # noqa: BLE001 reason: the satellite image is optional here; a blank image is used, logged
+    except Exception as exc:  # noqa: BLE001 reason: the satellite image is optional here; a blank image is used and named in `unavailable`
         logger.warning("refetch: satellite failed: %s", exc)
+        unavailable.append("sat")
         sat = np.zeros((*osm_u8.shape[:2], 3), dtype=np.uint8)
 
     # OSM px -> STL px scale that makes the new raster line up with the STL frame
@@ -404,6 +407,7 @@ def api_refetch(body: dict) -> dict:
         "fit_scale": fit_scale,
         "osm_shape": list(osm_u8.shape[:2]),
         "buildings_px": int(np.count_nonzero(osm_hm > 0)),
+        "unavailable": unavailable,
         "images": {
             "osm_buildings": png_data_uri(osm_u8),
             "osm_water": png_data_uri(water),

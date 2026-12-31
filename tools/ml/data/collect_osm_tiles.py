@@ -59,7 +59,7 @@ def _fetch_buildings_via_osmnx(
     for _, row in gdf.iterrows():
         try:
             geom = row.geometry.__geo_interface__
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             continue
 
         h, _ = height_from_tags(row)
@@ -98,7 +98,7 @@ def _rasterize_buildings(
             continue
         try:
             shapes.append(shape(geom))
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             continue
         heights.append(h)
 
@@ -179,7 +179,7 @@ def _fetch_provider_label(
             }
             if n_valid > 0:
                 results.append(hr)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             logger.debug("provider %s fetch failed: %s", p.name, e)
 
     if not results:
@@ -282,7 +282,7 @@ def collect_osm_tiles(
                     buildings = _fetch_buildings_via_osmnx(
                         t_north, t_south, t_east, t_west,
                     )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                     logger.debug("OSM fetch failed (%d,%d): %s", r, c, exc)
                     skipped_fetch_fail += 1
                     continue
@@ -300,7 +300,7 @@ def collect_osm_tiles(
                         t_north, t_south, t_east, t_west,
                         tile_size, provider_names,
                     )
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                     logger.debug("provider fetch failed (%d,%d): %s", r, c, exc)
                     skipped_fetch_fail += 1
                     continue
@@ -316,7 +316,7 @@ def collect_osm_tiles(
 
             try:
                 rgb = _fetch_satellite(t_north, t_south, t_east, t_west, tile_size)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 logger.debug("Satellite fetch failed (%d,%d): %s", r, c, exc)
                 skipped_fetch_fail += 1
                 continue

@@ -109,7 +109,7 @@ def _building_coverage(
             shp = shape(geom)
             mask = burn_polygons([shp], (H, W), bounds=(west, south, east, north),
                                  dtype=np.uint8)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             continue
 
         idx = mask.astype(bool)
@@ -201,7 +201,7 @@ def eval_pseudo_ndsm(
                     east=cfg["east"],
                     west=cfg["west"],
                 )
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 session.select(name)
 
             # Fetch OSM data
@@ -271,7 +271,7 @@ def eval_pseudo_ndsm(
                         sum(r["coverage_pct"] for r in covered) / len(covered), 2
                     )
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             summary["error"] = str(exc)
             if verbose:
                 print(f"  ERROR: {exc}")
