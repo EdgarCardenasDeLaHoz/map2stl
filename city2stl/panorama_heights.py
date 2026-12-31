@@ -60,6 +60,7 @@ from shapely.strtree import STRtree
 
 from city2stl.height.providers.co_catastro import dataset_for
 from city2stl.report_sidecar import read_sidecar
+from geo2stl import settings as _settings
 from geo2stl.repo_paths import skyline_dir
 
 logger = logging.getLogger(__name__)
@@ -82,8 +83,6 @@ KEEP_SOURCES = ("osm_tag", "osm_levels", "landmark", "survey", "lidar", "user_ov
 #: ``<root>/<report>/heights.json``; the env vars move the root (the reports are not in git).
 #: ``MAP2STL_REGION_REPORTS_DIR`` is where the app's Heights page writes and lists reports
 #: (``app/server/routers/reports.py``), so a report made there is found here too.
-_ROOT_ENVS = ("MAP2STL_SKYLINE_REPORTS", "MAP2STL_REGION_REPORTS_DIR")
-_PHOTO_ENV = "MAP2STL_PHOTO_ANNOTATIONS_DIR"
 _REPORT_SUFFIX = "_skyline_report"
 #: Mode words; anything else is a report name (or a list of them).
 _OFF_WORDS = {"off", "false", "0", "no", "none"}
@@ -91,19 +90,19 @@ _AUTO_WORDS = {"", "auto", "on", "true", "1", "yes"}
 
 
 def reports_root() -> Path:
-    for var in _ROOT_ENVS:
-        env = os.environ.get(var)
-        if env:
-            return Path(env).expanduser()
+    s = _settings.current()
+    env = s.skyline_reports or s.region_reports_dir
+    if env:
+        return env.expanduser()
     return skyline_dir() / "runs" / "region_reports"
 
 
 def photo_root() -> Path:
     """Where the Photo solve page keeps ``<region>_photo_heights.json``
     (``photo_label.regions.ANNOTATIONS``, moved by the same env var)."""
-    env = os.environ.get(_PHOTO_ENV)
+    env = _settings.current().photo_annotations_dir
     if env:
-        return Path(env).expanduser()
+        return env.expanduser()
     return skyline_dir() / "sites" / "annotations"
 
 

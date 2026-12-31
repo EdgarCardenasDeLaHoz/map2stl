@@ -30,13 +30,13 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import threading
 from dataclasses import asdict
 
 import numpy as np
 import shapely
 
+from geo2stl import settings as _settings
 from geo2stl.cache import read_array_cache, read_json_cache, write_array_cache, write_json_cache
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ NS_TERRAIN = "city_terrain"
 
 def enabled() -> bool:
     """False when ``MAP2STL_CITY_CACHE`` is 0 / false / off."""
-    return os.environ.get("MAP2STL_CITY_CACHE", "1").strip().lower() not in ("0", "false", "off", "no")
+    return _settings.current().city_cache
 
 
 def digest(*parts) -> str:

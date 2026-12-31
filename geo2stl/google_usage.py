@@ -31,12 +31,12 @@ import contextvars
 import functools
 import json
 import logging
-import os
 import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from geo2stl import settings as _settings
 from geo2stl.cache import atomic_write_json, file_lock
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ _tally: contextvars.ContextVar[dict[str, dict[str, int]] | None] = contextvars.C
 
 
 def usage_path() -> Path:
-    env = os.environ.get("MAP2STL_GOOGLE_USAGE_FILE")
+    env = _settings.current().google_usage_file
     return Path(env) if env else _ROOT / "output" / "usage" / "google_usage.json"
 
 

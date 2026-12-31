@@ -22,8 +22,6 @@ APP_VARS: tuple[Var, ...] = (
     Var("MAP2STL_MICROPOLITAN_DIR", "micropolitan_dir", "str", None, "app",
         "Micropolitan STL folder, relative to the project root (import time).",
         aliases=("STRM2STL_MICROPOLITAN_DIR",)),
-    Var("STRM_H5_ROOT", "h5_root", "str", None, "app",
-        "Folder holding strm_data.h5 (import time)."),
     Var("MAP2STL_DB_PATH", "db_path", "path", None, "app", "SQLite database (import time)."),
     Var("MAP2STL_BENCHMARK_SCORES_DIR", "benchmark_scores_dir", "str", None, "app",
         "Benchmark score folder."),
@@ -53,7 +51,6 @@ class AppSettings:
 
     library: _lib.LibrarySettings = field(default_factory=_lib.LibrarySettings)
     micropolitan_dir: str | None = None
-    h5_root: str | None = None
     db_path: Path | None = None
     benchmark_scores_dir: str | None = None
     cura_dir: str | None = None

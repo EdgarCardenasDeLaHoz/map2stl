@@ -27,6 +27,7 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
+from geo2stl import settings as _settings
 from geo2stl.geo import M_PER_DEG_LAT, bbox_size_m
 from geo2stl.geo import m_per_deg_lon as _m_per_deg_lon
 from geo2stl.perf import perf_step
@@ -477,7 +478,7 @@ def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=Tru
         )
         scale = min_scale
 
-    if os.environ.get("MAP2STL_TEST_MODE", "0") == "1":
+    if _settings.current().test_mode:
         td = target_dim or 100
         if dataset in ("esa", "jrc"):
             return np.zeros((td, td), dtype=np.uint8)

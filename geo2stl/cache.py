@@ -44,6 +44,7 @@ from typing import Any
 
 import numpy as np
 
+from geo2stl import settings as _settings
 from geo2stl.cache_registry import spec_for, ttl_view
 
 logger = logging.getLogger(__name__)
@@ -54,8 +55,8 @@ _MAP2STL_DIR = Path(__file__).resolve().parents[1]
 # Cache location. Defaults to map2stl/cache, but can be redirected OUTSIDE the
 # project tree via MAP2STL_CACHE — recommended so the (large, regeneratable)
 # cache isn't synced by OneDrive. e.g. setx MAP2STL_CACHE "%LOCALAPPDATA%\map2stl\cache"
-_CACHE_ENV = os.environ.get("MAP2STL_CACHE") or os.environ.get("STRM2STL_CACHE")
-CACHE_ROOT = Path(_CACHE_ENV).expanduser() if _CACHE_ENV else _MAP2STL_DIR / "cache"
+_CACHE_ENV = _settings.current().cache
+CACHE_ROOT = _CACHE_ENV.expanduser() if _CACHE_ENV else _MAP2STL_DIR / "cache"
 
 
 def image_dir(default: str | os.PathLike, *kind: str) -> Path:
@@ -69,7 +70,7 @@ def image_dir(default: str | os.PathLike, *kind: str) -> Path:
     Layout: ``roof_tiles/``, ``tiles/<provider>/``, ``satellite/<region>/tiles/<scene>/``,
     ``commons/<region>/``.
     """
-    root = os.environ.get("MAP2STL_IMAGES")
+    root = _settings.current().images
     return Path(root).expanduser().joinpath(*kind) if root else Path(default)
 
 

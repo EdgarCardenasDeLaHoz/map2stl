@@ -139,6 +139,8 @@ LIBRARY_VARS: tuple[Var, ...] = (
         "Region report folder (first choice)."),
     Var("MAP2STL_REGION_REPORTS_DIR", "region_reports_dir", "path", None, "city2stl",
         "Region report folder (second choice)."),
+    Var("STRM_H5_ROOT", "h5_root", "str", None, "geo2stl",
+        "Folder holding strm_data.h5 (import time)."),
     Var("MAP2STL_PHOTO_ANNOTATIONS_DIR", "photo_annotations_dir", "path", None, "city2stl",
         "Photo annotation folder."),
 )
@@ -160,6 +162,7 @@ class LibrarySettings:
     skyline_reports: Path | None = None
     region_reports_dir: Path | None = None
     photo_annotations_dir: Path | None = None
+    h5_root: str | None = None
 
 
 _lock = threading.Lock()
