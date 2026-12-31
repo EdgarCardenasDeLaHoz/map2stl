@@ -26,6 +26,7 @@ from numpy2stl.raster import burn_polygons
 
 from geo2stl import cache as _gc
 from geo2stl import net
+from geo2stl.errors import UnavailableError
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, WSEN
 from geo2stl.perf import perf_step
 
@@ -604,8 +605,9 @@ _RIVERS_MEMO_MAX = 3
 _RIVERS_LOCK = threading.Lock()
 
 
-class HydroRiversUnavailable(RuntimeError):
+class HydroRiversUnavailable(RuntimeError, UnavailableError):
     """A HydroRIVERS region could not be built or read: a failure, not "no rivers"."""
+    http_status = 503
 
 
 def _read_region_parquets(regions, west, south, east, north, tier, _time):

@@ -81,6 +81,7 @@ from city2stl.height.service import enhance_city_data
 from city2stl.height.survey_fill import fill_layer_heights, fillable
 from city2stl.panorama_heights import apply_heights as _apply_panorama
 from geo2stl.cache import list_osm_cache_params
+from geo2stl.errors import TooLargeError
 from geo2stl.geo import NSEW, bbox_diagonal_km
 from geo2stl.osm import require_current_data
 
@@ -103,8 +104,10 @@ def raw_cache_key(north: float, south: float, east: float, west: float) -> str:
     return osm_cache_key(north, south, east, west, RAW_TOLERANCE, RAW_MIN_AREA)
 
 
-class CityAreaTooLarge(ValueError):
+class CityAreaTooLarge(ValueError, TooLargeError):
     """City layers were requested for a bbox beyond CITY_LAYERS_MAX_DIAGONAL_KM."""
+
+    http_status = 413
 
 
 def check_city_area(north: float, south: float, east: float, west: float,

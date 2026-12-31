@@ -27,17 +27,21 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from geo2stl.errors import CancelledByUser
+
 logger = logging.getLogger(__name__)
 
 RUNNING = "running"
 CANCELLED = "cancelled"
 
 
-class JobCancelled(Exception):
+class JobCancelled(CancelledByUser):
     """Raised inside a worker (``Job.check_cancel``) once its job was cancelled.
 
     ``JobRegistry.start`` ends the job quietly as cancelled instead of failing it.
     """
+
+    http_status = 499
 
 
 @dataclass

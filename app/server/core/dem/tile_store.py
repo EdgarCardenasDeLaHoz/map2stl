@@ -21,14 +21,18 @@ import os
 import threading
 from pathlib import Path
 
+from geo2stl.errors import UnavailableError
+
 logger = logging.getLogger(__name__)
 
 # app/server/core/dem/tile_store.py: parents[4] is the map2stl folder
 CONFIG_PATH = Path(__file__).resolve().parents[4] / "config.json"
 
 
-class ConfigUnreadableError(RuntimeError):
+class ConfigUnreadableError(RuntimeError, UnavailableError):
     """config.json exists but cannot be parsed; it is never overwritten."""
+
+    http_status = 503
 
 
 # One lock for every read-modify-write of config.json in this process.

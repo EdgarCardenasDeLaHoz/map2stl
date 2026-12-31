@@ -36,6 +36,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage
 
+from geo2stl.errors import InputError
 from geo2stl.projections import (
     _X_SCALE,
     EARTH_RADIUS,
@@ -64,12 +65,14 @@ _FETCH_MARGIN_PX = 2
 MAX_FETCH_AREA_FACTOR = 3.0
 
 
-class FrameError(ValueError):
+class FrameError(ValueError, InputError):
     """A frame cannot be used (outside the projectable area, bad size...)."""
+    http_status = 400
 
 
 class AntimeridianError(FrameError):
     """The frame's fetch area crosses longitude +/-180."""
+    http_status = 400
 
 
 @dataclass(frozen=True)

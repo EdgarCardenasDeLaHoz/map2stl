@@ -21,6 +21,7 @@ import time
 from urllib.parse import urlparse
 
 from geo2stl import net
+from geo2stl.errors import UpstreamError
 
 logger = logging.getLogger(__name__)
 
@@ -337,13 +338,14 @@ def overpass_backoff(attempt: int, backoff_s: float) -> None:
     _last_overpass_call[0] = time.monotonic()
 
 
-class OverpassRemarkError(RuntimeError):
+class OverpassRemarkError(RuntimeError, UpstreamError):
     """An Overpass mirror answered HTTP 200 with a ``remark`` and no elements.
 
     That is how an overloaded mirror reports "runtime error: Query timed out" or "out of
     memory": a valid JSON body with ``"elements": []``, indistinguishable from "nothing
     matched" unless the remark is read. Treated as a failed request so the next mirror is tried.
     """
+    http_status = 502
 
 
 _REMARK_FAILURE_WORDS = ("error", "timed out", "timeout", "out of memory", "too many requests",

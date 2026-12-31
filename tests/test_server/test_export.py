@@ -300,6 +300,8 @@ class TestExportByDemId:
             "dem_id": "0123456789abcdef", "model_height": 10.0, "base_height": 2.0,
             "exaggeration": 1.0, "name": "t"})
         assert r.status_code == 410
+        body = r.json()
+        assert body["code"] == "DemGone" and body["error"] == body["detail"]
 
 
 def test_export_defaults_are_the_region_defaults():

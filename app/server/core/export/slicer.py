@@ -31,6 +31,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from app.server import settings as _settings
+from geo2stl.errors import UnavailableError
 
 #: Ender-3 V3 SE build volume (X, Y, Z in mm); the real value is read from the definition.
 BED_MM = (220.0, 220.0, 250.0)
@@ -97,8 +98,10 @@ _log = logging.getLogger(__name__)
 ProgressCb = Callable[[int, str], None]
 
 
-class SlicerError(RuntimeError):
+class SlicerError(RuntimeError, UnavailableError):
     """The slice could not run or failed (message is shown to the user)."""
+
+    http_status = 503
 
 
 def _candidate_dirs() -> list[Path]:

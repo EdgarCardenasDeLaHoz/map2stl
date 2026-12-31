@@ -28,6 +28,7 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
+from geo2stl.errors import TooLargeError
 from geo2stl.geo import M_PER_DEG_LAT
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2
 from geo2stl.raster import _fit_shape
@@ -56,8 +57,9 @@ MAX_TILES = 1500   # ~ 40 x 40 degrees; above this the caller falls back (geo2st
 CACHE_VERSION = 2   # 2: tiles withheld from GLO-30 read from GLO-90 (v1 cached them flat)
 
 
-class TooManyTiles(ValueError):
+class TooManyTiles(ValueError, TooLargeError):
     """The box needs more than MAX_TILES one-degree tiles (the caller uses a coarser model)."""
+    http_status = 413
 
     def __init__(self, n_tiles: int, max_tiles: int | None = None):
         self.n_tiles = n_tiles
