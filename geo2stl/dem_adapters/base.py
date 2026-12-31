@@ -19,6 +19,8 @@ class BaseDemSource:
     shared_base = False
     default_rank: int | None = None
     note: str | None = None
+    #: (south, north) degrees the data spans, for a source that stops short of the poles; None = global.
+    lat_range: tuple[float, float] | None = None
 
     def coverage(self, bbox) -> Coverage:
         return Coverage("global")

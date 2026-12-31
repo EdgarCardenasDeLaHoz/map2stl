@@ -10,6 +10,7 @@ Split out of geo2stl/dem.py (F-SPLITFILES 13); ``geo2stl.dem`` re-exports every 
 from __future__ import annotations
 
 import logging
+import math
 
 from geo2stl import copernicus_aws, dem_adapters, idee_mdt  # noqa: F401 (dem_adapters registers)
 from geo2stl.dem_registry import DEM_SOURCES
@@ -118,6 +119,25 @@ def regional_dem_source(north: float, south: float, east: float, west: float,
     return None
 
 
+#: A global source is skipped as the default when less of the box than this lies inside its latitudes.
+MIN_COVERED_FRACTION = 0.95
+
+
+def covered_fraction(src, north: float, south: float) -> float:
+    """Share of the box's area (a lat/lon box, area ~ sin(lat)) inside *src*'s latitude range;
+    1.0 for a source with no ``lat_range``."""
+    limits = getattr(src, "lat_range", None)
+    if not limits:
+        return 1.0
+    lo, hi = limits
+    n, s = max(north, south), min(north, south)
+    total = math.sin(math.radians(n)) - math.sin(math.radians(s))
+    if total <= 0:
+        return 1.0 if lo <= s <= hi else 0.0
+    inside = math.sin(math.radians(min(n, hi))) - math.sin(math.radians(max(s, lo)))
+    return max(0.0, inside) / total
+
+
 def default_dem_source(api_key_configured: bool,
                        bbox=None, model_height_mm: float | None = None) -> str:
     """The DEM source a new region starts with: the best one available for its box.
@@ -127,6 +147,8 @@ def default_dem_source(api_key_configured: bool,
     print (:func:`regional_dem_source`); then the usable global source with the lowest
     ``default_rank``: SRTM 30 m (``SRTMGL1``) when an OpenTopography key is configured, else
     Copernicus DEM from AWS Open Data (``COP_AWS``: global, free, no key, needs only the network).
+    A source whose latitudes cover under ``MIN_COVERED_FRACTION`` of the box is skipped (SRTM stops
+    at 60 degrees north: Norway came back mostly empty), which leaves ``COP_AWS``.
     """
     if bbox is not None:
         if isinstance(bbox, dict):
@@ -138,6 +160,8 @@ def default_dem_source(api_key_configured: bool,
                      if not s.regional and s.default_rank is not None),
                     key=lambda s: s.default_rank)
     for src in ranked:
+        if bbox is not None and covered_fraction(src, bbox[0], bbox[1]) < MIN_COVERED_FRACTION:
+            continue
         if api_key_configured or not src.needs_key:
             return src.id
     return copernicus_aws.SOURCE_ID

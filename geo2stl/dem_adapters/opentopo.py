@@ -18,6 +18,7 @@ class OpenTopoSource(BaseDemSource):
         self.resolution_m = info["resolution_m"]
         self.arcsec = info["arcsec"]
         self.default_rank = 0 if demtype == "SRTMGL1" else None
+        self.lat_range = info.get("lat_range")
 
     def available(self):
         has_key = bool(opentopo.get_api_key())
