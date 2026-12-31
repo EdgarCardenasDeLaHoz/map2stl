@@ -27,6 +27,7 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-VUEVIEWER](active/F-VUEVIEWER-export-folder.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | `modules/export/` into Vue: `useModelViewer`, `useExport`; after F-TASKS 6 |
 | [F-VUELAYERS](active/F-VUELAYERS-layer-canvases.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | layer canvases and composite DEM into Vue |
 | [F-VUECITY](active/F-VUECITY-city-engine.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | city overlay, render and fetch into Vue |
+| [F-PROJCOMPARE](active/F-PROJCOMPARE-projection-compare.md) | approved 2026-12-31 with mockup | steps 1–4 (server) and 5–8 (Edit view) in parallel |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
 | [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
 | [F-FRAME](active/F-FRAME-projected-frame.md) | approved 2026-10-17 | P0, P1, P6 mockups done; paused for F-DETAIL |
