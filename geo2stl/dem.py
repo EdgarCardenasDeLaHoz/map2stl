@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+from typing import cast
 
 import cv2 as _cv2
 import numpy as np
@@ -75,6 +76,7 @@ from geo2stl.geo import bbox_size_m
 from geo2stl.opentopo import OPENTOPO_DATASETS, fetch_opentopo_dem  # noqa: F401 (re-export)
 from geo2stl.processing import apply_layer_processing, blend_layers, upsample_dem  # noqa: F401
 from geo2stl.projections import (
+    ProjectionType,
     fit_grid,
     project_coordinates,
     projected_shape,
@@ -433,7 +435,7 @@ def make_dem_image(
         im, _ = project_coordinates(
             im,
             (N, S, E, W),
-            projection=projection,
+            projection=cast(ProjectionType, projection),
             maintain_dimensions=maintain_dimensions,
             fill_value=np.nan,
             clip_nans=clip_nans,
