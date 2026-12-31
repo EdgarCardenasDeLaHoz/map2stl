@@ -196,7 +196,7 @@ def _register_views(
                             cross_view_state["sat_project"],
                             image,
                         )
-                except Exception as _e:
+                except Exception as _e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[cross_view] scorer build failed: {_e}")
                     _cv_scorer = None
             with _sub("match_segments_to_buildings"):

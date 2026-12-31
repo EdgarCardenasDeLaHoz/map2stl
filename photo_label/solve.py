@@ -223,11 +223,11 @@ def register_step(cfg: Config, body: dict) -> dict:
     try:
         cam = reg.cam_from_dict(body["camera"], w, h)
         render = reg.decode_image(body["render"])
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: a bad request body is reported to the client in the response
         return {"ok": False, "error": f"bad camera or render: {type(exc).__name__}: {exc}"}
     try:
         depth = reg.decode_depth(body["depth"], int(body["depth_w"]), int(body["depth_h"]))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: a bad request body is reported to the client in the response
         return {"ok": False, "error": f"bad depth grid: {type(exc).__name__}: {exc}"}
     user = [(float(u["x"]), float(u["y"]), float(u["lat"]), float(u["lon"]), float(u["h_orth"]))
             for u in body.get("user") or [] if u.get("h_orth") is not None]

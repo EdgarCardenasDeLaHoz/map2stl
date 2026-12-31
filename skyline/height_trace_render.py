@@ -105,7 +105,7 @@ def _draw_view_panel(ax_img, ax_txt, artefacts: dict[str, Any],
         try:
             ax_img.contour(mask.astype(bool), levels=[0.5],
                            colors=["#FFD24A"], linewidths=0.8, alpha=0.7)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             pass
 
     # Projected x_range vertical band.

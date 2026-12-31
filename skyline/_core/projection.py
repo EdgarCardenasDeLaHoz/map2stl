@@ -34,7 +34,7 @@ def _building_vertices_lonlat(building: BuildingRecord) -> list[tuple[float, flo
     try:
         coords = list(geom.exterior.coords)
         return [(float(p[0]), float(p[1])) for p in coords]
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         return []
 
 def _project_building(

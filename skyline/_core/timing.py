@@ -17,7 +17,7 @@ def _rss_gb() -> float | None:
         import psutil
 
         return psutil.Process().memory_info().rss / 2**30
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         return None
 
 
@@ -30,7 +30,7 @@ def _mem(m0: float | None) -> str:
     try:
         if torch is not None and torch.cuda.is_available() and torch.cuda.is_initialized():
             out += f", gpu reserved {torch.cuda.memory_reserved() / 2**30:.2f} GB"
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         pass
     return out
 

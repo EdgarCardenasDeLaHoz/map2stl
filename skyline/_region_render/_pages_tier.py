@@ -36,7 +36,7 @@ def _load_known_heights(
         # utf-8-sig: some sites files carry a BOM, and a plain utf-8 read
         # fails on it into the silent `return []` below.
         data = json.loads(cfg.read_text(encoding="utf-8-sig"))
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         return []
     raw = data.get("known_heights_m")
     if not isinstance(raw, dict):
@@ -62,7 +62,7 @@ def _load_known_heights(
             klon = float(info["lon"])
             ctbuh_m = float(info["height_m"])
             floors = int(info.get("floors", 0))
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             continue
         # tower-aware: a podium mapped around its tower is not the tower (benchmark.match_known_tower)
         best, _why = match_known_tower(klat, klon, ctbuh_m, bname, rows, match_radius_m)
@@ -94,7 +94,7 @@ def _row_ring(row: dict, records_by_id: dict | None):
     try:
         g = g if g.geom_type == "Polygon" else max(g.geoms, key=lambda q: q.area)
         return list(g.exterior.coords)
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         return None
 
 

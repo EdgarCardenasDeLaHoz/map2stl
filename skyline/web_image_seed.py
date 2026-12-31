@@ -133,7 +133,7 @@ def _download_image(url: str, cache_dir: Path | None) -> np.ndarray | None:
     try:
         resp = requests.get(url, timeout=15, headers={"User-Agent": _UA})
         resp.raise_for_status()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.debug("web_image download failed %s: %s", url, exc)
         return None
 
@@ -182,7 +182,7 @@ def _wikipedia_lead_image(city_name: str) -> list[dict]:
                 if url:
                     return [{"url": url, "lat": None, "lon": None,
                              "title": page.get("title", title)}]
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             logger.debug("Wikipedia lead image failed for %r: %s", title, exc)
     return []
 
@@ -202,7 +202,7 @@ def _wikimedia_search(city_name: str, max_photos: int = 3) -> list[dict]:
                             headers={"User-Agent": _UA})
         resp.raise_for_status()
         data = resp.json()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         logger.debug("Wikimedia search failed for %r: %s", city_name, exc)
         return []
 
@@ -228,7 +228,7 @@ def _wikimedia_search(city_name: str, max_photos: int = 3) -> list[dict]:
                 if url:
                     results.append({"url": url, "lat": None, "lon": None,
                                     "title": title})
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             pass
         if len(results) >= max_photos:
             break

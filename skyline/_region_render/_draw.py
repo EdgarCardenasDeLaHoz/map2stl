@@ -262,7 +262,7 @@ def _draw_osm_coastline_overlay(
                 zorder=0,
                 interpolation="bilinear",
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             logger.info(
                 "F-SKY13 satellite background unavailable: %s", exc
             )
@@ -530,7 +530,7 @@ def _draw_view_minimap(
                 continue
             try:
                 xs_b, ys_b = geom.exterior.xy
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 continue
             _sat_polys.append(mpatches.Polygon(
                 np.column_stack([list(xs_b), list(ys_b)]), closed=True))
@@ -560,7 +560,7 @@ def _draw_view_minimap(
                 continue
             try:
                 xs, ys = geom.exterior.xy
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 continue
             color = tuple(
                 c / 255.0 for c in _SEGMENT_PALETTE[seg_idx % len(_SEGMENT_PALETTE)])
@@ -729,7 +729,7 @@ def _draw_view_minimap(
                 xs, ys = geom.exterior.xy
                 bbox_lons.extend(float(x) for x in xs)
                 bbox_lats.extend(float(y) for y in ys)
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 continue
 
     use_auto_zoom = len(bbox_lons) > 1  # more than just the seed

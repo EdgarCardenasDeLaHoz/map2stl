@@ -236,14 +236,14 @@ def footprint_truth(region: str, footprints: dict[str, list], survey_provider: s
                 grids["survey"] = (survey_ndsm(survey_provider, tile.bbox, resolution_m, tile.part)
                                    if tile.part else
                                    survey_ndsm(survey_provider, tile.bbox, resolution_m))
-            except Exception as exc:  # one bad tile must not lose the rest
+            except Exception as exc:  # one bad tile must not lose the rest  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
                 complete = False
                 logger.warning("[bench] survey %s failed on %s: %s", survey_provider,
                                tile.bbox, exc)
         if use_tiles:
             try:
                 grids["tiles"] = tiles_ndsm(tile.bbox, resolution_m, tiles_provider)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
                 complete = False
                 logger.warning("[bench] 3D Tiles failed on %s: %s", tile.bbox, exc)
         recs: dict[str, dict] = {}

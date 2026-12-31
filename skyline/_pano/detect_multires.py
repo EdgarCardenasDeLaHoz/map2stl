@@ -43,7 +43,7 @@ def _multires_sam_instances(
     """
     try:
         from mobile_sam import SamPredictor, sam_model_registry  # noqa: PLC0415
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         return [], 0.0
     ckpt = _cfg().mobilesam_checkpoint
     if not Path(ckpt).is_file():
@@ -53,7 +53,7 @@ def _multires_sam_instances(
         model = sam_model_registry["vit_t"](checkpoint=ckpt)
         model.eval()
         predictor = SamPredictor(model)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[multires_sam] load failed: {exc}")
         return [], 0.0
 
@@ -110,7 +110,7 @@ def _multires_sam_instances(
                     "cluster_idx": ci,
                 })
             total_t += time.perf_counter() - t0
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[multires_sam] cluster {ci} predict failed: {exc}")
             continue
     return out, total_t
@@ -174,7 +174,7 @@ def _split_by_depth_discontinuity(
                 cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2)),
             )
             out = cut_mask.astype(bool)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             pass
     return out
 
@@ -286,7 +286,7 @@ def _multires_pano_refine(
             try:
                 from ..depth_estimation import predict_pano_depth  # noqa: PLC0415
                 depth_predictor = predict_pano_depth
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                 logger.warning(f"[multires] depth unavailable: {exc}")
 
         depth_total = 0.0
@@ -321,13 +321,13 @@ def _multires_pano_refine(
                         fine_bld, depth_crop)
                     if int(fine_bld.sum()) < pre_count:
                         depth_cuts_total += 1
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[multires] depth split skipped on cluster: {exc}")
             refined[y_top: y_bot + 1, xL: xR + 1] |= fine_bld
         if depth_predictor is not None:
             logger.info(f"[multires] depth refinement: {depth_total:.2f}s "
                         f"(cut applied on {depth_cuts_total}/{len(clusters)} clusters)")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[multires] fine refinement failed: {exc}")
         return coarse, clusters, (y_top, y_bot), 0.0
 
@@ -480,7 +480,7 @@ def _pano_sliding_window_split(
                 if peaks.size:
                     peaks = peaks[(peaks >= margin)
                                   & (peaks <= grad.size - margin)]
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                 peaks = np.empty(0, dtype=np.int64)
             if peaks.size == 0:
                 depth_split.append(s)

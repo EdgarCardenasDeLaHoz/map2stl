@@ -206,7 +206,7 @@ def _primary_heights(region: str, footprints: dict[str, list], provider: str | N
         try:
             grid = (bm_truth.survey_ndsm(provider, tile.bbox, resolution_m, tile.part) if tile.part
                     else bm_truth.survey_ndsm(provider, tile.bbox, resolution_m))
-        except Exception as exc:  # SurveyError above all; one bad tile must not lose the rest
+        except Exception as exc:  # SurveyError above all; one bad tile must not lose the rest  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             return tile, None, None, exc
         return tile, grid, (_years(provider, tile.bbox, tile.part) if grid is not None
                             else None), None

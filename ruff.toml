@@ -37,9 +37,9 @@ ignore = [
 # CLI entry points and scripts print by design.
 "app/server/core/city/height/train.py" = ["T201"]
 "scripts/**" = ["T201", "BLE"]
-# Keep their prints and blind excepts until their own passes (F-SKYLINEPKG / F-PHOTOLABEL, F-ERRORS 10-11).
-"skyline/**" = ["T201", "BLE"]
-"photo_label/**" = ["T201", "BLE"]
+# Keep their prints until their own passes (F-SKYLINEPKG / F-PHOTOLABEL).
+"skyline/**" = ["T201"]
+"photo_label/**" = ["T201"]
 
 [format]
 quote-style = "double"

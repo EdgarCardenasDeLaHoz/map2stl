@@ -273,7 +273,7 @@ def _render_pdf(
                     continue
                 try:
                     w = float(seg.get("x_right", 0.0)) - float(seg.get("x_left", 0.0))
-                except Exception:
+                except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                     w = 0.0
                 if w > 0:
                     widths_px.append(w)
@@ -482,7 +482,7 @@ def _render_pdf(
     # installed.
     try:
         import fitz  # noqa: PLC0415
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         return
     try:
         doc = fitz.open(out_pdf)
@@ -501,6 +501,6 @@ def _render_pdf(
             )
         doc.saveIncr()
         doc.close()
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         # Page numbering is cosmetic; never let it break the report.
         pass

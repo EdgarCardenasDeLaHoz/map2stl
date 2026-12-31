@@ -259,7 +259,7 @@ def osm_sam_instance_silhouettes(
                         point_labels=np.array([1], dtype=np.int32),
                         multimask_output=True,
                     )
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                 continue
             # Pick the highest-confidence mask from the 3 multimask outputs.
             best_idx = int(np.argmax(scores_arr))
@@ -433,7 +433,7 @@ def match_segments_to_buildings(
             return []
         try:
             xs, ys = geom.exterior.xy
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             return []
         return [(float(x), float(y)) for x, y in zip(xs, ys, strict=False)]
 
@@ -485,7 +485,7 @@ def match_segments_to_buildings(
                     try:
                         cv = float(cross_view_scorer(seg, ring).get(
                             "combined", 0.5))
-                    except Exception:
+                    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                         cv = None
             if cv is not None:
                 combined = 0.85 * combined_intra + 0.15 * cv
@@ -965,7 +965,7 @@ def register_view_to_osm(
                     hit += int(np.count_nonzero(is_b_col[xL : xR + 1]))
                 if pred > 0:
                     best_iou = float(hit) / float(pred)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             pass  # leave best_iou as found by the optimizer
 
     matched_projections: list[dict] = []

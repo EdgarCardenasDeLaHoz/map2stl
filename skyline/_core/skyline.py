@@ -638,7 +638,7 @@ def _component_gradient_col_signal(
             grad_col_signal = sx.sum(axis=0)
         # Mild smoothing — facade edges are thin but noise is thinner.
         return gaussian_filter1d(grad_col_signal, sigma=1.5).astype(np.float32)
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         return None
 
 def _component_peak_columns(

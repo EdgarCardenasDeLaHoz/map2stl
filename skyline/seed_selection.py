@@ -323,7 +323,7 @@ def _screen_score_from_image(image: np.ndarray, pitch: float = 0.0) -> tuple[flo
             d = json.loads(cache_path.read_text(encoding="utf-8"))
             return (float(d["score"]), str(d["label"]),
                     bool(d["is_aerial"]), bool(d["top_clipped"]))
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         cache_path = None
 
     result = _screen_score_from_image_uncached(image, pitch=pitch)
@@ -336,7 +336,7 @@ def _screen_score_from_image(image: np.ndarray, pitch: float = 0.0) -> tuple[flo
                 "score": score, "label": label,
                 "is_aerial": is_aerial, "top_clipped": top_clipped,
             }), encoding="utf-8")
-        except Exception:
+        except OSError:
             pass
     return result
 
@@ -572,7 +572,7 @@ def _screen_locations(
                 pano_id=point.pano_id,
             )
             status = str(meta.get("status", "UNKNOWN"))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             screened.append({
                 "point": point,
                 "status": "ERROR",

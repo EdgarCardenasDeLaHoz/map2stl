@@ -115,7 +115,7 @@ def augment_estimates_with_depth(
 
     try:
         depth_rel = predict_pano_depth(image_rgb)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning("F-SKY12 DA2 inference failed: %s", exc)
         return estimates
 

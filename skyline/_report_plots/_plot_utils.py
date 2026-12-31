@@ -132,7 +132,7 @@ def _build_osm_nearest_per_degree(
                 if np.any(~np.isnan(win)):
                     filt[i] = float(np.nanmedian(win))
             out = filt
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
             pass
     return out
 

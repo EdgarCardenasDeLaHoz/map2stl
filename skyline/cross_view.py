@@ -88,7 +88,7 @@ def _street_view_roof_strip(
         x_l = int(seg.get("x_left", 0))
         x_r = int(seg.get("x_right", 0))
         top_y = int(seg.get("top_y", 0))
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         return None
     if x_r <= x_l:
         return None

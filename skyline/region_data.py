@@ -149,7 +149,7 @@ def _load_osm_for_region(bbox: RegionBBox) -> tuple[dict, str]:
             if not fc.get("features") and not fc.get("error"):
                 # A fetch that worked and found nothing: don't ask again.
                 fc[_FETCHED_EMPTY] = True
-        except Exception as _e:
+        except Exception as _e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             print(f"[osm_cache] {layer} supplemental fetch failed (non-fatal): {_e}")
             # Unmarked, so the next run fetches it again (T23: a failed
             # waterways fetch cached as empty left Cartagena without a coastline).
@@ -159,7 +159,7 @@ def _load_osm_for_region(bbox: RegionBBox) -> tuple[dict, str]:
         if key is not None:
             try:
                 write_osm_cache(key, data)
-            except Exception as _e:
+            except Exception as _e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
                 print(f"[osm_cache] write failed (non-fatal): {_e}")
 
     def _ensure_optional(data: dict, key: str | None) -> None:
@@ -234,7 +234,7 @@ def _load_osm_for_region(bbox: RegionBBox) -> tuple[dict, str]:
             osm_cache_key(bbox.north, bbox.south, bbox.east, bbox.west, 0.5, 5.0),
             fetched,
         )
-    except Exception as _e:
+    except Exception as _e:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         print(f"[osm_cache] write failed (non-fatal): {_e}")
     return fetched, "live_fetch"
 
@@ -243,7 +243,7 @@ def _parse_height(props: dict) -> float:
     if raw is not None:
         try:
             return float(raw)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             pass
 
     h, _ = height_from_tags(props)
@@ -354,7 +354,7 @@ def _osm_to_building_records(osm_data: dict, min_area_m2: float = 8.0) -> list[B
         geom_dict = feat.get("geometry") or {}
         try:
             poly = shape(geom_dict)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             continue
         if poly.is_empty:
             continue
@@ -417,7 +417,7 @@ def _drop_buildings_in_water(
         from shapely.prepared import prep  # noqa: PLC0415
 
         from .osm_water import extract_water_features  # noqa: PLC0415
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
         return records
     water_feats = extract_water_features(osm_data)
     if not water_feats:
@@ -433,7 +433,7 @@ def _drop_buildings_in_water(
             if poly.is_empty:
                 continue
             polys.append(prep(poly))
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             continue
     if not polys:
         return records
@@ -457,7 +457,7 @@ def _drop_buildings_in_water(
             if poly.is_empty:
                 continue
             raw_polys.append(poly)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             continue
     kept: list[BuildingRecord] = []
     dropped_centroid = 0
@@ -481,7 +481,7 @@ def _drop_buildings_in_water(
                     if overlap_area / b_area > 0.15:
                         dropped_overlap += 1
                         continue
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
                 pass
         kept.append(b)
     if dropped_centroid or dropped_overlap:
@@ -525,7 +525,7 @@ def _fetch_elevations_opt(
             if isinstance(vals, list) and len(vals) == len(chunk):
                 out.extend(float(v) for v in vals)
                 continue
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
             pass
         out.extend(None for _ in chunk)
     return out
@@ -577,7 +577,8 @@ def _read_site_config(region_name: str) -> dict:
         # swallowed below, so the city kept running with no seed URLs and no
         # anchor offsets rather than announcing anything.
         return json.loads(cfg.read_text(encoding="utf-8-sig"))
-    except Exception:
+    except (OSError, ValueError) as exc:
+        print(f"[site_config] {cfg.name} unreadable, using no site config: {exc}")
         return {}
 
 def load_site_seed_urls(region_name: str) -> list[str]:

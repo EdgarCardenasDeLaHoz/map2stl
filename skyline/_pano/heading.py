@@ -143,7 +143,7 @@ def _recover_pano_heading(
                             spacing_m=20.0,
                         )
                     _keypoint_source = "osm"
-                except Exception as _e_kp:
+                except Exception as _e_kp:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[pano_recovery] seed={seed.name} "
                                    f"OSM keypoint extraction failed: {_e_kp}")
                     keypoints = []
@@ -223,7 +223,7 @@ def _recover_pano_heading(
                                         f"pano_veg_frac={float(_pveg.mean()):.3f}  "
                                         f"veg_recovered={float(_v_best):.1f}deg  "
                                         f"veg_peak={_veg_peak:.3f}")
-                    except Exception as _e_veg:
+                    except Exception as _e_veg:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                         logger.warning(f"[pano_recovery] seed={seed.name} "
                                        f"vegetation sweep failed: {_e_veg}")
 
@@ -340,7 +340,7 @@ def _recover_pano_heading(
                                         f"{_vn} -> {len(pano_projected_vegetation)} "
                                         "green dots snapped to OSM green "
                                         f"({len(_osm_green)} OSM green pts)")
-                except Exception as _e_proj:
+                except Exception as _e_proj:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[pano_recovery] seed={seed.name} "
                                    f"pano-projection failed: {_e_proj}")
 
@@ -418,7 +418,7 @@ def _recover_pano_heading(
                             else:
                                 logger.info(f"[F-SKY18-3] seed={seed.name}  "
                                             "joint ICP skipped (no vegetation/OSM-green)")
-                except Exception as _e_icp:
+                except Exception as _e_icp:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                     logger.warning(f"[F-SKY16] seed={seed.name} ICP compare failed: "
                                    f"{_e_icp}")
 
@@ -464,13 +464,13 @@ def _recover_pano_heading(
                                     f"osm_kp={pano_osm_n_keypoints}  "
                                     f"osm_iou={pano_osm_iou}  "
                                     f"projected_pts={len(pano_projected_coastline) if pano_projected_coastline else 0}")
-                    except Exception as _e_osm:
+                    except Exception as _e_osm:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                         logger.warning(f"[pano_recovery] seed={seed.name} "
                                        f"OSM diagnostic failed: {_e_osm}")
             else:
                 logger.info(f"[pano_recovery] seed={seed.name}  "
                             f"keypoints={len(keypoints)} — no recovery attempted")
-    except Exception as _e:
+    except Exception as _e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[pano_recovery] seed={seed.name} failed: {_e}")
 
     return (

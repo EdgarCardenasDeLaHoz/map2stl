@@ -234,7 +234,7 @@ def _write_heights_json(
             ring = list(rec.geometry.exterior.coords)
             row["footprint_lonlat"] = [[round(x, 6), round(y, 6)]
                                        for x, y in ring]
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             row["footprint_lonlat"] = None
     # every OSM-tagged building, measured or not: its tag is the published height
     # (SKYLINE_PREFER_TAGS), so the data product is complete where the tags are. Cartagena
@@ -247,7 +247,7 @@ def _write_heights_json(
             continue
         try:
             ring = [[round(x, 6), round(y, 6)] for x, y in rec.geometry.exterior.coords]
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             continue
         sat_rs = (satellite or {}).get(rec.feature_id) or []
         sat_readings = []
@@ -296,7 +296,7 @@ def _write_heights_json(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
         logger.info(f"[heights_json] {len(rows)} buildings -> {path}")
-    except Exception as exc:      # diagnostics must never break a run
+    except Exception as exc:      # diagnostics must never break a run  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[heights_json] failed: {exc}")
 
 
@@ -397,7 +397,7 @@ def _run_pipeline(
                 "sat_project": sat_project,
                 "sat_meta": sat_meta,
             }
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[cross_view] satellite image fetch failed: {e}")
             cross_view_state = None
 
@@ -420,7 +420,7 @@ def _run_pipeline(
                 osm_coastline_features = extract_coastline_features(osm_data)
                 osm_water_features = extract_water_features(osm_data)
                 osm_green_features = extract_green_features(osm_data)
-            except Exception as _e_osm_extract:
+            except Exception as _e_osm_extract:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
                 logger.warning(f"[pano_recovery] OSM extraction failed: {_e_osm_extract}")
                 osm_coastline_features = []
                 osm_water_features = []
@@ -485,7 +485,7 @@ def _run_pipeline(
                     logger.info(f"[pano_recovery] region satellite water "
                                 f"{water_frac:.1%} — keypoints will be computed "
                                 "per-seed inside _seed_multiview_registration")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[pano_recovery] region precomputation failed: {e}")
             pano_recovery_state = None
         timer.record("F-SKY11/13 pano-recovery precompute",
@@ -546,7 +546,7 @@ def _run_pipeline(
             logger.info(f"[web_seed] adding {len(_web_out)} web image seed(s) "
                         f"for {region_name!r}")
             seeds = list(seeds) + _web_out
-    except Exception as _web_exc:
+    except Exception as _web_exc:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning(f"[web_seed] fetch failed: {_web_exc}")
 
     # Generate geometry-driven auto-proposals from OSM tall-building cluster.
@@ -762,7 +762,7 @@ def _run_pipeline(
                 pano_results=pano_results,
             )
             logger.info(f"[timing] Render HTML: {time.perf_counter() - _html_t0:.2f}s")
-        except Exception as _html_e:
+        except Exception as _html_e:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
             logger.warning(f"[F-SKY15] HTML report failed: {_html_e}")
 
     # Machine-readable heights. Until now the aggregated per-building result

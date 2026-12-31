@@ -195,7 +195,7 @@ def seed_ownership(pano: fd.Pano, pose: fd.PanoPose, buildings: list[BuildingRec
     try:
         got = ownership.seed_ownership(pano, pose, buildings, ms, instances=instances,
                                        depth=depth, trusted=trusted)
-    except Exception as exc:                          # never lose the seed to the check
+    except Exception as exc:                          # never lose the seed to the check  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
         logger.warning("[elevated] %s: ownership failed (%r)", seed_name, exc)
         return None
     if got.reasons:

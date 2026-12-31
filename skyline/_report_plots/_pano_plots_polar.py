@@ -36,7 +36,7 @@ def _draw_pano_bboxes_inplace(
         import cv2  # noqa: PLC0415
 
         from ..region_config import _SEGMENT_PALETTE  # noqa: PLC0415
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         return
     if not png_path.exists():
         return
@@ -83,7 +83,7 @@ def _draw_pano_bboxes_inplace(
                             cv2.FONT_HERSHEY_SIMPLEX, 0.42, color,
                             1, cv2.LINE_AA)
         cv2.imwrite(str(png_path), img)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano bbox overlay skipped for %s: %s",
                        png_path.name, exc)
 
@@ -103,7 +103,7 @@ def _draw_pano_north_line_inplace(
     try:
         import cv2  # noqa: PLC0415
         import numpy as np  # noqa: PLC0415
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         return
     try:
         headings = np.asarray(headings_per_col)
@@ -138,7 +138,7 @@ def _draw_pano_north_line_inplace(
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8,
                         color, 2, cv2.LINE_AA)
         cv2.imwrite(str(png_path), img)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("pano cardinal lines overlay skipped for %s: %s",
                        png_path.name, exc)
 
@@ -173,7 +173,7 @@ def _render_pano_minimap_polar_png(
 
         from ..region_config import _SEGMENT_PALETTE  # noqa: PLC0415
         from ..region_data import _bearing_deg, _distance_m  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("polar minimap skipped: %s", exc)
         return False
     seed_lat = sv.seed_lat
@@ -237,7 +237,7 @@ def _render_pano_minimap_polar_png(
                 mesh.set_array(None)
                 mesh.set_facecolors(rgba.reshape(-1, 4))
                 mesh.set_edgecolors("none")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 logger.warning("satellite background fetch failed: %s", exc)
 
         # Context OSM layers UNDER the buildings: parks (green) + water
@@ -278,7 +278,7 @@ def _render_pano_minimap_polar_png(
                             ax.add_patch(MPLPolygon(
                                 pts, closed=True, color=rgba, zorder=zorder,
                                 linewidth=0.0))
-                except Exception:
+                except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                     continue
 
         _draw_osm_layer((osm_data.get("waterways", {}) or {}).get("features"),
@@ -318,7 +318,7 @@ def _render_pano_minimap_polar_png(
                             zorder=1, linewidth=0.0,
                         )
                         ax.add_patch(poly)
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
                 continue
 
         # Matched footprints in seed_index colours. Skip towers past
@@ -395,7 +395,7 @@ def _render_pano_heights_polar_png(
         from matplotlib.patches import Polygon as MPLPolygon  # noqa: PLC0415
 
         from ..region_data import _bearing_deg, _distance_m  # noqa: PLC0415
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
         logger.warning("heights polar plot skipped: %s", exc)
         return False
     seed_lat = sv.seed_lat
