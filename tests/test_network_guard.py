@@ -9,7 +9,9 @@ import pytest
 def _expect_blocked():
     """These tests block on purpose: reset the per-test count that conftest turns into a warning."""
     yield
-    socket.socket.connect.__globals__["_NET"]["blocked"] = 0
+    net = socket.socket.connect.__globals__["_NET"]
+    net["blocked"] = 0
+    net["by_origin"].clear()
 
 
 @pytest.mark.usefixtures("_expect_blocked")
@@ -52,3 +54,27 @@ def test_guard_is_installed_for_the_whole_session():
     """The patch is not undone at a test's teardown, only the allow-window closes."""
     assert socket.socket.connect.__name__ == "connect"
     assert "_NET" in socket.socket.connect.__globals__
+
+
+def test_a_thread_is_blamed_on_the_test_that_started_it():
+    """A thread connecting after its test ended is attributed to the test that started it."""
+    import threading
+
+    net = socket.socket.connect.__globals__["_NET"]
+    seen = {}
+
+    def worker():
+        seen["origin"] = threading.current_thread()._origin_test
+        try:
+            with socket.socket() as s:
+                s.connect(("93.184.216.34", 80))
+        except OSError as exc:
+            seen["msg"] = str(exc)
+
+    t = threading.Thread(target=worker)
+    t.start()
+    t.join()
+    assert seen["origin"] == net["current"]
+    assert net["current"] in seen["msg"]
+    net["by_origin"].clear()
+    net["blocked"] = 0

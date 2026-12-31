@@ -26,6 +26,18 @@ def _fc(*features):
     return {"type": "FeatureCollection", "features": list(features)}
 
 
+@pytest.fixture(autouse=True)
+def _no_background_fetches(monkeypatch):
+    """No roof-tile or Natural Earth fetches from the city/terrain routes (they can outlive the test)."""
+    from city2stl import roof_tiles
+    from geo2stl import borders
+
+    monkeypatch.setattr(roof_tiles, "prefetch_bbox", lambda *a, **k: 0)
+    monkeypatch.setattr(roof_tiles, "crop_for_ring", lambda *a, **k: None)
+    monkeypatch.setattr(borders, "land_share_by_country", lambda *a, **k: {})
+
+
+
 def test_corroborated_and_single_replace_default_and_raster_heights():
     fc = _fc(_feature(0, 0), _feature(1, 1, 7.0, "ms_buildings"), _feature(2, 2, 12.0, "default"))
     out, summary = apply_panorama_heights(

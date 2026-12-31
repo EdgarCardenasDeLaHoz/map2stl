@@ -36,6 +36,18 @@ def _no_height_enhancement():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _no_background_fetches(monkeypatch):
+    """No roof-tile or Natural Earth fetches from the city/terrain routes (they can outlive the test)."""
+    from city2stl import roof_tiles
+    from geo2stl import borders
+
+    monkeypatch.setattr(roof_tiles, "prefetch_bbox", lambda *a, **k: 0)
+    monkeypatch.setattr(roof_tiles, "crop_for_ring", lambda *a, **k: None)
+    monkeypatch.setattr(borders, "land_share_by_country", lambda *a, **k: {})
+
+
+
 def test_start_reports_layers_then_result_matches_sync_payload(client, tmp_data_dir):
     def fake_fetch(n, s, e, w, layers, tol, min_area, *, progress=None, on_mirror=None,
                    should_cancel=None):
