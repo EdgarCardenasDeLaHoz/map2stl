@@ -1,5 +1,5 @@
 /**
- * modules/map/new-region.js — the new-region flow on the Explore map (F-DESIGN; mockup
+ * vue/composables/useNewRegionDraw.ts — the new-region flow on the Explore map (F-DESIGN; mockup
  * claude/mockups/2026-10-02-newregion, approved 2026-10-02).
  *
  *   place    a searched place is framed, with a dashed suggested box and its size;
@@ -7,7 +7,12 @@
  *   pending  the box (drawn, or made from the suggestion) has drag handles and a size label;
  *            NewRegionCard.vue names it and saves it.
  *
- * Public API (window.newRegion):
+ * useNewRegionDraw() returns the one `newRegion` controller (module state: one flow at a time);
+ * legacy modules import `newRegion` directly. The `map2stl:new-region` event detail
+ * carries `drawing`, true while the rectangle tool is active; RegionList.vue binds the
+ * "＋ New region" button's class to it. (No `vue` import: legacy tests load this module in node.)
+ *
+ * API:
  *   suggest(place)        — frame a searched place and suggest a box (placeBox)
  *   startDraw()           — rectangle draw mode
  *   fromSuggestion()      — the suggested box becomes the pending box
@@ -20,19 +25,26 @@
  * Every change is announced as a `map2stl:new-region` event on window, detail
  * {phase, place, box, sizeText}; NewRegionCard.vue renders it.
  */
-import { formatBboxDims, bboxSizeKm, placeBox } from '../../vue/lib/regions/region-geometry';
-import { bedFitMm } from '../export/print-scale.js';
-import { bedAspect, readBedPreference } from './bed-preference.js';
-import { EV, events } from '../core/events.js';
-import { saveCurrentRegion } from '../ui/view-management.js';
-import { setBoundingBox, getMap, getDrawnItems } from '../core/app-accessors.js';
-import { clearLandmarkSearch, getDrawControl } from '../core/vue-bridge.js';
+import type { BBox } from '../stores/types';
+import { formatBboxDims, bboxSizeKm, placeBox } from '../lib/regions/region-geometry';
+import { bedFitMm } from '../../modules/export/print-scale.js';
+import { bedAspect, readBedPreference } from '../lib/map/bed-preference';
+import { EV, events } from '../../modules/core/events.js';
+import { saveCurrentRegion } from '../../modules/ui/view-management.js';
+import { setBoundingBox, getMap, getDrawnItems } from '../../modules/core/app-accessors.js';
+import { clearLandmarkSearch, getDrawControl } from '../../modules/core/vue-bridge.js';
 
 const ACCENT = '#0a84ff';
 
-let _state = { phase: 'idle', place: null, box: null };
-let _suggestion = null;   // L.Rectangle, dashed
-let _pending = null;      // L.Rectangle in the drawn-items group, editable
+type Phase = 'idle' | 'place' | 'drawing' | 'pending';
+interface NrState { phase: Phase; place: any; box: BBox | null }
+
+/** True while the rectangle draw tool is active. */
+let _drawing = false;
+
+let _state: NrState = { phase: 'idle', place: null, box: null };
+let _suggestion: any = null;   // L.Rectangle, dashed
+let _pending: any = null;      // L.Rectangle in the drawn-items group, editable
 
 const _map = () => getMap();
 
@@ -40,11 +52,11 @@ const _map = () => getMap();
 // dashed suggestion box and the printed-size hint. Explore has no bed control (2026-11-13).
 const _bed = () => readBedPreference();
 
-function _boxOf(bounds) {
+function _boxOf(bounds: any): BBox {
     return { north: bounds.getNorth(), south: bounds.getSouth(), east: bounds.getEast(), west: bounds.getWest() };
 }
 
-function sizeText(box) {
+function sizeText(box: BBox | null): string {
     if (!box) return '';
     const { widthKm, heightKm } = bboxSizeKm(box);
     const bed = _bed();
@@ -52,13 +64,13 @@ function sizeText(box) {
     return `${formatBboxDims(box)} · ≈ ${mm.w} × ${mm.h} mm on ${bed.name} · 1 piece`;
 }
 
-function _emit() {
+function _emit(): void {
     window.dispatchEvent(new CustomEvent('map2stl:new-region', {
-        detail: { ..._state, sizeText: sizeText(_state.box) },
+        detail: { ..._state, drawing: _drawing, sizeText: sizeText(_state.box) },
     }));
 }
 
-function _tag(layer, box, muted = false) {
+function _tag(layer: any, box: BBox, muted = false): void {
     const text = sizeText(box);
     if (layer.getTooltip()) layer.setTooltipContent(text);
     else layer.bindTooltip(text, { permanent: true, direction: 'top', className: `nr-size-tag${muted ? ' muted' : ''}`, offset: [0, -4] });
@@ -79,7 +91,7 @@ function _removePending() {
     _pending = null;
 }
 
-function _drawHandler() {
+function _drawHandler(): any {
     return getDrawControl()?._toolbars?.draw?._modes?.rectangle?.handler || null;
 }
 
@@ -95,12 +107,12 @@ function _stopDrawing() {
     _map()?.off('mousemove', _onDrawMove);
     const h = _drawHandler();
     if (h?.enabled?.()) h.disable();
-    document.getElementById('floatingDrawBtn')?.classList.remove('drawing');
+    _drawing = false;
 }
 
-function suggest(place) {
+function suggest(place: any): void {
     const map = _map();
-    const L = window.L;
+    const L = (window as any).L;
     if (!map || !L || !place) return;
     _removePending();
     _clearSuggestion();
@@ -126,12 +138,12 @@ function startDraw() {
     h.enable();
     map.off('mousemove', _onDrawMove);
     map.on('mousemove', _onDrawMove);
-    document.getElementById('floatingDrawBtn')?.classList.add('drawing');
+    _drawing = true;
     _state = { phase: 'drawing', place: _state.place, box: null };
     _emit();
 }
 
-function _makePending(layer) {
+function _makePending(layer: any): void {
     _pending = layer;
     layer.setStyle?.({ color: ACCENT, weight: 2, fillColor: ACCENT, fillOpacity: 0.1, dashArray: null });
     layer.editing?.enable();
@@ -143,13 +155,13 @@ function _makePending(layer) {
     _emit();
 }
 
-function onCreated(layer) {
+function onCreated(layer: any): void {
     _stopDrawing();
     _makePending(layer);
 }
 
 function fromSuggestion() {
-    const L = window.L;
+    const L = (window as any).L;
     const map = _map();
     const box = _state.box;
     if (!L || !map || !box) return;
@@ -160,7 +172,7 @@ function fromSuggestion() {
 }
 
 // Handles moved: keep the label, the working box and the card in step.
-function _onEdited(e) {
+function _onEdited(e: any): void {
     if (!_pending || (e.layer && e.layer !== _pending)) return;
     const box = _boxOf(_pending.getBounds());
     _tag(_pending, box);
@@ -174,7 +186,7 @@ function _onDrawStop() {
     // Esc or the toolbar's Cancel while drawing (a finished box goes through onCreated first).
     if (_state.phase !== 'drawing') return;
     _map()?.off('mousemove', _onDrawMove);
-    document.getElementById('floatingDrawBtn')?.classList.remove('drawing');
+    _drawing = false;
     _state = { phase: 'idle', place: null, box: null };
     _emit();
 }
@@ -192,8 +204,8 @@ function cancel() {
     _emit();
 }
 
-/** @returns {Promise<boolean>} saved */
-async function save(name, label) {
+/** @returns whether it saved */
+async function save(name: string, label: string): Promise<boolean> {
     if (_state.phase !== 'pending') return false;
     const saved = await saveCurrentRegion({ name, label });
     if (!saved) return false;
@@ -212,9 +224,10 @@ function requestSave() {
 
 function _wire() {
     const map = _map();
-    if (!map || !window.L) { setTimeout(_wire, 200); return; }
+    const L = (window as any).L;
+    if (!map || !L) { setTimeout(_wire, 200); return; }
     map.on('draw:editresize draw:editmove', _onEdited);
-    map.on(window.L.Draw.Event.DRAWSTOP, _onDrawStop);
+    map.on(L.Draw.Event.DRAWSTOP, _onDrawStop);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _wire);
 else setTimeout(_wire, 0);
@@ -223,3 +236,7 @@ export const newRegion = {
     suggest, startDraw, fromSuggestion, onCreated, cancel, save, requestSave, sizeText,
     get phase() { return _state.phase; },
 };
+
+export function useNewRegionDraw() {
+    return { newRegion };
+}

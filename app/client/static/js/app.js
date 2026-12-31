@@ -14,7 +14,6 @@
 // Modules can subscribe via window.appState.on('key', fn).
 // Do NOT reassign window.appState — that would destroy the Proxy and its listeners.
 
-import { setupGridToggle } from './modules/map/bbox-panel.js';
 import { _setDemEmptyState, _updateWorkflowStepper } from './modules/dem/dem-main.js';
 
 import { setupWaterMaskListeners } from './modules/layers/water-mask.js';
@@ -116,7 +115,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     setupEventListeners();
     setupDemSubtabs();
     setupWaterMaskListeners();
-    setupGridToggle();
 
     // The sidebar starts in normal mode from SidebarPanel.vue's own onMounted.
     // Setting the classes and the toggle button's text here as well only fought

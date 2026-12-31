@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readBedPreference, bedAspect, BED_KEY } from '../../app/client/static/js/modules/map/bed-preference.js';
+import { readBedPreference, bedAspect, BED_KEY } from '../../app/client/static/js/vue/lib/map/bed-preference';
 
 const store = (v) => ({ getItem: (k) => (k === BED_KEY ? v : null) });
 

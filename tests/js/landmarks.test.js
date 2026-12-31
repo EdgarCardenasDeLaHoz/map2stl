@@ -1,11 +1,11 @@
 /**
  * landmarks.test.js — landmark search helpers
- * (app/client/static/js/modules/map/landmarks.js).
+ * (app/client/static/js/vue/lib/map/landmarks).
  */
 import { describe, it, expect } from 'vitest';
 import {
     bboxContains, bboxKey, extendBboxToInclude, placeCaption, toBbox,
-} from '../../app/client/static/js/modules/map/landmarks.js';
+} from '../../app/client/static/js/vue/lib/map/landmarks';
 
 const BOX = { north: 37.18, south: 37.17, east: -3.59, west: -3.6 };
 
@@ -73,7 +73,7 @@ describe('bboxContains / placeCaption', () => {
 });
 
 describe('place search states (UI audit 2026-12-24)', async () => {
-    const { searchStatus, withTimeout } = await import('../../app/client/static/js/modules/map/landmarks.js');
+    const { searchStatus, withTimeout } = await import('../../app/client/static/js/vue/lib/map/landmarks');
     it('busy while a request runs, naming the query', () => {
         expect(searchStatus({ loading: true, query: ' Granada ' })).toEqual({ kind: 'busy', text: 'Searching for \u201cGranada\u201d\u2026' });
     });

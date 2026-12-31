@@ -28,7 +28,7 @@
 import { applyDefaultProjection } from '../../modules/dem/projection-default.js';
 import { EV, events } from '../../modules/core/events.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
-import { setBboxInputValues, setBboxRectangle } from '../../modules/map/bbox-panel.js';
+import { setBboxInputValues, setBboxRectangle } from './useBboxEditor';
 import { _updateCitiesLoadButton } from '../../modules/layers/city-render.js';
 import { cancelCityFetch, clearCityOverlay } from '../../modules/layers/city-overlay.js';
 import { clearMeshLayer } from '../../modules/layers/mesh-layer.js';

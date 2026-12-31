@@ -1,5 +1,5 @@
 <template>
-  <!-- New-region flow on the Explore map (modules/map/new-region.js; mockup
+  <!-- New-region flow on the Explore map (vue/composables/useNewRegionDraw.ts; mockup
        claude/mockups/2026-10-02-newregion). place: a searched place with "Make a region here";
        drawing: the hint at the top; pending: name and group the box, then save. -->
   <div v-if="phase === 'drawing'" class="nr-hint" role="status">
@@ -51,8 +51,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { placeCaption } from '../../../modules/map/landmarks.js';
-import { newRegion } from '../../../modules/map/new-region.js';
+import { placeCaption } from '../../lib/map/landmarks';
+import { newRegion } from '../../composables/useNewRegionDraw';
 
 type Box = { north: number; south: number; east: number; west: number };
 type Place = { name: string; display_name: string; lat: number; lon: number; class?: string; type?: string };

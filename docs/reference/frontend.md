@@ -144,7 +144,7 @@ Consequences to know:
 | Region editor (rename, group, bounds + size, delete, notes) | `app/client/static/js/vue/explore/RegionEditor.vue` | `app/client/static/js/vue/stores/regions.ts` (editor target) |
 | Selected-region card on the Explore map (size, position, ✎ Edit box, Load DEM ›) | `app/client/static/js/vue/components/views/MapContainer.vue` | `app/client/static/js/modules/ui/view-management.js::loadSelectedRegionDem`, `app/client/static/js/vue/explore/RegionEditor.vue` |
 | Explore map corner: 🌍 Globe, Map ▾ (style, terrain relief, grid, labels) | `MapContainer.vue` (the old Terrain / Grid / Labels floating buttons stay hidden for their ids) | `app/client/static/js/modules/events/event-listeners-map.js` |
-| New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/modules/map/new-region.js` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
+| New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/vue/composables/useNewRegionDraw.ts` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
 | Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/explore/RegionList.vue` | `app/client/static/js/vue/explore/regionList.ts::buildListModel`, sizes `app/client/static/js/vue/lib/regions/region-geometry.ts::formatBboxDims` |
 | Sidebar mode (width, hide) | `app/client/static/js/vue/components/sidebar/SidebarPanel.vue` | registers `setSidebarMode` with `modules/core/vue-bridge.js`; nothing else writes its DOM — [why](../decisions/frontend.md#2026-08-30--vue-owns-the-sidebar-mode-and-nothing-else-touches-its-dom) |
 
@@ -188,7 +188,7 @@ Consequences to know:
 - **Shared state goes on `window.appState`** (or the store), not a module-local closure. See
   [the bridge](#how-state-flows-windowappstate--pinia) for which to use.
 - **One writer per multi-representation state.** Anything that changes the viewed area calls
-  `app/client/static/js/modules/map/bbox-panel.js::setBboxRectangle`; the input fields are display
+  `app/client/static/js/vue/composables/useBboxEditor.ts::setBboxRectangle`; the input fields are display
   only. [why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)
 - **Layers fetch their own data when switched on** via `LAYER_AUTOLOAD`; no separate load button.
   [why](../decisions/frontend.md#2026-08-28--layers-fetch-their-own-data-when-switched-on)

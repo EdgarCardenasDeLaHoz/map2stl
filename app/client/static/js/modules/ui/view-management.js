@@ -1,10 +1,10 @@
-﻿import { newRegion } from '../map/new-region.js';
+﻿import { newRegion } from '../../vue/composables/useNewRegionDraw';
 import { EV, events } from '../core/events.js';
 import { emitStackUpdate } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
-import { setBboxInputValues } from '../map/bbox-panel.js';
-import { updateCompareCanvases } from '../map/compare-view.js';
+import { setBboxInputValues } from '../../vue/composables/useBboxEditor';
+import { updateCompareCanvases } from '../../vue/composables/useCompareView';
 import { selectCoordinate } from '../../vue/composables/useRegionSelection';
 import { loadDEM } from '../dem/dem-main.js';
 import { getBoundingBox, getMap } from '../core/app-accessors.js';
@@ -156,7 +156,7 @@ export function loadSelectedRegionDem() {
 
 /**
  * Save the working box as a new region named `name` (in group `label`), then list and
- * select it. Called by the new-region card (modules/map/new-region.js::save).
+ * select it. Called by the new-region card (vue/composables/useNewRegionDraw.ts::save).
  * @param {{name?: string, label?: string}} [opts]
  * @returns {Promise<boolean>} saved
  */

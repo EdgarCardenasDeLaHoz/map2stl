@@ -76,8 +76,8 @@
     </div>
 
     <div class="rl-foot">
-      <!-- new-region.js binds this button by id: it starts drawing a box on the map. -->
-      <button id="floatingDrawBtn" type="button" class="rl-new map-draw-region-btn"
+      <!-- Starts drawing a box on the map; `drawing` (useNewRegionDraw) lights it while the tool is on. -->
+      <button id="floatingDrawBtn" type="button" class="rl-new map-draw-region-btn" :class="{ drawing }"
               title="Draw a new region on the map"
               @click="startDraw">＋ New region</button>
     </div>
@@ -85,15 +85,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
 
 function startDraw() { newRegion.startDraw(); }
+// True while the rectangle tool is on (announced with every new-region event).
+const drawing = ref(false);
+const onNewRegion = (e: Event) => { drawing.value = !!(e as CustomEvent).detail.drawing; };
+onMounted(() => window.addEventListener('map2stl:new-region', onNewRegion));
+onBeforeUnmount(() => window.removeEventListener('map2stl:new-region', onNewRegion));
 import { formatBboxDims, regionColor } from '../lib/regions/region-geometry';
 import { metaLine, regionTags } from './regionList';
 import { printedEntry, printedTitle } from '../lib/regions/printed-models';
 import { useAppStore } from '../stores/app';
-import { newRegion } from '../../modules/map/new-region.js';
+import { newRegion } from '../composables/useNewRegionDraw';
 
 const store = useRegionsStore();
 const list = computed(() => store.list);

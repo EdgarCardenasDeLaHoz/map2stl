@@ -18,7 +18,7 @@
 
     <!-- The selected region (design guidelines §2 Manager: details of the selection, one
          primary action). "+ New region" sits under the region list (RegionList.vue). -->
-    <!-- New region: a searched place, drawing, or a box being named (new-region.js). -->
+    <!-- New region: a searched place, drawing, or a box being named (useNewRegionDraw.ts). -->
     <NewRegionCard />
 
     <div v-if="hasSelection && newRegionPhase === 'idle'" class="map-selection-card" role="region" :aria-label="`${regionName} selected`">

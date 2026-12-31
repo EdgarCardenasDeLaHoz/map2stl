@@ -47,7 +47,7 @@ Where each piece of browser code lives, and a one-line index of its functions.
 | `app/client/static/js/modules/layers/landmark-overrides.js` | `export-handlers.js`, Vue |
 | `app/client/static/js/modules/ui/guide-links.js` | `guides.js`, Vue |
 | `app/client/static/js/modules/dem/dem-sampling.js` | Vue (`DemSamplingInfo.vue`) |
-| `app/client/static/js/modules/map/landmarks.js` | Vue (`LandmarkSearch.vue`, `EdgeLandmarkWarnings.vue`) |
+| `app/client/static/js/vue/lib/map/landmarks.ts` | Vue (`LandmarkSearch.vue`, `EdgeLandmarkWarnings.vue`) |
 
 ```mermaid
 flowchart LR
@@ -127,8 +127,8 @@ flowchart LR
 | File | Key symbols | Purpose |
 |---|---|---|
 | `map-globe.js` | `initMap`, `initGlobe`, `setTileLayer`, `toggleDemOverlay`, `toggleTerrainOverlay`, `toggleMapGrid` | Leaflet map + Three.js globe; raster overlays go through Mercator ([why](../decisions/frontend.md#2026-08-30--raster-overlays-are-resampled-to-mercator-before-they-touch-the-map)) |
-| `bbox-panel.js` | `setBboxRectangle`, `setBboxInputValues`, `initBboxMiniMap`, `syncBboxMiniMap`, `toggleBboxMiniMap` | Bbox bar + mini-map. `setBboxRectangle` is the one writer of `appState.boundingBox`; `setBboxInputValues` is display only ([why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)) |
-| `compare-view.js` | `updateCompareCanvases` | Inline side-by-side layer compare in the Edit view |
+| `vue/composables/useBboxEditor.ts` (panel: `vue/components/views/BboxPanel.vue`) | `setBboxRectangle`, `setBboxInputValues`, `reloadFromInputs`, `saveBboxToRegion`, `useBboxMiniMap`, `syncBboxMiniMap`, `useGridRedraw` | Bbox bar + mini-map. `setBboxRectangle` is the one writer of `appState.boundingBox`; `setBboxInputValues` is display only ([why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)) |
+| `vue/composables/useCompareView.ts` (`vue/components/views/CompareView.vue`) | `updateCompareCanvases` | Inline side-by-side layer compare in the Edit view |
 | `landmarks.js` | `toBbox`, `bboxKey`, `extendBboxToInclude`, `bboxContains`, `placeCaption` | Pure helpers for `LandmarkSearch.vue` and `EdgeLandmarkWarnings.vue` |
 
 ### `regions/`

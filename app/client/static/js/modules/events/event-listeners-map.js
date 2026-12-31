@@ -6,7 +6,6 @@
  *
  * Exposes on window:
  *   _setupMapAndDemListeners()
- *   _setupBboxListeners()
  */
 import {
     endProjectionPreview, isProjectionPreviewActive, markPreviewDemLanded, projTiming, projTimingStart,
@@ -17,8 +16,6 @@ import { nextDemGrid } from '../layers/hydrology-print.js';
 import { EV, events } from '../core/events.js';
 import { emitStackUpdate, getBboxCoords, getProjectionParams } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
-import { api } from '../core/api.js';
-import { setBboxInputValues, setBboxRectangle, toggleBboxMiniMap } from '../map/bbox-panel.js';
 import { _invalidateLutCache, loadSatelliteRGBImage, updatePrintDimensions } from '../dem/dem-main.js';
 import { drawGridlinesOverlay, recolorDEM, rescaleDEM } from '../dem/dem-gridlines.js';
 import { loadDEM } from '../dem/dem-main.js';
@@ -32,10 +29,8 @@ import { loadWaterHydrology } from '../layers/water-hydrology-combined.js';
 import { loadTrails } from '../layers/trails-overlay.js';
 import { loadEsaLandCover } from '../layers/water-mask.js';
 import { syncGridSpacingRows } from '../dem/grid-options.js';
-import { loadAllLayers } from '../ui/app-setup.js';
-import { getBoundingBox, setSelectedRegion } from '../core/app-accessors.js';
-import { clearLayerCache } from '../layers/layer-cache.js';
-import { loadCoordinates, setTileLayer, toggleTerrainOverlay, setTerrainOverlayOpacity } from '../core/vue-bridge.js';
+import { getBoundingBox } from '../core/app-accessors.js';
+import { setTileLayer, toggleTerrainOverlay, setTerrainOverlayOpacity } from '../core/vue-bridge.js';
 
 export function _setupMapAndDemListeners() {
     let _colormapTimer = null;
@@ -417,109 +412,5 @@ export function _setupMapAndDemListeners() {
         window.appState._satImgRawCanvas = null;
         events.emit(EV.STACKED_UPDATE);
         showToast('Satellite layer cleared', 'info');
-    });
-}
-
-export function _setupBboxListeners() {
-    /** Read the four bbox input fields. Returns { n, s, e, w } as floats (may be NaN). */
-    function _readBboxInputs() {
-        return {
-            n: parseFloat(document.getElementById('bboxNorth')?.value),
-            s: parseFloat(document.getElementById('bboxSouth')?.value),
-            e: parseFloat(document.getElementById('bboxEast')?.value),
-            w: parseFloat(document.getElementById('bboxWest')?.value),
-        };
-    }
-
-    const bboxReloadBtn = document.getElementById('bboxReloadBtn');
-    bboxReloadBtn?.addEventListener('click', () => {
-        const { n, s, e, w } = _readBboxInputs();
-        if (isNaN(n) || isNaN(s) || isNaN(e) || isNaN(w)) {
-            showToast('Invalid coordinates', 'error'); return;
-        }
-        const nc = Math.max(-90, Math.min(90, n));
-        const sc = Math.max(-90, Math.min(90, s));
-        const ec = Math.max(-180, Math.min(180, e));
-        const wc = Math.max(-180, Math.min(180, w));
-        if (nc !== n || sc !== s || ec !== e || wc !== w) {
-            showToast('Coordinates clamped to valid range', 'warning');
-        }
-        setBboxInputValues(nc, sc, ec, wc);
-        if (nc <= sc) {
-            showToast('North must be greater than South', 'error'); return;
-        }
-        if (ec <= wc) {
-            showToast('East must be greater than West', 'error'); return;
-        }
-        let selectedRegion = window.appState.selectedRegion;
-        if (!selectedRegion) selectedRegion = { name: null };
-        selectedRegion = { ...selectedRegion, north: nc, south: sc, east: ec, west: wc };
-        setSelectedRegion(selectedRegion);
-        window.appState.selectedRegion = selectedRegion;
-        window.appState.currentDemBbox = { north: nc, south: sc, east: ec, west: wc };
-        setBboxRectangle(nc, sc, ec, wc);
-        clearLayerCache();
-        loadAllLayers();
-    });
-
-    ['bboxNorth', 'bboxSouth', 'bboxEast', 'bboxWest'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        // Enter key triggers full reload
-        el.addEventListener('keydown', ev => {
-            if (ev.key === 'Enter') bboxReloadBtn?.click();
-        });
-        // Live map rectangle update on every keystroke (no DEM reload)
-        el.addEventListener('input', () => {
-            const { n, s, e, w } = _readBboxInputs();
-            // Visual validation feedback on inputs
-            const nEl = document.getElementById('bboxNorth');
-            const sEl = document.getElementById('bboxSouth');
-            const eEl = document.getElementById('bboxEast');
-            const wEl = document.getElementById('bboxWest');
-            const latOk = !isNaN(n) && !isNaN(s) && n > s
-                && n >= -90 && n <= 90 && s >= -90 && s <= 90;
-            const lonOk = !isNaN(e) && !isNaN(w) && e > w
-                && e >= -180 && e <= 180 && w >= -180 && w <= 180;
-            if (nEl) nEl.style.borderColor = latOk ? '' : '#e74c3c';
-            if (sEl) sEl.style.borderColor = latOk ? '' : '#e74c3c';
-            if (eEl) eEl.style.borderColor = lonOk ? '' : '#e74c3c';
-            if (wEl) wEl.style.borderColor = lonOk ? '' : '#e74c3c';
-            if (!latOk || !lonOk) return;
-            // Updates the rectangle in place, so typing does not churn a layer
-            // per keystroke.
-            setBboxRectangle(n, s, e, w);
-        });
-    });
-
-    // Empty-state Load DEM button — same action as bboxReloadBtn
-    document.getElementById('emptyStateLoadBtn')?.addEventListener('click', () => bboxReloadBtn?.click());
-
-    document.getElementById('editBboxOnMapBtn')
-        ?.addEventListener('click', () => toggleBboxMiniMap());
-
-    document.getElementById('saveBboxBtn')?.addEventListener('click', async () => {
-        const selectedRegion = window.appState.selectedRegion;
-        if (!selectedRegion?.name) { showToast('No region selected', 'error'); return; }
-        const { n, s, e, w } = _readBboxInputs();
-        if (isNaN(n) || isNaN(s) || isNaN(e) || isNaN(w)) {
-            showToast('Invalid coordinates', 'error'); return;
-        }
-        try {
-            const { error } = await api.regions.update(selectedRegion.name, {
-                name: selectedRegion.name,
-                label: selectedRegion.label || '',
-                // The server writes every column: omitting this would null the description.
-                description: selectedRegion.description ?? null,
-                north: n, south: s, east: e, west: w,
-            });
-            if (error) throw new Error(error);
-            selectedRegion.north = n; selectedRegion.south = s;
-            selectedRegion.east = e; selectedRegion.west = w;
-            showToast('Bbox saved', 'success');
-            await loadCoordinates();
-        } catch (err) {
-            showToast('Save failed: ' + err.message, 'error');
-        }
     });
 }

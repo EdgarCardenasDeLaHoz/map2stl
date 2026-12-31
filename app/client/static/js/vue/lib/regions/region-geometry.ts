@@ -2,7 +2,7 @@
  * vue/lib/regions/region-geometry.ts — pure helpers for region boxes.
  *
  * No DOM, no Leaflet, no window: imported by RegionEditor.vue, regionBoxes.ts,
- * viewport-regions.ts and map/bbox-panel.js,
+ * viewport-regions.ts and useBboxEditor.ts,
  * and unit-tested in tests/js/regionGeometry.test.js.
  *
  * Exports:
