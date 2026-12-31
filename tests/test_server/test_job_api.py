@@ -40,13 +40,18 @@ def test_benchmark_start_is_202_with_location(client, bench, monkeypatch):  # no
     assert _wait(client, loc)["status"] == "done"
 
 
-def test_plate_registration_start_is_202_with_location(client, pack_dir):  # noqa: F811
+def test_plate_registration_start_is_202_with_location(client, pack_dir, monkeypatch):  # noqa: F811
+    # A real placement fetches terrain in a thread that can outlive the test.
+    from app.server.core.registration import plate_registration
+    monkeypatch.setattr(plate_registration, "run_plate_registration", lambda slug, **kw: {"slug": slug})
     write_pack(pack_dir)
     loc = _check_start(client, client.post("/api/registration/plate/start", json={"slug": "testcity_spain"}))
     assert client.delete(loc).status_code == 204
 
 
-def test_export_and_city_starts_are_202(client):
+def test_export_and_city_starts_are_202(client, monkeypatch):
+    # The city job outlives the test (cancel is cooperative): it must not reach Overpass.
+    monkeypatch.setattr("app.server.core.city.city_data.fetch_osm_data", lambda *a, **k: {})
     r = client.post("/api/export/start", json={"format": "stl", "dem_values_b64": "", "dimensions": [2, 2]})
     assert r.status_code in (202, 400)
     if r.status_code == 202:

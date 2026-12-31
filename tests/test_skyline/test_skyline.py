@@ -159,6 +159,12 @@ class TestSeedFromViewName:
 
 
 class TestDetectBuildingSilhouettes:
+    @pytest.fixture(autouse=True)
+    def _no_neural_masks(self, monkeypatch):
+        """Without a stub the SegFormer loader tries to download the model from Hugging Face."""
+        monkeypatch.setattr("skyline._core.skyline._neural_sky_and_building_masks",
+                            lambda image: (None, None))
+
     def _facade_image(self, w: int, h: int, contour: np.ndarray) -> np.ndarray:
         """Build a synthetic image with brown 'building' below the contour and
         bright 'sky' above, so _segment_has_structure doesn't reject the
