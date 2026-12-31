@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.server.core.registration import plate_align as pa
 
-router = APIRouter()
+router = APIRouter(tags=["plate"])
 
 
 class MatrixRequest(BaseModel):
@@ -46,17 +46,20 @@ def _need(slug: str) -> None:
 
 @router.get("/api/plate/plates")
 async def plates():
+    """List the printed plates."""
     return {"plates": pa.list_plates()}
 
 
 @router.get("/api/plate/plates/{slug}")
 async def plate(slug: str):
+    """Details of one plate."""
     _need(slug)
     return pa.plate_detail(slug)
 
 
 @router.get("/api/plate/plates/{slug}/image/{name}")
 async def image(slug: str, name: str):
+    """Return one stored image of a plate."""
     p = pa.image_path(slug, name)
     if p is None:
         raise HTTPException(404, "No such image")
@@ -65,30 +68,35 @@ async def image(slug: str, name: str):
 
 @router.post("/api/plate/plates/{slug}/score")
 async def score(slug: str, req: MatrixRequest):
+    """Score a plate against the reference."""
     _need(slug)
     return pa.score(slug, req.matrix)
 
 
 @router.post("/api/plate/plates/{slug}/save")
 async def save(slug: str, req: SaveRequest):
+    """Save plate edits."""
     _need(slug)
     return pa.save_placement(slug, req.payload)
 
 
 @router.post("/api/plate/plates/{slug}/refine")
 async def refine(slug: str, req: MatrixRequest):
+    """Refine a plate registration."""
     _need(slug)
     return pa.snapshot(pa.start_refine(slug, req.matrix))
 
 
 @router.post("/api/plate/plates/{slug}/refetch")
 async def refetch(slug: str, req: RefetchRequest):
+    """Refetch the source data of a plate."""
     _need(slug)
     return pa.snapshot(pa.start_refetch(slug, req.matrix, req.margin, req.center))
 
 
 @router.get("/api/plate/jobs/{task_id}")
 async def job(task_id: str):
+    """Status of a plate background job."""
     j = pa.jobs.get(task_id)
     if j is None:
         raise HTTPException(404, "Unknown or expired job")

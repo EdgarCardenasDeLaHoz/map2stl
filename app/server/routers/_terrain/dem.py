@@ -73,7 +73,8 @@ from ._common import _dem_empty_warning, logger, router
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.api_route("/api/terrain/dem", methods=["GET", "POST"], tags=["terrain"])
+@router.get("/api/terrain/dem", tags=["terrain"], operation_id="get_terrain_dem")
+@router.post("/api/terrain/dem", tags=["terrain"], operation_id="post_terrain_dem")
 async def get_terrain_dem(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),

@@ -170,6 +170,11 @@ Server-side disk cache stores fetched/projected arrays as `.npz` files:
 The Python SDK (`TerrainSession`) wraps every API endpoint for use in Jupyter notebooks.
 See `notebooks/API_Terrain.ipynb` for the end-to-end workflow.
 
+## Access and versioning
+
+- **No access control.** The API has no authentication or authorisation and is meant for a single user on localhost; there is no security scheme. (`/api/auth/*` manages credentials for external services, not access to this API.)
+- **Version.** `info.version` is bumped on a breaking schema change. The frozen schema is `tests/fixtures/openapi.json` (regenerate with `python scripts/dump_openapi.py`).
+
 ---
 
 *For full project documentation, visit `/project-docs/`. \
@@ -177,6 +182,12 @@ For Python API reference, visit `/api-reference/`.*
 """
 
 _OPENAPI_TAGS = [
+    {"name": "photo", "description": "Photo labelling, camera solving and building-height capture per region."},
+    {"name": "plate", "description": "Printed plates: listing, scoring, refinement and refetch."},
+    {"name": "benchmark", "description": "Scoring the height model against benchmark regions."},
+    {"name": "skyline", "description": "Skyline estimation runs and their saved reports."},
+    {"name": "usage", "description": "Client usage log and provider request budgets."},
+    {"name": "jobs", "description": "Background job status, cancellation and progress events."},
     {
         "name": "terrain",
         "description": (
@@ -333,7 +344,7 @@ if not os.path.isfile(os.path.join(dist_path, "js", "vue-main.js")):
     )
 
 
-@app.get("/static/{file_path:path}")
+@app.get("/static/{file_path:path}", include_in_schema=False)
 async def serve_static(file_path: str):
     from fastapi import HTTPException
 
@@ -390,26 +401,26 @@ logger.info(
     "diagnostics, layers, reports, guides, registration")
 
 
-@app.get("/", response_class=HTMLResponse)
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def index(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
 
-@app.get("/reports", response_class=HTMLResponse)
+@app.get("/reports", response_class=HTMLResponse, include_in_schema=False)
 async def reports_page(request: Request):
     """Browser for the skyline pipeline's rendered reports; data comes from
     /api/reports/index in app/server/routers/reports.py."""
     return templates.TemplateResponse("reports.html", {"request": request})
 
 
-@app.get("/guides", response_class=HTMLResponse)
+@app.get("/guides", response_class=HTMLResponse, include_in_schema=False)
 async def guides_page(request: Request):
     """Step-by-step SOPs (docs/guides/*.md) rendered in the app; data comes from
     /api/guides in app/server/routers/guides.py. Deep link: /guides#<slug>/<anchor>."""
     return templates.TemplateResponse(request, "guides.html")
 
 
-@app.get("/guides/{slug}", response_class=HTMLResponse)
+@app.get("/guides/{slug}", response_class=HTMLResponse, include_in_schema=False)
 async def guides_page_for(request: Request, slug: str):
     """The Guides page opening ``slug`` first (404 for an unknown guide)."""
     _guide_path(slug)

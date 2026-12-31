@@ -20,6 +20,7 @@ MAX_BYTES = 512 * 1024 * 1024   # a 3MF of a big city model; the recipe is a few
 
 @router.post("/api/recipes/import")
 async def import_recipe(file: UploadFile):
+    """Import a recipe file and apply it to a region."""
     content = await file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         return JSONResponse({"error": "The file is too large."}, status_code=400)

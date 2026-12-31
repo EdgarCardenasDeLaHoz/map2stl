@@ -28,7 +28,7 @@ from app.server.routers import skyline as _skyline
 
 KEEPALIVE_S = 15.0   # idle wait before a ``: keepalive`` comment goes out
 
-router = APIRouter()
+router = APIRouter(tags=["jobs"])
 
 
 def _found(task_id: str):
@@ -40,12 +40,14 @@ def _found(task_id: str):
 
 @router.get("/api/jobs/{task_id}")
 async def job_status(task_id: str):
+    """Snapshot of a background job (state, progress, result or error)."""
     kind, job = _found(task_id)
     return {"kind": kind, **job.snapshot()}
 
 
 @router.post("/api/jobs/{task_id}/cancel")
 async def job_cancel(task_id: str):
+    """Ask a running background job to stop."""
     kind, job = _found(task_id)
     job.cancel()
     return {"kind": kind, **job.snapshot()}
@@ -71,6 +73,7 @@ def status_body(kind: str, job: jobs.Job) -> dict:
 
 @router.get("/api/jobs/{task_id}/events")
 async def job_events(task_id: str, request: Request):
+    """Server-sent stream of a background job's progress events."""
     kind, job = _found(task_id)
 
     async def stream():

@@ -33,7 +33,7 @@ from app.server.core.jobs import Job, JobRegistry
 from app.server.core.registration import photo_solve as ps
 from geo2stl import google_usage
 
-router = APIRouter()
+router = APIRouter(tags=["photo"])
 _jobs = JobRegistry("photo", ttl=900)
 
 
@@ -125,129 +125,147 @@ def _start(op: str, params: dict, run) -> dict:
 
 @router.get("/api/photo/regions")
 def regions():
+    """List the regions that have photo data."""
     return {"regions": ps.list_regions()}
 
 
-@router.get("/api/photo/regions/{r}/photos")
-def photos(r: str):
-    return {"photos": ps.list_photos(_region(r))}
+@router.get("/api/photo/regions/{region}/photos")
+def photos(region: str):
+    """List the photos stored for a region."""
+    return {"photos": ps.list_photos(_region(region))}
 
 
-@router.post("/api/photo/regions/{r}/photos")
-async def add_photo(r: str, request: Request, name: str = "photo.jpg"):
-    _region(r)
+@router.post("/api/photo/regions/{region}/photos")
+async def add_photo(region: str, request: Request, name: str = "photo.jpg"):
+    """Upload a photo to a region."""
+    _region(region)
     data = await request.body()
     try:
-        return ps.add_photo(r, name, data)
+        return ps.add_photo(region, name, data)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/api/photo/regions/{r}/image")
-def image(r: str, path: str):
-    _region(r)
-    p = ps.photo_file(r, path)
+@router.get("/api/photo/regions/{region}/image")
+def image(region: str, path: str):
+    """Return a stored photo image for a region."""
+    _region(region)
+    p = ps.photo_file(region, path)
     if p is None:
         raise HTTPException(404, "No such photo")
     return FileResponse(p, headers={"Cache-Control": "no-cache"})
 
 
-@router.get("/api/photo/regions/{r}/labels")
-def get_labels(r: str, path: str):
-    _region(r)
-    _photo(r, path)
-    return ps.get_labels(r, path)
+@router.get("/api/photo/regions/{region}/labels")
+def get_labels(region: str, path: str):
+    """Read the saved labels of a region photo."""
+    _region(region)
+    _photo(region, path)
+    return ps.get_labels(region, path)
 
 
-@router.post("/api/photo/regions/{r}/labels")
-def save_labels(r: str, req: LabelsIn):
-    _region(r)
-    _photo(r, req.photo)
+@router.post("/api/photo/regions/{region}/labels")
+def save_labels(region: str, req: LabelsIn):
+    """Save labels for a region photo."""
+    _region(region)
+    _photo(region, req.photo)
     try:
-        return ps.save_labels(r, req.model_dump(exclude_none=True))
+        return ps.save_labels(region, req.model_dump(exclude_none=True))
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/api/photo/regions/{r}/flag")
-def flag(r: str, req: FlagIn):
-    _region(r)
-    res = ps.flag(r, req.photo, req.bad, req.reason)
+@router.post("/api/photo/regions/{region}/flag")
+def flag(region: str, req: FlagIn):
+    """Flag or unflag a region photo."""
+    _region(region)
+    res = ps.flag(region, req.photo, req.bad, req.reason)
     if not res.get("ok"):
         raise HTTPException(404, res.get("error", "No such photo"))
     return res
 
 
-@router.post("/api/photo/regions/{r}/solve")
-def solve(r: str, req: SolveIn):
-    _region(r)
-    _photo(r, req.photo)
+@router.post("/api/photo/regions/{region}/solve")
+def solve(region: str, req: SolveIn):
+    """Solve the camera pose for a labelled photo."""
+    _region(region)
+    _photo(region, req.photo)
     with google_usage.cache_only():
-        return ps.solve(r, req.model_dump(exclude_none=True))
+        return ps.solve(region, req.model_dump(exclude_none=True))
 
 
-@router.post("/api/photo/regions/{r}/project")
-def project(r: str, req: ProjectIn):
-    _region(r)
+@router.post("/api/photo/regions/{region}/project")
+def project(region: str, req: ProjectIn):
+    """Project region geometry into a photo using its solved pose."""
+    _region(region)
     with google_usage.cache_only():
-        return ps.project(r, req.model_dump())
+        return ps.project(region, req.model_dump())
 
 
-@router.get("/api/photo/regions/{r}/footprints")
-def footprints(r: str, lat: float, lon: float, radius_m: float = 1500.0):
-    _region(r)
-    return ps.footprints(r, lat, lon, min(max(radius_m, 50.0), 6000.0))
+@router.get("/api/photo/regions/{region}/footprints")
+def footprints(region: str, lat: float, lon: float, radius_m: float = 1500.0):
+    """Building footprints visible in a region photo."""
+    _region(region)
+    return ps.footprints(region, lat, lon, min(max(radius_m, 50.0), 6000.0))
 
 
-@router.post("/api/photo/regions/{r}/register")
-def register(r: str, req: RegisterIn):
-    _region(r)
-    _photo(r, req.photo)
-    return _start("register", {"region": r, "photo": req.photo, "refresh": req.refresh},
-                  lambda job: ps.candidates(r, req.photo, req.refresh, job.update))
+@router.post("/api/photo/regions/{region}/register")
+def register(region: str, req: RegisterIn):
+    """Register a photo against the region model."""
+    _region(region)
+    _photo(region, req.photo)
+    return _start("register", {"region": region, "photo": req.photo, "refresh": req.refresh},
+                  lambda job: ps.candidates(region, req.photo, req.refresh, job.update))
 
 
-@router.post("/api/photo/regions/{r}/screen")
-def screen_start(r: str):
-    return ps.screen_start(_region(r))
+@router.post("/api/photo/regions/{region}/screen")
+def screen_start(region: str):
+    """Start the photo screening background task for a region."""
+    return ps.screen_start(_region(region))
 
 
-@router.get("/api/photo/regions/{r}/screen")
-def screen_state(r: str):
-    return ps.screen_state(_region(r))
+@router.get("/api/photo/regions/{region}/screen")
+def screen_state(region: str):
+    """State of the photo screening task for a region."""
+    return ps.screen_state(_region(region))
 
 
-@router.get("/api/photo/regions/{r}/heights")
-def get_heights(r: str):
-    return ps.load_heights(_region(r))
+@router.get("/api/photo/regions/{region}/heights")
+def get_heights(region: str):
+    """Read the saved building heights of a region photo."""
+    return ps.load_heights(_region(region))
 
 
-@router.post("/api/photo/regions/{r}/heights")
-def save_heights(r: str, req: HeightsIn):
-    _region(r)
+@router.post("/api/photo/regions/{region}/heights")
+def save_heights(region: str, req: HeightsIn):
+    """Save building heights for a region photo."""
+    _region(region)
     try:
-        return ps.save_heights(r, req.photo, req.rows)
+        return ps.save_heights(region, req.photo, req.rows)
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.post("/api/photo/regions/{r}/commons")
-def commons(r: str):
-    _region(r)
-    return _start("commons", {"region": r}, lambda job: {"photos": ps.commons_search(r)})
+@router.post("/api/photo/regions/{region}/commons")
+def commons(region: str):
+    """Search Wikimedia Commons for photos of a region."""
+    _region(region)
+    return _start("commons", {"region": region}, lambda job: {"photos": ps.commons_search(region)})
 
 
-@router.post("/api/photo/regions/{r}/commons/add")
-def commons_add(r: str, req: CommonsAddIn):
-    _region(r)
+@router.post("/api/photo/regions/{region}/commons/add")
+def commons_add(region: str, req: CommonsAddIn):
+    """Add a Wikimedia Commons photo to a region."""
+    _region(region)
     try:
-        return ps.commons_add(r, req.url, req.title)
+        return ps.commons_add(region, req.url, req.title)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 
 @router.get("/api/photo/jobs/{task_id}")
 def job(task_id: str):
+    """Status of a photo background job."""
     j = _jobs.get(task_id)
     if j is None:
         raise HTTPException(404, "Unknown or expired job")

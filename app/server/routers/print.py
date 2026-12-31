@@ -159,21 +159,21 @@ async def print_profiles():
                          for k, v in slicer.PRINT_PROFILES.items()]}
 
 
-@router.get("/api/print/status/{job_id}")
-async def print_status(job_id: str):
+@router.get("/api/print/status/{task_id}")
+async def print_status(task_id: str):
     """``{status, progress, message, done, error, piece, stats?}``; ``stats`` (when done) is
     ``{print_time_s, filament_mm, filament_g, layer_count, seconds}``."""
-    job = _registry.get(job_id)
+    job = _registry.get(task_id)
     if job is None:
         return _err("Print job not found", 404)
     return job.snapshot()
 
 
-@router.get("/api/print/gcode/{job_id}")
-async def print_gcode(job_id: str, download: int = 0):
+@router.get("/api/print/gcode/{task_id}")
+async def print_gcode(task_id: str, download: int = 0):
     """The gcode of a finished slice as ``text/plain`` (the job stays); ``?download=1`` makes it
     an attachment named ``<name>_<piece>.gcode``."""
-    job = _registry.get(job_id)
+    job = _registry.get(task_id)
     if job is None:
         return _err("Print job not found", 404)
     if job.status != "complete" or not job.gcode_path or not os.path.exists(job.gcode_path):

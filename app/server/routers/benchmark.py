@@ -28,7 +28,7 @@ def status_body(job: Job) -> dict:
     return {"task_id": job.task_id, **job.snapshot()}
 
 
-router = APIRouter()
+router = APIRouter(tags=["benchmark"])
 _jobs = JobRegistry("benchmark", ttl=900)
 
 
@@ -40,11 +40,13 @@ class ScoreRequest(BaseModel):
 
 @router.get("/api/benchmark/regions")
 async def list_regions():
+    """List the benchmark regions with their stored scores."""
     return {"regions": scores.list_regions()}
 
 
 @router.get("/api/benchmark/regions/{region}")
 async def region_detail(region: str):
+    """Scores and metadata for one benchmark region."""
     detail = scores.region_detail(region)
     if detail is None:
         raise HTTPException(404, "Unknown benchmark region")
@@ -53,6 +55,7 @@ async def region_detail(region: str):
 
 @router.get("/api/benchmark/regions/{region}/gap")
 async def region_gap(region: str, heights_from: str = "latest"):
+    """Gap between the current height model and the benchmark reference for one region."""
     if scores.region_detail(region) is None:
         raise HTTPException(404, "Unknown benchmark region")
     return {"gap": scores.gap_for(region, heights_from)}
@@ -60,6 +63,7 @@ async def region_gap(region: str, heights_from: str = "latest"):
 
 @router.post("/api/benchmark/score")
 async def start_score(req: ScoreRequest):
+    """Start a background task that scores the height model against the benchmark."""
     if scores.region_detail(req.region) is None:
         raise HTTPException(404, "Unknown benchmark region")
     params = req.model_dump()
@@ -82,4 +86,5 @@ async def start_score(req: ScoreRequest):
 
 @router.get("/api/benchmark/usage")
 async def usage():
+    """Provider request budget used by benchmark scoring."""
     return scores.tiles_usage()

@@ -67,7 +67,8 @@ from geo2stl.sat2stl import (
 from ._common import _layer_source_dim, logger, router
 
 
-@router.api_route("/api/terrain/water-mask", methods=["GET", "POST"], tags=["terrain"])
+@router.get("/api/terrain/water-mask", tags=["terrain"], operation_id="get_terrain_water_mask")
+@router.post("/api/terrain/water-mask", tags=["terrain"], operation_id="post_terrain_water_mask")
 async def get_terrain_water_mask(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -216,7 +217,8 @@ async def get_terrain_water_mask(
         return error_response(str(e))
 
 
-@router.api_route("/api/terrain/esa-land-cover", methods=["GET", "POST"], tags=["terrain"])
+@router.get("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="get_terrain_esa_land_cover")
+@router.post("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="post_terrain_esa_land_cover")
 async def get_terrain_esa_land_cover(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
