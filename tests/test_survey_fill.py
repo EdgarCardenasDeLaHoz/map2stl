@@ -237,7 +237,7 @@ def test_too_large_bbox_is_skipped_without_fetching():
 
 def _patch_fetch(monkeypatch, rasters):
     calls = []
-    monkeypatch.setattr(survey_fill, "_fetch_default", _fetcher(rasters, calls))
+    monkeypatch.setattr(survey_fill, "fetch_default", _fetcher(rasters, calls))
     return calls
 
 
@@ -375,7 +375,7 @@ def test_with_survey_heights_reports_stats_and_failures(monkeypatch):
     def boom(name, bbox, res):
         raise RuntimeError("WCS down")
 
-    monkeypatch.setattr(survey_fill, "_fetch_default", boom)
+    monkeypatch.setattr(survey_fill, "fetch_default", boom)
     failed = city_data.with_survey_heights(payload, *BBOX)
     assert "WCS down" in failed["survey_fill"]["error"]
     assert failed["towers"] is payload["towers"]

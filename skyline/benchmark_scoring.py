@@ -20,7 +20,7 @@ from .benchmark_geometry import (
     REVIEW_BANDS,
     TOL_ABS_M,
     TOL_REL,
-    _polygon,
+    ring_polygon,
 )
 from .benchmark_truth import TEMPORAL_MAY_POSTDATE
 
@@ -397,7 +397,7 @@ def nested_keys(buildings: list[dict], cover: float = NESTED_COVER) -> set[str]:
     own podium part stays; the podium goes. Pass every published row (tag-only rows too)."""
     from shapely.strtree import STRtree
 
-    polys = [_polygon(b["footprint_lonlat"]) for b in buildings]
+    polys = [ring_polygon(b["footprint_lonlat"]) for b in buildings]
     tags = [b.get("height_tag_m") for b in buildings]
     tree = STRtree(polys)
     out = set()

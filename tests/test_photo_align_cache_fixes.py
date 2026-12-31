@@ -50,7 +50,7 @@ def test_projection_stamp_follows_camera(mod, cfg):
 
 def test_projection_stamp_of_seed_strip(mod, cfg, monkeypatch):
     from photo_label import photos
-    monkeypatch.setattr(photos, "_is_seed_strip", lambda p: True)
+    monkeypatch.setattr(photos, "is_seed_strip", lambda p: True)
     mod.api_save_labels(cfg, {"photo": "granada_x/photo.png", "labels": LAB})
     assert _saved(mod, cfg)["projection"] == "pano_cylindrical"
 
@@ -93,7 +93,7 @@ def test_label_items_skips_unparsable_camera(mod, cfg, tmp_path, monkeypatch, ca
 
 
 def test_pano_residual_wraps_over_the_seam():
-    from skyline.camera_solver import _solve_terrain_once
+    from skyline.camera_solver import solve_terrain_once
     from skyline.pano_camera import PanoCamera
     cam = PanoCamera.from_centre(37.0, -3.0, 10.0, 0.0, 0.0, 300.0, 720, 100)
     x, _ = cam.project_ll(37.0, -3.0 + 0.001, 10.0)          # east of the camera
@@ -103,7 +103,7 @@ def test_pano_residual_wraps_over_the_seam():
     dem = lambda la, lo: np.zeros(np.shape(la))  # noqa: E731
     labels = [{"x": seam_x, "y": 50.0, "lat": 37.0, "lon": -3.0 + 0.001 * k, "label": f"P{k}"} for k in range(1, 7)]
     # smoke: the solver runs on seam-straddling labels without blowing up on a 720 px residual
-    _solve_terrain_once(dem, labels, 720, 100, {"lat": 37.0, "lon": -3.0, "heading_deg": 0.0, "f_px": 300.0}, 1, False,
+    solve_terrain_once(dem, labels, 720, 100, {"lat": 37.0, "lon": -3.0, "heading_deg": 0.0, "f_px": 300.0}, 1, False,
                         None, True)
     assert lat.size == lon.size
 

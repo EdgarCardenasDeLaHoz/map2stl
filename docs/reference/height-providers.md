@@ -11,7 +11,7 @@ is what it is → [building-heights.md](../decisions/building-heights.md),
 
 ## Registry and merge
 
-- **Registry** — `city2stl/height/service.py::_REGISTRY` lists each provider with the confidence
+- **Registry** — `city2stl/height/service.py::REGISTRY` lists each provider with the confidence
   and resolution the API reports; `city2stl/height/service.py::provider_infos` adds coverage for a
   bbox; `city2stl/height/service.py::set_opentopo_api_key` rebinds the OpenTopography providers.
 - **Merge** — `city2stl/height/__init__.py::merge_height_rasters`: per-pixel, highest
@@ -30,7 +30,7 @@ is what it is → [building-heights.md](../decisions/building-heights.md),
   rasters cache through `city2stl/height/providers/_cache.py::register_ttl` (see
   [packages.md](packages.md#caches)).
 
-## Raster providers (in `_REGISTRY`)
+## Raster providers (in `REGISTRY`)
 
 | Provider | Source | Resolution | Confidence |
 |---|---|---|---|
@@ -62,7 +62,7 @@ is what it is → [building-heights.md](../decisions/building-heights.md),
 - **Google Open Buildings 2.5D Temporal** — `city2stl/height/providers/google_ob25d.py`: v1
   (Sirko et al. 2023), 0.5 m rasters (~4 m effective), heights capped at 100 m; Africa, S/SE Asia,
   Latin America and the Caribbean (not the US mainland or Hawaii). Per-footprint readings for
-  `skyline/lowrise_prior.py` (removed 2026-10-28); not in `_REGISTRY` (measured only as a low-rise prior, refused →
+  `skyline/lowrise_prior.py` (removed 2026-10-28); not in `REGISTRY` (measured only as a low-rise prior, refused →
   building-heights.md, "Google Open Buildings 2.5D does not replace the T41 prior…"). CC BY 4.0
   (`ATTRIBUTION`).
 

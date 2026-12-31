@@ -11,7 +11,7 @@ from . import screen as photo_screen
 from .paths import photo_files, photo_rel
 from .photos import _set_flag, load_flags
 from .seeds import pano_seed
-from .solve import _camera
+from .solve import build_camera
 
 if TYPE_CHECKING:
     from .regions import Config
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 SCREEN_CPU_MAX = 10   # more photos than this needing SegFormer without a GPU: aspect rule only
 
 
-def _screen_region(cfg: Config) -> None:
+def screen_region(cfg: Config) -> None:
     """Background thread body of :func:`photos_screen`: screen every photo of the region
     lacking `<stem>_screen.json` (flagged ones too) and flag the ones that fail a rule."""
     st = cfg.screen_state[cfg.region]
@@ -93,7 +93,7 @@ def _pose_geometry(p: Path, cfg: Config) -> tuple[bool, dict | None]:
         return True, None
     try:
         k = min(1.0, 640 / max(c["width"], c["height"]))      # project at screening size
-        cam = _camera({**c, "f": c["f"] * k}, round(c["width"] * k), round(c["height"] * k))
+        cam = build_camera({**c, "f": c["f"] * k}, round(c["width"] * k), round(c["height"] * k))
         return True, photo_screen.measure_pose(dem, cfg.footprints(), cam)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
@@ -118,7 +118,7 @@ def photos_screen(cfg: Config, _body: dict) -> dict:
             return {"ok": True, "state": "running"}
         cfg.screen_state[cfg.region] = {"state": "running", "done": 0, "total": 0,
                                      "flagged": [], "message": ""}
-    threading.Thread(target=_screen_region, args=(cfg,), daemon=True).start()
+    threading.Thread(target=screen_region, args=(cfg,), daemon=True).start()
     return {"ok": True, "state": "running"}
 
 

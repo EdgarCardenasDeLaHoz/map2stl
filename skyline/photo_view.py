@@ -365,20 +365,20 @@ def cam_to_dict(cam: PinholeCamera) -> dict:
 DEFAULT_BUILDING_H = 9.0
 LEVEL_H = 3.0
 PROJECT_RADIUS_M = 2000.0
-_NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
+NUM_RE = re.compile(r"-?\d+(?:[.,]\d+)?")
 
 
-def _num(v) -> float | None:
-    m = _NUM.search(str(v)) if v is not None else None
+def parse_num(v) -> float | None:
+    m = NUM_RE.search(str(v)) if v is not None else None
     return float(m.group().replace(",", ".")) if m else None
 
 
 def building_height(props: dict) -> float:
     """OSM `height`, else `building:levels` x 3 m, else 9 m."""
-    h = _num(props.get("height"))
+    h = parse_num(props.get("height"))
     if h is not None and h > 0:
         return h
-    lv = _num(props.get("levels"))
+    lv = parse_num(props.get("levels"))
     if lv is not None and lv > 0:
         return lv * LEVEL_H
     return DEFAULT_BUILDING_H
@@ -397,10 +397,10 @@ NEAR_M = 1.0            # near plane of the visibility raster, m
 MAX_VISIBLE = 2000      # nearest footprints in view that are rasterised (150 dropped the far hillside)
 MIN_VISIBLE_PX = 30     # a building with fewer visible pixels is dropped
 MIN_DIST_M = 30.0       # footprints closer than this to the camera (the one it stands on) are skipped
-_CLAMP = 30000.0
+CLAMP_PX = 30000.0
 
 
-def _clip_near(poly: np.ndarray) -> np.ndarray:
+def clip_near(poly: np.ndarray) -> np.ndarray:
     """Clip a polygon of camera-space points (n, 3: right, up, forward) to forward >= NEAR_M."""
     out = []
     for i in range(len(poly)):
@@ -414,7 +414,7 @@ def _clip_near(poly: np.ndarray) -> np.ndarray:
     return np.array(out)
 
 
-def _prism_faces(pts_c: np.ndarray, zb: float, zt: float):
+def prism_faces(pts_c: np.ndarray, zb: float, zt: float):
     """Visible-side faces of a prism: (kind, camera-space polygon) with kind 1 roof, 2 wall.
     `pts_c` (m, 2) ring in metres east/north of the camera, `zb`/`zt` base/top relative to the
     camera. Back-facing walls are skipped, the roof only when the camera is above it."""
@@ -433,14 +433,14 @@ def _prism_faces(pts_c: np.ndarray, zb: float, zt: float):
     return faces
 
 
-def _cyl_polys(poly: np.ndarray, cam) -> list[np.ndarray]:
+def cyl_polys(poly: np.ndarray, cam) -> list[np.ndarray]:
     """A prism face (n, 3 east / north / up from the camera) on a cylindrical camera: edges are cut into
     pieces of at most ~0.5 deg of azimuth so they bend like the strip does, columns are unwrapped to
     stay near the first vertex, and the polygon is returned at the strip's three seam offsets
     (-width, 0, +width) so one crossing the 0 / 360 seam is drawn on both sides."""
     pts = [poly[0]]
     for a, b in zip(poly, np.roll(poly, -1, axis=0), strict=True):
-        da = abs(float(_wrap_deg(math.degrees(math.atan2(b[0], b[1]) - math.atan2(a[0], a[1])))))
+        da = abs(float(wrap_deg(math.degrees(math.atan2(b[0], b[1]) - math.atan2(a[0], a[1])))))
         n = max(1, min(256, int(math.ceil(da / 0.5)), ))
         for t in np.arange(1, n + 1) / n:
             pts.append(a + t * (b - a))
@@ -455,7 +455,7 @@ def _cyl_polys(poly: np.ndarray, cam) -> list[np.ndarray]:
     return [np.column_stack([x + k * width, y]) for k in (-1, 0, 1)]
 
 
-def _wrap_deg(a):
+def wrap_deg(a):
     return (a + 180.0) % 360.0 - 180.0
 
 
@@ -531,15 +531,15 @@ def project_buildings(dem, fc: dict, cam, radius_m: float = PROJECT_RADIUS_M,
         """[(depth, px polygon)] of one camera-space prism face (several on a cylinder's seam)."""
         if cyl:
             dist = float(np.linalg.norm(poly, axis=1).mean())
-            return [(dist, np.clip(px, -_CLAMP, _CLAMP)) for px in _cyl_polys(poly, cam)]
+            return [(dist, np.clip(px, -CLAMP_PX, CLAMP_PX)) for px in cyl_polys(poly, cam)]
         cc = np.column_stack([poly[:, 0] * right[0] + poly[:, 1] * right[1] + poly[:, 2] * right[2],
                               poly[:, 0] * up[0] + poly[:, 1] * up[1] + poly[:, 2] * up[2],
                               poly[:, 0] * fwd[0] + poly[:, 1] * fwd[1] + poly[:, 2] * fwd[2]])
-        cc = _clip_near(cc)
+        cc = clip_near(cc)
         if len(cc) < 3:
             return []
         px = np.column_stack([w / 2 + cam.f_px * cc[:, 0] / cc[:, 2], h / 2 - cam.f_px * cc[:, 1] / cc[:, 2]])
-        return [(float(cc[:, 2].mean()), np.clip(px, -_CLAMP, _CLAMP))]
+        return [(float(cc[:, 2].mean()), np.clip(px, -CLAMP_PX, CLAMP_PX))]
 
     def outline(slot, m):
         """Visible rings (px) of the slot's footprint as a prism `m` metres tall: the silhouette
@@ -548,7 +548,7 @@ def project_buildings(dem, fc: dict, cam, radius_m: float = PROJECT_RADIUS_M,
         mask = np.zeros((h, w), np.uint8)
         area = 0.5 * float(np.sum(pc[:, 0] * np.roll(pc[:, 1], -1) - np.roll(pc[:, 0], -1) * pc[:, 1]))
         ring = pc if area >= 0 else pc[::-1]
-        polys = [pl for _kd, pl in _prism_faces(pc, zb, zb + m)]
+        polys = [pl for _kd, pl in prism_faces(pc, zb, zb + m)]
         polys.append(np.column_stack([ring, np.full(len(ring), zb + m)]))      # the roof, seen from below too
         for pl in polys:
             for _d, px in face_px(pl):
@@ -569,7 +569,7 @@ def project_buildings(dem, fc: dict, cam, radius_m: float = PROJECT_RADIUS_M,
         zt = zb + drawn_height(pr, measured)
         pc = np.column_stack([(pts[:, 0] - cam.lon) * kx, (pts[:, 1] - cam.lat) * M_PER_DEG_LAT])
         base[slot] = (pc, zb)
-        for kd, poly in _prism_faces(pc, zb, zt):
+        for kd, poly in prism_faces(pc, zb, zt):
             for dist, px in face_px(poly):
                 faces.append((dist, slot, kd, px))
     faces.sort(key=lambda t: -t[0])

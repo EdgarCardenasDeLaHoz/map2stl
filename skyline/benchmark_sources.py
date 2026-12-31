@@ -17,10 +17,10 @@ from . import benchmark_geometry as _geo
 from .benchmark_geometry import (
     ERODE_M,
     RESOLUTION_M,
-    _erode,
     _grid_dim,
-    _polygon,
+    erode_polygon,
     footprint_stat,
+    ring_polygon,
     tiles_for,
 )
 from .benchmark_scoring import score_buildings
@@ -57,20 +57,20 @@ def source_ndsm(source: str, bbox, resolution_m: float = RESOLUTION_M):
     from rasterio.transform import from_bounds as t_from_bounds
 
     from city2stl.height import BUILDING_RESOLUTION_LIMIT_M, merge_height_rasters
-    from city2stl.height.service import _REGISTRY
+    from city2stl.height.service import REGISTRY
 
     h, w = _grid_dim(bbox, resolution_m)
     if source == "merged":
-        fine = [r for r in _REGISTRY if r.resolution_m <= BUILDING_RESOLUTION_LIMIT_M
+        fine = [r for r in REGISTRY if r.resolution_m <= BUILDING_RESOLUTION_LIMIT_M
                 and r.instance.covers(bbox)]
         if not fine:
             return None
         res = merge_height_rasters([r.instance.fetch_heights(bbox, (h, w)) for r in fine],
                                    target_shape=(h, w))
     else:
-        from city2stl.height.service import _PROVIDER_MAP
+        from city2stl.height.service import PROVIDER_MAP
 
-        prov = _PROVIDER_MAP[_SOURCE_PROVIDER[source]].instance
+        prov = PROVIDER_MAP[_SOURCE_PROVIDER[source]].instance
         if not prov.covers(bbox):
             return None
         res = prov.fetch_heights(bbox, (h, w))
@@ -94,7 +94,7 @@ def source_heights(region: str, footprints: dict[str, list],
     fine providers): run them where those hosts are reachable."""
     reader = reader or source_ndsm
     cache = load_sources_cache(region)
-    todo = {k: _erode(_polygon(ring), ERODE_M) for k, ring in footprints.items()
+    todo = {k: erode_polygon(ring_polygon(ring), ERODE_M) for k, ring in footprints.items()
             if refresh or any(k not in cache.get(s, {}) for s in sources)}
     fresh: dict[str, dict] = {s: {} for s in sources}
     for tile in tiles_for(todo):

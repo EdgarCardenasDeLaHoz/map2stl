@@ -59,7 +59,7 @@ def predict_pano_depth(view_rgb: np.ndarray, device: str = "cpu") -> np.ndarray:
     return _depth_anything_inference(view_rgb, device=device)
 
 
-def _depth_anything_raw(view_rgb: np.ndarray, device: str = "cpu") -> np.ndarray:
+def depth_anything_raw(view_rgb: np.ndarray, device: str = "cpu") -> np.ndarray:
     """Run DA2 and return the RAW (unnormalised) per-pixel inverse-depth
     map. Bypasses the [0, 1] renormalisation that the public
     ``predict_pano_depth`` applies so tile-stitching can stay in one
@@ -143,7 +143,7 @@ def predict_pano_depth_tiled(
         # tiles share one global scale. We renormalise once after the
         # stitch so the output stays in [0, 1] matching the rest of the
         # pipeline.
-        d = _depth_anything_raw(tile, device=device)
+        d = depth_anything_raw(tile, device=device)
         if d.shape[:2] != (H, tile_size):
             try:
                 import cv2  # noqa: PLC0415

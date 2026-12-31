@@ -142,7 +142,7 @@ def _extract_pano_id(url: str) -> str | None:
     pano = url[start:end].strip()
     return pano or None
 
-def _parse_streetview_url(url: str) -> tuple[float, float, float, float, float, str | None] | None:
+def parse_streetview_url(url: str) -> tuple[float, float, float, float, float, str | None] | None:
     """Parse a Google Maps Street View URL.
 
     Returns (lat, lon, heading, fov, pitch, pano_id) where pano_id may be None
@@ -201,7 +201,7 @@ def _parse_streetview_url(url: str) -> tuple[float, float, float, float, float, 
 def _streetview_signing_enabled() -> bool:
     return bool(os.environ.get("GOOGLE_MAPS_SIGN_SECRET", "").strip())
 
-def _default_streetview_image_size() -> tuple[int, int]:
+def default_streetview_image_size() -> tuple[int, int]:
     """Default (width, height) for spin-view fetches.
 
     Without URL signing, Google's Static API caps each dimension at 640, so
@@ -370,7 +370,7 @@ def _streetview_image(
     nearby road pano instead.
     """
     if width is None or height is None:
-        dw, dh = _default_streetview_image_size()
+        dw, dh = default_streetview_image_size()
         if width is None:
             width = dw
         if height is None:

@@ -49,7 +49,7 @@ def providers(monkeypatch):
     fine = _FakeProvider("fine", 3.0)
     coarse = _FakeProvider("coarse", BUILDING_RESOLUTION_LIMIT_M * 3, value=2.0)
     monkeypatch.setattr(service, "select_providers", lambda bbox, requested=None: ([fine, coarse], []))
-    monkeypatch.setattr(service, "_PROVIDER_MAP", {
+    monkeypatch.setattr(service, "PROVIDER_MAP", {
         "fine": service.RegisteredProvider(fine, 0.6, fine.resolution_m),
         "coarse": service.RegisteredProvider(coarse, 0.8, coarse.resolution_m),
     })

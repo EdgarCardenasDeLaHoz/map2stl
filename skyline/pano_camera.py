@@ -76,7 +76,7 @@ class PanoCamera:
                    (heading_deg - 0.5 * width * dpc) % 360.0)
 
     def to_dict(self) -> dict:
-        """The camera as the page and `solve._camera` pass it around."""
+        """The camera as the page and `solve.build_camera` pass it around."""
         return {"projection": "pano_cylindrical", "lat": self.lat, "lon": self.lon, "elev_m": self.elev_m,
                 "heading_deg": self.heading_deg, "pitch_deg": self.pitch_deg, "roll_deg": 0.0,
                 "f_px": self.f_px, "width": self.width, "height": self.height,

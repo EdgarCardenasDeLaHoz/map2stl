@@ -32,7 +32,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 - **Map lines toggle** (fov wedge, sight ray per pair, cyan auto rays, buildings in view recoloured
   to match the photo): `tools/photo_label/static/map2d.js::drawMapLines`, `fpBase`, checkbox `rayChk`.
 - **Buildings projected onto the photo:** `skyline/photo_view.py::project_buildings` (`MAX_VISIBLE`
-  nearest in view, `MIN_DIST_M`, `MIN_VISIBLE_PX`; strip cameras through `_cyl_polys`, `_wrap_deg`).
+  nearest in view, `MIN_DIST_M`, `MIN_VISIBLE_PX`; strip cameras through `cyl_polys`, `wrap_deg`).
 - **Mask heights (auto-correct loop, plan F):** `photo_label/mask_heights.py` - per frame `analyse_frame` (`pose_gate` bad_pose check, `column_top` mask top edge, `classify` ok / too_short / too_tall, `assign_blobs` (F-MASKFIT: tower-class footprints shifted at most 6 deg onto one SegFormer blob, `linear_sum_assignment`, shared blob keeps both unshifted; unclaimed tall blob -> `missing_tower`, reported only), depth splits blobs (`load_depth`, needs `<stem>_depth.npy`); depth stop in `column_top` + `depth_base` drop opt-in (`analyse_frame(depth_stop=True)`), `unmatched_blobs`, `column_height` elevation angle x `ray_ring_dist`); across frames `aggregate` / `agree_group` (2+ views within ln 1.25), `find_reassignments`; output `to_readings` (method `photo_mask`), `merge_production` (backup + merge), `score`, `google3d_yardstick` (TODO). Runner `claude/scripts/run_mask_heights.py` (`--out DIR`, `--depth-stop`, passes depth, writes `missing_tower`, `height_mode`, `depth_stop`); tests `tests/test_photo_label_mask_heights.py`.
 - **Server, routes, config:** `tools/photo_label/server.py` — `LabelHandler.do_GET` / `do_POST`
   (route table; errors map `paths.py::BadRequest` / `NotFound` / `Conflict` to 400 / 404 / 409, `require_photo` checks a body's photo), `make_server`, `main`, `json_safe` (every JSON reply: NaN and infinity become
@@ -91,7 +91,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
 - **Start-pose guesses (preloaded, shown on the map):** `solve.py::register_candidates` seeds the
   search with request viewpoints, the title viewpoint, photo GPS (as a viewpoint, never trusted alone)
   and footprint viewpoints; `photo_hints` (credit.json title vs region `landmarks` in `regions.json`,
-  "from/desde X" = viewpoint, other match = subject, `latlon.py::bearing_deg`), `_tag_candidates` (source/label),
+  "from/desde X" = viewpoint, other match = subject, `latlon.py::bearing_deg`), `tag_candidates` (source/label),
   heading re-rank toward the subject, the title viewpoint searched alone and pinned first, cache `<stem>_guesses.json`. Street View frames take their known
   pose instead: `pano_seed` (metadata.json, heading from the file name + median `heading_offset_deg`,
   the file's real size). Panorama-pipeline frames (`runs/<region>/03_seeds/seed_<id>/` with views.json +
@@ -110,14 +110,14 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   `load_seed_camera` (pano.json + pose.json; `weak` for pose_branch `overhead`, seed 6),
   `fit_col0_heading` (re-fits col0 from the 12 frames by template match; Cartagena seeds 1/4/5/6 give 179.87 /
   179.78 / 180.15 / 180.07), `seed_frame_cameras` (views.json -> pinhole dicts), `strip_to_pinhole` /
-  `pinhole_to_strip` / `pinhole_dirs`. Server: `paths.py::_is_seed_strip`, `_seed_strip_pose` (via `pano_seed`;
-  listing adds `projection: "pano_cylindrical"`), `_camera`, `_solve_pano` (`api_solve` with
+  `pinhole_to_strip` / `pinhole_dirs`. Server: `paths.py::is_seed_strip`, `_seed_strip_pose` (via `pano_seed`;
+  listing adds `projection: "pano_cylindrical"`), `build_camera`, `_solve_pano` (`api_solve` with
   `camera.projection`), strip branch of `api_register_step` (`body["strip"]`: resample strip to the frame, run
-  `register.register_step`, map pairs back to strip px). `photo_view.py::project_buildings` / `_cyl_polys` /
+  `register.register_step`, map pairs back to strip px). `photo_view.py::project_buildings` / `cyl_polys` /
   `_solve(pano=True)` accept either camera. Page: `tools/photo_label/static/draw.js::layoutWide` (body.widePhoto), `autoRegisterStrip`.
 - **Photo order, hidden seed frames (2026-11-15):** `paths.py::photo_files` sorts by the order of
   `cfg.photo_roots` (`regions.json`: Cartagena lists `seeds` before `commons`), then folder (natural order,
-  `_natural`), then the strip (`_is_seed_strip`) first in its folder. A root nested inside another (Granada `commons` = `runs/photo/commons/granada`, 369 Commons originals with a `manifest.json` of author / licence, inside the `""` root `runs/photo`) is listed only under its own key, and `_DERIVED` hides `_roofwall` side files (`tests/test_photo_label_pano_seeds.py::test_listing_nested_root_and_roofwall`). `photos.py::list_photos` leaves out the
+  `_natural`), then the strip (`is_seed_strip`) first in its folder. A root nested inside another (Granada `commons` = `runs/photo/commons/granada`, 369 Commons originals with a `manifest.json` of author / licence, inside the `""` root `runs/photo`) is listed only under its own key, and `_DERIVED` hides `_roofwall` side files (`tests/test_photo_label_pano_seeds.py::test_listing_nested_root_and_roofwall`). `photos.py::list_photos` leaves out the
   single frames of a seed folder that has a `pano.png` (`paths.py::_is_seed_frame`); `_photo_files`,
   `seeds.py::pano_seed`, `screening.py` and `register_model.py` still use them, and `safe_photo` opens them by
   path. Page: `static/photos.js::fillPhotoSel` (optgroup per `seed_N` folder), `switchRegion` / `onFlagChk` open
@@ -132,7 +132,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   (`photos.py::get_skyline`); page `static/photos.js::openPhoto` puts them in `st.auto` (cyan). Never saved:
   `static/labels.js::payload` filters `source "skyline"`, `photos.py::save_labels` drops them and
   `api_get_labels` hides any in an old file. Solve does use them: `registration.js::solveNow` and the strip
-  solve send `payload(withAuto, true)` (forSolve), which appends the skyline rows to the solve request only, each with the report's `height_m`. `camera_solver.py::_solve_terrain_once` holds a label's `height_m` fixed instead of fitting it (free heights let the projected pairs fit at 0 px while the pose drifted). Tests: `test_skyline_pairs_project_the_top`, `test_save_drops_skyline_rows`, `tests/test_photo_label_server.py::test_fixed_label_heights_pin_the_camera`.
+  solve send `payload(withAuto, true)` (forSolve), which appends the skyline rows to the solve request only, each with the report's `height_m`. `camera_solver.py::solve_terrain_once` holds a label's `height_m` fixed instead of fitting it (free heights let the projected pairs fit at 0 px while the pose drifted). Tests: `test_skyline_pairs_project_the_top`, `test_save_drops_skyline_rows`, `tests/test_photo_label_server.py::test_fixed_label_heights_pin_the_camera`.
 - **Auto screening (street-level frames, stitched panoramas):** `photo_label/screen.py` —
   `screen_from_labels` (rules: ground share >= `GROUND_MAX`, aspect >= `PANORAMA_ASPECT`),
   `geometry_reason` (known pose: camera under 5 m above ground, nearest building under 50 m;
@@ -140,7 +140,7 @@ then open `http://localhost:<port>/`. Endpoint list: the module docstring of `se
   (cache `<stem>_screen.json`, SegFormer only when no earlier rule fired; a known pose
   (`screening.py::_pose_geometry`) skips only the aspect rule); calibration
   `claude/scripts/screen_metrics.py` -> `runs/screen_metrics.json`; job
-  `screening.py::photos_screen` / `_screen_region` / `_screen_flag` (GET state `api_photos_screen_state`,
+  `screening.py::photos_screen` / `screen_region` / `_screen_flag` (GET state `api_photos_screen_state`,
   flags through `_set_flag`; no CUDA and > `SCREEN_CPU_MAX` photos = aspect only); page `tools/photo_label/static/screening.js::screenPhotos`
   (polls from `switchRegion`, Undo unflags).
 - **Footprints speed:** server `Config.footprints_bytes` (serialised once, 6 decimals, gzip); page

@@ -322,8 +322,8 @@ def test_footprint_stats_matches_footprint_stat_and_needs_the_outline_for_ground
     bbox = (LAT + 300 / bm.M_PER_DEG_LAT, LAT - 10 / bm.M_PER_DEG_LAT, LON + 300 / KX, LON - 10 / KX)
     arr, t = _field_ndsm(bbox)
     for ring in FOOTPRINTS.values():
-        outline = bm._polygon(ring)
-        poly = bm._erode(outline, bm.ERODE_M)
+        outline = bm.ring_polygon(ring)
+        poly = bm.erode_polygon(outline, bm.ERODE_M)
         p95, cells = bm.footprint_stat(arr, t, poly)
         st = bm.footprint_stats(arr, t, poly)
         assert st["roof_m"]["p95"] == round(p95, 2) and st["cells"] == cells

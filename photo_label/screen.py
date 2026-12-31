@@ -78,7 +78,7 @@ def screen_from_labels(labels, w: int, h: int, geometry: dict | None = None, kno
 
 
 def _ensure_label_map(rgb):
-    from skyline._core.segmentation import _ensure_label_map as f
+    from skyline._core.segmentation import ensure_label_map as f
     return f(rgb)
 
 

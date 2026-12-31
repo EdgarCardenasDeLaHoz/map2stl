@@ -445,7 +445,7 @@ def new_truth(region: str, areas: list[str] | None, max_tiles: int, workers: int
             area = next((a for a in order if _in_box(f["lat"], f["lon"], boxes[a])), None)
             if area is not None and f["key6"] not in meta:
                 meta[f["key6"]] = {**f, "area": area}
-    polys = {k: bm._erode(bm._polygon(m["ring6"]), bm.ERODE_M) for k, m in meta.items()}
+    polys = {k: bm.erode_polygon(bm.ring_polygon(m["ring6"]), bm.ERODE_M) for k, m in meta.items()}
     parts = {k: (bm.survey_part(provider, p) if not p.is_empty else None) for k, p in polys.items()}
     # only EPT has per-footprint projects (no project = not covered); the COG / raster providers
     # (REDIAM, CNIG, ...) read any non-empty footprint, so their part is None by design

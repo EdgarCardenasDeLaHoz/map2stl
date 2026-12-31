@@ -213,7 +213,7 @@ def _cached_labels(img: np.ndarray):
     from .._core import segmentation as seg
 
     parts = (img, seg._SEGFORMER_MODEL_ID, seg._segformer_input_size())
-    return _sc.cached("labels", LABELS_CACHE_VERSION, parts, lambda: seg._ensure_label_map(img))
+    return _sc.cached("labels", LABELS_CACHE_VERSION, parts, lambda: seg.ensure_label_map(img))
 
 
 def _cached_level_pano(name: str, lat: float, lon: float, views: dict, fov_deg: float,
@@ -348,14 +348,14 @@ def pano_result(seed: SkylinePoint, pano: fd.Pano, pose: fd.PanoPose, measured: 
 def _view_rows(seed: SkylinePoint, views: list[dict], pano: fd.Pano, pose: fd.PanoPose,
                estimates_count: int) -> list[SeedViewRegistration]:
     """Frames-only rows (no per-view matching) so the seed gets its report page."""
-    from .._core.segmentation import _ensure_label_map
+    from .._core.segmentation import ensure_label_map
 
     rows = []
     for v in views:
         img = v.get("image")
         if img is None:
             continue
-        lm = _ensure_label_map(img)
+        lm = ensure_label_map(img)
         mk = _label_masks(np.asarray(lm)) if lm is not None else {}
         rows.append(SeedViewRegistration(
             seed_name=seed.name, seed_lat=pano.lat, seed_lon=pano.lon,

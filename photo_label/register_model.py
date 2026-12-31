@@ -795,7 +795,7 @@ def commons_items(cfg, picks=COMMONS_PICKS, log=print) -> list[dict]:
         screen_reason = ""
         if scr.is_file():
             screen_reason = (json.loads(scr.read_text(encoding="utf-8")).get("reason") or "").strip()
-        guesses = paths._guess_cache_path(p)
+        guesses = paths.guess_cache_path(p)
         reason = ""
         if any(k.endswith(f"/{name}/{p.name}") for k in flags):
             reason = "flagged"

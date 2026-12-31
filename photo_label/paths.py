@@ -58,7 +58,7 @@ def _is_seed_nonframe(p: Path) -> bool:
     return p.parent.parent.name == "03_seeds" and bool(_SEED_NONFRAME.search(p.stem))
 
 
-def _is_seed_strip(p: Path) -> bool:
+def is_seed_strip(p: Path) -> bool:
     """True for `03_seeds/seed_*/pano.png`, the stitched 360 deg strip (listed with a cylindrical pose)."""
     return p.name.lower() == "pano.png" and p.parent.parent.name == "03_seeds"
 
@@ -67,7 +67,7 @@ def _is_seed_frame(p: Path) -> bool:
     """True for a single pinhole frame (`N_HHH.png`) of a seed folder that also holds the stitched strip
     `pano.png`: the page lists the strip instead (`photos.list_photos`), but `photo_files`, `pano_seed`
     and `safe_photo` still know the frame, since registration and screening use it with its known camera."""
-    return (p.parent.parent.name == "03_seeds" and not _is_seed_strip(p)
+    return (p.parent.parent.name == "03_seeds" and not is_seed_strip(p)
             and any((p.parent / f"pano{e}").is_file() for e in (".png", ".jpg", ".jpeg", ".webp")))
 
 
@@ -80,7 +80,7 @@ def photo_files(cfg: Config) -> list[tuple[str, Path, Path]]:
     """(root key, root folder, file) per folder+stem across the roots (png, else jpg, else webp).
 
     Order: the roots as `regions.json` lists them (`cfg.photo_roots`; Cartagena has `seeds` before `commons`),
-    then folder, then inside a folder the stitched strip (`_is_seed_strip`) first and the rest by name. A root
+    then folder, then inside a folder the stitched strip (`is_seed_strip`) first and the rest by name. A root
     nested inside another (granada `commons` under `runs/photo`) is listed only under its own key."""
     best: dict[tuple, tuple[str, Path, Path]] = {}
     for key, root in cfg.photo_roots.items():
@@ -96,7 +96,7 @@ def photo_files(cfg: Config) -> list[tuple[str, Path, Path]]:
                 best[k] = (key, root, p)
     order = {k: i for i, k in enumerate(cfg.photo_roots)}
     return sorted(best.values(), key=lambda t: (order[t[0]], _natural(t[2].parent.relative_to(t[1]).as_posix()),
-                                                not _is_seed_strip(t[2]), _natural(t[2].name)))
+                                                not is_seed_strip(t[2]), _natural(t[2].name)))
 
 
 def photo_rel(key: str, root: Path, p: Path) -> str:
@@ -165,7 +165,7 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _guess_cache_path(photo: Path) -> Path:
+def guess_cache_path(photo: Path) -> Path:
     return photo.with_name(photo.stem + "_guesses.json")
 
 

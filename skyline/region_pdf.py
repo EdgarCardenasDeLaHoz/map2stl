@@ -16,7 +16,7 @@ Flow per region
 3. Build ``BuildingRecord`` list with tagged heights, area, and DEM
    terrain elevation (open-meteo).
 4. Resolve user-provided + auto-proposed seed locations:
-   - ``_parse_streetview_url`` parses the URL's pano_id / lat / lon /
+   - ``parse_streetview_url`` parses the URL's pano_id / lat / lon /
      heading / pitch / FOV
    - ``_propose_standoff_locations`` adds 8 dirs × 3 standoff radii
      positions weighted toward water-adjacent placements
@@ -71,8 +71,8 @@ from .region_data import (
     _load_site_anchor_overrides,
     _load_site_elevated_seeds,
     _load_site_negative_seeds,
-    _load_site_seed_urls,
     _osm_to_building_records,
+    load_site_seed_urls,
 )
 from .region_types import SkylinePoint
 from .seed_selection import (
@@ -81,7 +81,7 @@ from .seed_selection import (
     _propose_standoff_locations,
     _screen_locations,
 )
-from .streetview_io import _parse_streetview_url, _resolve_api_key
+from .streetview_io import _resolve_api_key, parse_streetview_url
 from .survey_publish import summarize as summarize_survey
 from .tier_display import tag_disagreements
 
@@ -491,7 +491,7 @@ def _run_pipeline(
         timer.record("F-SKY11/13 pano-recovery precompute",
                      time.perf_counter() - _pano_precompute_t0)
 
-    merged_seed_urls = _load_site_seed_urls(region_name)
+    merged_seed_urls = load_site_seed_urls(region_name)
     for extra in seed_urls or []:
         extra_text = str(extra).strip()
         if extra_text and extra_text not in merged_seed_urls:
@@ -499,7 +499,7 @@ def _run_pipeline(
 
     seeds: list[SkylinePoint] = []
     for idx, url in enumerate(merged_seed_urls):
-        parsed = _parse_streetview_url(url)
+        parsed = parse_streetview_url(url)
         if parsed is None:
             continue
         lat, lon, heading, fov, pitch, pano_id = parsed

@@ -34,7 +34,7 @@ from .streetview_io import _meta_location, _streetview_image, _streetview_metada
 logger = logging.getLogger(__name__)
 
 _SCREEN_CACHE_DIR = Path(__file__).parent / "runs" / "screen_cache"
-_PROPOSALS_DIR = Path(__file__).parent / "runs" / "auto_proposals"
+PROPOSALS_DIR = Path(__file__).parent / "runs" / "auto_proposals"
 
 
 def _bbox_key(bbox) -> list[float] | None:
@@ -59,7 +59,7 @@ def _persisted_proposals(region_name: str, propose, proposals_dir: Path | None =
     runs used it, and gets ``bbox`` written beside it. Delete the file to propose afresh. An
     empty result is not saved, so a failed OSM fetch does not pin "no proposals".
     """
-    path = (proposals_dir or _PROPOSALS_DIR) / f"{region_name.lower()}.json"
+    path = (proposals_dir or PROPOSALS_DIR) / f"{region_name.lower()}.json"
     want = _bbox_key(bbox)
 
     def save(points):

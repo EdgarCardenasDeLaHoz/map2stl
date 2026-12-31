@@ -185,7 +185,7 @@ def _reset_geo2stl_cache() -> None:
     """
     try:
         from geo2stl import tiles as _tiles
-        _tiles._tile_files = None
+        _tiles.tile_list_cache = None
     except Exception:
         logger.exception("could not reset the geo2stl tile cache")
 

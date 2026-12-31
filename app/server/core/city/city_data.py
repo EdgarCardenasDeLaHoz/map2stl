@@ -374,7 +374,7 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     base = _roof_key(bbox, feats) + tuple(n for n in survey_fill.FILL_LAYERS if n in payload)
     # The raster source is part of the key, so a replaced fetcher (tests) is not served a
     # stale fill: by identity in memory, by name on disk.
-    fetch = survey_fill._fetch_default
+    fetch = survey_fill.fetch_default
     key = base + (id(fetch),)
     disk = ("survey", getattr(fetch, "__module__", ""), getattr(fetch, "__qualname__", "")) + base
 

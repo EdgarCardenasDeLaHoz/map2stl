@@ -178,7 +178,7 @@ def footprint_key(lonlat: list) -> str:
     return hashlib.sha1(json.dumps(ring).encode()).hexdigest()[:16]
 
 
-def _polygon(lonlat: list):
+def ring_polygon(lonlat: list):
     from shapely.geometry import Polygon
     from shapely.validation import make_valid
 
@@ -186,7 +186,7 @@ def _polygon(lonlat: list):
     return poly if poly.is_valid else make_valid(poly)
 
 
-def _erode(poly, metres: float):
+def erode_polygon(poly, metres: float):
     """Shrink a lon/lat polygon by ``metres`` (local equirectangular frame).
 
     Returns the original polygon when the shrunk one is empty (a footprint narrower

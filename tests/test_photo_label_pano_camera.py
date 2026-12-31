@@ -69,7 +69,7 @@ def test_cyl_polys_draws_seam_crossing_on_both_sides(monkeypatch):
     import terrain_solve as ts
     cam = _cam()
     sq = np.array([[-5.0, 100.0, 0.0], [5.0, 100.0, 0.0], [5.0, 100.0, 20.0], [-5.0, 100.0, 20.0]])  # due north
-    (a, b, c) = ts._cyl_polys(sq[:, [0, 1, 2]] * np.array([1, -1, 1]), cam)       # due south: col 0 / W seam
+    (a, b, c) = ts.cyl_polys(sq[:, [0, 1, 2]] * np.array([1, -1, 1]), cam)       # due south: col 0 / W seam
     assert a[:, 0].min() < 0 or c[:, 0].max() >= cam.width
     assert np.allclose(b[:, 0] - a[:, 0], cam.width) and np.allclose(c[:, 0] - b[:, 0], cam.width)
 

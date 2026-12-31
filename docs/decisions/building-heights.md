@@ -935,7 +935,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   - Removed 2026-10-28 (F-UNIFY step 7; in git history): `lowrise_prior.py` and its test. Before that it stayed off (`STATUS = "refused"`, site flag
     `use_google_2p5d_prior` unset everywhere).
   - The reader `city2stl/height/providers/google_ob25d.py` is kept for later tests. It is not in
-    `_REGISTRY`.
+    `REGISTRY`.
 - **Why:** the test was pre-registered (scratch `ob25/notes.md`).
   - Truth: survey p95 on untagged footprints of San Juan (2,221 rows), Mayagüez (2,285, from the 5
     densest 500 m tiles) and Charlotte Amalie (1,471, from 6 tiles); USGS PR/VI 2018.

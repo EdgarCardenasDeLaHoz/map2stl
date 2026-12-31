@@ -15,17 +15,17 @@ from skyline.camera_solver import M_PER_DEG_LAT, Obs, solve_pose
 
 from .footprints import name_at
 from .latlon import bearing_deg, dist_m
-from .paths import _guess_cache_path, mtime_ns, safe_photo
+from .paths import guess_cache_path, mtime_ns, safe_photo
 from .photos import photo_rgb
 from .seeds import (
     HEADING_AGREE_DEG,
     HEADING_BONUS,
     SEED_MATCH_M,
     _auto_pose,
-    _tag_candidates,
     pano_seed,
     photo_focal_35mm,
     photo_hints,
+    tag_candidates,
 )
 
 if TYPE_CHECKING:
@@ -79,7 +79,7 @@ def register_candidates(cfg: Config, body: dict) -> dict:
 
     Search seeds, in order: request `viewpoints`; unless `only_viewpoints`, the viewpoint named in
     the photo's title, the photo's GPS (as a viewpoint, never as exif: some GPS is wrong), then
-    footprint viewpoints. Each candidate is tagged with the seed it came from (see _tag_candidates).
+    footprint viewpoints. Each candidate is tagged with the seed it came from (see tag_candidates).
     A title subject adds a heading prior by re-ranking: auto_pose has no such input, so a candidate
     whose heading is within HEADING_AGREE_DEG of its bearing to the subject gets score * HEADING_BONUS.
     The title viewpoint, when there is one, is also searched on its own and its best pose is pinned
@@ -125,7 +125,7 @@ def register_candidates(cfg: Config, body: dict) -> dict:
         exif = {"focal_35mm": f35} if f35 else None
     key = _guess_key(rel, {**body, "exif": exif}, req_vps, top_k, cfg.landmarks, hints,
                      files=(photo, cfg.dem_path, cfg.osm_path, cfg.heights_path))
-    cache = None if only else _guess_cache_path(photo)
+    cache = None if only else guess_cache_path(photo)
     if cache is not None and not body.get("refresh"):
         try:
             hit = json.loads(cache.read_text(encoding="utf-8"))
@@ -155,7 +155,7 @@ def register_candidates(cfg: Config, body: dict) -> dict:
         rgb, dem, center_lat=clat, center_lon=clon, radius_m=float(body.get("radius_m") or 3000.0),
         viewpoints=[(s[0], s[1]) for s in seeds], exif=exif, top_k=ask)
     cands = [dict(c) for c in cands]
-    _tag_candidates(cands, seeds)
+    tag_candidates(cands, seeds)
     if only:
         cands = [c for c in cands if c["source"] != "grid"]
     if subj:
@@ -326,7 +326,7 @@ def _terrain(cfg: Config, labels: list[dict], w: int, h: int, pose) -> dict | No
     return cs.solve_terrain(dem, rows, w, h, seed, footprints=fc)
 
 
-def _camera(c: dict, w: int, h: int):
+def build_camera(c: dict, w: int, h: int):
     """A PinholeCamera from a camera dict (long or short keys, see `register.cam_from_dict`), or a `pano_camera.PanoCamera` when `projection` is "pano_cylindrical"."""
     if c.get("projection") == "pano_cylindrical":
         from skyline import pano_camera
@@ -337,7 +337,7 @@ def _camera(c: dict, w: int, h: int):
 
 def _solve_reply(cfg: Config, labels, pose, t: dict) -> dict:
     c = t["camera"]
-    cam = _camera(c, c["width"], c["height"])
+    cam = build_camera(c, c["width"], c["height"])
     dem = cfg.dem()
     zs = [float(dem(float(lb["lat"]), float(lb["lon"]))) + (hh or 0.0)  # NaN off the DEM
           for lb, hh in zip(labels, t["heights_m"], strict=True)]
@@ -380,7 +380,7 @@ def project(cfg: Config, body: dict) -> dict:
     if dem is None:
         return {"ok": False, "error": "no DEM available for projecting buildings"}
     w, h = body["image_px"]
-    cam = _camera(body["camera"], w, h)
+    cam = build_camera(body["camera"], w, h)
     import base64
 
     import cv2

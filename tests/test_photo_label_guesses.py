@@ -82,7 +82,7 @@ def test_tag_candidates(mod):
              {"lat": 10.4001, "lon": -75.5001, "source": "viewpoint"},
              {"lat": 10.5, "lon": -75.4, "source": "grid"},
              {"lat": 10.51, "lon": -75.4, "source": "grid"}]
-    mod._tag_candidates(cands, seeds)
+    mod.tag_candidates(cands, seeds)
     assert [(c["source"], c["label"]) for c in cands] == [
         ("title", "Title: from La Popa"), ("viewpoint", "Footprint viewpoint #2"),
         ("grid", "Skyline search #1"), ("grid", "Skyline search #2")]

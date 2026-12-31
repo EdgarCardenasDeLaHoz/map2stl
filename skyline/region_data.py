@@ -580,7 +580,7 @@ def _read_site_config(region_name: str) -> dict:
     except Exception:
         return {}
 
-def _load_site_seed_urls(region_name: str) -> list[str]:
+def load_site_seed_urls(region_name: str) -> list[str]:
     raw = _read_site_config(region_name).get("seed_urls")
     if not isinstance(raw, list):
         return []

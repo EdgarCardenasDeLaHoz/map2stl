@@ -10,7 +10,7 @@ def _private_gpu_lock(monkeypatch, tmp_path):
     holding ~/.cache/map2stl_gpu.lock made test_wait_for_gpu_waits_until_free time out in
     the pre-push run (2026-10-09)."""
     monkeypatch.setattr(resources, "GPU_LOCK_PATH", tmp_path / "gpu.lock")
-    monkeypatch.setattr(resources, "_gpu_lock_fd", None)
+    monkeypatch.setattr(resources, "gpu_lock_fd", None)
     yield
     resources.release_gpu_lock()
 
@@ -61,7 +61,7 @@ def test_gpu_lock_is_exclusive_across_processes(monkeypatch, tmp_path):
     import sys
     lock = tmp_path / "gpu.lock"
     monkeypatch.setattr(resources, "GPU_LOCK_PATH", lock)
-    monkeypatch.setattr(resources, "_gpu_lock_fd", None)
+    monkeypatch.setattr(resources, "gpu_lock_fd", None)
     monkeypatch.delenv("MAP2STL_GPU_LOCK", raising=False)
     probe = ("import sys; from pathlib import Path; import city2stl.resources as r; "
              f"r.GPU_LOCK_PATH = Path(r'{lock}'); sys.exit(0 if r._try_gpu_lock() else 3)")
@@ -77,11 +77,11 @@ def test_gpu_lock_is_exclusive_across_processes(monkeypatch, tmp_path):
 
 def test_free_gpu_cache_releases_the_lock(monkeypatch, tmp_path):
     monkeypatch.setattr(resources, "GPU_LOCK_PATH", tmp_path / "gpu.lock")
-    monkeypatch.setattr(resources, "_gpu_lock_fd", None)
+    monkeypatch.setattr(resources, "gpu_lock_fd", None)
     monkeypatch.delenv("MAP2STL_GPU_LOCK", raising=False)
-    assert resources._try_gpu_lock() and resources._gpu_lock_fd is not None
+    assert resources._try_gpu_lock() and resources.gpu_lock_fd is not None
     resources.free_gpu_cache()
-    assert resources._gpu_lock_fd is None
+    assert resources.gpu_lock_fd is None
 
 
 def test_scratch_guard_sets_threads_and_caps_workers(monkeypatch):

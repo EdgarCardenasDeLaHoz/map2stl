@@ -23,7 +23,7 @@ from .benchmark_geometry import (
     ROOF_PERCENTILE,
     TOL_ABS_M,
     TOL_REL,
-    _polygon,
+    ring_polygon,
 )
 from .benchmark_scoring import (
     CORROBORATED_TIERS,
@@ -66,14 +66,14 @@ def seed_positions(region: str, report_dir=None) -> dict[str, tuple[float, float
     placed them (``report_seed_positions``, given ``report_dir``), else ``seed_<i>`` from the
     site's ``seed_urls`` (1-based, as ``region_pdf`` numbers them) and the persisted
     auto-proposals (``runs/auto_proposals/<region>.json``)."""
-    from .streetview_io import _parse_streetview_url
+    from .streetview_io import parse_streetview_url
 
     out: dict[str, tuple[float, float]] = {}
     site = Path(__file__).parent / "sites" / f"{region.lower()}.json"
     if site.exists():
         cfg = json.loads(site.read_text(encoding="utf-8-sig"))
         for i, url in enumerate(cfg.get("seed_urls") or []):
-            got = _parse_streetview_url(str(url))
+            got = parse_streetview_url(str(url))
             if got is not None:
                 out[f"seed_{i + 1}"] = (float(got[0]), float(got[1]))
     auto = _geo.BENCHMARK_ROOT.parent / "auto_proposals" / f"{region.lower()}.json"
@@ -332,7 +332,7 @@ def match_known_tower(lat: float, lon: float, height_m: float, name: str, rows: 
     if not cands:
         return None, (f"no plausible match ({rejected} tagged far off)" if rejected
                       else "none within radius")
-    polys = {id(r): _polygon(r["footprint_lonlat"]) if r.get("footprint_lonlat") else None
+    polys = {id(r): ring_polygon(r["footprint_lonlat"]) if r.get("footprint_lonlat") else None
              for _, r in cands}
     words = _name_words(name)
 

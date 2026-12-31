@@ -81,8 +81,8 @@ def _compute_depth(cfg: Config, key: tuple[str, str], photo: Path, rgb) -> None:
     try:
         if not wait_for_gpu(2):
             raise RuntimeError("no CUDA GPU available; depth is not run on the CPU")
-        from skyline.depth_estimation import _depth_anything_raw
-        d = np.asarray(_depth_anything_raw(rgb, device="cuda"), dtype=np.float32)
+        from skyline.depth_estimation import depth_anything_raw
+        d = np.asarray(depth_anything_raw(rgb, device="cuda"), dtype=np.float32)
         f = depth_path(photo)
         atomic_write(f, lambda fh: np.save(fh, d))
     except Exception as exc:  # noqa: BLE001 - reported to the page

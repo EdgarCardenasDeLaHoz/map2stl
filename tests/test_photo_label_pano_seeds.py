@@ -61,7 +61,7 @@ def test_seed_strip_pose(mod, tmp_path):
     assert c["projection"] == "pano_cylindrical" and c["col0_heading_deg"] == 180.0
     assert c["heading"] == pytest.approx(0.0) and c["pitch"] == pytest.approx(2.0) and c["elev"] == pytest.approx(6.0)
     assert [f["file"] for f in c["frames"]] == ["7_030.png", "7_060.png"] and c["weak"] is False
-    assert mod._is_seed_strip(d / "pano.png") and not mod._is_seed_strip(d / "7_030.png")
+    assert mod.is_seed_strip(d / "pano.png") and not mod.is_seed_strip(d / "7_030.png")
 
 
 def test_seed_elevation_from_dem_and_drone(mod, tmp_path):
@@ -101,7 +101,7 @@ def test_screen_known_pose_is_screened_without_aspect_rule(mod, tmp_path, monkey
     flagged = []
     monkeypatch.setattr(sys.modules["photo_label.screening"], "_set_flag", lambda cfg, rel, bad, reason="", keep=False: flagged.append(rel))
     monkeypatch.setattr(sys.modules["photo_label.screening"], "load_flags", lambda cfg: {})
-    mod._screen_region(cfg)
+    mod.screen_region(cfg)
     names = dict(seen)
     assert names["7_090.png"] is False                                          # no pose entry: full screening
     assert names["7_030.png"] is True and names["7_060.png"] is True            # known pose: screened, no aspect rule

@@ -264,7 +264,7 @@ def _upsampled_labels(logits, h: int, w: int) -> np.ndarray:
         free_gpu_cache()
     return labels
 
-def _ensure_label_map(image_rgb: np.ndarray) -> np.ndarray | None:
+def ensure_label_map(image_rgb: np.ndarray) -> np.ndarray | None:
     """Run SegFormer-b0 (ADE20K) and return the per-pixel argmax label map.
 
     Cached by id(image_rgb). All higher-level mask getters
@@ -335,7 +335,7 @@ def _segformer_batch_size() -> int:
 def prefetch_label_maps(images: list[np.ndarray]) -> int:
     """Run SegFormer once on a *batch* of images, populating the neural cache.
 
-    Every higher-level mask getter (``_ensure_label_map`` and the sky /
+    Every higher-level mask getter (``ensure_label_map`` and the sky /
     building / water / vegetation masks built on it) is keyed by
     ``id(image_rgb)`` in ``_neural_cache``. Pre-running the whole spin as one
     (or a few) batched forward pass(es) means each later per-view call is a
@@ -426,7 +426,7 @@ def _neural_sky_and_building_masks(
     """Return cleaned-up boolean (sky_mask, building_mask) — morphology applied.
 
     The SegFormer forward pass is shared with the water/vegetation getters
-    via ``_ensure_label_map``. This function adds the morphological cleanup
+    via ``ensure_label_map``. This function adds the morphological cleanup
     (~50 ms/image) that the silhouette/registration code depends on:
     speckle removal, glass-tower top repair, and sky/building mutual
     exclusion. Callers who only need water or vegetation masks should use
@@ -439,7 +439,7 @@ def _neural_sky_and_building_masks(
         _neural_cache.move_to_end(img_id)
         return entry["sky"], entry["building"]
 
-    label_map = _ensure_label_map(image_rgb)
+    label_map = ensure_label_map(image_rgb)
     if label_map is None:
         entry = _neural_cache.get(img_id)
         if entry is not None:
@@ -626,7 +626,7 @@ def _neural_water_mask(image_rgb: np.ndarray) -> np.ndarray | None:
         _neural_cache.move_to_end(img_id)
         return entry["water"]
 
-    label_map = _ensure_label_map(image_rgb)
+    label_map = ensure_label_map(image_rgb)
     entry = _neural_cache.get(img_id)
     if label_map is None or entry is None:
         if entry is not None:
@@ -650,7 +650,7 @@ def _neural_vegetation_mask(image_rgb: np.ndarray) -> np.ndarray | None:
         _neural_cache.move_to_end(img_id)
         return entry["vegetation"]
 
-    label_map = _ensure_label_map(image_rgb)
+    label_map = ensure_label_map(image_rgb)
     entry = _neural_cache.get(img_id)
     if label_map is None or entry is None:
         if entry is not None:
@@ -674,7 +674,7 @@ __all__ = [
     '_ensure_mobilesam',
     '_mobilesam_available',
     '_neural_cache_put',
-    '_ensure_label_map',
+    'ensure_label_map',
     '_segformer_batch_size',
     'prefetch_label_maps',
     '_neural_sky_and_building_masks',

@@ -216,8 +216,8 @@ def _spin_params(heading, pitch, fov, size, *, pano_id, lat, lon) -> dict:
 def seed_points(region: str) -> list[dict]:
     """The panoramas a run would use: ``{lat, lon, pitch, fov, pano_id}`` per seed."""
     from skyline import seed_selection
-    from skyline.region_data import _load_site_seed_urls
-    from skyline.streetview_io import _parse_streetview_url
+    from skyline.region_data import load_site_seed_urls
+    from skyline.streetview_io import parse_streetview_url
 
     resolved: dict = {}
     try:
@@ -226,8 +226,8 @@ def seed_points(region: str) -> list[dict]:
     except (OSError, ValueError):
         pass
     pts = []
-    for i, url in enumerate(_load_site_seed_urls(region)):
-        parsed = _parse_streetview_url(url)
+    for i, url in enumerate(load_site_seed_urls(region)):
+        parsed = parse_streetview_url(url)
         if parsed is None:
             continue
         lat, lon, _heading, fov, pitch, pano_id = parsed
@@ -237,7 +237,7 @@ def seed_points(region: str) -> list[dict]:
         pts.append({"lat": lat, "lon": lon, "pitch": pitch, "fov": fov, "pano_id": pano_id})
     if not pts:      # a region with no seed URLs runs on its top 3 saved proposals
         try:
-            doc = json.loads((seed_selection._PROPOSALS_DIR / f"{region.lower()}.json")
+            doc = json.loads((seed_selection.PROPOSALS_DIR / f"{region.lower()}.json")
                              .read_text(encoding="utf-8"))
             rows = doc if isinstance(doc, list) else doc.get("points", [])
         except (OSError, ValueError):
@@ -252,7 +252,7 @@ def auto_points(region: str) -> list[dict]:
     from skyline import seed_selection
 
     try:
-        doc = json.loads((seed_selection._PROPOSALS_DIR / f"{region.lower()}.json")
+        doc = json.loads((seed_selection.PROPOSALS_DIR / f"{region.lower()}.json")
                          .read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
@@ -298,7 +298,7 @@ def estimate(region: str) -> dict:
     """Cost of a run before it starts. See the module doc for what is (not) counted."""
     from skyline import streetview_io as sv
 
-    w, h = sv._default_streetview_image_size()
+    w, h = sv.default_streetview_image_size()
     size = f"{w}x{h}"
     headings = [float(x) for x in range(0, 360, int(PANOS_STEP_DEG))]
     seen: set[str] = set()
@@ -366,7 +366,7 @@ def gpu_state(running: bool, step: int) -> str:
 
     if not running:
         return "idle"
-    if resources._gpu_lock_fd is not None:
+    if resources.gpu_lock_fd is not None:
         return "in use"
     return "waiting" if step == 3 else "idle"
 

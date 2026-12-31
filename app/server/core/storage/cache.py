@@ -99,7 +99,7 @@ def write_array_cache(namespace: str, key: str,
     atomic, sidecar last), same float32 downcast unless ``keep_dtype``. Errors are
     logged and the partial entry removed, never raised.
     """
-    d = _gc._array_dir(namespace)
+    d = _gc.array_dir(namespace)
     npz_path = d / f"{key}.npz"
     json_path = d / f"{key}.json"
     try:

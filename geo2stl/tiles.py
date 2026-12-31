@@ -13,14 +13,14 @@ from skimage import io
 
 logger = logging.getLogger(__name__)
 
-_tile_files: list | None = None
+tile_list_cache: list | None = None
 
 
 def get_tile_files() -> list:
     """Return the list of local SRTM ``.tif`` tiles, loaded lazily once."""
-    global _tile_files
-    if _tile_files is not None:
-        return _tile_files
+    global tile_list_cache
+    if tile_list_cache is not None:
+        return tile_list_cache
 
     config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "config.json")
     if not os.path.exists(config_path):
@@ -31,15 +31,15 @@ def get_tile_files() -> list:
             "geo2stl.tiles: config.json not found — local SRTM tiles unavailable. "
             "stitch_tiles_no_rasterio will return None."
         )
-        _tile_files = []
-        return _tile_files
+        tile_list_cache = []
+        return tile_list_cache
 
     with open(config_path) as handle:
         config = json.load(handle)
 
     ocean_root = config.get("ocean_root", ".")
-    _tile_files = glob.glob(os.path.join(ocean_root, "*.tif"))
-    return _tile_files
+    tile_list_cache = glob.glob(os.path.join(ocean_root, "*.tif"))
+    return tile_list_cache
 
 
 class TileFilesProxy:

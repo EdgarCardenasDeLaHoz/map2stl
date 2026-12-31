@@ -140,7 +140,7 @@ def measure(grid, poly, ring) -> dict:
         return {"survey_m": None, "survey_cells": 0, "roof_m": None, "ground_p5_m": None,
                 "ground_cells": 0, "roof_stats": bm.ROOF_STATS_VERSION}
     hgt, cells = bm.footprint_stat(grid[0], grid[1], poly)
-    st = bm.footprint_stats(grid[0], grid[1], poly, outline=bm._polygon(ring))
+    st = bm.footprint_stats(grid[0], grid[1], poly, outline=bm.ring_polygon(ring))
     return {"survey_m": None if hgt is None else round(hgt, 2), "survey_cells": cells,
             "roof_m": st["roof_m"], "ground_p5_m": st["ground_p5_m"],
             "ground_cells": st["ground_cells"], "roof_stats": st["roof_stats"]}
@@ -196,7 +196,7 @@ def _primary_heights(region: str, footprints: dict[str, list], provider: str | N
         logger.info("[survey_heights] %s: no survey provider covers it", region)
         return {}
     cache = load_cache(region)
-    todo = {k: bm._erode(bm._polygon(ring), bm.ERODE_M) for k, ring in footprints.items()
+    todo = {k: bm.erode_polygon(bm.ring_polygon(ring), bm.ERODE_M) for k, ring in footprints.items()
             if refresh or _stale(cache.get(k), provider, roof_stats)}
     fresh: dict[str, dict] = {}
     tiles = bm.tiles_for(todo, resolution_m=resolution_m,

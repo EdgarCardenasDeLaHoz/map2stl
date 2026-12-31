@@ -133,7 +133,7 @@ def osm_cache_key(north: float, south: float, east: float, west: float,
 # Array cache (.npz + .json sidecar)
 # ---------------------------------------------------------------------------
 
-def _array_dir(namespace: str) -> Path:
+def array_dir(namespace: str) -> Path:
     d = Path(CACHE_ROOT) / namespace
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -255,7 +255,7 @@ def write_array_cache(namespace: str, key: str,
     must stay bit-exact, integer faces). Both files are written atomically; the
     sidecar goes last, so its presence means the .npz beside it is complete.
     """
-    d = _array_dir(namespace)
+    d = array_dir(namespace)
     npz_path = d / f"{key}.npz"
     json_path = d / f"{key}.json"
     try:
@@ -280,7 +280,7 @@ def write_array_cache(namespace: str, key: str,
 
 def read_array_cache(namespace: str, key: str) -> tuple[dict[str, np.ndarray], dict] | None:
     """Return (arrays_dict, metadata) or None if not cached / stale."""
-    d = _array_dir(namespace)
+    d = array_dir(namespace)
     npz_path = d / f"{key}.npz"
     json_path = d / f"{key}.json"
     if not npz_path.exists():
@@ -411,7 +411,7 @@ def json_cache_key(namespace: str, *parts: Any) -> str:
 
 def write_json_cache(namespace: str, key: str, data: Any) -> None:
     """Save *data* as gzip-compressed JSON under ``CACHE_ROOT/namespace``."""
-    path = _array_dir(namespace) / f"{key}.json.gz"
+    path = array_dir(namespace) / f"{key}.json.gz"
     try:
         blob = gzip.compress(json.dumps(data).encode("utf-8"), compresslevel=6)
         atomic_write(path, lambda f: f.write(blob))

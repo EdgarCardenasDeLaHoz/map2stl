@@ -124,7 +124,7 @@ def test_depth_compute_background_without_gpu(env, monkeypatch):
     monkeypatch.setattr(res, "wait_for_gpu", lambda *a, **k: True)
     monkeypatch.setattr(res, "free_gpu_cache", lambda: None)
     seen = []
-    monkeypatch.setattr(de, "_depth_anything_raw",
+    monkeypatch.setattr(de, "depth_anything_raw",
                         lambda rgb, device="cpu": seen.append((rgb.shape, device)) or np.ones(rgb.shape[:2], "f4"))
     assert _post(base, "/api/depth/compute", {"photo": "p.png"})["state"] in ("running", "ready")
     assert _wait_state(base)["state"] == "ready"

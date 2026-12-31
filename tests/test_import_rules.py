@@ -12,7 +12,7 @@ FIRST_PARTY = OWN_PACKAGES + ("numpy2stl",)
 SKIP_IMPORTERS = ("skyline",)
 
 # Shrink-only: (importer, owner module, private name) rows still owed a public name.
-# numpy2stl rows go in step 3/4 (its own repo first); skyline/photo_label owner rows in step 2b.
+# numpy2stl rows go in step 3/4 (its own repo first).
 ALLOWED = {
     # numpy2stl (steps 3 and 4)
     ("city2stl/registration/align_edit.py", "numpy2stl.registration.align.metrics", "_tolerant_iou"),
@@ -20,41 +20,6 @@ ALLOWED = {
     ("geo2stl/hydrology.py", "numpy2stl.raster.burn", "_as_geojson_pairs"),
     ("tools/align_tool/export_align_data.py", "numpy2stl.raster.segment", "_adaptive_residual_threshold"),
     ("tools/align_tool/locate_buildings.py", "numpy2stl.raster.segment", "_adaptive_residual_threshold"),
-    # skyline / photo_label owners (step 2b)
-    ("app/server/core/city/skyline_runs.py", "skyline.region_data", "_load_site_seed_urls"),
-    ("app/server/core/city/skyline_runs.py", "skyline.streetview_io", "_parse_streetview_url"),
-    ("photo_label/depth.py", "skyline.depth_estimation", "_depth_anything_raw"),
-    ("photo_label/screen.py", "skyline._core.segmentation", "_ensure_label_map"),
-    ("photo_label/register.py", "skyline.camera_solver", "_cam_from_rt"),
-    ("photo_label/register.py", "skyline.camera_solver", "_enu"),
-    ("photo_label/register.py", "skyline.camera_solver", "_err"),
-    ("photo_label/register.py", "skyline.camera_solver", "_resid"),
-    ("photo_label/register.py", "skyline.camera_solver", "_rt"),
-    ("tools/photo_label/server.py", "photo_label.paths", "_guess_cache_path"),
-    ("tools/photo_label/server.py", "photo_label.paths", "_is_seed_strip"),
-    ("tools/photo_label/server.py", "photo_label.screening", "_screen_region"),
-    ("tools/photo_label/server.py", "photo_label.seeds", "_tag_candidates"),
-    ("tools/photo_label/server.py", "photo_label.solve", "_camera"),
-    ("tools/photo_label/terrain_solve.py", "skyline.camera_solver", "_cam"),
-    ("tools/photo_label/terrain_solve.py", "skyline.camera_solver", "_solve_terrain_once"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_CLAMP"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_NUM"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_clip_near"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_cyl_polys"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_num"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_prism_faces"),
-    ("tools/photo_label/terrain_solve.py", "skyline.photo_view", "_wrap_deg"),
-    # attribute form (`mod._name`), not in the Evidence table; owners outside 2a (needs a plan step)
-    ("app/server/core/city/benchmark_scores.py", "skyline.benchmark", "_erode"),
-    ("app/server/core/city/benchmark_scores.py", "skyline.benchmark", "_polygon"),
-    ("app/server/core/city/city_data.py", "city2stl.height.survey_fill", "_fetch_default"),
-    ("app/server/core/city/landmarks.py", "city2stl.landmarks", "_footprint_bbox"),
-    ("app/server/core/city/skyline_runs.py", "city2stl.resources", "_gpu_lock_fd"),
-    ("app/server/core/city/skyline_runs.py", "skyline.seed_selection", "_PROPOSALS_DIR"),
-    ("app/server/core/city/skyline_runs.py", "skyline.streetview_io", "_default_streetview_image_size"),
-    ("app/server/core/dem/tile_store.py", "geo2stl.tiles", "_tile_files"),
-    ("app/server/core/storage/cache.py", "geo2stl.cache", "_array_dir"),
-    ("photo_label/footprints.py", "skyline.photo_view", "_num"),
 }
 
 

@@ -81,13 +81,13 @@ def free_vram_gb(device: int = 0) -> float | None:
 #: Lock file shared by every process on the machine (home, not %TEMP%: the desktop app's
 #: sandbox redirects its temp folder, so its processes and the user's would not see one file).
 GPU_LOCK_PATH = Path.home() / ".cache" / "map2stl_gpu.lock"
-_gpu_lock_fd: int | None = None
+gpu_lock_fd: int | None = None
 
 
 def _try_gpu_lock() -> bool:
     """Take the machine-wide GPU lock without blocking; True when this process holds it."""
-    global _gpu_lock_fd
-    if _gpu_lock_fd is not None or os.environ.get("MAP2STL_GPU_LOCK", "").lower() == "off":
+    global gpu_lock_fd
+    if gpu_lock_fd is not None or os.environ.get("MAP2STL_GPU_LOCK", "").lower() == "off":
         return True
     from geo2stl.cache import try_lock_fd  # lazy: geo2stl.cache imports numpy (see scratch_guard)
     GPU_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -100,19 +100,19 @@ def _try_gpu_lock() -> bool:
     if not locked:
         os.close(fd)
         return False
-    _gpu_lock_fd = fd
+    gpu_lock_fd = fd
     return True
 
 
 def release_gpu_lock() -> None:
     """Let the next process have the GPU (called by :func:`free_gpu_cache`)."""
-    global _gpu_lock_fd
-    if _gpu_lock_fd is None:
+    global gpu_lock_fd
+    if gpu_lock_fd is None:
         return
     from geo2stl.cache import unlock_fd
-    unlock_fd(_gpu_lock_fd)
-    os.close(_gpu_lock_fd)
-    _gpu_lock_fd = None
+    unlock_fd(gpu_lock_fd)
+    os.close(gpu_lock_fd)
+    gpu_lock_fd = None
 
 
 def wait_for_gpu(need_gb: float, *, device: int = 0, poll_s: float = GPU_POLL_S,

@@ -120,7 +120,7 @@ def tag_sources(fc: dict) -> dict:
     for f in fc["features"]:
         pr = f["properties"]
         if "height_source" not in pr:
-            h, lv = pv._num(pr.get("height")), pv._num(pr.get("levels"))
+            h, lv = pv.parse_num(pr.get("height")), pv.parse_num(pr.get("levels"))
             pr["height_source"] = "osm_tag" if h and h > 0 else "osm_levels" if lv and lv > 0 else "default"
     return fc
 
@@ -211,7 +211,7 @@ def apply_heights(fc: dict, entries: list[dict]) -> int:
         published = max(pub) if pub else (max(mea) if mea else None)
         measured = max(mea) if mea else published
         src = pr.get("height_source") or "default"
-        drawn = pv._num(pr.get("height")) if src in ("osm_tag", "osm_levels") else None
+        drawn = pv.parse_num(pr.get("height")) if src in ("osm_tag", "osm_levels") else None
         if src != "osm_tag" and published:
             drawn, src = published, "published"
         if drawn is None:

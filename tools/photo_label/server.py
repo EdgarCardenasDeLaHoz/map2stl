@@ -154,9 +154,9 @@ from photo_label.paths import (  # noqa: E402,F401
     BadRequest,
     Conflict,
     NotFound,
-    _guess_cache_path,
-    _is_seed_strip,
     depth_path,
+    guess_cache_path,
+    is_seed_strip,
     label_path,
     photo_rel,
     safe_photo,
@@ -178,19 +178,19 @@ from photo_label.regions import (  # noqa: E402,F401
     build_regions,
     load_regions,
 )
-from photo_label.screening import _screen_region  # noqa: E402,F401
 from photo_label.screening import photos_screen as api_photos_screen  # noqa: E402
 from photo_label.screening import (  # noqa: E402
     photos_screen_state as api_photos_screen_state,
 )
+from photo_label.screening import screen_region  # noqa: E402,F401
 from photo_label.seeds import (  # noqa: E402,F401
     PANO_CAM_HEIGHT_M,
-    _tag_candidates,
     pano_seed,
     photo_focal_35mm,
     photo_hints,
+    tag_candidates,
 )
-from photo_label.solve import _camera, start_view  # noqa: E402,F401
+from photo_label.solve import build_camera, start_view  # noqa: E402,F401
 from photo_label.solve import project as api_project  # noqa: E402
 from photo_label.solve import register_candidates as api_register_candidates  # noqa: E402
 from photo_label.solve import register_step as api_register_step  # noqa: E402

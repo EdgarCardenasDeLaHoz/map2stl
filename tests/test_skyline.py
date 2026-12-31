@@ -14,7 +14,7 @@ from skyline._core.registration import (
 )
 from skyline._core.skyline import detect_building_silhouettes
 from skyline._core.types import BuildingRecord, RegisteredBuildingEstimate, Viewpoint
-from skyline.streetview_io import _parse_streetview_url
+from skyline.streetview_io import parse_streetview_url
 
 
 def _vp(heading: float = 0.0, fov: float = 80.0, w: int = 960, h: int = 540) -> Viewpoint:
@@ -50,7 +50,7 @@ class TestParseStreetviewUrl:
             "https://www.google.com/maps/place/X/@10.4069333,-75.5559,3a,75y,321.21h,95.81t/"
             "data=!3m8!1e1!3m6!1sCIHM0ogKEICAgIDagoD5Mg!2e10!3e11!6shttps:..."
         )
-        result = _parse_streetview_url(url)
+        result = parse_streetview_url(url)
         assert result is not None
         lat, lon, heading, fov, pitch, pano_id = result
         assert lat == pytest.approx(10.4069333)
@@ -62,19 +62,19 @@ class TestParseStreetviewUrl:
 
     def test_heading_normalized_to_0_360(self):
         url = "https://maps.google/@10,-75,3a,75y,720.5h,90t/"
-        result = _parse_streetview_url(url)
+        result = parse_streetview_url(url)
         assert result is not None
         assert result[2] == pytest.approx(0.5)
         assert result[5] is None  # no pano_id in this URL
 
     def test_query_string_fallback(self):
         url = "https://example.com/?lat=10.0&lon=-75.0&heading=42&fov=70&pitch=-3"
-        result = _parse_streetview_url(url)
+        result = parse_streetview_url(url)
         assert result == (10.0, -75.0, 42.0, 70.0, -3.0, None)
 
     def test_empty_returns_none(self):
-        assert _parse_streetview_url("") is None
-        assert _parse_streetview_url("   ") is None
+        assert parse_streetview_url("") is None
+        assert parse_streetview_url("   ") is None
 
 
 class TestProjectBuildingFrustumCull:

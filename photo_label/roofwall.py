@@ -105,7 +105,7 @@ def load_buildings(cam: dict, region: str = "granada"):
     dem = cfg.dem()
     if dem is None:
         raise RuntimeError("no DEM for region " + region)
-    r = pv.project_buildings(dem, cfg.footprints(), solve._camera(cam, int(cam["width"]), int(cam["height"])))
+    r = pv.project_buildings(dem, cfg.footprints(), solve.build_camera(cam, int(cam["width"]), int(cam["height"])))
     return [{"id": b["id"], "rings": b["contours"], "dist": b["dist_m"]} for b in r["buildings"]]
 
 

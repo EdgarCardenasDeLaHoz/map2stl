@@ -123,10 +123,10 @@ def preview(buildings: dict, osm_id: str, spec: dict | None) -> dict:
     if not own:
         raise lm.LandmarkError(f"no building with OSM id {osm_id!r} in the city data")
     overrides = resolve({osm_id: spec}, buildings) if spec else {}
-    n, s, e, w = lm._footprint_bbox(own, 0.0)
+    n, s, e, w = lm.footprint_bbox(own, 0.0)
     ext_m = max(*bbox_size_m({"north": n, "south": s, "east": e, "west": w}), 1.0)
     margin = max(0.15 * ext_m, 5.0)
-    n, s, e, w = lm._footprint_bbox(own, margin)
+    n, s, e, w = lm.footprint_bbox(own, margin)
     bbox = {"north": n, "south": s, "east": e, "west": w}
     lon_m, lat_m = bbox_size_m(bbox)
     px_m = min(max(max(lat_m, lon_m) / PREVIEW_PX[1], 0.25), max(lat_m, lon_m) / PREVIEW_PX[0])

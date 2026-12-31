@@ -333,7 +333,7 @@ def truth_gap(region: str, heights: Path) -> dict:
     _, buildings = bm.load_report(heights)
     cache = bm.load_truth_cache(region)
     missing = [b for b in buildings if b["key"] not in cache]
-    todo = {b["key"]: bm._erode(bm._polygon(b["footprint_lonlat"]), bm.ERODE_M) for b in missing}
+    todo = {b["key"]: bm.erode_polygon(bm.ring_polygon(b["footprint_lonlat"]), bm.ERODE_M) for b in missing}
     tiles = len(bm.tiles_for(todo)) if todo else 0
     return {"buildings": len(buildings), "missing": len(missing), "tile_fetches": tiles}
 

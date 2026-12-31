@@ -1,7 +1,7 @@
 """
 city2stl/height/service.py — Height-provider registry, selection and per-building merge.
 
-  - ``_REGISTRY`` / ``_PROVIDER_MAP``   the providers and the confidence /
+  - ``REGISTRY`` / ``PROVIDER_MAP``   the providers and the confidence /
                                         resolution the API reports for each
   - ``provider_infos(bbox)``           registry rows plus coverage for *bbox*
   - ``select_providers(bbox, names)``  requested providers, or all that cover *bbox*
@@ -60,7 +60,7 @@ class RegisteredProvider:
 # Ordering this table by confidence alone no longer decides who wins a pixel:
 # the merge scales confidence by `resolution_priority`, so a coarse source is
 # demoted for the per-building question however trustworthy it is in general.
-_REGISTRY: list[RegisteredProvider] = [
+REGISTRY: list[RegisteredProvider] = [
     RegisteredProvider(LiDAR3DEPProvider(),
                        confidence=0.82, resolution_m=30.0),
     RegisteredProvider(NDSMProvider(),
@@ -79,13 +79,13 @@ _REGISTRY: list[RegisteredProvider] = [
     RegisteredProvider(GHSLProvider(),          confidence=0.40, resolution_m=100.0),
 ]
 
-_ALL_PROVIDERS = [r.instance for r in _REGISTRY]
-_PROVIDER_MAP: dict[str, RegisteredProvider] = {r.name: r for r in _REGISTRY}
+_ALL_PROVIDERS = [r.instance for r in REGISTRY]
+PROVIDER_MAP: dict[str, RegisteredProvider] = {r.name: r for r in REGISTRY}
 
 
 def set_opentopo_api_key(key: str | None) -> None:
     """Give the OpenTopography-backed providers a new key without a restart."""
-    for r in _REGISTRY:
+    for r in REGISTRY:
         if isinstance(r.instance, (LiDAR3DEPProvider, NDSMProvider)):
             r.instance.api_key = key
 
@@ -98,16 +98,16 @@ def provider_infos(bbox):
             "confidence": r.confidence,
             "resolution_m": r.resolution_m,
         }
-        for r in _REGISTRY
+        for r in REGISTRY
     ]
 
 
 def select_providers(bbox, requested: list[str] | None = None):
     if requested:
-        providers = [_PROVIDER_MAP[name].instance for name in requested if name in _PROVIDER_MAP]
-        unknown = [name for name in requested if name not in _PROVIDER_MAP]
+        providers = [PROVIDER_MAP[name].instance for name in requested if name in PROVIDER_MAP]
+        unknown = [name for name in requested if name not in PROVIDER_MAP]
     else:
-        providers = [r.instance for r in _REGISTRY if r.instance.covers(bbox)]
+        providers = [r.instance for r in REGISTRY if r.instance.covers(bbox)]
         unknown = []
     return providers, unknown
 
@@ -145,7 +145,7 @@ def enhance_city_data(payload: dict[str, Any], north: float, south: float, east:
     if not _count_default(features):
         payload["height_enhancement"] = _measured_only(lidar, survey)
         return payload
-    # The provider list comes from `_REGISTRY` -- the same one `/api/height/*`
+    # The provider list comes from `REGISTRY` -- the same one `/api/height/*`
     # answers from -- and not from a tuple written out here. This function used
     # to name five providers explicitly, which meant every provider added after
     # it was written was invisible to the export path however prominently it
@@ -167,7 +167,7 @@ def enhance_city_data(payload: dict[str, Any], north: float, south: float, east:
         # Known-coarse sources are dropped before fetching, not after: the
         # nDSM and COP30-minus-SRTM downloads were ~2 min of a Breckenridge
         # enhancement whose result was then thrown away.
-        registered = _PROVIDER_MAP.get(provider.name)
+        registered = PROVIDER_MAP.get(provider.name)
         if registered is not None and registered.resolution_m > BUILDING_RESOLUTION_LIMIT_M:
             too_coarse.append(provider.name)
             continue

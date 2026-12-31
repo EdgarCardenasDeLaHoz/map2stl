@@ -42,7 +42,7 @@ run_region_pdf_report(region_name)                      region_pdf.py
   ├─ optional satellite footprint merge (F-SKY8)         satellite_footprints.py
   ├─ region satellite image (F-SKY10)                    satellite_image.py
   ├─ pano-coastline precompute (F-SKY11.1/13)            coastline_registration.py
-  ├─ parse seed URLs → SkylinePoint                      streetview_io.py::_parse_streetview_url
+  ├─ parse seed URLs → SkylinePoint                      streetview_io.py::parse_streetview_url
   ├─ auto-proposals (8 dirs × 3 standoffs)               seed_selection.py::_propose_standoff_locations
   ├─ auto-replace bad seeds                              seed_selection.py::_auto_replace_bad_seeds
   ├─ screen candidates (1-image probe + F-DET2 gate)     seed_selection.py::_screen_locations
@@ -69,7 +69,7 @@ run_region_pdf_report(region_name)                      region_pdf.py
 
 | Stage | What | Where |
 |---|---|---|
-| 1 | SegFormer inference, label map cached (the only learned step) | `_core/segmentation.py::_ensure_label_map` |
+| 1 | SegFormer inference, label map cached (the only learned step) | `_core/segmentation.py::ensure_label_map` |
 | 2 | Morphology, glass-tower hole-fill, water-only ground cap | `_core/segmentation.py::_neural_sky_and_building_masks` |
 | 3 | Skyline contour | `_core/skyline.py::detect_skyline_contour` |
 | 4 | Contour silhouettes (+ F-SKY7 local maxima) | `_core/skyline.py::detect_building_silhouettes` |

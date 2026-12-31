@@ -363,7 +363,7 @@ def _burn_stats(arr, transform, polys: dict, parts: set, q: Mapping | None = Non
     return out
 
 
-def _fetch_default(name: str, bbox, resolution_m: float):
+def fetch_default(name: str, bbox, resolution_m: float):
     from city2stl.height.providers.survey import ndsm_for_bbox
     return ndsm_for_bbox(name, bbox, resolution_m)
 
@@ -413,7 +413,7 @@ def fill_layer_heights(layers: dict, bbox, *,
     src = source_for(bbox)
     if src is None:
         return layers, None
-    fetch = fetch or _fetch_default
+    fetch = fetch or fetch_default
     per_layer = {n: {"defaults": sum(1 for k in polys if k[0] == n and k in fill_keys),
                      "filled": 0, "tag_replaced": 0} for n in feats}
     n_tag = len(polys) - len(fill_keys)

@@ -295,7 +295,7 @@ def label_priors(labels: list[dict], fc: dict | None) -> tuple[np.ndarray, np.nd
     return h0, inside
 
 
-def _cam(p, k_roll: bool, w: int, h: int, pano: bool = False):
+def camera_from_params(p, k_roll: bool, w: int, h: int, pano: bool = False):
     """The camera of solver parameters [lat, lon, elev, heading, pitch, f(, roll)]: a pinhole, or with
     `pano` a `pano_camera.PanoCamera` (heading = centre column, no roll)."""
     if pano:
@@ -336,14 +336,14 @@ def solve_terrain(dem, labels: list[dict], w: int, h: int, seed: dict | None = N
             t["off_dem"] = [i for i in range(len(labels)) if not on[i]]
             return t
     pri = label_priors(labels, footprints) if label_height == "prior" else None
-    flat = _solve_terrain_once(dem, labels, w, h, seed, n_start, False, pri, pano)
+    flat = solve_terrain_once(dem, labels, w, h, seed, n_start, False, pri, pano)
     if flat is None or pano or len(labels) < ROLL_MIN_LABELS:
         return flat
-    rolled = _solve_terrain_once(dem, labels, w, h, seed, n_start, True, pri)
+    rolled = solve_terrain_once(dem, labels, w, h, seed, n_start, True, pri)
     return rolled if rolled and rolled["median_px"] < ROLL_GAIN * flat["median_px"] else flat
 
 
-def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | None, n_start: int,
+def solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | None, n_start: int,
            roll: bool, priors: tuple[np.ndarray, np.ndarray] | None = None,
            pano: bool = False) -> dict | None:
     """One fit (see `solve_terrain`). `labels`: dicts with x, y, lat, lon, label[, osm_names]. `seed`: optional
@@ -385,7 +385,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
         return np.nan_to_num(r, nan=1e4)
 
     def resid(p):
-        r = resid_cam(_cam(p, roll, w, h, pano), split(p))
+        r = resid_cam(camera_from_params(p, roll, w, h, pano), split(p))
         if pri_w is None:
             return r
         return np.concatenate([r, pri_w * (p[nbase:] - h0[ni])])
@@ -416,7 +416,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
                         p = [la, lo, el, hd, pt, f] + ([0.0] if roll else [])
                         hs = hfix.copy()
                         hs[ni] = np.where(named[ni], 20.0, h0[ni])
-                        cam = _cam(p, roll, w, h, pano)
+                        cam = camera_from_params(p, roll, w, h, pano)
                         cand.append((float(np.median(np.abs(resid_cam(cam, hs)))), p))
     cand.sort(key=lambda c: c[0])
     starts, picked = [], []
@@ -449,7 +449,7 @@ def _solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | No
     if best is None:
         return None
     p = best[1].x
-    cam = _cam(p, roll, w, h, pano)
+    cam = camera_from_params(p, roll, w, h, pano)
     hs = split(p)
     x, y = cam.project_ll(lat, lon, zg + hs)
     px = np.hypot(x - xy[:, 0], y - xy[:, 1])
@@ -486,20 +486,20 @@ F_GRID = (0.80, 0.85, 0.90, 0.95, 1.0, 1.05, 1.10, 1.15, 1.20, 1.25)
 MIN_INLIERS = 12
 
 
-def _enu(cam: PinholeCamera, lat, lon, h):
+def enu_from_lla(cam: PinholeCamera, lat, lon, h):
     kx = M_PER_DEG_LAT * math.cos(math.radians(cam.lat))
     return np.stack([(np.asarray(lon, float) - cam.lon) * kx,
                      (np.asarray(lat, float) - cam.lat) * M_PER_DEG_LAT,
                      np.asarray(h, float) - cam.elev_m], axis=-1)
 
 
-def _rt(cam: PinholeCamera):
+def cam_rt(cam: PinholeCamera):
     right, up, fwd = cam.axes()
     r = np.stack([right, -up, fwd])
     return r, -r @ np.array([0.0, 0.0, cam.elev_m])
 
 
-def _cam_from_rt(r: np.ndarray, c: np.ndarray, base: PinholeCamera, f: float) -> PinholeCamera:
+def cam_from_rt(r: np.ndarray, c: np.ndarray, base: PinholeCamera, f: float) -> PinholeCamera:
     """Camera at ENU position ``c`` (origin at ``base``'s lat/lon) with world-to-camera rotation ``r``."""
     right, fwd = r[0], r[2]
     heading = math.degrees(math.atan2(fwd[0], fwd[1]))
@@ -513,13 +513,13 @@ def _cam_from_rt(r: np.ndarray, c: np.ndarray, base: PinholeCamera, f: float) ->
                    elev_m=float(c[2]), heading_deg=heading % 360.0, pitch_deg=pitch, roll_deg=roll, f_px=float(f))
 
 
-def _resid(cam: PinholeCamera, lat, lon, h, xy):
+def pixel_residuals(cam: PinholeCamera, lat, lon, h, xy):
     x, y = cam.project_ll(lat, lon, h)
     return np.concatenate([x - xy[:, 0], y - xy[:, 1]])
 
 
-def _err(cam: PinholeCamera, lat, lon, h, xy) -> np.ndarray:
-    r = _resid(cam, lat, lon, h, xy)
+def pixel_errors(cam: PinholeCamera, lat, lon, h, xy) -> np.ndarray:
+    r = pixel_residuals(cam, lat, lon, h, xy)
     n = len(xy)
     e = np.hypot(r[:n], r[n:])
     return np.where(np.isfinite(e), e, np.inf)
@@ -548,9 +548,9 @@ def solve_pnp(pts_photo, lla, cam0: PinholeCamera, *, weights=None, thresh_px: f
     good = np.isfinite(xy).all(1) & np.isfinite(lla).all(1)
     if good.sum() < MIN_INLIERS:
         return fail
-    pe = _enu(cam0, lla[:, 0], lla[:, 1], lla[:, 2])
+    pe = enu_from_lla(cam0, lla[:, 0], lla[:, 1], lla[:, 2])
     pe[:, 2] = lla[:, 2]                                  # absolute height; the camera sits at cam0.elev_m
-    r0, t0 = _rt(cam0)
+    r0, t0 = cam_rt(cam0)
     rv0, _ = cv2.Rodrigues(r0)
     cv2.setRNGSeed(seed)
     best = None
@@ -572,8 +572,8 @@ def solve_pnp(pts_photo, lla, cam0: PinholeCamera, *, weights=None, thresh_px: f
         except cv2.error:
             pass
         rm, _ = cv2.Rodrigues(rv)
-        cam = _cam_from_rt(rm, (-rm.T @ tv).ravel(), cam0, f)
-        e = _err(cam, lla[:, 0], lla[:, 1], lla[:, 2], xy)
+        cam = cam_from_rt(rm, (-rm.T @ tv).ravel(), cam0, f)
+        e = pixel_errors(cam, lla[:, 0], lla[:, 1], lla[:, 2], xy)
         e[~good] = np.inf
         inliers = e < thresh_px
         cnt = int(inliers.sum())
@@ -594,7 +594,7 @@ def solve_pnp(pts_photo, lla, cam0: PinholeCamera, *, weights=None, thresh_px: f
 
         def fun(p):
             c = replace(cam, **{nm: float(v) for nm, v in zip(names, p, strict=True)})
-            r = _resid(c, lla[sel, 0], lla[sel, 1], lla[sel, 2], xy[sel])
+            r = pixel_residuals(c, lla[sel, 0], lla[sel, 1], lla[sel, 2], xy[sel])
             m = len(sel)
             r = np.concatenate([r[:m] * w[sel], r[m:] * w[sel]])
             r = np.where(np.isfinite(r), r, 1e3)
@@ -605,7 +605,7 @@ def solve_pnp(pts_photo, lla, cam0: PinholeCamera, *, weights=None, thresh_px: f
 
     for _ in range(2):
         cam = refine(cam, inliers)
-        e = _err(cam, lla[:, 0], lla[:, 1], lla[:, 2], xy)
+        e = pixel_errors(cam, lla[:, 0], lla[:, 1], lla[:, 2], xy)
         e[~good] = np.inf
         inliers = e < thresh_px
         if inliers.sum() < MIN_INLIERS:

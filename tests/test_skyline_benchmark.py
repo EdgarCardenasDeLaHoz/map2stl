@@ -40,7 +40,7 @@ def test_footprint_stat_reads_roof_not_edges():
     arr, t, _ = _grid()
     _paint(arr, 50, 50, 30, 20, 42.0)
     _paint(arr, 80, 50, 5, 20, 120.0)  # a taller neighbour touching the east wall
-    poly = bm._erode(bm._polygon(_ring(50, 50, 30, 20)), bm.ERODE_M)
+    poly = bm.erode_polygon(bm.ring_polygon(_ring(50, 50, 30, 20)), bm.ERODE_M)
     h, cells = bm.footprint_stat(arr, t, poly)
     assert h == pytest.approx(42.0)
     assert cells > 400
@@ -49,7 +49,7 @@ def test_footprint_stat_reads_roof_not_edges():
 def test_footprint_stat_too_few_cells():
     arr, t, _ = _grid()
     arr[:] = np.nan
-    h, cells = bm.footprint_stat(arr, t, bm._polygon(_ring(50, 50, 30, 20)))
+    h, cells = bm.footprint_stat(arr, t, bm.ring_polygon(_ring(50, 50, 30, 20)))
     assert h is None and cells == 0
 
 
@@ -58,7 +58,7 @@ def test_footprint_stat_needs_half_the_footprint_covered():
     arr, t, _ = _grid()
     _paint(arr, 50, 50, 30, 20, 42.0)
     arr[:, 60:] = np.nan                        # east of x = 60 m: no survey
-    poly = bm._polygon(_ring(50, 50, 30, 20))
+    poly = bm.ring_polygon(_ring(50, 50, 30, 20))
     h, cells = bm.footprint_stat(arr, t, poly)
     assert h is None and cells > bm.MIN_CELLS   # enough cells, too small a share
     arr2, t2, _ = _grid()
@@ -69,8 +69,8 @@ def test_footprint_stat_needs_half_the_footprint_covered():
 
 
 def test_erode_keeps_tiny_footprints():
-    poly = bm._polygon(_ring(0, 0, 1.5, 1.5))
-    assert bm._erode(poly, 1.0).equals(poly)
+    poly = bm.ring_polygon(_ring(0, 0, 1.5, 1.5))
+    assert bm.erode_polygon(poly, 1.0).equals(poly)
 
 
 @pytest.mark.parametrize("s,t,status,truth", [
@@ -88,8 +88,8 @@ def test_classify(s, t, status, truth):
 
 
 def test_tiles_group_by_cell_and_cover_footprints():
-    polys = {"a": bm._polygon(_ring(0, 0, 10, 10)), "b": bm._polygon(_ring(30, 0, 10, 10)),
-             "c": bm._polygon(_ring(5000, 0, 10, 10))}
+    polys = {"a": bm.ring_polygon(_ring(0, 0, 10, 10)), "b": bm.ring_polygon(_ring(30, 0, 10, 10)),
+             "c": bm.ring_polygon(_ring(5000, 0, 10, 10))}
     tiles = bm.tiles_for(polys, tile_m=1000, pad_m=10)
     assert sorted(len(t.keys) for t in tiles) == [1, 2]
     for tile in tiles:
@@ -102,10 +102,10 @@ def test_tiles_group_by_cell_and_cover_footprints():
 def test_tiles_are_a_fixed_world_grid_on_the_cell_lattice():
     from city2stl.height.providers._survey import lonlat_grid
 
-    a = bm._polygon(_ring(0, 0, 10, 10))
+    a = bm.ring_polygon(_ring(0, 0, 10, 10))
     alone = bm.tiles_for({"a": a})
-    crowd = bm.tiles_for({"a": a, "b": bm._polygon(_ring(-200, 150, 40, 40)),
-                          "c": bm._polygon(_ring(250, -90, 20, 20))})
+    crowd = bm.tiles_for({"a": a, "b": bm.ring_polygon(_ring(-200, 150, 40, 40)),
+                          "c": bm.ring_polygon(_ring(250, -90, 20, 20))})
     tile_of_a = [t for t in crowd if "a" in t.keys]
     assert len(alone) == 1 and alone[0].bbox == tile_of_a[0].bbox   # same raster for "a"
     # exactly (tile + 2 pad) / res cells, so the cell size is the same fixed lattice
@@ -114,7 +114,7 @@ def test_tiles_are_a_fixed_world_grid_on_the_cell_lattice():
     assert (h, wd) == (side, side)
     assert abs(t.e) * bm.M_PER_DEG_LAT == pytest.approx(bm.RESOLUTION_M, rel=1e-6)
     # a footprint too big for its tile gets its own bbox, covering it
-    big = bm._polygon(_ring(-300, 0, 800, 50))
+    big = bm.ring_polygon(_ring(-300, 0, 800, 50))
     own = bm.tiles_for({"big": big})
     n, s, e, w = own[0].bbox
     minx, miny, maxx, maxy = big.bounds
@@ -813,7 +813,7 @@ def test_source_ndsm_merged_uses_the_fine_providers(monkeypatch):
                                                         fetch_heights=fetch),
                                resolution_m=res_m, confidence=0.6)
 
-    monkeypatch.setattr(service, "_REGISTRY", [prov("open_buildings", 20.0, 5.0),
+    monkeypatch.setattr(service, "REGISTRY", [prov("open_buildings", 20.0, 5.0),
                                                prov("wsf3d", 99.0, 90.0)])
     _, _, bbox = _grid(size_m=50)
     arr, _t = bm.source_ndsm("merged", bbox)

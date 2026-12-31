@@ -46,7 +46,7 @@ API::
     reading_from_pixels(height, presence, inside, tau, count=None) -> Reading | None
     GoogleOB25DProvider().fetch_heights(bbox, dim) -> HeightResult   # presence-masked height
 
-Not in ``service._REGISTRY``. The export merge is ranked on measurement, and this provider has
+Not in ``service.REGISTRY``. The export merge is ranked on measurement, and this provider has
 been measured only as a low-rise prior (``skyline/lowrise_prior.py``, removed 2026-10-28).
 """
 
@@ -556,7 +556,7 @@ class _Opened:
 
 class GoogleOB25DProvider:
     """Presence-masked Google 2.5D heights on the request grid (mean of the 0.5 m pixels with
-    presence >= ``DEFAULT_TAU`` in each output cell). Not registered in ``service._REGISTRY``."""
+    presence >= ``DEFAULT_TAU`` in each output cell). Not registered in ``service.REGISTRY``."""
 
     name = NAMESPACE
 

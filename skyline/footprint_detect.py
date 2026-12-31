@@ -86,7 +86,7 @@ class PanoPose:
 
 def _stitch_labels(views: list[dict], fov_deg: float, step_deg: float) -> np.ndarray:
     """ADE20K label maps of the spin views, cropped and stitched like ``stitch_pano_views``."""
-    from ._core.segmentation import _ensure_label_map
+    from ._core.segmentation import ensure_label_map
 
     vs = sorted(views, key=lambda v: float(v["geo_heading"]))
     h, w = vs[0]["image"].shape[:2]
@@ -97,7 +97,7 @@ def _stitch_labels(views: list[dict], fov_deg: float, step_deg: float) -> np.nda
     for v in vs:
         if v["image"].shape[0] != h:
             continue
-        lm = _ensure_label_map(v["image"])
+        lm = ensure_label_map(v["image"])
         crops.append(np.full((h, x1 - x0), -1, np.int16) if lm is None
                      else np.asarray(lm[:, x0:x1], np.int16))
     return np.concatenate(crops, axis=1)
@@ -113,13 +113,13 @@ def load_seed_pano(region: str, seed_name: str, step_deg: float = 30.0,
     from pathlib import Path
 
     from ._pano.capture import _capture_pano_views
-    from .region_data import _load_site_seed_urls
+    from .region_data import load_site_seed_urls
     from .region_types import SkylinePoint
-    from .streetview_io import _parse_streetview_url, _resolve_api_key
+    from .streetview_io import _resolve_api_key, parse_streetview_url
 
-    urls = _load_site_seed_urls(region)
+    urls = load_site_seed_urls(region)
     idx = int(seed_name.split("_")[1]) - 1
-    lat, lon, heading, fov, pitch, pano_id = _parse_streetview_url(urls[idx])
+    lat, lon, heading, fov, pitch, pano_id = parse_streetview_url(urls[idx])
     # Resolve exactly as ``_pano/orchestrator.py`` does: the cache pins the snapped position
     # and the API-form pano id (a URL's ``CIHM0og...`` Photo Sphere id resolves to
     # ``CAoSF0...``). The pipeline then captures with that id and, the ids differing, not as a

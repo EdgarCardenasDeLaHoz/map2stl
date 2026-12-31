@@ -11,9 +11,9 @@ from .footprints import name_at
 from .paths import (
     Conflict,
     _is_seed_frame,
-    _is_seed_strip,
     flags_path,
     image_size,
+    is_seed_strip,
     label_path,
     photo_files,
     photo_rel,
@@ -58,7 +58,7 @@ def list_photos(cfg: Config, include_bad: bool = False) -> list[dict]:
         except Exception:  # noqa: BLE001 - an unreadable image is just not listed
             continue
         out.append({"path": rel, "w": w, "h": h, **({"bad": True} if bad else {}),
-                    **({"projection": "pano_cylindrical"} if _is_seed_strip(p) else {})})
+                    **({"projection": "pano_cylindrical"} if is_seed_strip(p) else {})})
     return out
 
 
@@ -149,7 +149,7 @@ def save_labels(cfg: Config, body: dict) -> dict:
     cam = body.get("camera")
     if isinstance(cam, dict) and (cam.get("column_only") or cam.get("elev_m") is None):
         body, cam = {k: v for k, v in body.items() if k != "camera"}, None   # a column-only pose is not a camera
-    is_pano = _is_seed_strip(photo) or (isinstance(cam, dict) and cam.get("projection") == "pano_cylindrical")
+    is_pano = is_seed_strip(photo) or (isinstance(cam, dict) and cam.get("projection") == "pano_cylindrical")
     doc = {"region": cfg.region, "file": rel, "image_px": [int(w), int(h)],
            "projection": "pano_cylindrical" if is_pano else "pinhole", "labels": labels}
     p = label_path(cfg, rel)

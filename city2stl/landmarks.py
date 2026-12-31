@@ -369,7 +369,7 @@ def load_mesh(path: str | Path):
     return mesh
 
 
-def _footprint_bbox(features: list[dict], margin_m: float) -> tuple[float, float, float, float]:
+def footprint_bbox(features: list[dict], margin_m: float) -> tuple[float, float, float, float]:
     geoms = [shapely.geometry.shape(f["geometry"]) for f in features if f.get("geometry")]
     w, s, e, n = shapely.total_bounds(np.asarray(geoms, dtype=object))
     dlat = margin_m / M_PER_DEG_SPHERE
@@ -437,7 +437,7 @@ def _resolve_ndsm(oid: str, spec: dict, feats: list[dict], fetch) -> LandmarkOve
     from city2stl.height.providers import survey
 
     fetch = fetch or survey.ndsm_for_bbox
-    bbox = _footprint_bbox(feats, NDSM_MARGIN_M)
+    bbox = footprint_bbox(feats, NDSM_MARGIN_M)
     provider = str(spec.get("provider") or "auto")
     names = ([p["name"] for p in survey.available_for_bbox(bbox) if p["available"]]
              if provider == "auto" else [provider])

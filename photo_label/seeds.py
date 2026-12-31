@@ -12,7 +12,7 @@ from pathlib import Path
 from skyline.pano_camera import f_px_of_fov, frame_pose_parts, pose_elevation
 
 from .latlon import bearing_deg, dist_m
-from .paths import SKYLINE_REPORTS, _is_seed_strip, _read_json, image_size
+from .paths import SKYLINE_REPORTS, _read_json, image_size, is_seed_strip
 
 
 def _auto_pose():
@@ -116,7 +116,7 @@ HEADING_BONUS = 0.85   # score multiplier (score = mean row error px, lower is b
 SEED_MATCH_M = 600.0
 
 
-def _tag_candidates(cands: list[dict], seeds: list[tuple[float, float, str, str]]) -> None:
+def tag_candidates(cands: list[dict], seeds: list[tuple[float, float, str, str]]) -> None:
     """Set `source` and `label` on each candidate (dicts with lat, lon, source from auto_pose, best
     first): the nearest seed (lat, lon, source, label) within SEED_MATCH_M names it; a candidate
     from the DEM-grid search is "grid" / "Skyline search #n" (n counts grid candidates)."""
@@ -229,7 +229,7 @@ def pano_seed(photo_path, cfg) -> dict | None:
     photo = Path(photo_path)
     try:
         if (photo.parent / "views.json").is_file() and photo.parent.parent.name == "03_seeds":
-            if _is_seed_strip(photo):
+            if is_seed_strip(photo):
                 return _seed_strip_pose(photo, cfg)
             return _seed_frame_pose(photo, cfg)
         if (photo.parent / "manifest.json").is_file() or (photo.parent.parent / "manifest.json").is_file():
@@ -300,7 +300,7 @@ def skyline_pairs(photo_path, cfg) -> list[dict]:
 
     from skyline import pano_camera
     photo = Path(photo_path)
-    if not _is_seed_strip(photo):
+    if not is_seed_strip(photo):
         return []
     d = photo.parent
     try:

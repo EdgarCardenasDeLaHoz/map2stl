@@ -20,13 +20,13 @@ from .benchmark_geometry import (
     ERODE_M,
     RESOLUTION_M,
     STAT_VERSION,
-    _erode,
     _grid_dim,
-    _polygon,
+    erode_polygon,
     footprint_key,
     footprint_stat,
     footprint_stats,
     region_key,
+    ring_polygon,
     tiles_for,
 )
 
@@ -220,7 +220,7 @@ def footprint_truth(region: str, footprints: dict[str, list], survey_provider: s
     running tiles finish.
     """
     cache = load_truth_cache(region)
-    todo = {k: _erode(_polygon(ring), ERODE_M) for k, ring in footprints.items()
+    todo = {k: erode_polygon(ring_polygon(ring), ERODE_M) for k, ring in footprints.items()
             if refresh or k not in cache}
     fresh: dict[str, dict] = {}
     part = (lambda p: survey_part(survey_provider, p)) if survey_provider else None
@@ -256,7 +256,7 @@ def footprint_truth(region: str, footprints: dict[str, list], survey_provider: s
                 rec[f"{src}_cells"] = cells
             g = grids.get("survey")
             if g is not None:  # the stored roof statistics of the survey side (item 1)
-                st = footprint_stats(g[0], g[1], todo[k], outline=_polygon(footprints[k]))
+                st = footprint_stats(g[0], g[1], todo[k], outline=ring_polygon(footprints[k]))
                 rec.update(survey_roof_m=st["roof_m"], survey_ground_p5_m=st["ground_p5_m"],
                            roof_stats=st["roof_stats"])
             rec["status"], truth_m = classify(rec["survey_m"], rec["tiles_m"])

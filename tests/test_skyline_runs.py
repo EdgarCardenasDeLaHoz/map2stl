@@ -79,7 +79,7 @@ def test_spin_params_match_what_the_pipeline_sends(monkeypatch, tmp_path):
     keys = []
     real = sv.image_cache_key
     monkeypatch.setattr(sv, "image_cache_key", lambda p: keys.append(p) or real(p))
-    w, h = sv._default_streetview_image_size()
+    w, h = sv.default_streetview_image_size()
     for pano in ("abc", None):
         keys.clear()
         sv._streetview_image("k", 1.5, 2.5, 30.0, fov=80.0, pitch=0.0, pano_id=pano,
