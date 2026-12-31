@@ -21,6 +21,7 @@ import hashlib
 import io
 import logging
 import math
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -28,7 +29,7 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
-from geo2stl.errors import TooLargeError
+from geo2stl.errors import TooLargeError, UpstreamError
 from geo2stl.geo import M_PER_DEG_LAT
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2
 from geo2stl.raster import _fit_shape
@@ -52,9 +53,19 @@ TILE_DEG = 1
 COARSE_CELL_M = 90.0
 _TIMEOUT_S = 20
 MAX_WORKERS = 16
+#: A tile read that fails (truncated body, dropped connection) is retried on a fresh dataset handle
+#: this many times, after these pauses (seconds), before the fetch fails.
+TILE_RETRIES = 2
+RETRY_BACKOFF_S = (1.0, 3.0)
+_sleep = time.sleep   # seam: tests do not wait
 MAX_TILES = 1500   # ~ 40 x 40 degrees; above this the caller falls back (geo2stl.dem._fetch_copernicus_aws)
 #: Version of the grid on disk; bump when the resampling or stitching changes.
 CACHE_VERSION = 2   # 2: tiles withheld from GLO-30 read from GLO-90 (v1 cached them flat)
+
+
+class TileReadError(RuntimeError, UpstreamError):
+    """A tile could not be read after its retries (names the tile); never a silent zero tile."""
+    http_status = 502
 
 
 class TooManyTiles(ValueError, TooLargeError):
@@ -157,6 +168,30 @@ def _read_block(lat0, lon0, bucket, bounds, shape) -> np.ndarray:
                        boundless=True, fill_value=0).astype(np.float32)
 
 
+def _read_block_retrying(lat0, lon0, bucket, bounds, shape) -> np.ndarray:
+    """:func:`_read_block` with up to ``TILE_RETRIES`` more tries on a read error.
+
+    S3 under 16 parallel readers sometimes truncates a body ("TIFFFillTile: got 82846 bytes,
+    expected 160488") or drops a connection; one such tile used to fail a 3-minute request that
+    then succeeded on a second go. Each try opens a new dataset. Refusals by the network guard
+    are not read errors and propagate at once.
+    """
+    from rasterio.errors import RasterioError  # lazy: optional rasterio
+
+    for attempt in range(TILE_RETRIES + 1):
+        try:
+            return _read_block(lat0, lon0, bucket, bounds, shape)
+        except (OSError, RasterioError) as exc:
+            name = tile_name(lat0, lon0)
+            if attempt >= TILE_RETRIES:
+                raise TileReadError(
+                    f"Copernicus tile {name} ({bucket}) failed after {attempt + 1} tries: {exc}") from exc
+            logger.warning("Copernicus tile %s read failed (%s); retry %d/%d",
+                           name, exc, attempt + 1, TILE_RETRIES)
+            _sleep(RETRY_BACKOFF_S[min(attempt, len(RETRY_BACKOFF_S) - 1)])
+    raise AssertionError("unreachable")  # pragma: no cover
+
+
 def _read_tile(lat0, lon0, bucket, bounds, shape):
     """One tile's block, or None when the tile is not published (open sea).
 
@@ -165,9 +200,9 @@ def _read_tile(lat0, lon0, bucket, bounds, shape):
     before it is taken for open sea.
     """
     if _tile_exists(lat0, lon0, bucket):
-        return _read_block(lat0, lon0, bucket, bounds, shape)
+        return _read_block_retrying(lat0, lon0, bucket, bounds, shape)
     if bucket == "30m" and _tile_exists(lat0, lon0, "90m"):
-        return _read_block(lat0, lon0, "90m", bounds, shape)
+        return _read_block_retrying(lat0, lon0, "90m", bounds, shape)
     return None
 
 
