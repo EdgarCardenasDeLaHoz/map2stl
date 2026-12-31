@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 def make_dem_payload(im: np.ndarray, west, south, east, north,
-                     show_sat: bool, upscale_dim: int = None) -> dict:
+                     show_sat: bool, upscale_dim: int | None = None) -> dict:
     """
     Build the standard DEM response dict from a numpy array.
 

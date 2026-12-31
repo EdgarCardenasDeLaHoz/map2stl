@@ -15,11 +15,21 @@ Counted 2026-12-30 on the working tree (single-line `def` grep, so multi-line si
 | `app` | 89 | 21.9k | 851 | 523 |
 | `tools` | 50 | 16.9k | 391 | 179 |
 
-- **Error counts are not known today**: pyright is not installed, and this plan does not guess them. Step 1 measures them per package and records them here.
+- **Error counts: measured in step 1, see below.**
 - Lint today: `ruff.toml` (E, W, F, I, B, UP), run on staged files by `.githooks/pre-commit`. `.githooks/pre-push` runs pytest on a clean worktree checkout and, in the background, `npx vitest run` and `npx eslint app/client/static/js`; ruff is not in pre-push.
 - `package.json` devDependencies already carry `typescript`, `vitest`, `eslint`; `node_modules/` is installed and junctioned into the pre-push checkout.
 - `numpy2stl` is a sibling repo (`../numpy2stl`) with its own history: out of scope here; it can copy this setup later in its own plan.
 - `skyline` and `photo_label` become top-level packages ([F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md), [F-PHOTOLABEL](../done/F-PHOTOLABEL-out-of-city2stl.md)); research code, excluded until a later pass.
+
+### Measured pyright errors (step 1, 2026-12-31, pyright 1.1.414, basic, venv `~/.venvs/map2stl`)
+
+| Package | Errors | Top rules |
+|---|---|---|
+| `geo2stl` | 73 (68 after step 2) | ArgumentType 43, AttributeAccessIssue 10, GeneralTypeIssues 9 |
+| `city2stl` | 322 | ArgumentType 118, OptionalSubscript 54, CallIssue 38, AttributeAccessIssue 31 |
+| `app` (whole) | 635 | ArgumentType 252, AttributeAccessIssue 252, ReturnType 47 |
+| `tools` | 186 | ArgumentType 51, AttributeAccessIssue 42, OptionalMemberAccess 23 |
+| `app/server/core` alone | 709 | UndefinedVariable 539 (more than all of `app`: re-measure in step 5 before trusting) |
 
 ## Decision
 

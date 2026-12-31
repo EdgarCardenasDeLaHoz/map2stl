@@ -59,7 +59,7 @@ CACHE_VERSION = 2   # 2: tiles withheld from GLO-30 read from GLO-90 (v1 cached 
 class TooManyTiles(ValueError):
     """The box needs more than MAX_TILES one-degree tiles (the caller uses a coarser model)."""
 
-    def __init__(self, n_tiles: int, max_tiles: int = None):
+    def __init__(self, n_tiles: int, max_tiles: int | None = None):
         self.n_tiles = n_tiles
         self.max_tiles = MAX_TILES if max_tiles is None else max_tiles
         super().__init__(

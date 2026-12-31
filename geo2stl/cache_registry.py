@@ -51,7 +51,7 @@ class CacheSpec:
         return bool(self.location) and self.location[0] in "~$"
 
 
-def _ttl(name, owner, kind, days, description, *, cap=DEFAULT_MAX_ENTRIES, prune=TTL_CAP,
+def _ttl(name, owner, kind, days, description, *, cap: int | None = DEFAULT_MAX_ENTRIES, prune=TTL_CAP,
          bbox_clear=False, bbox_format=None, location=None):
     return CacheSpec(name, owner, kind, days * _DAY, cap, prune, bbox_clear, bbox_format,
                      location, description)
