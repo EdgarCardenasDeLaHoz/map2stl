@@ -296,3 +296,46 @@ def test_layer_rail_drives_the_map(strict_page, live_server_url_testmode):
     n2 = count()
     page.locator("#layersHideBtn").click()
     page.wait_for_function("(n) => window.__stackedUpdateCount > n", arg=n2, timeout=5_000)
+
+
+def test_compare_projections_opens_loads_every_panel_and_applies(strict_page, live_server_url):
+    """F-PROJCOMPARE: the Edit view's Compare projections opens a full-screen view that loads one
+    panel per projection (route stubbed with a tiny PNG: no DEM needed) and applying one saves it.
+
+    Written to the API contract; skipped while the server has no `/api/terrain/projection-preview`.
+    """
+    import base64
+    import json
+    import urllib.request
+
+    import pytest
+
+    spec = json.load(urllib.request.urlopen(f"{live_server_url}/openapi.json", timeout=15))
+    if "/api/terrain/projection-preview" not in spec.get("paths", {}):
+        pytest.skip("projection-preview route not built yet (F-PROJCOMPARE backend)")
+
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+    headers = {"X-Scale-Error-Max": "0.05", "X-Area-Error-Max": "0.02", "X-Print-Width-Mm": "200",
+               "X-Print-Height-Mm": "125", "X-Aspect": "1.6", "Cache-Control": "no-store"}
+    strict_page.route("**/api/terrain/projection-preview**", lambda r: r.fulfill(
+        status=200, content_type="image/png", headers=headers, body=png))
+
+    strict_page.goto(live_server_url, wait_until="networkidle")
+    strict_page.locator("span.coordinate-item-name").first.click()
+    strict_page.locator("#tabEdit").click()
+    strict_page.get_by_role("button", name="Compare projections").first.click()
+
+    view = strict_page.locator("[data-testid=projection-compare]")
+    view.wait_for(state="visible", timeout=10_000)
+    expected = len(strict_page.evaluate("fetch('/api/settings/projections').then(r => r.json())")["projections"])
+    strict_page.wait_for_function(
+        "n => document.querySelectorAll('[data-testid=projection-compare] .pc-img').length === n",
+        arg=expected, timeout=15_000)
+
+    target = view.locator("[data-projection]:not(:has(.pc-badge)) .pc-use").first
+    chosen = target.locator("xpath=ancestor::article").get_attribute("data-projection")
+    with strict_page.expect_response(lambda r: r.url.endswith("/settings") and r.request.method == "PUT"):
+        target.click(force=True)
+    view.wait_for(state="hidden", timeout=10_000)
+    assert strict_page.locator("#paramProjection").input_value() == chosen

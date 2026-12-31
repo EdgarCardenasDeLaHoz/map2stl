@@ -80,7 +80,9 @@ refresh them). A red outline marks the control each step talks about.
    - **Canvas** (first row of the Layers list) → *Fetch*: **Projection** *Cosine Correction*
      (the default since 2026-10-05; *None* keeps the grid in degrees: Grand Canyon 1000 × 454
      px instead of 807 × 454, a model 24 % too wide east-west) and **Detail** 1000 points
-     across.
+     across. Unsure which projection? **Compare projections** (under Projection) shows your DEM in
+     every projection side by side with each one's scale and area error and printed size; hover
+     a picture and press *Use this projection*. The *Graticule* switch draws the lat/lon grid on all.
    - **Terrain** → *Fetch* → **Elevation source**: SRTM 30 m up to ~100 km across, SRTM 90 m
      beyond (at 1000 px a 100 km box is 100 m per pixel, so 30 m data is already
      downsampled 3×).

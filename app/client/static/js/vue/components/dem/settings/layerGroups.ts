@@ -104,6 +104,8 @@ export const GROUPS: Record<string, LayerGroups> = {
     fetch: [
       { kind: 'select', label: 'Projection', icon: '🌐', color: '#0a84ff', id: 'paramProjection',
         hint: 'Shapes the map and the print, every layer' },
+      { kind: 'button', label: 'Compare projections', icon: '◫', color: '#0a84ff', click: 'projectionCompareBtn',
+        hint: 'See the DEM in every projection, side by side' },
       { kind: 'number', label: 'Detail', icon: '▦', color: '#30a46c', id: 'paramDim', unit: 'px',
         min: 50, max: 2000, step: 50, hint: 'Points across; every layer follows it' },
       { kind: 'switch', label: 'Reload all layers after a Detail change', icon: '↻', color: '#636366', id: 'autoReloadLayers',
