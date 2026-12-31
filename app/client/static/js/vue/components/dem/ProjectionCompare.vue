@@ -209,7 +209,7 @@ onBeforeUnmount(stop);
 .pc-card:hover, .pc-card:focus-within { border-color: #0a84ff; }
 .pc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
 .pc-name { font-weight: 700; font-size: 15px; }
-.pc-badge { background: #0a84ff; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.pc-badge { background: #0a64d6; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
 .pc-same { font-size: 12px; color: #a1a1a6; }
 .pc-desc { font-size: 12px; color: #a1a1a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-view { position: relative; background: #1e1e1e; border-radius: 10px; height: 230px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -219,7 +219,7 @@ onBeforeUnmount(stop);
 .pc-grat polyline { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .pc-skeleton, .pc-error { font-size: 13px; color: #a1a1a6; padding: 16px; text-align: center; }
 .pc-error { color: #ff7a70; }
-.pc-use { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #0a84ff; color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.pc-use { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #0a64d6; color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
 .pc-view:hover .pc-use, .pc-use:focus-visible { opacity: 1; }
 .pc-use:disabled { cursor: wait; }
 .pc-stats { margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 3px; font-size: 12px; }

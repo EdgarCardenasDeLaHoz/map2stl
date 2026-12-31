@@ -11,6 +11,7 @@ Three kinds of screen:
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -96,10 +97,18 @@ SCREENS: list[tuple[str, str, str]] = [
     ("dialog-keys", "help", "Keys & data folders"),
     ("dialog-tags", "help", "Region tags"),
     ("dialog-diagnostics", "help", "Diagnostics"),
+    ("edit-compare-projections", "compare", "#tabEdit"),   # the full-screen Compare projections view
     *[(e[0], "settings", e[0]) for e in SETTINGS],
 ]
 SCREEN_IDS = [s[0] for s in SCREENS]
 SETTINGS_IDS = [e[0] for e in SETTINGS]
+
+
+_COMPARE_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+_COMPARE_HEADERS = {"X-Scale-Error-Max": "0.05", "X-Area-Error-Max": "0.02", "X-Print-Width-Mm": "200",
+                    "X-Print-Height-Mm": "125", "X-Aspect": "1.6", "Cache-Control": "no-store"}
+_STEPS = {"edit-compare-projections": ("edit", [("layer", "canvas"), ("tab", "fetch"), ("compare",)])}
 
 
 def _run_step(page, tab: str, step: tuple) -> None:
@@ -130,6 +139,12 @@ def _run_step(page, tab: str, step: tuple) -> None:
     elif action == "editor":
         page.evaluate("() => document.querySelector('.coordinate-item-edit').click()")
         page.locator("#sidebarEditView").wait_for(state="visible")
+    elif action == "compare":
+        # The preview route is stubbed with a flat PNG (no DEM is loaded in the test server).
+        page.route("**/api/terrain/projection-preview**", lambda r: r.fulfill(
+            status=200, content_type="image/png", headers=_COMPARE_HEADERS, body=_COMPARE_PNG))
+        page.locator("#demRightPanel").get_by_role("button", name="Compare projections").click()
+        page.locator("[data-testid=projection-compare] .pc-img").last.wait_for(timeout=15_000)
     elif action == "notes":
         page.locator("#sbNotesToggle").click()
     else:
@@ -141,7 +156,10 @@ def open_screen(page, base_url: str, screen_id: str) -> None:
     """Load the app fresh, then walk to *screen_id* and let it settle."""
     kind, target = next((k, t) for i, k, t in SCREENS if i == screen_id)
     region_name, steps = None, []
-    if kind == "settings":
+    if kind == "compare":
+        _, steps = _STEPS[screen_id]
+        kind, target = "tab", TAB_BTN["edit"]
+    elif kind == "settings":
         _, tab, region_name, steps = _SETTINGS_BY_ID[screen_id]
         kind, target = "tab", TAB_BTN[tab]
     page.set_viewport_size(VIEWPORT)
@@ -183,7 +201,7 @@ def open_screen(page, base_url: str, screen_id: str) -> None:
             raise
     page.wait_for_timeout(800)
     for step in steps:
-        _run_step(page, _SETTINGS_BY_ID[screen_id][1], step)
+        _run_step(page, _STEPS[screen_id][0] if screen_id in _STEPS else _SETTINGS_BY_ID[screen_id][1], step)
     if steps:  # the Edit panel adds its sampling readout and Reload button a moment after a layer opens
         page.wait_for_timeout(1500)
     page.mouse.move(0, 0)

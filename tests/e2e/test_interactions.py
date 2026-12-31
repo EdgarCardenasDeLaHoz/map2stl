@@ -313,7 +313,12 @@ def test_compare_projections_opens_loads_every_panel_and_applies(strict_page, li
     strict_page.goto(live_server_url, wait_until="networkidle")
     strict_page.locator("span.coordinate-item-name").first.click()
     strict_page.locator("#tabEdit").click()
-    strict_page.get_by_role("button", name="Compare projections").first.click()
+    # The button is the row under Projection, in Canvas -> Fetch (opened the way a user does).
+    strict_page.evaluate("document.querySelector(\"#editLayersPanel [data-layer='canvas']\").click()")
+    strict_page.evaluate(
+        "() => [...document.querySelectorAll('#demRightPanel .ls-tab')]"
+        ".find(e => e.textContent.trim() === 'Fetch')?.click()")
+    strict_page.locator("#demRightPanel").get_by_role("button", name="Compare projections").click()
 
     view = strict_page.locator("[data-testid=projection-compare]")
     view.wait_for(state="visible", timeout=10_000)
