@@ -24,7 +24,6 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-TASKS](active/F-TASKS-small-task-cleanups.md) | approved 2026-12-30 | batch 14 |
 | [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) | approved 2026-12-30 (reverses F-FE1 "not pursued"; component-test devDependencies approved) | guard, conventions, happy-dom env; batch 19 |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
-| [F-PYRIGHT](active/F-PYRIGHT-static-types.md) | approved 2026-12-30 | `pyright` npm install (user), then baselines from `geo2stl` |
 | [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
 | [F-BBOX](active/F-BBOX-one-bbox-type.md) | planned | see plan |
 | [F-ERRORS](active/F-ERRORS-explicit-errors.md) | approved 2026-12-30 | `Map2stlError` hierarchy, one handler, broad-except audit |

@@ -5,14 +5,11 @@ from __future__ import annotations
 import logging
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Self
 
 from ._constants import (
     _MAP2STL_DIR,
 )
-
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -37,7 +34,7 @@ class _ExportMixin:
             "label_text": e.get("label_text") or self.region_name or "terrain",
         }
 
-    def export_puzzle(self, timeout: float = 1800.0) -> TerrainSession:
+    def export_puzzle(self, timeout: float = 1800.0) -> Self:
         """Export the terrain as interlocking jigsaw pieces; saves the zip to output/.
 
         The zip holds one OBJ per piece and a 3MF of all pieces (the server's
@@ -111,7 +108,7 @@ class _ExportMixin:
         return data
 
     def composite_city_raster(self, width: int | None = None,
-                              height: int | None = None) -> TerrainSession:
+                              height: int | None = None) -> Self:
         """POST /api/composite/city-raster — rasterize OSM city data from disk cache.
 
         Faster than fetch_cities() + cities/raster because it reads the OSM cache
@@ -169,7 +166,7 @@ class _ExportMixin:
         logger.info(f"City cache: {'hit ✓' if cached else 'miss'}")
         return cached
 
-    def rasterize_city(self) -> TerrainSession:
+    def rasterize_city(self) -> Self:
         """POST /api/cities/raster — burn OSM features onto a height-delta grid.
 
         Unlike composite_city_raster() which returns separate per-layer arrays,

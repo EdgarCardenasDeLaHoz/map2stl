@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import Self
 
 import numpy as np
 
@@ -17,9 +17,6 @@ from city2stl.height.providers.wsf3d import WSF3DProvider
 from city2stl.heights import enhance_buildings_with_raster
 from geo2stl.opentopo import get_api_key
 
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
-
 logger = logging.getLogger("app.session.terrain_session")
 
 
@@ -31,7 +28,7 @@ class _HeightsMixin:
     def fetch_building_heights(
         self,
         providers: list[str] | None = None,
-    ) -> TerrainSession:
+    ) -> Self:
         """Fetch building heights from multiple data sources and merge.
 
         Runs locally (no server round-trip) — each provider downloads its
@@ -137,7 +134,7 @@ class _HeightsMixin:
         self,
         providers: list[str] | None = None,
         source_name: str | None = None,
-    ) -> TerrainSession:
+    ) -> Self:
         """Apply inferred building heights to the cached OSM building GeoJSON.
 
         Convenience wrapper that:

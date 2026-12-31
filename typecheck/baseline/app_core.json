@@ -1,0 +1,650 @@
+[
+ {
+  "file": "app/server/core/city/benchmark_scores.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"get\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/benchmark_scores.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[Unknown, Polygon | BaseGeometry]\" cannot be assigned to parameter \"polys\" of type \"dict[str, object]\" in function \"tiles_for\"\n\u00c2\u00a0\u00c2\u00a0\"dict[Unknown, Polygon | BaseGeometry]\" is not assignable to \"dict[str, object]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_VT@dict\" is invariant, but \"Polygon | BaseGeometry\" is not the same as \"object\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Consider switching from \"dict\" to \"Mapping\" which is covariant in the value type",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/benchmark_scores.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"get\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/benchmark_scores.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"get\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/city/city_data.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"fc\" of type \"dict[Unknown, Unknown]\" in function \"_add_imagery\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_data.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"fc\" of type \"dict[Unknown, Unknown]\" in function \"_classify_buildings\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_data.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"get\" is not a known attribute of \"None\"",
+  "count": 3
+ },
+ {
+  "file": "app/server/core/city/city_data.py",
+  "rule": "reportUnusedExpression",
+  "message": "Expression value is unused",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_fetch_tasks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(task: CityFetchTask) -> None\" cannot be assigned to parameter \"work\" of type \"(Job) -> None\" in function \"start\"\n\u00c2\u00a0\u00c2\u00a0Type \"(task: CityFetchTask) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"CityFetchTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"CityFetchTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_fetch_tasks.py",
+  "rule": "reportReturnType",
+  "message": "Type \"Job | None\" is not assignable to return type \"CityFetchTask | None\"\n\u00c2\u00a0\u00c2\u00a0Type \"Job | None\" is not assignable to type \"CityFetchTask | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Job\" is not assignable to type \"CityFetchTask | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"CityFetchTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/city/city_fetch_tasks.py",
+  "rule": "reportReturnType",
+  "message": "Type \"Job\" is not assignable to return type \"CityFetchTask\"\n\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"CityFetchTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_lookup.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[str_]\" cannot be assigned to parameter \"s\" of type \"str | bytes | bytearray\" in function \"loads\"\n\u00c2\u00a0\u00c2\u00a0Type \"NDArray[str_]\" is not assignable to type \"str | bytes | bytearray\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[str_]]\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[str_]]\" is not assignable to \"bytes\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[str_]]\" is not assignable to \"bytearray\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_lookup.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"fc\" of type \"dict[Unknown, Unknown]\" in function \"apply_levels_heights\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/city_lookup.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"get\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/roof_shapes.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"None\" cannot be assigned to parameter \"satellite_rgb\" of type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]]\" in function \"classify_roof_shapes\"\n\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"list[ndarray[Unknown, Unknown]]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/city/roof_shapes.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"model\" of type \"str\" in function \"feature_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"_composite_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"_composite_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"_composite_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"_composite_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"floating[_32Bit]\" cannot be assigned to parameter \"neginf\" of type \"float | None\" in function \"nan_to_num\"\n\u00c2\u00a0\u00c2\u00a0Type \"floating[_32Bit]\" is not assignable to type \"float | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"floating[_32Bit]\" is not assignable to \"None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"floating[_32Bit]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"floating[_32Bit]\" cannot be assigned to parameter \"posinf\" of type \"float | None\" in function \"nan_to_num\"\n\u00c2\u00a0\u00c2\u00a0Type \"floating[_32Bit]\" is not assignable to type \"float | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"floating[_32Bit]\" is not assignable to \"None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"floating[_32Bit]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | bool | list[str]\" cannot be assigned to parameter \"mode\" of type \"str\" in function \"signature\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | bool | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"bool\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | bool | list[str]\" cannot be assigned to parameter \"panorama_heights\" of type \"str\" in function \"read_city_layers_any_tolerance\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | bool | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"bool\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/composite.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"nan_to_num\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/dem_cache.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/dem_store.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \">\" not supported for types \"float\" and \"int | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \">\" not supported for types \"float\" and \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/dem_store.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"ttl_s\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/dem_store.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/dem/landcover.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"_nearest_resize\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/dem/river_lines.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"to_numpy\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"to_numpy\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/city_model_task.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"coarse_buildings\" of type \"str\" in function \"coarse_min_area\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/city_model_task.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | list[str]\" cannot be assigned to parameter \"mode\" of type \"str\" in function \"with_panorama_heights\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"list[str]\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/city_model_task.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 4
+ },
+ {
+  "file": "app/server/core/export/city_model_task.py",
+  "rule": "reportReturnType",
+  "message": "Type \"dict[Unknown, Unknown] | None\" is not assignable to return type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Type \"dict[Unknown, Unknown] | None\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/cura_settings.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot assign to attribute \"optionxform\" for class \"RawConfigParser\"\n\u00c2\u00a0\u00c2\u00a0No overloaded function matches type \"(optionstr: str) -> str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/cut.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int, ...]\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape | Unknown | Any\" cannot be assigned to parameter \"dem_shape\" of type \"tuple[int, int]\" in function \"choose_scale\"\n\u00c2\u00a0\u00c2\u00a0Type \"_Shape | Unknown | Any\" is not assignable to type \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"z_mode\" of type \"Literal['auto', 'true', 'fit']\" in function \"choose_scale\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"Literal['auto', 'true', 'fit']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['auto']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['true']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['fit']\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"to_numpy\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"to_numpy\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"/\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"<\" not supported for \"None\"",
+  "count": 3
+ },
+ {
+  "file": "app/server/core/export/export.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | Any | float | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | Any | float | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | Any | float | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | Any | float | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[Unknown, Unknown] | Unknown | None\" cannot be assigned to parameter \"bbox\" of type \"BBox | dict[Unknown, Unknown]\" in function \"bbox_diagonal_km\"\n\u00c2\u00a0\u00c2\u00a0Type \"dict[Unknown, Unknown] | Unknown | None\" is not assignable to type \"BBox | dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"BBox | dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"BBox\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[Unknown, Unknown] | Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[list[bytes]]\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"dict[Unknown, Unknown] | Unknown | None\" is not assignable to type \"Iterable[list[bytes]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Iterable[list[bytes]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__iter__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_params.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"__init__\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(task: ExportTask) -> None\" cannot be assigned to parameter \"on_sweep\" of type \"((Job) -> None) | None\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"(task: ExportTask) -> None\" is not assignable to type \"((Job) -> None) | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"(task: ExportTask) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"ExportTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"ExportTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"FunctionType\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(task: ExportTask) -> None\" cannot be assigned to parameter \"work\" of type \"(Job) -> None\" in function \"start\"\n\u00c2\u00a0\u00c2\u00a0Type \"(task: ExportTask) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"ExportTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"ExportTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Job\" cannot be assigned to parameter \"task\" of type \"ExportTask\" in function \"_unlink_files\"\n\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"ExportTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportArgumentType",
+  "message": "Expression of type \"None\" cannot be assigned to parameter of type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"filename\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"filename\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"headers\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"headers\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"media_type\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"media_type\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"pieces_path\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"pieces_path\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"result_path\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"result_path\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/export_tasks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"viewer_path\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"viewer_path\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/server/core/export/frame_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/frame_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/frame_params.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, ...] | tuple[float, float, float, float]\" cannot be assigned to parameter \"fetch_bbox\" of type \"NSEW\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[float, ...] | tuple[float, float, float, float]\" is not assignable to type \"NSEW\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/frame_params.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 5
+ },
+ {
+  "file": "app/server/core/export/preflight.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | list[str]\" cannot be assigned to parameter \"mode\" of type \"str\" in function \"with_panorama_heights\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"list[str]\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"border\" of type \"float\" in function \"jigsaw_outlines\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"border\" of type \"float\" in function \"make_jigsaw_cutters\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"corner_radius\" of type \"float\" in function \"jigsaw_outlines\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"corner_radius\" of type \"float\" in function \"make_jigsaw_cutters\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"knob_shape\" of type \"str\" in function \"jigsaw_outlines\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"str\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"knob_shape\" of type \"str\" in function \"make_jigsaw_cutters\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"tabs_per_edge\" of type \"int\" in function \"jigsaw_outlines\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"int\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | ndarray[Unknown, Unknown] | float | None\" cannot be assigned to parameter \"tabs_per_edge\" of type \"int\" in function \"make_jigsaw_cutters\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | ndarray[Unknown, Unknown] | float | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"bounds\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"extents\" is not a known attribute of \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"faces\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"max_error\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"mm_per_px\" is not a known attribute of \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"vertices\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/puzzle.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"z_mm\" is not a known attribute of \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/export/slicer.py",
+  "rule": "reportOptionalIterable",
+  "message": "Object of type \"None\" cannot be used as iterable value",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/export/terrain_height.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"_canopy_mm\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/inflight.py",
+  "rule": "",
+  "message": "Function type parameter syntax requires Python 3.12 or newer",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/registration/plate_registration.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(task: PlateTask) -> None\" cannot be assigned to parameter \"work\" of type \"(Job) -> None\" in function \"start\"\n\u00c2\u00a0\u00c2\u00a0Type \"(task: PlateTask) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"PlateTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"PlateTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/registration/plate_registration.py",
+  "rule": "reportReturnType",
+  "message": "Type \"Job | None\" is not assignable to return type \"PlateTask | None\"\n\u00c2\u00a0\u00c2\u00a0Type \"Job | None\" is not assignable to type \"PlateTask | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Job\" is not assignable to type \"PlateTask | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"PlateTask\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/registration/plate_registration.py",
+  "rule": "reportReturnType",
+  "message": "Type \"Job\" is not assignable to return type \"PlateTask\"\n\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"PlateTask\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/registration/plate_registration.py",
+  "rule": "reportReturnType",
+  "message": "Type \"Unknown | dict[Unknown, Unknown | dict[Unknown, Unknown] | list[Unknown] | float | None] | list[Unknown] | float | None\" is not assignable to return type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | dict[Unknown, Unknown | dict[Unknown, Unknown] | list[Unknown] | float | None] | list[Unknown] | float | None\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Any | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Any | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"setdefault\"\n\u00c2\u00a0\u00c2\u00a0Type \"Any | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"key\" of type \"str\" in function \"setdefault\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[str | None, ndarray[Any, dtype[Any]] | None]\" cannot be assigned to parameter \"object\" of type \"tuple[str, object]\" in function \"append\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/storage/printed_models.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"<=\" not supported for types \"Literal[-180]\" and \"float | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"Literal[-180]\" and \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"<=\" not supported for types \"Literal[-90]\" and \"float | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"Literal[-90]\" and \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"<=\" not supported for types \"float | None\" and \"float | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"float\" and \"None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"None\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"None\" and \"None\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/core/validation.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"<=\" not supported for \"None\"",
+  "count": 4
+ }
+]

@@ -6,7 +6,7 @@ import base64
 import logging
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Union
+from typing import Self, Union
 
 import numpy as np
 from PIL import Image
@@ -22,9 +22,6 @@ from city2stl.height.train import (
     train as _train,
 )
 from geo2stl import cache as _gc
-
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -46,7 +43,7 @@ class _RoofMLMixin:
         acquisition_hours: list[int] | None = None,
         cnn_model: str | object | None = None,
         use_model: bool = True,
-    ) -> TerrainSession:
+    ) -> Self:
         """Classify ``roof:shape`` (and optionally ``roof:height``) for buildings.
 
         Calls :func:`city2stl.roof_classifier.classify_roof_shapes` on
@@ -164,7 +161,7 @@ class _RoofMLMixin:
     # RoofNet checkpoint loading                                            #
     # ------------------------------------------------------------------ #
 
-    def load_roof_model(self, checkpoint_path: str) -> TerrainSession:
+    def load_roof_model(self, checkpoint_path: str) -> Self:
         """Load a ``RoofNet`` checkpoint and register it for use in
         :meth:`classify_roof_shapes`.
 
@@ -204,7 +201,7 @@ class _RoofMLMixin:
         model: str = "pretrained",
         checkpoint: Union[str, Path] | None = None,
         device: str = "cpu",
-    ) -> TerrainSession:
+    ) -> Self:
         """Predict building heights from satellite imagery using a CNN.
 
         Requires ``self.satellite`` to be populated (call ``fetch_satellite()``

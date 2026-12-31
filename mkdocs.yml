@@ -89,6 +89,7 @@ nav:
       - Survey sources: reference/survey-sources.md
       - Roof-shape model: reference/roof-shape-model.md
       - Align refinement: reference/align-refinement.md
+      - Static types: reference/static-types.md
   - Decisions:
       - About: decisions/README.md
       - "Architecture": decisions/architecture.md

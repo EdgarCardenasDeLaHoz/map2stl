@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 from io import BytesIO
-from typing import TYPE_CHECKING
+from typing import Self
 
 import matplotlib.patches as mpatches
 import numpy as np
@@ -19,16 +19,13 @@ from ._constants import (
     _ESA_CLASS_LABELS,
 )
 
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
-
 logger = logging.getLogger("app.session.terrain_session")
 
 
 class _FetchMixin:
     """Methods of ``TerrainSession``: layer fetch and show methods."""
 
-    def fetch_dem(self) -> TerrainSession:
+    def fetch_dem(self) -> Self:
         """POST /api/terrain/dem — fetch and store the processed DEM.
 
         Request parameters come primarily from settings['dem'] plus
@@ -175,7 +172,7 @@ class _FetchMixin:
             "get", "/api/terrain/water-mask", params=params, timeout=120
         )
 
-    def fetch_water_mask(self, max_display_dim: int = 1000) -> TerrainSession:
+    def fetch_water_mask(self, max_display_dim: int = 1000) -> Self:
         """GET /api/terrain/water-mask — fetch binary water mask (0 = land, 1 = water).
 
         Result stored on self.water_mask. Also populates self.esa_landcover since
@@ -230,7 +227,7 @@ class _FetchMixin:
         self._log_grid_info("Water coverage", w, h, f"{pct:.1f}%")
         return self
 
-    def fetch_esa_landcover(self, max_display_dim: int = 1000) -> TerrainSession:
+    def fetch_esa_landcover(self, max_display_dim: int = 1000) -> Self:
         """GET /api/terrain/water-mask — fetch ESA WorldCover land-cover class raster.
 
         Returns raw ESA class values (10=tree cover, 20=shrub, 30=grass, 40=crop,
@@ -297,7 +294,7 @@ class _FetchMixin:
         self._log_grid_info("ESA land-cover", w, h)
         return self
 
-    def fetch_satellite(self) -> TerrainSession:
+    def fetch_satellite(self) -> Self:
         """Fetch base64-encoded JPEG satellite image for bbox.
 
         GET /api/terrain/satellite fetches the image and stores it on
@@ -328,7 +325,7 @@ class _FetchMixin:
 
         return self
 
-    def merge_dem(self, layers: list) -> TerrainSession:
+    def merge_dem(self, layers: list) -> Self:
         """POST /api/composite/dem-merge — composite multiple elevation/mask layers into one DEM.
 
         Each layer is a dict matching MergeLayerSpec:
@@ -367,7 +364,7 @@ class _FetchMixin:
                     f"layers={d.get('layer_count', len(layers))}")
         return self
 
-    def fetch_cities(self) -> TerrainSession:
+    def fetch_cities(self) -> Self:
         """POST /api/cities — fetch OSM building/road/waterway data for bbox.
 
         Result stored on self.city_data. Configure via settings['city'].
@@ -435,7 +432,7 @@ class _FetchMixin:
 
         return self
 
-    def fetch_hydrology(self, max_display_dim: int = 1000) -> TerrainSession:
+    def fetch_hydrology(self, max_display_dim: int = 1000) -> Self:
         """GET /api/terrain/hydrology — fetch river hydrology as a depression grid.
 
         Source is controlled by ``settings['hydrology']['source']``:

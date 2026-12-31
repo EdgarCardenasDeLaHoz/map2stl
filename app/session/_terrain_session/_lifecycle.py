@@ -6,7 +6,7 @@ import logging
 import subprocess
 import sys
 import time
-from typing import TYPE_CHECKING
+from typing import Self
 
 import requests
 
@@ -14,9 +14,6 @@ from ._constants import (
     _MAP2STL_DIR,
     _VENV_PYTHON,
 )
-
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -115,7 +112,7 @@ class _LifecycleMixin:
     # ================================================================== #
 
     def start(self, force_restart: bool = False, reload: bool = False,
-              visible: bool = False) -> TerrainSession:
+              visible: bool = False) -> Self:
         """Launch the uvicorn server and wait until it responds.
 
         Parameters
@@ -149,7 +146,7 @@ class _LifecycleMixin:
         return self
 
     def restart(self, reload: bool = False,
-                visible: bool = False) -> TerrainSession:
+                visible: bool = False) -> Self:
         """Kill any server on the port and start a fresh one.
 
         Shorthand for ``s.start(force_restart=True, ...)``.
@@ -177,7 +174,7 @@ class _LifecycleMixin:
             self._kill_stale_server()
             logger.info("Server stopped (external process).")
 
-    def __enter__(self) -> TerrainSession:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_) -> None:
