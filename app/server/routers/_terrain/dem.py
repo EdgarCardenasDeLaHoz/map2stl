@@ -1,6 +1,8 @@
 """The DEM endpoint. Part of ``app.server.routers.terrain`` (split by endpoint group); the names are re-exported there."""
 
 
+from typing import cast
+
 import numpy as np
 from fastapi import Depends, Query, Request
 from fastapi.responses import JSONResponse
@@ -56,6 +58,7 @@ from geo2stl.dem import (
 from geo2stl.dem_registry import DEM_SOURCES, UnknownDemSource, get_dem_source
 from geo2stl.errors import Map2stlError
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2, dataset_for_area
+from geo2stl.projections import ProjectionType
 from geo2stl.projections import (
     fit_grid as _fit_grid,
 )
@@ -94,7 +97,7 @@ async def get_terrain_dem(
         None, description="Include ESA land-use overlay in response"),
     dataset: str | None = Query(
         None, description="Land-use dataset: 'esa' or 'jrc'"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     maintain_dimensions: bool | None = Query(
         None, description="Maintain output dimensions after projection"),
@@ -134,7 +137,7 @@ async def _terrain_dem_response(params, bbox: BboxQueryParams):
     # alone, a real cross-layer inconsistency masked until now by
     # maintain_dimensions=True forcing every endpoint back to the same (m,n)
     # regardless of which projection was silently applied (F-PROJ-DIMS audit).
-    projection = params.get("projection", "none")
+    projection = cast(ProjectionType, params.get("projection", "none"))
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     dem_source = params.get("dem_source") or default_source()

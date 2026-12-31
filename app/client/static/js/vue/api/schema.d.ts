@@ -3492,8 +3492,9 @@ export interface components {
              * Projection
              * @description Map projection to apply after rasterisation ('none', 'cosine', 'mercator', etc.)
              * @default none
+             * @enum {string}
              */
-            projection: string;
+            projection: "none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc";
             /**
              * Road Depression M
              * @description Road surface height relative to 0 (negative = depressed)
@@ -3744,8 +3745,9 @@ export interface components {
             /**
              * Projection
              * @default none
+             * @enum {string}
              */
-            projection: string;
+            projection: "none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc";
             /** South */
             south: number;
             /** West */
@@ -4687,8 +4689,9 @@ export interface components {
              * Projection
              * @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)
              * @default none
+             * @enum {string}
              */
-            projection: string;
+            projection: "none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc";
             /**
              * Providers
              * @description Provider names to use. None = all available.
@@ -5151,8 +5154,9 @@ export interface components {
             /**
              * Projection
              * @default none
+             * @enum {string}
              */
-            projection: string;
+            projection: "none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc";
         };
         /**
          * MeshAutoRegisterRequest
@@ -13567,7 +13571,7 @@ export interface operations {
                 /** @description Grid resolution (the longer side, like the DEM) */
                 dim?: number | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', ... */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */
@@ -13641,7 +13645,7 @@ export interface operations {
                 /** @description Land-use dataset: 'esa' or 'jrc' */
                 dataset?: string | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Maintain output dimensions after projection */
                 maintain_dimensions?: boolean | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
@@ -13776,7 +13780,7 @@ export interface operations {
                 /** @description Output grid resolution (pixels per side) */
                 dim?: number | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */
@@ -13905,7 +13909,7 @@ export interface operations {
                 /** @description HydroRIVERS line width multiplier (default 1.0; higher = thicker rivers) */
                 width_factor?: number | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */
@@ -14113,7 +14117,7 @@ export interface operations {
                 /** @description Output image resolution (pixels per side) */
                 dim?: number | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */
@@ -14223,7 +14227,7 @@ export interface operations {
                 /** @description Comma-separated categories to fetch: 'ski', 'hiking' */
                 categories?: string | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */
@@ -14289,7 +14293,7 @@ export interface operations {
                 /** @description Water dataset: 'esa' or 'jrc' */
                 dataset?: string | null;
                 /** @description Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic) */
-                projection?: string | null;
+                projection?: ("none" | "cosine" | "mercator" | "equidistant" | "lambert" | "equal_area" | "sinusoidal" | "miller" | "gall" | "laea" | "lcc") | null;
                 /** @description Clip projection padding to valid data extent (recommended). */
                 clip_valid_region?: boolean | null;
                 /** @description Maintain output dimensions after projection */

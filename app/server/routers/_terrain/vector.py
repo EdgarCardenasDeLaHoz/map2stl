@@ -1,6 +1,7 @@
 """Borders, river lines and trails endpoints. Part of ``app.server.routers.terrain`` (split by endpoint group); the names are re-exported there."""
 
 import asyncio
+from typing import cast
 
 import numpy as np
 from fastapi import Depends, Query, Request
@@ -42,6 +43,7 @@ from app.server.core.validation import (
 from geo2stl.borders import borders_grid
 from geo2stl.errors import Map2stlError
 from geo2stl.geo import bbox_size_m
+from geo2stl.projections import ProjectionType
 from geo2stl.projections import (
     project_grid as _project_grid,
 )
@@ -77,7 +79,7 @@ async def get_terrain_borders(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
     dim: int | None = Query(None, description="Grid resolution (the longer side, like the DEM)"),
-    projection: str | None = Query(None, description="Map projection: 'none', 'cosine', 'mercator', ..."),
+    projection: ProjectionType | None = Query(None, description="Map projection: 'none', 'cosine', 'mercator', ..."),
     clip_valid_region: bool | None = Query(None, description="Clip projection padding to valid data extent"),
     maintain_dimensions: bool | None = Query(None, description="Maintain output dimensions after projection"),
 ):
@@ -92,7 +94,7 @@ async def get_terrain_borders(
     params = request.query_params
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
     dim = _parse_int(params, "dim", 600)
-    projection = params.get("projection", "none")
+    projection = cast(ProjectionType, params.get("projection", "none"))
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     err = _validate_bbox(north, south, east, west) or _validate_dim(dim)
@@ -190,7 +192,7 @@ async def get_terrain_trails(
         None, description="Trail source: 'osm', 'usfs', or 'all' (default)"),
     categories: str | None = Query(
         None, description="Comma-separated categories to fetch: 'ski', 'hiking'"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     clip_valid_region: bool | None = Query(
         None, description="Clip projection padding to valid data extent (recommended)."),
@@ -231,7 +233,7 @@ async def get_terrain_trails(
         if c in ("ski", "hiking")
     ) or ("ski", "hiking")
 
-    projection = params.get("projection", "none")
+    projection = cast(ProjectionType, params.get("projection", "none"))
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
 

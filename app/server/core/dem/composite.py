@@ -23,6 +23,7 @@ from city2stl.panorama_heights import signature as panorama_signature
 from geo2stl.dem import register_layer_source
 from geo2stl.geo import WSEN, m_per_deg_lon
 from geo2stl.perf import perf_step
+from geo2stl.projections import ProjectionType
 from geo2stl.water_layers import (
     RIVER_FETCH,
     ocean_mask,
@@ -54,7 +55,7 @@ class CompositeCityRasterRequest(BaseModel):
     west:   float
     width:  int = 512
     height: int = 512
-    projection: str = "none"
+    projection: ProjectionType = "none"
     clip_valid_region: bool = True
     detail: str = "full"  # "full" or "coarse" — must match the tier used by /api/cities
                           # so the OSM cache lookup key resolves to the matching entry

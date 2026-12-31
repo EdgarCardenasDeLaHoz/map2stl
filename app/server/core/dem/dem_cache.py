@@ -40,12 +40,12 @@ Pass ``projection`` in ``settings`` for that reason.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, cast
 
 from app.defaults import REGION_DEFAULTS, region_defaults
 from app.server.core.storage.cache import make_cache_key
 from geo2stl.geo import BBox
-from geo2stl.projections import source_dim
+from geo2stl.projections import ProjectionType, source_dim
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +148,7 @@ def dem_cache_key(north: float, south: float, east: float, west: float,
     """
 
     norm = normalize_dem_settings(settings)
-    projection = str((settings or {}).get("projection") or "none")
+    projection = cast(ProjectionType, str((settings or {}).get("projection") or "none"))
     payload = {"v": DEM_CACHE_SCHEMA_VERSION}
     payload.update({_KEY_ABBREV[name]: norm[name] for name in DEM_SETTING_DEFAULTS})
     payload["sd"] = source_dim(norm["dim"], (north, south, east, west), projection,

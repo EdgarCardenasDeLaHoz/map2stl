@@ -80,14 +80,15 @@ def _colour(z: np.ndarray, shade: np.ndarray) -> np.ndarray:
 
 
 def render_preview(dem: np.ndarray, bbox: NSEW, projection: ProjectionType, current_projection: ProjectionType,
-                   current_print_width_mm: float, width_px: int, cache_key: str | None = None) -> Preview:
+                   current_print_width_mm: float, width_px: int, cache_key: str | None = None,
+                   maintain_dimensions: bool = False) -> Preview:
     """Render *dem* (the raw lat/lon grid Edit loaded) in *projection*.
 
     ``width_px`` is the longest side of the image. ``current_print_width_mm`` is the printed width of
     the *current* projection; every other projection is sized by its projected extent against
-    it, so printed sizes are comparable. ``cache_key`` (the DEM's cache key) enables the LRU.
+    it, so printed sizes are comparable. ``maintain_dimensions`` is the region's saved flag. ``cache_key`` (the DEM's cache key) enables the LRU.
     """
-    key = (cache_key, projection, current_projection, int(width_px), round(current_print_width_mm, 3)) \
+    key = (cache_key, projection, current_projection, int(width_px), round(current_print_width_mm, 3), bool(maintain_dimensions)) \
         if cache_key else None
     if key is not None:
         with _lock:
@@ -97,7 +98,7 @@ def render_preview(dem: np.ndarray, bbox: NSEW, projection: ProjectionType, curr
                 return hit
 
     grid = np.asarray(dem, dtype=np.float32)
-    out, _meta = project_coordinates(grid, bbox, projection=projection, maintain_dimensions=False,
+    out, _meta = project_coordinates(grid, bbox, projection=projection, maintain_dimensions=maintain_dimensions,
                                      fill_value=np.nan, clip_nans=False, target_dim=width_px)
     z_lo, z_hi = float(np.nanmin(grid)), float(np.nanmax(grid))
     rgba = _colour(out, _hillshade(out, z_lo, z_hi))

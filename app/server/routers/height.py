@@ -19,6 +19,7 @@ from app.api_models.height import HeightFetch, HeightSourcesResponse, ProviderIn
 from app.server.core.responses import error_response
 from app.server.schemas import BoundingBox
 from city2stl.height import HeightResult, merge_height_rasters
+from geo2stl.projections import ProjectionType
 from geo2stl.projections import project_grid as _project_grid
 
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ class HeightFetchRequest(BoundingBox):
         None,
         description="Provider names to use. None = all available."
     )
-    projection: str = Field(
+    projection: ProjectionType = Field(
         "none",
         description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"
     )
