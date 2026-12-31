@@ -3,6 +3,9 @@
 * ``GET /api/jobs/{id}`` — ``{kind, ...snapshot}`` for an export, city fetch or plate
   registration; 404 when no registry knows the id (finished jobs are swept after
   their kind's TTL).
+* ``GET /api/jobs/{id}/events`` — server-sent events: one ``status`` event per change,
+  the same body the kind's own status route returns (``status_body``), closing after a
+  terminal state; ``: keepalive`` comments while idle; 404 for an unknown id.
 * ``POST /api/jobs/{id}/cancel`` — cancel a running job of any kind.
 
 The per-kind endpoints (``/api/export/status``, ``/api/cities/status``,
@@ -11,9 +14,19 @@ The per-kind endpoints (``/api/export/status``, ``/api/cities/status``,
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 
 from app.server.core import jobs
+from app.server.core.export.export_tasks import get_task_status as _export_status
+from app.server.core.registration import plate_align
+from app.server.core.storage.region_tags import get_status as _ski_status
+from app.server.routers import benchmark as _benchmark
+from app.server.routers import photo as _photo
+from app.server.routers import skyline as _skyline
+
+KEEPALIVE_S = 15.0   # idle wait before a ``: keepalive`` comment goes out
 
 router = APIRouter()
 
@@ -36,3 +49,44 @@ async def job_cancel(task_id: str):
     kind, job = _found(task_id)
     job.cancel()
     return {"kind": kind, **job.snapshot()}
+
+
+# Per kind, the same serialiser the kind's own status route uses (kinds not listed
+# return ``job.snapshot()`` unchanged, as their routes do).
+_BODIES = {
+    "export": lambda job: _export_status(job.task_id) or job.snapshot(),
+    "benchmark": _benchmark.status_body,
+    "skyline": _skyline.status_body,
+    "photo": _photo.status_body,
+    "plate-align": plate_align.snapshot,
+    "ski-detect": lambda job: _ski_status(job.task_id) or job.snapshot(),
+}
+
+
+def status_body(kind: str, job: jobs.Job) -> dict:
+    """The status body of ``job`` as its kind's status route returns it."""
+    fn = _BODIES.get(kind)
+    return fn(job) if fn else job.snapshot()
+
+
+@router.get("/api/jobs/{task_id}/events")
+async def job_events(task_id: str, request: Request):
+    kind, job = _found(task_id)
+
+    async def stream():
+        since = job.version
+        while True:
+            yield jobs.format_sse(status_body(kind, job))
+            if not job.running:
+                return
+            while True:
+                if await request.is_disconnected():
+                    return
+                now = await run_in_threadpool(job.wait_change, since, KEEPALIVE_S)
+                if now != since:
+                    since = now
+                    break
+                yield jobs.format_sse(None)
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

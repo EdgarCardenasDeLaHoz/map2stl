@@ -19,6 +19,7 @@ lifecycle. ``GET /api/jobs/{id}`` (``routers/jobs.py``) finds a job of any kind.
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
@@ -61,6 +62,29 @@ class Job:
     # into "cancelled", and a cancelled one is not turned into "complete".
     _state_lock: threading.RLock = field(default_factory=threading.RLock,
                                          repr=False, compare=False)
+    # Change notification: ``version`` rises on every update/finish/cancel, and
+    # ``wait_change`` blocks until it passes the caller's last seen value.
+    _changed: threading.Condition = field(default_factory=threading.Condition,
+                                          repr=False, compare=False)
+    _version: int = field(default=0, repr=False, compare=False)
+
+    @property
+    def version(self) -> int:
+        return self._version
+
+    def _bump(self) -> None:
+        with self._changed:
+            self._version += 1
+            self._changed.notify_all()
+
+    def wait_change(self, since: int, timeout: float | None = None) -> int:
+        """Block until ``version`` differs from ``since`` or ``timeout`` s pass.
+
+        Returns the current version (equal to ``since`` on timeout).
+        """
+        with self._changed:
+            self._changed.wait_for(lambda: self._version != since, timeout)
+            return self._version
 
     @property
     def running(self) -> bool:
@@ -73,8 +97,9 @@ class Job:
     def update(self, progress: int, message: str) -> None:
         if progress != self.progress or message != self.message:
             self.updated = time.time()
-        self.progress = progress
-        self.message = message
+            self.progress = progress
+            self.message = message
+            self._bump()
 
     def finish(self, status: str, message: str | None = None) -> None:
         """End the job, unless a cancel already ended it (then only stamp the time)."""
@@ -86,6 +111,7 @@ class Job:
             if message is not None:
                 self.message = message
             self.finished = time.time()
+        self._bump()
 
     def cancel(self) -> None:
         with self._state_lock:
@@ -93,6 +119,7 @@ class Job:
                 self.cancel_event.set()
                 self.status, self.message = CANCELLED, "Cancelled"
                 self.finished = time.time()
+        self._bump()
 
     def check_cancel(self) -> None:
         """Raise ``JobCancelled`` if a cancel was requested (call between steps)."""
@@ -109,6 +136,13 @@ class Job:
                 "error": self.error, "alive": self.alive(),
                 "elapsed_s": self.elapsed_s(),
                 "idle_s": round(time.time() - self.updated, 1)}
+
+
+def format_sse(data: dict | None = None, event: str = "status") -> str:
+    """One server-sent event (``data`` as JSON), or a ``: keepalive`` comment for ``None``."""
+    if data is None:
+        return ": keepalive\n\n"
+    return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
 def _params_key(params: dict) -> tuple:

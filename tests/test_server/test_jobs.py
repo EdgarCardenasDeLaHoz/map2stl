@@ -158,3 +158,19 @@ def test_job_cancelled_raised_by_worker_ends_job_as_cancelled(reg):
     job = reg.start(lambda tid: jobs.Job(task_id=tid), work)
     _wait(job)
     assert job.status == jobs.CANCELLED and job.error is None
+
+
+def test_wait_change_returns_on_update_finish_cancel_and_timeout():
+    for act in (lambda j: j.update(10, "x"), lambda j: j.finish("done"),
+                lambda j: j.cancel()):
+        job = jobs.Job(task_id="w")
+        v0 = job.version
+        t = threading.Timer(0.05, act, args=(job,))
+        t.start()
+        assert job.wait_change(v0, 5) != v0
+        t.join()
+    job = jobs.Job(task_id="w2")
+    v0 = job.version
+    assert job.wait_change(v0, 0.05) == v0
+    job.update(job.progress, job.message)       # no change, no bump
+    assert job.version == v0

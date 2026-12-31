@@ -6,7 +6,7 @@ Tags live in the ``regions`` table (``tags``, ``tags_auto``, ``tags_removed``).
 sequentially, and tags those holding at least ``SKI_MIN_PISTES`` OSM pistes: first
 from the cached trails answer (``geo2stl.trails``), else one Overpass count query.
 A tag the user removed (``tags_removed``) is never re-added. One worker thread at a
-time, tracked in the module-level ``_TASKS`` dict.
+time, a ``JobRegistry`` job (``/api/jobs/{id}`` finds and cancels it).
 """
 
 from __future__ import annotations
@@ -14,9 +14,8 @@ from __future__ import annotations
 import json
 import logging
 import math
-import threading
-import uuid
 
+from app.server.core import jobs as _jobs
 from app.server.core.storage import db as _db
 from city2stl.city_model import trail_kind
 from geo2stl.cache import read_json_cache
@@ -28,8 +27,7 @@ SKI_DETECT_MAX_DIAGONAL_KM = 50.0
 SKI_MIN_PISTES = 3
 SKI_TAG = "ski"
 
-_TASKS: dict[str, dict] = {}
-_LOCK = threading.Lock()
+_registry = _jobs.JobRegistry("ski-detect", ttl=900)
 
 
 # ---------------------------------------------------------------------------
@@ -132,59 +130,59 @@ def _save_ski(name: str) -> None:
         conn.commit()
 
 
-def _run(task: dict) -> None:
-    try:
-        _db.init_db()
-        with _db.get_db() as conn:
-            rows = [dict(r) for r in conn.execute(
-                "SELECT name, north, south, east, west, tags, tags_removed FROM regions "
-                "ORDER BY name").fetchall()]
-        eligible = []
-        for r in rows:
-            too_big = diagonal_km(r["north"], r["south"], r["east"], r["west"]) > SKI_DETECT_MAX_DIAGONAL_KM
-            if too_big or SKI_TAG in parse_tags(r["tags_removed"]):
-                task["skipped"] += 1
-            else:
-                eligible.append(r)
-        task["total"] = len(eligible)
-        for r in eligible:
-            task["message"] = f"Checking {r['name']}"
-            try:
-                if SKI_TAG in parse_tags(r["tags"]):
-                    task["found"] += 1
-                elif _cached_has_ski(r):
-                    _save_ski(r["name"])
-                    task["found"] += 1
-                elif _count_pistes(r) >= SKI_MIN_PISTES:
-                    _save_ski(r["name"])
-                    task["found"] += 1
-            except Exception as e:  # one bad region must not stop the run
-                logger.warning("ski detection failed for %r: %s", r["name"], e)
-                task["message"] = f"{r['name']}: {e}"
-            task["checked"] += 1
-        task["status"] = "done"
-        if task["message"].startswith("Checking"):
-            task["message"] = f"Checked {task['checked']} regions, {task['found']} ski"
-    except Exception as e:
-        logger.exception("ski detection crashed")
-        task["status"] = "error"
-        task["error"] = str(e)
+def _run(job: _jobs.Job) -> None:
+    counts = {"checked": 0, "total": 0, "found": 0, "skipped": 0}
+    job.result = counts
+    _db.init_db()
+    with _db.get_db() as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT name, north, south, east, west, tags, tags_removed FROM regions "
+            "ORDER BY name").fetchall()]
+    eligible = []
+    for r in rows:
+        too_big = diagonal_km(r["north"], r["south"], r["east"], r["west"]) > SKI_DETECT_MAX_DIAGONAL_KM
+        if too_big or SKI_TAG in parse_tags(r["tags_removed"]):
+            counts["skipped"] += 1
+        else:
+            eligible.append(r)
+    counts["total"] = len(eligible)
+    for r in eligible:
+        job.check_cancel()
+        job.update(counts["checked"] * 100 // counts["total"], f"Checking {r['name']}")
+        try:
+            if SKI_TAG in parse_tags(r["tags"]):
+                counts["found"] += 1
+            elif _cached_has_ski(r):
+                _save_ski(r["name"])
+                counts["found"] += 1
+            elif _count_pistes(r) >= SKI_MIN_PISTES:
+                _save_ski(r["name"])
+                counts["found"] += 1
+        except Exception as e:  # one bad region must not stop the run
+            logger.warning("ski detection failed for %r: %s", r["name"], e)
+            job.update(job.progress, f"{r['name']}: {e}")
+        counts["checked"] += 1
+    job.update(100, job.message)
+    msg = job.message
+    if msg.startswith("Checking") or not counts["total"]:
+        msg = f"Checked {counts['checked']} regions, {counts['found']} ski"
+    job.finish("done", msg)
 
 
 def start_detect_ski() -> str:
     """Start the detection thread (or return the id of the one already running)."""
-    with _LOCK:
-        for tid, t in _TASKS.items():
-            if t["status"] == "running":
-                return tid
-        tid = uuid.uuid4().hex[:12]
-        task = {"task_id": tid, "status": "running", "checked": 0, "total": 0,
-                "found": 0, "skipped": 0, "message": "Starting", "error": None}
-        _TASKS[tid] = task
-        threading.Thread(target=_run, args=(task,), daemon=True, name="ski-detect").start()
-        return tid
+    job = _registry.start(lambda tid: _jobs.Job(task_id=tid, message="Starting"),
+                          _run, join_identical={})
+    return job.task_id
 
 
 def get_status(task_id: str) -> dict | None:
-    t = _TASKS.get(task_id)
-    return dict(t) if t else None
+    job = _registry.get(task_id)
+    if job is None:
+        return None
+    c = job.result or {}
+    snap = job.snapshot()
+    return {"task_id": job.task_id, "status": job.status, "progress": job.progress,
+            "checked": c.get("checked", 0), "total": c.get("total", 0),
+            "found": c.get("found", 0), "skipped": c.get("skipped", 0),
+            "message": job.message, "error": job.error, "alive": snap["alive"]}

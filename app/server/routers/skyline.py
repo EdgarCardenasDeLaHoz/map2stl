@@ -23,6 +23,12 @@ from app.server.core import jobs
 from app.server.core.city import skyline_runs
 from app.server.core.jobs import JobRegistry
 
+
+def status_body(job) -> dict:
+    """The skyline run status body (also streamed by ``/api/jobs/{id}/events``)."""
+    return {"task_id": job.task_id, **job.snapshot(), "result": job.result}
+
+
 router = APIRouter()
 _jobs = JobRegistry("skyline", ttl=900)
 
@@ -87,4 +93,4 @@ async def run_status(task_id: str):
     job = _jobs.get(task_id)
     if job is None:
         raise HTTPException(404, "Run not found")
-    return {"task_id": job.task_id, **job.snapshot(), "result": job.result}
+    return status_body(job)

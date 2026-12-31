@@ -22,6 +22,12 @@ from pydantic import BaseModel
 from app.server.core.city import benchmark_scores as scores
 from app.server.core.jobs import Job, JobRegistry
 
+
+def status_body(job: Job) -> dict:
+    """The benchmark job status body (also streamed by ``/api/jobs/{id}/events``)."""
+    return {"task_id": job.task_id, **job.snapshot()}
+
+
 router = APIRouter()
 _jobs = JobRegistry("benchmark", ttl=900)
 
@@ -71,7 +77,7 @@ async def start_score(req: ScoreRequest):
         job.finish("done", "Scored")
 
     job = _jobs.start(lambda tid: Job(task_id=tid, params=params), work, join_identical=params)
-    return {"task_id": job.task_id, **job.snapshot()}
+    return status_body(job)
 
 
 @router.get("/api/benchmark/usage")

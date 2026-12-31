@@ -127,6 +127,33 @@ def test_existing_ski_counts_without_query(client, no_net):
 
 def test_status_shape_and_unknown(client, no_net):
     st = _run(client)
-    assert set(st) == {"task_id", "status", "checked", "total", "found", "skipped",
-                       "message", "error"}
+    assert set(st) == {"task_id", "status", "progress", "checked", "total", "found",
+                       "skipped", "message", "error", "alive"}
+    assert st["progress"] == 100
     assert client.get("/api/regions/detect-ski/status/nope").status_code == 404
+
+
+def test_job_visible_at_jobs_endpoint_and_swept_after_ttl(client, no_net):
+    st = _run(client)
+    body = client.get(f"/api/jobs/{st['task_id']}").json()
+    assert body["kind"] == "ski-detect" and body["status"] == "done"
+    job = rt._registry.get(st["task_id"])
+    job.finished -= rt._registry.ttl + 1
+    rt._registry.sweep()                       # a sweep runs when a job starts
+    assert client.get(f"/api/jobs/{st['task_id']}").status_code == 404
+    assert rt.get_status(st["task_id"]) is None
+
+
+def test_second_start_joins_running_task(client, no_net, monkeypatch):
+    import threading
+    gate = threading.Event()
+    monkeypatch.setattr(rt, "_count_pistes", lambda row: (gate.wait(5), 0)[1])
+    client.post("/api/regions", json=_box("Slow"))
+    a = client.post("/api/regions/detect-ski").json()["task_id"]
+    b = client.post("/api/regions/detect-ski").json()["task_id"]
+    assert a == b
+    assert client.post(f"/api/jobs/{a}/cancel").json()["status"] == "cancelled"
+    gate.set()
+    rt._registry.get(a).thread.join(5)
+    st = client.get(f"/api/regions/detect-ski/status/{a}").json()
+    assert st["status"] == "cancelled"

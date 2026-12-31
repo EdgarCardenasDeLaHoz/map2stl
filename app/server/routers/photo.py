@@ -100,7 +100,8 @@ def _photo(r: str, path: str) -> None:
         raise HTTPException(404, "No such photo")
 
 
-def _snap(job: Job) -> dict:
+def status_body(job: Job) -> dict:
+    """The photo job status body (also streamed by ``/api/jobs/{id}/events``)."""
     return {**job.snapshot(), "result": job.result if job.status == "done" else None}
 
 
@@ -119,7 +120,7 @@ def _start(op: str, params: dict, run) -> dict:
 
     p = {"op": op, **params}
     job = _jobs.start(lambda tid: Job(task_id=tid, params=p), work, join_identical=p)
-    return _snap(job)
+    return status_body(job)
 
 
 @router.get("/api/photo/regions")
@@ -250,4 +251,4 @@ def job(task_id: str):
     j = _jobs.get(task_id)
     if j is None:
         raise HTTPException(404, "Unknown or expired job")
-    return _snap(j)
+    return status_body(j)
