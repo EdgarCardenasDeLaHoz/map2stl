@@ -40,6 +40,32 @@ class TestDefaultSource:
         assert dem.default_dem_source(False) == "COP_AWS"
         assert dem.default_dem_source(False) == "COP_AWS"
 
+    NORWAY = (72.07, 57.03, 33.28, -3.0)       # N, S, E, W: most of it north of SRTM's 60 N
+    MID = (40.05, 40.0, -75.0, -75.05)
+
+    def test_norway_skips_srtm_even_with_a_key(self):
+        assert dem.default_dem_source(True, bbox=self.NORWAY) == "COP_AWS"
+        assert dem.default_dem_source(False, bbox=self.NORWAY) == "COP_AWS"
+
+    def test_mid_latitude_box_keeps_srtm_with_a_key(self):
+        assert dem.default_dem_source(True, bbox=self.MID) == "SRTMGL1"
+        assert dem.default_dem_source(True, bbox=dict(zip(("north", "south", "east", "west"), self.MID, strict=True))) == "SRTMGL1"
+
+    def test_covered_fraction(self):
+        from geo2stl.dem_registry import DEM_SOURCES
+        from geo2stl.dem_sources import covered_fraction
+        srtm = DEM_SOURCES["SRTMGL1"]
+        assert covered_fraction(srtm, 50, 40) == 1.0
+        assert covered_fraction(srtm, 72.07, 57.03) < 0.5
+        assert covered_fraction(srtm, 61, 60.5) == 0.0
+        assert covered_fraction(srtm, 60.2, 50) > 0.95            # a sliver over the edge is fine
+        assert covered_fraction(DEM_SOURCES["COP_AWS"], 72.07, 57.03) == 1.0
+
+    def test_only_srtm_and_alos_have_a_latitude_range(self):
+        from geo2stl.dem_registry import DEM_SOURCES
+        limited = {i: s.lat_range for i, s in DEM_SOURCES.items() if getattr(s, "lat_range", None)}
+        assert limited == {"SRTMGL1": (-56.0, 60.0), "SRTMGL3": (-56.0, 60.0), "AW3D30": (-82.0, 82.0)}
+
 
 class TestEndpoints:
     BBOX = "north=40.05&south=40.0&east=-75.0&west=-75.05"

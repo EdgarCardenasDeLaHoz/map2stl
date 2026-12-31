@@ -38,11 +38,11 @@ GLOBALDEM_URL = "https://portal.opentopography.org/API/globaldem"
 #: ``coarser`` the dataset :func:`dataset_for_area` falls back to above it.
 OPENTOPO_DATASETS: dict[str, dict] = {
     "SRTMGL1":    {"label": "SRTM 30m (Global)",          "resolution_m": 30,  "arcsec": 1,
-                   "max_area_km2": 450_000, "coarser": "SRTMGL3"},
+                   "max_area_km2": 450_000, "coarser": "SRTMGL3", "lat_range": (-56.0, 60.0)},
     "SRTMGL3":    {"label": "SRTM 90m (Global)",          "resolution_m": 90,  "arcsec": 3,
-                   "max_area_km2": 4_050_000, "coarser": "SRTM15Plus"},
+                   "max_area_km2": 4_050_000, "coarser": "SRTM15Plus", "lat_range": (-56.0, 60.0)},
     "AW3D30":     {"label": "ALOS World 3D 30m",          "resolution_m": 30,  "arcsec": 1,
-                   "max_area_km2": 450_000, "coarser": "SRTMGL3"},
+                   "max_area_km2": 450_000, "coarser": "SRTMGL3", "lat_range": (-82.0, 82.0)},
     "COP30":      {"label": "Copernicus DSM 30m",         "resolution_m": 30,  "arcsec": 1,
                    "max_area_km2": 450_000, "coarser": "COP90"},
     "COP90":      {"label": "Copernicus DSM 90m",         "resolution_m": 90,  "arcsec": 3,
