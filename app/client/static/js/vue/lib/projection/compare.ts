@@ -123,3 +123,26 @@ export async function applyProjection(region: string, id: string): Promise<strin
     const put = await api.regions.saveSettings(region, merged);
     return put.error ? String(put.error) : null;
 }
+
+/**
+ * One print scale for every panel: pixels per printed millimetre such that the LARGEST printed
+ * width and the LARGEST printed height among the loaded panels both fit the panel box.
+ * Null until a panel has loaded (or when the box or the sizes are unusable).
+ */
+export function pxPerMm(panels: Panel[], boxW: number, boxH: number): number | null {
+    let maxW = 0;
+    let maxH = 0;
+    for (const p of panels) {
+        if (p.state.status !== 'ready') continue;
+        maxW = Math.max(maxW, p.state.stats.widthMm);
+        maxH = Math.max(maxH, p.state.stats.heightMm);
+    }
+    if (!(maxW > 0) || !(maxH > 0) || !(boxW > 0) || !(boxH > 0)) return null;
+    return Math.min(boxW / maxW, boxH / maxH);
+}
+
+/** A panel's picture size in px at the common scale; null when there is no scale yet. */
+export function frameSize(stats: PreviewStats, scale: number | null): { width: number; height: number } | null {
+    if (scale == null) return null;
+    return { width: stats.widthMm * scale, height: stats.heightMm * scale };
+}

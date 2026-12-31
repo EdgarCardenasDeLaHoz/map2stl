@@ -120,3 +120,15 @@ def test_renders_are_cached_in_memory(client, region, monkeypatch):
     for _ in range(2):
         assert client.get(URL, params={"region": region, "projection": "gall", "width": 100}).status_code == 200
     assert len(calls) == 1
+
+
+def test_current_print_width_follows_the_saved_model_size(client, region):
+    """Export width is cols x export.mm_per_pixel; a saved 0.25 mm/px prints a quarter as wide."""
+    from geo2stl.projections import projected_shape
+    assert client.put(f"/api/regions/{region}/settings", json={
+        "projection": {"projection": "laea"}, "export": {"mm_per_pixel": 0.25}}).status_code == 200
+    _cache_dem("laea")
+    pp.clear_cache()
+    r = client.get(URL, params={"region": region, "projection": "laea", "width": 200})
+    cols = projected_shape((34.0, 13.0, -84.0, -118.5), "laea", region_defaults()["dem"]["dim"], False)[1]
+    assert float(r.headers["x-print-width-mm"]) == pytest.approx(cols * 0.25, rel=1e-3)

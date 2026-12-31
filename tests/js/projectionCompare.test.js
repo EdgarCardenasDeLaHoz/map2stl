@@ -212,3 +212,31 @@ describe('ProjectionCompare overlay', () => {
         expect(document.querySelector('[data-testid="projection-compare"]')).toBeNull();
     });
 });
+
+describe('one print scale', () => {
+  const ready = (id, widthMm, heightMm) => ({
+    id, name: id, description: '', current: false,
+    state: { status: 'ready', url: 'x', stats: { scaleErrorMax: 0, areaErrorMax: 0, widthMm, heightMm, aspect: widthMm / heightMm } },
+  });
+  it('fits the largest width and height in the box', async () => {
+    const { pxPerMm } = await import('../../app/client/static/js/vue/lib/projection/compare');
+    const panels = [ready('none', 1396, 579), ready('cosine', 600, 579)];
+    expect(pxPerMm(panels, 300, 230)).toBeCloseTo(300 / 1396, 6);
+    expect(pxPerMm([ready('t', 100, 400)], 300, 200)).toBeCloseTo(0.5, 6);
+  });
+  it('sizes every panel by printed mm at that scale', async () => {
+    const { pxPerMm, frameSize } = await import('../../app/client/static/js/vue/lib/projection/compare');
+    const panels = [ready('none', 1396, 579), ready('cosine', 600, 579)];
+    const s = pxPerMm(panels, 300, 230);
+    const a = frameSize(panels[0].state.stats, s);
+    const b = frameSize(panels[1].state.stats, s);
+    expect(a.width).toBeCloseTo(300, 6);
+    expect(b.width / a.width).toBeCloseTo(600 / 1396, 6);
+    expect(b.height).toBeCloseTo(a.height, 6);
+  });
+  it('has no scale until a panel is ready', async () => {
+    const { pxPerMm, frameSize } = await import('../../app/client/static/js/vue/lib/projection/compare');
+    expect(pxPerMm([{ id: 'a', name: 'a', description: '', current: false, state: { status: 'loading' } }], 300, 230)).toBeNull();
+    expect(frameSize(ready('a', 1, 1).state.stats, null)).toBeNull();
+  });
+});
