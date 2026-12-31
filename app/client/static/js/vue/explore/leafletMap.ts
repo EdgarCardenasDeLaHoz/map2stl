@@ -11,7 +11,7 @@
  * window.decodeDemValues, window.mapElevationToColor, window.newRegion.
  */
 import { DEFAULT_STYLE, isTileStyle, mapLayers, STYLE_KEY } from './mapLayers';
-import { newRegion } from '../../modules/map/new-region.js';
+import { newRegion } from '../composables/useNewRegionDraw';
 import { decodeDemValues } from '../../modules/core/ui-helpers.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
 import { api } from '../../modules/core/api.js';

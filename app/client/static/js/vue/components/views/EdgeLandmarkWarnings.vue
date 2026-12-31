@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppStore } from '../../stores/app';
-import { bboxKey, toBbox } from '../../../modules/map/landmarks.js';
+import { bboxKey, toBbox } from '../../lib/map/landmarks';
 import { EV, events } from '../../../modules/core/events.js';
 import { api } from '../../../modules/core/api.js';
 import { getMap } from '../../../modules/core/app-accessors.js';

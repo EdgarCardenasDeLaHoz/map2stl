@@ -31,7 +31,7 @@
 import { computed, ref } from 'vue';
 import RecipeImport from '../RecipeImport.vue';
 import PreflightPanel from '../PreflightPanel.vue';
-import { el as _el } from '../../../dom-fields';
+import { el as _el } from '../../../composables/dom-fields';
 import { injectModelView } from './useModelView';
 
 const { formTick, isCity, splitOn, panelMode } = injectModelView();

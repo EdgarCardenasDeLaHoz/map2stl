@@ -20,7 +20,7 @@ import { buildColorLUT, decodeDemValues, decodeSatValues, emitStackUpdate, getBb
 import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
-import { setBboxInputValues, syncBboxMiniMap } from '../map/bbox-panel.js';
+import { setBboxInputValues, syncBboxMiniMap } from '../../vue/composables/useBboxEditor';
 import { drawColorbar, drawHistogram, enableZoomAndPan, renderSatelliteCanvas, updateAxesOverlay } from './dem-loader.js';
 import { drawGridlinesOverlay } from './dem-gridlines.js';
 import { getLayerSourceCanvases } from '../layers/stacked-layers.js';

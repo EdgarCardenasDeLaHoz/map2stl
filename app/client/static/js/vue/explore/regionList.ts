@@ -4,8 +4,8 @@
  * No DOM, no Vue, no window: tested in tests/js/regionList.test.js. The behaviour is the
  * the old region-ui.js and view-management.js::renderSidebarTable.
  */
-import { detectContinent } from '../../modules/regions/continent.js';
-import { selectViewportRegions } from '../../modules/regions/viewport-regions.js';
+import { detectContinent } from '../lib/regions/continent';
+import { selectViewportRegions } from '../lib/regions/viewport-regions';
 
 export interface ListRegion {
     name: string;
@@ -83,7 +83,7 @@ export const REGION_CATEGORIES: ReadonlyArray<readonly [string, string]> = [
     ['untagged', 'Untagged'],
 ];
 
-/** Whether a region has a printed file (printed-models.js::printedEntry, injected to stay pure). */
+/** Whether a region has a printed file (vue/lib/regions/printed-models.ts::printedEntry, injected to stay pure). */
 export type IsPrinted = (name: string) => boolean;
 
 /** A region's tags as a list (old cached data has none). */

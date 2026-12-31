@@ -5,7 +5,7 @@
  *
  * Skipped when something already used the key: a handler that called preventDefault (the new
  * region card, the cut rename box), or a focused field marked `data-escape-own` (an input whose
- * own Escape means "clear this field"). The vue wrapper is vue/useEscapeClose.ts.
+ * own Escape means "clear this field"). The vue wrapper is vue/composables/useEscapeClose.ts.
  */
 
 const stack = [];

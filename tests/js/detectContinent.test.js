@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectContinent } from '../../app/client/static/js/modules/regions/continent.js';
+import { detectContinent } from '../../app/client/static/js/vue/lib/regions/continent';
 
 describe('detectContinent', () => {
     describe('Antarctica', () => {

@@ -102,7 +102,7 @@ import { clearPieces } from './viewer/pieces.js';
  * the city meshes, the overlays, the HUD and the dragged puzzle cuts, and
  * supersede a preview that is still building.
  *
- * Called when the selected region changes (modules/regions/regions.js), so the
+ * Called when the selected region changes (vue/composables/useRegionSelection.ts), so the
  * old box is never on screen beside the new region's settings.
  */
 export function clearViewerModel() {

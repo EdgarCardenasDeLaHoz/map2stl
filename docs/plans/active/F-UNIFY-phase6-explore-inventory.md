@@ -29,7 +29,7 @@ IDs are stable; the mockup column says where each lands (mockup numbers: 01 home
 | S5 | Hide the panel; floating button restores it; last visible mode remembered | `#openSidebarBtn`, `lastVisibleMode` | 10 |
 | S6 | Search regions by name (`#coordSearch`) | `setupCoordinateSearch` | 01 |
 | S7 | Continent filter | `#coordContinentFilter` | 01 chip |
-| S8 | Scope toggle "In view (N) / All (total)"; In view = viewport regions, at most 20, largest first, plus the selected one | `viewport-regions.js` | 01 |
+| S8 | Scope toggle "In view (N) / All (total)"; In view = viewport regions, at most 20, largest first, plus the selected one | `vue/lib/regions/viewport-regions.ts` | 01 |
 | S9 | Paged list (20 per page) when searching or showing All | `region-ui.js` | 01 (footer pager, not drawn) |
 | S10 | Collapsible continent groups with counts | `region-ui.js` | 01 |
 | S11 | Row: colour swatch, name, dims and description, ✎ edit | `region-ui.js` | 01, 02 |

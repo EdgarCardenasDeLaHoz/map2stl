@@ -22,7 +22,11 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-SKYLINEPKG](active/F-SKYLINEPKG-skyline-own-package.md) | steps 1–4, 6 done (batch 7) | step 5: move `city2stl/skyline/runs/` to `skyline/runs/` on each PC (user) |
 | [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | phase 0 done (batch 1) | phases 1–2 in batch 13 (Extrude settings review); phase 3 by the user |
 | [F-TASKS](active/F-TASKS-small-task-cleanups.md) | approved 2026-12-30 | batch 14 |
-| [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) | approved 2026-12-30 (reverses F-FE1 "not pursued"; component-test devDependencies approved) | guard, conventions, happy-dom env; batch 19 |
+| [F-VUEUI](active/F-VUEUI-ui-folder.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | `modules/ui/` into Vue: presets, curve editor, view management |
+| [F-VUEDEM](active/F-VUEDEM-dem-folder.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | `modules/dem/` into Vue: `useDemCanvas` |
+| [F-VUEVIEWER](active/F-VUEVIEWER-export-folder.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | `modules/export/` into Vue: `useModelViewer`, `useExport`; after F-TASKS 6 |
+| [F-VUELAYERS](active/F-VUELAYERS-layer-canvases.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | layer canvases and composite DEM into Vue |
+| [F-VUECITY](active/F-VUECITY-city-engine.md) | stub 2026-12-31, not approved (F-VUEMIGRATE roadmap) | city overlay, render and fetch into Vue |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
 | [F-PYRIGHT](active/F-PYRIGHT-static-types.md) | approved 2026-12-30 | `pyright` npm install (user), then baselines from `geo2stl` |
 | [F-APICONTRACT](active/F-APICONTRACT-typed-api.md) | planned | see plan |
@@ -33,7 +37,7 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-ARCH](active/F-ARCH-consolidation.md) | mostly done (steps 1–9, 12, 13, two-stage pipeline) | the leftover rows listed under Architecture below |
 | [F-CITYMODEL](active/F-CITYMODEL-vector-city-model.md) | mostly done (merged solid, 3MF, puzzle, build speed) | volume check and build spec (below) |
 | [F-COMPOSITE3](active/F-COMPOSITE3-server-side-composite.md) | pass 1 done | pass 2: land cover and the parity test |
-| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 1–6 now carried by [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) and [F-GLOBALS](done/F-GLOBALS-client-module-wiring.md) (user, 2026-12-30) | F-DEMID leftovers only |
+| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 1–6 now carried by [F-VUEMIGRATE](done/F-VUEMIGRATE-finish-vue-consolidation.md) and [F-GLOBALS](done/F-GLOBALS-client-module-wiring.md) (user, 2026-12-30) | F-DEMID leftovers only |
 | [F-LANDMARK](active/F-LANDMARK-roofs-and-building-parts.md) | §1–§6 done | check the result on the landmark set |
 | [F-USAGE](active/F-USAGE-local-usage-log.md) | in progress | usage log, then a flow report from real sessions |
 | [F-EDITPANEL](active/F-EDITPANEL-fetch-view-composite.md) | Edit right panel: selected layer only, Fetch / View / Composite / Canvas, one control per setting, resolution follows Detail | build to the approved mockup |
@@ -380,7 +384,7 @@ user brings them back; the plan files keep the detail.
 - Chasing more survey / surface sources (CNIG 0.5 m, Lisbon, Barcelona ICGC, Salzburg BEV,
   Cartagena de Indias, REDIAM voids).
 - ~~Frontend refactor F-FE1 steps 0–6~~: brought back by the user on 2026-12-30 as
-  [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) (with F-GLOBALS for the
+  [F-VUEMIGRATE](done/F-VUEMIGRATE-finish-vue-consolidation.md) (with F-GLOBALS for the
   module graph and `window.*` removal). The F-DEMID leftovers stay.
 - Rivers and lakes as a separate 3MF part. River depth in print mm and a river width floor
   stay (large-region §6).

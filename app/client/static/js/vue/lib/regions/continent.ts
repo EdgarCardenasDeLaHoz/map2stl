@@ -1,5 +1,5 @@
 /**
- * modules/regions/continent.js — heuristic continent for a lat/lon point.
+ * vue/lib/regions/continent.ts — heuristic continent for a lat/lon point.
  *
  * Pure (no DOM, no window), so vitest imports it directly. vue/explore/regionList.ts
  * imports it for the region list's continent filter.
@@ -21,14 +21,14 @@
  *     Caspian, and the Urals at 60 E. Cyprus is Asia.
  */
 
+export type Continent =
+    'Antarctica' | 'Oceania' | 'South America' | 'North America' | 'Africa' | 'Europe' | 'Asia' | 'Other';
+
 /**
  * Piecewise-linear interpolation through `points` ([x, y] pairs sorted by x),
  * clamped to the end values outside their range.
- * @param {Array<[number, number]>} points
- * @param {number} x
- * @returns {number}
  */
-function _interp(points, x) {
+function _interp(points: Array<[number, number]>, x: number): number {
     if (x <= points[0][0]) return points[0][1];
     for (let i = 1; i < points.length; i++) {
         const [x1, y1] = points[i];
@@ -42,7 +42,7 @@ function _interp(points, x) {
 
 // [lon, lat]: Africa lies south of this line (Atlantic off Morocco, then the
 // Mediterranean between the African coast and Spain / Sicily / Malta / Crete).
-const AFRICA_NORTH_EDGE = [
+const AFRICA_NORTH_EDGE: Array<[number, number]> = [
     [-32, 36.0],
     [-5.6, 35.95],   // Strait of Gibraltar: Tangier 35.77 south, Tarifa 36.01 north
     [-2.0, 36.2],    // Alboran Sea: Almeria 36.84 north, Morocco coast ~35.2 south
@@ -59,7 +59,7 @@ const AFRICA_NORTH_EDGE = [
 // [lat, lon]: Africa lies west of this line (Bab-el-Mandeb, the Red Sea axis,
 // the Gulf of Suez and the Suez Canal). North of its end the canal longitude
 // holds, so Sinai and the Levant fall east of it.
-const AFRICA_EAST_EDGE = [
+const AFRICA_EAST_EDGE: Array<[number, number]> = [
     [12.55, 43.38],  // Bab-el-Mandeb
     [15.0, 41.8],    // Massawa 39.45 west, Kamaran 42.6 east
     [20.0, 38.7],    // Port Sudan 37.2 west, Al Lith 40.27 east
@@ -73,14 +73,14 @@ const AFRICA_EAST_EDGE = [
 
 // [lat, lon]: the Bosphorus channel. Europe lies west of it; south of 41.0 N
 // the value is the Sea of Marmara's north shore limit.
-const BOSPHORUS = [
+const BOSPHORUS: Array<[number, number]> = [
     [41.0, 29.005],  // Eminonu 28.97 west, Kadikoy 29.03 east
     [41.08, 29.06],
     [41.2, 29.12],
 ];
 
 // [lon, lat]: the Greater Caucasus crest. Europe lies north of it.
-const CAUCASUS_CREST = [
+const CAUCASUS_CREST: Array<[number, number]> = [
     [37.0, 43.0],
     [40.0, 43.0],    // Sochi 43.6 north
     [44.0, 42.6],    // Grozny 43.3 north, Tbilisi 41.7 south
@@ -89,7 +89,7 @@ const CAUCASUS_CREST = [
     [50.5, 41.0],
 ];
 
-function _isAfrica(lat, lon) {
+function _isAfrica(lat: number, lon: number): boolean {
     if (lon < -26 || lon > 52 || lat < -37) return false;
     if (lat >= _interp(AFRICA_NORTH_EDGE, lon)) return false;
     // South of Bab-el-Mandeb the Horn of Africa and Madagascar reach 51.4 E.
@@ -97,7 +97,7 @@ function _isAfrica(lat, lon) {
 }
 
 // Called only after _isAfrica() returned false.
-function _isEurope(lat, lon) {
+function _isEurope(lat: number, lon: number): boolean {
     if (lon < -25 || lon > 60 || lat < 34 || lat > 82) return false;
     if (lon < 26) return true;
     if (lat < 40.0) {
@@ -120,11 +120,10 @@ function _isEurope(lat, lon) {
 
 /**
  * Heuristic continent name for a point.
- * @param {number} lat - Latitude in degrees
- * @param {number} lon - Longitude in degrees
- * @returns {'Antarctica'|'Oceania'|'South America'|'North America'|'Africa'|'Europe'|'Asia'|'Other'}
+ * @param lat - Latitude in degrees
+ * @param lon - Longitude in degrees
  */
-export function detectContinent(lat, lon) {
+export function detectContinent(lat: number, lon: number): Continent {
     if (lat < -60) return 'Antarctica';
     if (lat >= -55 && lat <= -10 && lon >= 110 && lon <= 180) return 'Oceania';
     if (lat >= -10 && lat <= 0 && lon >= 130 && lon <= 180) return 'Oceania';

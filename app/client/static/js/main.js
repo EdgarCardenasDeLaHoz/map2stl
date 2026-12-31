@@ -30,19 +30,14 @@ import './modules/layers/mesh-layer.js';
 import './modules/layers/mesh-registration.js';
 import './modules/export/export-handlers.js';
 import './modules/export/model-viewer.js';
-import './modules/map/compare-view.js';
-import './modules/map/new-region.js';
-import './modules/regions/printed-models.js';   // Printed flag: fills appState.printedModels (Explore list, header chip)
-import './modules/regions/regions-import-export.js';
+import './vue/composables/useNewRegionDraw';
 import './modules/layers/water-mask.js';
 import './modules/layers/water-hydrology-combined.js';
 import './modules/layers/trails-overlay.js';
 import './modules/layers/borders-overlay.js';
 import './modules/layers/final-height.js';
 import './modules/layers/river-lines.js';
-import './modules/regions/regions.js';
-import './modules/regions/region-links.js';     // #region=<name>&tab=<tab> shortcut links
-import './modules/map/bbox-panel.js';
+import './vue/lib/regions/region-links';    // #region=<name>&tab=<tab> shortcut links
 import './modules/ui/app-setup.js';
 import './modules/ui/keyboard-shortcuts.js';
 import './modules/events/event-listeners-map.js';

@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
-import { formatBboxDims, regionColor } from '../../modules/regions/region-geometry.js';
+import { formatBboxDims, regionColor } from '../lib/regions/region-geometry';
 import { clamp, facesCamera, latLngToVec, rotateXY, yawToFace } from './globeMath';
 import { globeOpen } from './globeState';
 import { setGlobeScene, setGlobe } from '../../modules/core/app-accessors.js';

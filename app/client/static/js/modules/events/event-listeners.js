@@ -24,7 +24,7 @@ import { setupKeyboardShortcuts } from '../ui/keyboard-shortcuts.js';
 import { initPresetProfiles } from '../ui/presets.js';
 import { switchView } from '../ui/view-management.js';
 import { _setupModelExportListeners, _setupCityAndExportListeners } from './event-listeners-export.js';
-import { _setupMapAndDemListeners, _setupBboxListeners } from './event-listeners-map.js';
+import { _setupMapAndDemListeners } from './event-listeners-map.js';
 import { _setupResizablePanel, _setupSettingsJsonToggle } from './event-listeners-ui.js';
 function _onCollapsibleClick(e) {
     const header = e.target.closest('.collapsible-header');
@@ -44,8 +44,6 @@ export function setupEventListeners() {
     document.addEventListener('click', _onCollapsibleClick);
 
     // Control buttons
-
-    _setupBboxListeners();
 
     // sidebarToggleBtn is handled by the Vue SidebarPanel component's @click="cycleSidebar"
     // bboxVisToggleBtn is handled by SidebarPanel.vue's @click="toggleBboxVis"; a

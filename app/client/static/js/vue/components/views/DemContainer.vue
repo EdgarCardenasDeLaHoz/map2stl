@@ -10,7 +10,7 @@
       <div id="demEmptyState" class="dem-empty-state">
         <span class="dem-empty-state-icon">🏔️</span>
         <span>Select a region, then load terrain data to begin</span>
-        <button id="emptyStateLoadBtn" class="btn btn-primary empty-state-load-btn" title="Load terrain elevation data for the selected region">
+        <button id="emptyStateLoadBtn" class="btn btn-primary empty-state-load-btn" @click="reloadFromInputs" title="Load terrain elevation data for the selected region">
           ↺ Load DEM
         </button>
       </div>
@@ -55,32 +55,7 @@
       </div>
 
       <!-- Compare View (inline) -->
-      <div class="compare-inline-container hidden" id="compareInlineContainer">
-        <div class="compare-inline-panels">
-          <div class="compare-inline-panel">
-            <div class="compare-inline-header">
-              <select id="compareInlineLeft" class="compare-inline-select">
-                <option value="dem">DEM (Elevation)</option>
-                <option value="water">Water Mask</option>
-                <option value="sat">Satellite / Land Cover</option>
-                <option value="combined">Combined</option>
-              </select>
-            </div>
-            <canvas id="compareInlineLeftCanvas" class="compare-inline-canvas"></canvas>
-          </div>
-          <div class="compare-inline-panel">
-            <div class="compare-inline-header">
-              <select id="compareInlineRight" class="compare-inline-select">
-                <option value="dem">DEM (Elevation)</option>
-                <option value="water">Water Mask</option>
-                <option value="sat" selected>Satellite / Land Cover</option>
-                <option value="combined">Combined</option>
-              </select>
-            </div>
-            <canvas id="compareInlineRightCanvas" class="compare-inline-canvas"></canvas>
-          </div>
-        </div>
-      </div>
+      <CompareView />
 
       <!-- Hidden containers for legacy compatibility -->
       <div class="dem-image-container hidden" id="demSubtabContent">
@@ -117,33 +92,7 @@
           <span id="bboxElevRange" class="bbox-elev-range"></span>
           <button id="settingsExternalBtn" class="bbox-settings-btn" aria-label="Toggle settings panel" title="Toggle settings panel">⚙</button>
         </div>
-        <div class="bbox-editor" id="bboxEditor">
-          <div class="bbox-coords-grid">
-            <div class="bbox-coord-cell">
-              <label class="bbox-lbl" for="bboxNorth">N</label>
-              <input type="number" id="bboxNorth" class="bbox-input" step="0.01" min="-90" max="90" placeholder="North" title="Northern boundary">
-            </div>
-            <div class="bbox-coord-cell">
-              <label class="bbox-lbl" for="bboxSouth">S</label>
-              <input type="number" id="bboxSouth" class="bbox-input" step="0.01" min="-90" max="90" placeholder="South" title="Southern boundary">
-            </div>
-            <div class="bbox-coord-cell">
-              <label class="bbox-lbl" for="bboxEast">E</label>
-              <input type="number" id="bboxEast" class="bbox-input" step="0.01" min="-180" max="180" placeholder="East" title="Eastern boundary">
-            </div>
-            <div class="bbox-coord-cell">
-              <label class="bbox-lbl" for="bboxWest">W</label>
-              <input type="number" id="bboxWest" class="bbox-input" step="0.01" min="-180" max="180" placeholder="West" title="Western boundary">
-            </div>
-          </div>
-          <div class="bbox-action-row">
-            <button id="bboxReloadBtn"     class="bbox-reload-btn" title="Reload layers">↺ Reload</button>
-            <button id="editBboxOnMapBtn"  class="bbox-reload-btn bbox-map-btn" title="Drag-edit bbox on mini-map">🗺 Map</button>
-            <button id="saveBboxBtn"       class="bbox-reload-btn bbox-save-btn" title="Save bbox to region">💾 Save</button>
-          </div>
-        </div>
-        <!-- Inline mini-map for drag-editing the bounding box -->
-        <div id="bboxMiniMap" class="bbox-mini-map hidden"></div>
+        <BboxPanel />
       </div>
     </div>
 
@@ -158,21 +107,20 @@
 import DemSettingsPanel from '../dem/DemSettingsPanel.vue';
 import CityBuildingsPanel from '../dem/CityBuildingsPanel.vue';
 import EditLayersPanel from '../dem/EditLayersPanel.vue';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import BboxPanel from './BboxPanel.vue';
+import CompareView from './CompareView.vue';
+import { computed } from 'vue';
+import { bboxNumbers } from '../../lib/map/bbox-fields';
+import { reloadFromInputs } from '../../composables/useBboxEditor';
 
-// The Area strip's size, from the box inputs the modules fill (N/S/E/W by id).
-const areaText = ref('');
-function readArea() {
-  const g = (id: string) => parseFloat((document.getElementById(id) as HTMLInputElement | null)?.value ?? '');
-  const n = g('bboxNorth'), s = g('bboxSouth'), e = g('bboxEast'), w = g('bboxWest');
-  if ([n, s, e, w].some((x) => Number.isNaN(x))) { areaText.value = ''; return; }
+// The Area strip's size, from the box fields (lib/map/bbox-fields.ts).
+const areaText = computed(() => {
+  const { n, s, e, w } = bboxNumbers();
+  if ([n, s, e, w].some((x) => Number.isNaN(x))) return '';
   const h = Math.abs(n - s) * 111.32;
   const wd = Math.abs(e - w) * 111.32 * Math.cos(((n + s) / 2) * Math.PI / 180);
-  areaText.value = `${wd.toFixed(1)} × ${h.toFixed(1)} km`;
-}
-let timer: number | undefined;
-onMounted(() => { readArea(); timer = window.setInterval(readArea, 1000); document.addEventListener('input', readArea, true); });
-onBeforeUnmount(() => { clearInterval(timer); document.removeEventListener('input', readArea, true); });
+  return `${wd.toFixed(1)} × ${h.toFixed(1)} km`;
+});
 import ViewRotateControl from '../dem/ViewRotateControl.vue';
 // All canvas elements are never conditionally unmounted — JS modules hold direct refs
 </script>

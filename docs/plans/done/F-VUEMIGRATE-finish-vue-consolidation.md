@@ -1,10 +1,18 @@
 # F-VUEMIGRATE — Finish moving the legacy client into Vue
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (first slice, batches 19–22; later phases are the stub plans listed under Roadmap)._
 
 Decisions 2026-12-30 (user): this plan is approved and reverses the 2026-09-30 note that F-FE1 steps 0–6 are "not pursued" (the roadmap now points here); npm devDependencies `@vue/test-utils` and `happy-dom` are approved for component tests (step 0 sets them up). Installed by the main thread **in the worktree on branch `arch-improvements`**, so `package.json` and `package-lock.json` land on the branch; each PC pulls and runs `npm install` in the OneDrive checkout (user step).
 
 Scope: the browser client is two apps, about 25k lines of legacy ES modules in `app/client/static/js/modules/` that fill Vue's containers by element id, beside about 16k lines of Vue in `app/client/static/js/vue/`. This plan sets the target shape (components own their DOM, composables own engines, Pinia owns state), migrates the two least coupled folders as a first slice, and lays out the roadmap for the rest, marking the folders big enough to need their own plan.
+
+## Outcome (2026-12-31)
+
+- `modules/regions/` and `modules/map/` are gone; `events/event-listeners-map.js` holds no bbox or region handlers (`_setupBboxListeners` deleted, `setupGridToggle` deleted).
+- New homes: `vue/lib/regions/{continent,region-geometry,viewport-regions,region-links,printed-models}.ts`, `vue/lib/map/{landmarks,bed-preference,bbox-fields}.ts`, `vue/composables/{useRegionSelection,useRegionImportExport,useNewRegionDraw,useBboxEditor,useCompareView,useEscapeClose,dom-fields}.ts`, `vue/components/views/{BboxPanel,CompareView}.vue`; printed-model loading is `stores/regions.ts::loadPrinted`.
+- Deviations from the table: step 2 kept `selectCoordinate`/`goToEdit` as a composable the store calls (a store action would make the store tests import the whole legacy graph); the region-form id writes are named functions in `composables/dom-fields.ts` for the dem phase; the box fields are a reactive object (`@vue/reactivity`), not a Pinia store, because legacy modules load them in node tests that stub `document`; step 0's guard (`tests/js/legacy-modules-allowlist.test.js`, `scripts/legacy-js-size.mjs`, conventions in `docs/reference/frontend.md`) was finished in step 5.
+- Size: `modules/` 24.1k lines (`node scripts/legacy-js-size.mjs`); the slice moved about 2.0k lines of regions/map code into `vue/` as typed modules and components.
+- Dead code dropped on the way: the `.coordinate-item` `selected` toggle (RegionList binds its own state) and the `#regionLabelsList` / `#regionLabelEdit` writes (RegionEditor owns the datalist).
 
 ## Evidence
 
@@ -23,8 +31,8 @@ Counts from the working tree, 2026-12-30 (no JS changes are uncommitted). Rough 
 
 - **Vue today** (`vue/`, 70 files): `components/{dem,views,layout,sidebar,shared}`, `explore/` (Explore page is already Vue, decision 2026-11-13 in `docs/decisions/frontend.md`, including the Leaflet map `explore/leafletMap.ts` and the canvas globe `explore/GlobeView.vue`). Vue imports legacy helpers directly (`regions/region-geometry` ×6, `viewport-regions`, `printed-models`, `continent`, `map/landmarks`, `export/cut-state`, `print-scale`, `layers/building-heights`, …); the DOM-heavy legacy files are reached only through `window.*`. Containers filled by legacy code live in `views/DemContainer.vue`, `ModelContainer.vue`, `MapContainer.vue`.
 - **State is Pinia already.** `vue/stores/{app,editLayers,editPanel,regions,uiMode}.ts` (`defineStore`). `modules/core/state.js::appState` is a hand-rolled Proxy; `vue/main-vue.ts` snapshots it into `useAppStore` at DOMContentLoaded and replaces `window.appState` with a store-backed Proxy (`RAW_KEYS` kept out of reactivity, e.g. `osmCityData`). No `vue/composables/` folder; composable-like files are `vue/useEscapeClose.ts`, `vue/dom-fields.ts`, `vue/explore/*.ts`.
-- **Guards exist.** Vitest `tests/js` (83 files); pytest-playwright `tests/e2e` (69 files) including `test_visual.py` (55 baselines in `tests/e2e/__screenshots__/`) and `test_a11y.py` (axe-core, allowlist `a11y_allowlist.json`): [F-UXREVIEW](F-UXREVIEW-design-review-methods.md) phase 0 is in place.
-- **F-FE1** ([F-FE1-vue-consolidation](F-FE1-vue-consolidation.md)): step 0 done 2026-09-30, step 7 done; steps 1–6 marked "not pursued" (roadmap, internal only). Step 1 (one module graph) is now [F-GLOBALS](../done/F-GLOBALS-client-module-wiring.md) step 1; step 6's `window.*` removal is F-GLOBALS 2–14. Steps 2, 4, 5 are what this plan does. Step 3 (typed settings) overlaps [F-DEFAULTS](../done/F-DEFAULTS-server-owned-settings.md) step 8 (`appState.defaults`).
+- **Guards exist.** Vitest `tests/js` (83 files); pytest-playwright `tests/e2e` (69 files) including `test_visual.py` (55 baselines in `tests/e2e/__screenshots__/`) and `test_a11y.py` (axe-core, allowlist `a11y_allowlist.json`): [F-UXREVIEW](../active/F-UXREVIEW-design-review-methods.md) phase 0 is in place.
+- **F-FE1** ([F-FE1-vue-consolidation](../active/F-FE1-vue-consolidation.md)): step 0 done 2026-09-30, step 7 done; steps 1–6 marked "not pursued" (roadmap, internal only). Step 1 (one module graph) is now [F-GLOBALS](F-GLOBALS-client-module-wiring.md) step 1; step 6's `window.*` removal is F-GLOBALS 2–14. Steps 2, 4, 5 are what this plan does. Step 3 (typed settings) overlaps [F-DEFAULTS](F-DEFAULTS-server-owned-settings.md) step 8 (`appState.defaults`).
 
 ## Target shape
 
@@ -53,6 +61,8 @@ One agent per step, in order. Every step: `npx vitest run`, `npm run build`, `np
 | 5 | **Close the slice.** Shrink the allowlist; remove the slice's names from `vue/window.d.ts`; update `docs/reference/frontend-modules.md`, `docs/INDEX.md`; mark F-FE1 steps 2, 4, 5 as superseded by this plan | `tests/js/legacy-modules-allowlist.test.js`, `vue/window.d.ts`, docs, `F-FE1-vue-consolidation.md` |
 
 ## Roadmap after the slice
+
+Stub plans (2026-12-31): [F-VUEUI](../active/F-VUEUI-ui-folder.md), [F-VUEDEM](../active/F-VUEDEM-dem-folder.md), [F-VUEVIEWER](../active/F-VUEVIEWER-export-folder.md), [F-VUELAYERS](../active/F-VUELAYERS-layer-canvases.md), [F-VUECITY](../active/F-VUECITY-city-engine.md); phase 7 (`core` + `events` + bridge) is a follow-up step list here.
 
 Order is least coupled first; `events` dissolves folder by folder (each phase moves its own handlers) and its last file goes with `core`.
 

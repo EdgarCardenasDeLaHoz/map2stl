@@ -40,12 +40,12 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppStore } from '../../stores/app';
 import {
   bboxContains, extendBboxToInclude, placeCaption, toBbox, searchStatus, withTimeout,
-} from '../../../modules/map/landmarks.js';
-import { newRegion } from '../../../modules/map/new-region.js';
+} from '../../lib/map/landmarks';
+import { newRegion } from '../../composables/useNewRegionDraw';
 import { EV, events } from '../../../modules/core/events.js';
 import { api } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
-import { setBboxInputValues, setBboxRectangle } from '../../../modules/map/bbox-panel.js';
+import { setBboxInputValues, setBboxRectangle } from '../../composables/useBboxEditor';
 import { setSelectedRegion, getMap } from '../../../modules/core/app-accessors.js';
 import { registerClearLandmarkSearch } from '../../../modules/core/vue-bridge.js';
 
@@ -131,7 +131,7 @@ function goTo(r: Place) {
     if (r.bbox) map.fitBounds([[r.bbox.south, r.bbox.west], [r.bbox.north, r.bbox.east]], { maxZoom: 14 });
     else map.setView([r.lat, r.lon], 13);
   } else {
-    // Frame the place at a printable size and suggest a box (modules/map/new-region.js),
+    // Frame the place at a printable size and suggest a box (vue/composables/useNewRegionDraw.ts),
     // instead of zooming a peak to street level.
     newRegion.suggest(r);
   }

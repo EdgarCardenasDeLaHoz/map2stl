@@ -9,7 +9,7 @@
  * owner of what the canvas shows.
  */
 import { defineStore } from 'pinia';
-import { checked, num, setChecked, setField, val } from '../dom-fields';
+import { checked, num, setChecked, setField, val } from '../composables/dom-fields';
 import { getActiveLayers, setLayerVisible, setStackMode } from '../../modules/layers/stacked-layers.js';
 import { DEM_CANVAS_SELECTOR } from '../../modules/core/constants.js';
 import { registerEditLayerWanted } from '../../modules/core/vue-bridge.js';

@@ -1,15 +1,16 @@
 /**
- * modules/regions-import-export.js — Import/export saved regions as JSON.
+ * vue/composables/useRegionImportExport.ts — import/export saved regions as JSON.
  *
- * Public API (all on window):
- *   window.exportRegionsJson()           — download all regions + saved settings
- *   window.importRegionsJsonFile(file)   — import regions from a JSON file
+ * useRegionImportExport() → { exportRegionsJson(), importRegionsJsonFile(file) }
+ *   exportRegionsJson()          — download all regions + saved settings
+ *   importRegionsJsonFile(file)  — import regions from a JSON file, then reload the list
+ * Used by explore/RegionsMenu.vue.
  */
+import { api } from '../../modules/core/api.js';
+import { showToast } from '../../modules/core/ui-helpers.js';
+import { useRegionsStore } from '../stores/regions';
 
-import { api } from '../core/api.js';
-import { showToast } from '../core/ui-helpers.js';
-import { loadCoordinates } from '../core/vue-bridge.js';
-function _downloadJson(filename, payload) {
+function _downloadJson(filename: string, payload: unknown): void {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -21,13 +22,13 @@ function _downloadJson(filename, payload) {
     URL.revokeObjectURL(url);
 }
 
-function _parseImportedRegions(payload) {
+function _parseImportedRegions(payload: any): any[] | null {
     if (Array.isArray(payload)) return payload;
     if (payload && Array.isArray(payload.regions)) return payload.regions;
     return null;
 }
 
-function _validateRegionShape(region) {
+function _validateRegionShape(region: any): { ok: false; error: string } | { ok: true; region: any } {
     if (!region || typeof region !== 'object') {
         return { ok: false, error: 'Region must be an object' };
     }
@@ -78,7 +79,7 @@ function _validateRegionShape(region) {
     };
 }
 
-export async function exportRegionsJson() {
+async function exportRegionsJson(): Promise<void> {
     const { data, error } = await api.regions.list();
     if (error) {
         showToast(`Export failed: ${error}`, 'error');
@@ -91,7 +92,7 @@ export async function exportRegionsJson() {
         return;
     }
 
-    const regionsWithSettings = await Promise.all(regions.map(async (region) => {
+    const regionsWithSettings = await Promise.all(regions.map(async (region: any) => {
         const { data: settingsData, error: settingsError } = await api.regions.getSettings(region.name);
         return {
             ...region,
@@ -109,14 +110,14 @@ export async function exportRegionsJson() {
     showToast(`Exported ${regionsWithSettings.length} regions`, 'success');
 }
 
-export async function importRegionsJsonFile(file) {
+async function importRegionsJsonFile(file: File | null | undefined): Promise<void> {
     if (!file) return;
 
     let parsed;
     try {
         parsed = JSON.parse(await file.text());
-    } catch (error) {
-        showToast(`Import failed: ${error.message || error}`, 'error');
+    } catch (error: any) {
+        showToast(`Import failed: ${error?.message || error}`, 'error');
         return;
     }
 
@@ -162,7 +163,7 @@ export async function importRegionsJsonFile(file) {
         imported += 1;
     }
 
-    await loadCoordinates();
+    await useRegionsStore().load();
 
     if (imported > 0) {
         const message = failed > 0
@@ -175,3 +176,6 @@ export async function importRegionsJsonFile(file) {
     showToast('Import failed: no regions were imported.', 'error');
 }
 
+export function useRegionImportExport() {
+    return { exportRegionsJson, importRegionsJsonFile };
+}

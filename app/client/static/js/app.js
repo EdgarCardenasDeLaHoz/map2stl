@@ -14,7 +14,6 @@
 // Modules can subscribe via window.appState.on('key', fn).
 // Do NOT reassign window.appState — that would destroy the Proxy and its listeners.
 
-import { setupGridToggle } from './modules/map/bbox-panel.js';
 import { _setDemEmptyState, _updateWorkflowStepper } from './modules/dem/dem-main.js';
 
 import { setupWaterMaskListeners } from './modules/layers/water-mask.js';
@@ -23,7 +22,7 @@ import { _setExportButtonsEnabled } from './modules/export/export-handlers.js';
 import { applyCurveSettings } from './modules/ui/curve-editor.js';
 import { switchView, setupDemSubtabs } from './modules/ui/view-management.js';
 import { setupEventListeners } from './modules/events/event-listeners.js';
-import { openRegionFromLocation } from './modules/regions/region-links.js';
+import { openRegionFromLocation } from './vue/lib/regions/region-links';
 import { loadCoordinates } from './modules/core/vue-bridge.js';
 
 // Map & globe instances (set once during init by vue/explore/leafletMap.ts)
@@ -116,7 +115,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     setupEventListeners();
     setupDemSubtabs();
     setupWaterMaskListeners();
-    setupGridToggle();
 
     // The sidebar starts in normal mode from SidebarPanel.vue's own onMounted.
     // Setting the classes and the toggle button's text here as well only fought

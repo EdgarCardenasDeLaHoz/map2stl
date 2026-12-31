@@ -47,7 +47,7 @@ Where each piece of browser code lives, and a one-line index of its functions.
 | `app/client/static/js/modules/layers/landmark-overrides.js` | `export-handlers.js`, Vue |
 | `app/client/static/js/modules/ui/guide-links.js` | `guides.js`, Vue |
 | `app/client/static/js/modules/dem/dem-sampling.js` | Vue (`DemSamplingInfo.vue`) |
-| `app/client/static/js/modules/map/landmarks.js` | Vue (`LandmarkSearch.vue`, `EdgeLandmarkWarnings.vue`) |
+| `app/client/static/js/vue/lib/map/landmarks.ts` | Vue (`LandmarkSearch.vue`, `EdgeLandmarkWarnings.vue`) |
 
 ```mermaid
 flowchart LR
@@ -91,7 +91,7 @@ flowchart LR
 | `dem-gridlines.js` | `drawGridlinesOverlay`, `recolorDEM`, `rescaleDEM`, `resetRescale` | Lat/lon gridlines; recolour / rescale the rendered DEM |
 | `graticule.js` | `projectedFrac`, `geoAtFrac`, `conicAzimuthalModel`, `lccParameters`, `projectedAspect`, `projectedShape`, `graticuleLines`, `niceDegreeStep`, `formatDegree`, `bendsMeridians`, `frameAspect` | Pure: where a lat/lon lands in the projected height map (mirrors `geo2stl/projections.py`) and its inverse (`geoAtFrac`); the raster shape the server will return for a projection (`projectedShape`, mirrors `projected_shape`); the true grid's lines and labels; the shape the Edit map shows the height map at (`frameAspect`: the projected raster's own aspect, cosine bbox without a projection) |
 | `grid-options.js` | `readGridSettings`, `explicitStepDeg`, `capStep`, `autoDegreeStep`, `normalizeSpacingMode`, `opacityFraction`, `withAlpha`, `parsePixelSpacing`, `parseCount`, `kmToDegLat`, `kmToDegLon`, `GRID_DEFAULTS`, `GRID_PRESET_FIELDS` | Pure: the Canvas grid controls read as one object (colour, opacity 0-100, spacing mode auto / km / degrees for the straight and true grids, DEM-pixel spacing for the pixel grid) and the km-to-degree arithmetic; shared by `drawLayerGrid`, `drawGridlinesOverlay` and `presets.js`. Test: `tests/js/gridOptions.test.js` |
-| `projection-default.js` | `LARGE_PROJECTION_REGION_KM`, `defaultProjectionFor`, `applyDefaultProjection` | Projection a region without saved settings starts on: `laea` when its longest ground side is at least 1000 km, else `cosine`; `applyDefaultProjection` sets `#paramProjection` (and fires `change`) only while it is still on a default, called from `regions/regions.js::selectCoordinate`; tests `tests/js/projectionDefault.test.js` |
+| `projection-default.js` | `LARGE_PROJECTION_REGION_KM`, `defaultProjectionFor`, `applyDefaultProjection` | Projection a region without saved settings starts on: `laea` when its longest ground side is at least 1000 km, else `cosine`; `applyDefaultProjection` sets `#paramProjection` (and fires `change`) only while it is still on a default, called from `vue/composables/useRegionSelection.ts::selectCoordinate`; tests `tests/js/projectionDefault.test.js` |
 | `projection-switch.js` | `afterPaint`, `awaitNewestDemLoad` | Pure timing helpers for `_switchProjection` (`events/event-listeners-map.js`): resolve once the queued frame has painted (rAF then one task, 50 ms fallback for a hidden tab), and wait for the switch's DEM load or whichever `loadDEM` replaced it (`window.loadDEM._controller` / `_promise`, set by `dem-main.js`), returning `landed`, `stale` (a newer pick) or `failed` (failed or cancelled); tests `tests/js/projectionSwitch.test.js` |
 | `projection-preview.js` | `warpPixels`, `startProjectionPreview`, `markPreviewDemLanded`, `releaseProjectionPreview`, `settleProjectionPreview`, `endProjectionPreview`, `settlePreviewLayer`, `layerHasLanded`, `layerSettled`, `settleLayer`, `releaseSettles`, `previewCanEnd`, `unsettledModes`, `previewSize`, `isProjectionPreviewActive`, `projectionPreviewSource`, `projectionPreviewFrame`, `projectionPreviewTiming`, `projTiming`, `projTimingStart` | Instant preview when the projection changes: snapshots each loaded layer at most 600 px (`previewSize`), warps it into the new projection (pure `warpPixels`, row-affine nearest sample; a per-pixel inverse for `laea` / `lcc`, whose rows are not affine in latitude) and serves it as that layer's source until that layer has settled for the current pick (the DEM: landed and painted by the render worker, `canvas.dataset.pending` cleared; others: their own reload finished, with a picture, empty, cached or failed, via `settlePreviewLayer(mode, pick)`; a stale pick is ignored). The reload releases the preview rather than ending it, so layers that reload on their own (Rivers & lakes, Borders, Trails) keep their preview until they settle or 30 s pass (layers nothing reloads, e.g. the composite, are never settled by the release: they keep their preview until a new canvas appears). The end check runs at the release, at each `settlePreviewLayer`, at the DEM worker's paint (`dem/dem-main.js::_onDemWorkerMessage`) and on each stack redraw: the redraw alone (a requestAnimationFrame) never runs in a hidden pane, which held the pill 30 s whenever a layer settled after the release. The 30 s timeout logs the modes still unsettled (`unsettledModes`). When it ends, the module hides the `#projectionPreviewStatus` pill. Driven by the `#paramProjection` handler in `events/event-listeners-map.js` (`_switchProjection`), which reads the loaded frame (`_loadedFrame`) before `loadDEM` clears it, sends the DEM request, warps and paints the preview (`projection-switch.js::afterPaint`), then sends the other layer requests (Borders, Rivers & lakes, Trails, composite merge, water mask, land cover). A newer `loadDEM` that aborts the switch's DEM is waited for (`projection-switch.js::awaitNewestDemLoad`), not taken for a failure. `window.DEBUG_PROJ_TIMING = true` logs `[proj-timing]` request/landed times; tests `tests/js/projectionPreview.test.js` |
 | `dem-main.js` | `loadDEM`, `renderDEMCanvas`, `populateDemSources`, `loadSatelliteImage`, `loadSatelliteRGBImage`, `WORKFLOW_STEPS` | DEM fetch + orchestration; renders pixels off-thread in `app/client/static/js/workers/dem-render-worker.js` |
@@ -124,26 +124,31 @@ flowchart LR
 
 ### `map/` — map, globe, bbox
 
+_F-VUEMIGRATE slice (2026-12-31): `bbox-panel`, `compare-view`, `new-region`, `landmarks`, `bed-preference` left `modules/map/`; their new homes are below._
+
 | File | Key symbols | Purpose |
 |---|---|---|
 | `map-globe.js` | `initMap`, `initGlobe`, `setTileLayer`, `toggleDemOverlay`, `toggleTerrainOverlay`, `toggleMapGrid` | Leaflet map + Three.js globe; raster overlays go through Mercator ([why](../decisions/frontend.md#2026-08-30--raster-overlays-are-resampled-to-mercator-before-they-touch-the-map)) |
-| `bbox-panel.js` | `setBboxRectangle`, `setBboxInputValues`, `initBboxMiniMap`, `syncBboxMiniMap`, `toggleBboxMiniMap` | Bbox bar + mini-map. `setBboxRectangle` is the one writer of `appState.boundingBox`; `setBboxInputValues` is display only ([why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)) |
-| `compare-view.js` | `updateCompareCanvases` | Inline side-by-side layer compare in the Edit view |
-| `landmarks.js` | `toBbox`, `bboxKey`, `extendBboxToInclude`, `bboxContains`, `placeCaption` | Pure helpers for `LandmarkSearch.vue` and `EdgeLandmarkWarnings.vue` |
+| `vue/composables/useBboxEditor.ts` (panel: `vue/components/views/BboxPanel.vue`) | `setBboxRectangle`, `setBboxInputValues`, `reloadFromInputs`, `saveBboxToRegion`, `useBboxMiniMap`, `syncBboxMiniMap`, `useGridRedraw` | Bbox bar + mini-map. `setBboxRectangle` is the one writer of `appState.boundingBox`; `setBboxInputValues` is display only ([why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)) |
+| `vue/composables/useCompareView.ts` (`vue/components/views/CompareView.vue`) | `updateCompareCanvases` | Inline side-by-side layer compare in the Edit view |
+| `vue/lib/map/landmarks.ts` | `toBbox`, `bboxKey`, `extendBboxToInclude`, `bboxContains`, `placeCaption` | Pure helpers for `LandmarkSearch.vue` and `EdgeLandmarkWarnings.vue` |
+| `vue/lib/map/bed-preference.ts` | `readBedPreference`, `bedAspect`, `BED_KEY` | The bed chosen in Extrude, shaping the new-region suggestion box |
+| `vue/composables/useNewRegionDraw.ts` | `newRegion` (`suggest`, `startDraw`, `fromSuggestion`, `onCreated`, `cancel`, `save`, `requestSave`, `sizeText`), `useNewRegionDraw` | New-region flow on the Explore map; announces `map2stl:new-region` (phase, box, `drawing`) for `NewRegionCard.vue` and `RegionList.vue` |
+| `vue/lib/map/bbox-fields.ts` | `bboxFields`, `bboxNumbers`, `setBboxFields` | Reactive N/S/E/W field state bound by `BboxPanel.vue` |
 
-### `regions/`
+### `regions/` (all moved into `vue/`; the folder is gone)
 
 | File | Key symbols | Purpose |
 |---|---|---|
-| `regions.js` | `loadCoordinates`, `selectCoordinate`, `goToEdit` | Region load, selection |
-| `region-links.js` | `openRegionFromLocation`, `parseRegionHash`, `regionHash`, `findRegionIndex` | Shortcut links `#region=<name>&tab=explore\|globe\|edit\|extrude`: opens the named region on start-up and on `hashchange`; keeps the address bar in step on `EV.REGION_SELECTED` and `EV.VIEW_CHANGED` (`history.replaceState`) |
-| `printed-models.js` | `loadPrintedModels` (fetch `/api/regions/printed`, poll 3 s while scanning, sets `appState.printedModels`), `printedEntry`, `printedPrimary`, `printedTitle`, `printedDiff`, `hasDiff`, `printedDiffTitle`, `regionAspect`, `formatSizeMm` | "Printed" flag: pure lookup, tooltip and "differs from the printed file" helpers (longest side > 2 %, footprint aspect > 3 %); shared by `vue/explore/RegionList.vue` and `MainHeader.vue` |
+| `vue/composables/useRegionSelection.ts` | `selectCoordinate`, `goToEdit` | Region selection (clears layer caches, loads settings, fits the map, fires `EV.REGION_SELECTED`) and "select then open Edit"; called by `vue/stores/regions.ts` and the legacy modules |
+| `vue/lib/regions/region-links.ts` | `openRegionFromLocation`, `parseRegionHash`, `regionHash`, `findRegionIndex` | Shortcut links `#region=<name>&tab=explore\|globe\|edit\|extrude`: opens the named region on start-up and on `hashchange`; keeps the address bar in step on `EV.REGION_SELECTED` and `EV.VIEW_CHANGED` (`history.replaceState`) |
+| `vue/lib/regions/printed-models.ts` | (report loaded by `vue/stores/regions.ts::loadPrinted`: fetch `/api/regions/printed`, poll 3 s while scanning, sets `appState.printedModels`) `printedEntry`, `printedPrimary`, `printedTitle`, `printedDiff`, `hasDiff`, `printedDiffTitle`, `regionAspect`, `formatSizeMm` | "Printed" flag: pure lookup, tooltip and "differs from the printed file" helpers (longest side > 2 %, footprint aspect > 3 %); shared by `vue/explore/RegionList.vue` and `MainHeader.vue` |
 | `vue/explore/regionList.ts` | `REGION_CATEGORIES`, `regionTags`, `regionMatchesCategory`, `categoryMenu`, `matchesSearch`, `continentPool`, `buildListModel`, `groupByContinent`, `resolveContinent` | Pure (replaces `region-ui.js`): list model for the Explore sidebar (viewport set or all, paged 20, continent groups) and the category filter (all / ski / printed / untagged) with live counts |
 | `vue/explore/RegionList.vue`, `RegionEditor.vue`, `regionBoxes.ts` | `#coordCategoryFilter` select, Ski / City / Printed pills; tag-chip editor writing `tags` / `tags_auto` / `tags_removed`; `startRegionBoxes` | Vue Explore sidebar list, region editor (replaces `SidebarListView` / `SidebarEditView` / `region-editor.js`) and saved-region boxes on the Leaflet map (replaces `region-boxes.js`); category state in `vue/stores/regions.ts` (`setCategory`, `isPrinted`, `categories`) |
-| `viewport-regions.js` | `selectViewportRegions`, `VIEWPORT_REGION_LIMIT` | Pure: regions that intersect and fit the view, largest first, ≤ 20, plus the selected one |
-| `region-geometry.js` | `bboxSizeKm`, `formatBboxSize`, `formatBboxDims`, `boxAround`, `placeBox`, `parseBbox`, `regionBoxStyle`, `regionHaloStyle`, `REGION_ACCENT` | Pure: box size in km ("12.4 × 8.1 km · 100 km²"), N/S/E/W parsing, Leaflet box styles |
-| `continent.js` | `detectContinent` | Pure: continent of a lat/lon for sidebar grouping. Coarse polylines: Mediterranean coast (southern Spain, Sicily, Malta, Crete are Europe), Suez / Red Sea (Sinai, Levant, Arabia are Asia), Bosphorus (Istanbul's historic centre is Europe), Caucasus crest, Urals at 60 E |
-| `regions-import-export.js` | `exportRegionsJson`, `importRegionsJsonFile` | Bulk JSON export/import |
+| `vue/lib/regions/viewport-regions.ts` | `selectViewportRegions`, `VIEWPORT_REGION_LIMIT` | Pure: regions that intersect and fit the view, largest first, ≤ 20, plus the selected one |
+| `vue/lib/regions/region-geometry.ts` | `bboxSizeKm`, `formatBboxSize`, `formatBboxDims`, `boxAround`, `placeBox`, `parseBbox`, `regionBoxStyle`, `regionHaloStyle`, `REGION_ACCENT` | Pure: box size in km ("12.4 × 8.1 km · 100 km²"), N/S/E/W parsing, Leaflet box styles |
+| `vue/lib/regions/continent.ts` | `detectContinent` | Pure: continent of a lat/lon for sidebar grouping. Coarse polylines: Mediterranean coast (southern Spain, Sicily, Malta, Crete are Europe), Suez / Red Sea (Sinai, Levant, Arabia are Asia), Bosphorus (Istanbul's historic centre is Europe), Caucasus crest, Urals at 60 E |
+| `vue/composables/useRegionImportExport.ts` | `useRegionImportExport` → `exportRegionsJson`, `importRegionsJsonFile` | Bulk JSON export/import |
 
 ### `export/`
 
@@ -244,7 +249,7 @@ dem/dem-loader → dem/dem-gridlines → ui/presets → ui/curve-editor-state �
 layers/city-overlay → layers/city-render → layers/stacked-layers → layers/composite-dem
 layers/mesh-layer → layers/mesh-registration
 export/export-handlers → export/model-viewer → map/compare-view
-regions/regions-import-export → layers/water-mask
+vue/composables/useRegionSelection → layers/water-mask
 layers/water-hydrology-combined → layers/trails-overlay
 map/map-globe → regions/regions → map/bbox-panel
 ui/app-setup → ui/keyboard-shortcuts
@@ -481,7 +486,7 @@ F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the F-DETAIL l
 | `initMap()` / `initGlobe()` | Leaflet map + draw control / Three.js globe |
 | `setTileLayer(key)` | Switch base tiles |
 | `toggleDemOverlay(show)` | Terrain overlay on the map |
-| `updateCompareCanvases()` | Inline layer compare (Edit view) |
+| `updateCompareCanvases()` | Inline layer compare (Edit view); now `vue/composables/useCompareView.ts` |
 
 ### `guides.js` (standalone, ES module)
 

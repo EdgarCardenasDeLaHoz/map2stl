@@ -86,7 +86,7 @@
 </template>
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { el as _el } from '../../../dom-fields';
+import { el as _el } from '../../../composables/dom-fields';
 import { injectModelView } from './useModelView';
 import { loadCityData } from '../../../../modules/layers/city-overlay.js';
 import { registerCityLayerSetter } from '../../../../modules/core/vue-bridge.js';

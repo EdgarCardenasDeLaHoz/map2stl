@@ -4,7 +4,7 @@
  * Created once by ModelContainer.vue and provided.
  */
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, watch, type InjectionKey } from 'vue';
-import { el as _el, checked as _checked } from '../../../dom-fields';
+import { el as _el, checked as _checked } from '../../../composables/dom-fields';
 import { colorbarTicks, rampToCss } from '../../../../modules/export/colorbar-utils.js';
 import type { ModelView } from './useModelView';
 import { viewerColorbar, viewerLayers, setViewerLayerVisible } from '../../../../modules/export/viewer/colors.js';

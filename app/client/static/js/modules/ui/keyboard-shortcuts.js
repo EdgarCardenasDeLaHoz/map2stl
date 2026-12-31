@@ -12,7 +12,7 @@
  *   setupKeyboardShortcuts()
  */
 
-import { newRegion } from '../map/new-region.js';
+import { newRegion } from '../../vue/composables/useNewRegionDraw';
 import { showToast } from '../core/ui-helpers.js';
 import { loadAllLayers } from './app-setup.js';
 import { switchView } from './view-management.js';

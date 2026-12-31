@@ -1,11 +1,11 @@
 /**
- * modules/regions.js
- * ==================
- * Load, render, select, save, and delete geographic regions.
+ * vue/composables/useRegionSelection.ts
+ * =====================================
+ * Select a saved region and open it on the Edit tab. Called by stores/regions.ts (`select`,
+ * `goToEdit`) and by the legacy modules that select a region (view-management, recipe-import,
+ * region-links, test hooks).
  *
- * Public API (exposed on window):
- *   window.selectCoordinate(index) → Promise<void>
- *   window.goToEdit(index)
+ * Exports: selectCoordinate(index, opts), goToEdit(index)
  *
  * Dependencies (resolved at call-time via window):
  *   window.getCoordinatesData()     / setCoordinatesData(data)
@@ -25,23 +25,24 @@
  *   clearLayerDisplays()            (global function in app.js)
  *   switchView(view)                (global function in app.js)
  */
-import { applyDefaultProjection } from '../dem/projection-default.js';
-import { EV, events } from '../core/events.js';
-import { showToast } from '../core/ui-helpers.js';
-import { setBboxInputValues, setBboxRectangle } from '../map/bbox-panel.js';
-import { _updateCitiesLoadButton } from '../layers/city-render.js';
-import { cancelCityFetch, clearCityOverlay } from '../layers/city-overlay.js';
-import { clearMeshLayer } from '../layers/mesh-layer.js';
-import { clearMeshPointPairs } from '../layers/mesh-registration.js';
-import { clearBorders } from '../layers/borders-overlay.js';
-import { haversineDiagKm } from '../core/number-utils.js';
-import { clearViewerModel } from '../export/model-viewer.js';
-import { loadAllLayers } from '../ui/app-setup.js';
-import { loadAndApplyRegionSettings, flushPendingAutoSave } from '../ui/presets.js';
-import { switchView } from '../ui/view-management.js';
-import { setSelectedRegion, getMap, getSidebarState } from '../core/app-accessors.js';
-import { clearLayerCache, clearLayerDisplays } from '../layers/layer-cache.js';
-import { setSidebarMode, setRegionEditorOpen } from '../core/vue-bridge.js';
+import { applyDefaultProjection } from '../../modules/dem/projection-default.js';
+import { EV, events } from '../../modules/core/events.js';
+import { showToast } from '../../modules/core/ui-helpers.js';
+import { setBboxInputValues, setBboxRectangle } from './useBboxEditor';
+import { _updateCitiesLoadButton } from '../../modules/layers/city-render.js';
+import { cancelCityFetch, clearCityOverlay } from '../../modules/layers/city-overlay.js';
+import { clearMeshLayer } from '../../modules/layers/mesh-layer.js';
+import { clearMeshPointPairs } from '../../modules/layers/mesh-registration.js';
+import { clearBorders } from '../../modules/layers/borders-overlay.js';
+import { haversineDiagKm } from '../../modules/core/number-utils.js';
+import { clearViewerModel } from '../../modules/export/model-viewer.js';
+import { loadAllLayers } from '../../modules/ui/app-setup.js';
+import { loadAndApplyRegionSettings, flushPendingAutoSave } from '../../modules/ui/presets.js';
+import { switchView } from '../../modules/ui/view-management.js';
+import { setSelectedRegion, getMap, getSidebarState } from '../../modules/core/app-accessors.js';
+import { clearLayerCache, clearLayerDisplays } from '../../modules/layers/layer-cache.js';
+import { setSidebarMode, setRegionEditorOpen } from '../../modules/core/vue-bridge.js';
+import { applyLegacyRegionParameters, copyDimToLayerResolutions, raiseDimToAuto } from './dom-fields';
 
 // ── Auto-scale thresholds ────────────────────────────────────────────────────
 
@@ -50,7 +51,7 @@ import { setSidebarMode, setRegionEditorOpen } from '../core/vue-bridge.js';
  * water/ESA output resolution, also in pixels) based on the selected
  * region's diagonal distance. Each entry applies when diagKm <= maxKm.
  */
-const AUTO_SCALE = {
+const AUTO_SCALE: { dim: Array<{ maxKm: number; dim: number }> } = {
     dim: [
         { maxKm: 10, dim: 600 },
         { maxKm: 50, dim: 500 },
@@ -78,18 +79,16 @@ const AUTO_SCALE = {
  *     `loadSatelliteImage`, and optionally `loadCityData` (only if diagKm ≤ 15) in parallel.
  *  8. Calls `window.appState._updateWorkflowStepper`.
  *
- * @param {number} index - Index into `coordinatesData` (from `window.getCoordinatesData()`)
- * @param {{skipEditReload?: boolean}} [opts]
- * @returns {Promise<void>}
+ * @param index Index into `coordinatesData`
  */
-export async function selectCoordinate(index, opts = {}) {
-    const coordinatesData = window.appState?.coordinatesData || [];
+export async function selectCoordinate(index: number, opts: { skipEditReload?: boolean } = {}): Promise<void> {
+    const coordinatesData: any[] = (window.appState?.coordinatesData as any[]) || [];
     const selectedRegion = coordinatesData[index];
     // An edit still in the autosave debounce belongs to the region being left: save it
     // under that name while the form still holds its values.
     flushPendingAutoSave();
     setSelectedRegion(selectedRegion);
-    window.appState.selectedRegion = selectedRegion;
+    window.appState!.selectedRegion = selectedRegion;
 
     // Populate bbox inputs immediately so they're never empty after selection
     setBboxInputValues(selectedRegion.north, selectedRegion.south,
@@ -118,50 +117,26 @@ export async function selectCoordinate(index, opts = {}) {
     // and keeps polling into appState.cityFetch; aborting it also cancels the
     // server-side task (over-size regions return before loadCityData clears it).
     cancelCityFetch();
-    window.appState.cityFetch = null;
-
-    // Highlight in sidebar list
-    document.querySelectorAll('.coordinate-item').forEach(item => {
-        item.classList.toggle('selected', item.dataset.regionName === selectedRegion.name);
-    });
+    window.appState!.cityFetch = null;
+    // (The list row highlight is RegionList.vue's, bound to the store's selectedName.)
 
     // Load parameters: try saved region_settings.json first, fall back to
     // legacy coordinates.json parameters, then hard-coded defaults.
     // Await so settings are applied before DEM is loaded below.
     const hasSaved = await loadAndApplyRegionSettings(selectedRegion.name);
     // null: another region was selected while the GET was in flight; its own call owns the form now.
-    if (hasSaved === null || window.appState.selectedRegion?.name !== selectedRegion.name) return;
+    if (hasSaved === null || (window.appState!.selectedRegion as any)?.name !== selectedRegion.name) return;
     if (!hasSaved && selectedRegion.parameters) {
         const rp = selectedRegion.parameters;
-        const _setEl = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.value = v; };
-        const _setChk = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.checked = Boolean(v); };
-        _setEl('paramDim', rp.dim || 600);
-        _setEl('paramDepthScale', rp.depth_scale ?? 0.5);
-        _setEl('paramWaterScale', rp.water_scale ?? 0.05);
-        _setChk('paramSubtractWater', rp.subtract_water !== false);
-        _setEl('waterResolution', rp.dim ?? 600);
-        _setEl('exportModelHeight', rp.height ?? 20);
-        _setEl('exportBaseHeight', rp.base ?? 5);
-        _setEl('mmPerPixel', 1.0);
+        applyLegacyRegionParameters(rp);
         if (window.appState?.demParams) {
-            window.appState.demParams.depthScale = rp.depth_scale ?? 0.5;
-            window.appState.demParams.waterScale = rp.water_scale ?? 0.05;
-            window.appState.demParams.subtractWater = rp.subtract_water !== false;
-            window.appState.demParams.dim = rp.dim ?? 600;
-            window.appState.demParams.height = rp.height ?? 10;
-            window.appState.demParams.base = rp.base ?? 2;
+            (window.appState as any).demParams.depthScale = rp.depth_scale ?? 0.5;
+            (window.appState as any).demParams.waterScale = rp.water_scale ?? 0.05;
+            (window.appState as any).demParams.subtractWater = rp.subtract_water !== false;
+            (window.appState as any).demParams.dim = rp.dim ?? 600;
+            (window.appState as any).demParams.height = rp.height ?? 10;
+            (window.appState as any).demParams.base = rp.base ?? 2;
         }
-    }
-
-    // Populate label editor with selected region's current label
-    const labelEditEl = document.getElementById('regionLabelEdit');
-    if (labelEditEl) labelEditEl.value = selectedRegion.label || '';
-
-    // Refresh datalist of existing labels from all regions
-    const datalist = document.getElementById('regionLabelsList');
-    if (datalist) {
-        const labels = [...new Set(coordinatesData.map(r => r.label).filter(Boolean))].sort();
-        datalist.innerHTML = labels.map(l => `<option value="${l}">`).join('');
     }
 
     // Show/hide Cities tab based on region diagonal
@@ -180,25 +155,14 @@ export async function selectCoordinate(index, opts = {}) {
         // (both now hold pixel counts, not m/px).
         const autoDim = AUTO_SCALE.dim.find(t => diagKm <= t.maxKm)?.dim ?? 600;
 
-        // DEM dim: only raise if lower than the auto value and no saved settings loaded.
-        const dimEl = document.getElementById('paramDim');
-        if (dimEl) {
-            const currentDim = parseInt(dimEl.value) || 600;
-            // Raise dim if it is lower than what the region size warrants.
-            // Never lower the user's explicit choice.
-            // Skip if saved settings were loaded — respect the persisted dim.
-            if (!hasSaved && autoDim > currentDim) dimEl.value = String(autoDim);
-        }
+        // DEM dim: only raise if lower than the auto value, never lower the user's explicit
+        // choice, and skip it when saved settings were loaded (the persisted dim wins).
+        raiseDimToAuto(autoDim, !!hasSaved);
         // Large regions default to laea (sinusoidal shears a continent); a saved projection wins.
         if (!hasSaved) applyDefaultProjection(selectedRegion);
         // Every layer's resolution follows the terrain's Detail unless the region saved its
         // own (F-EDITPANEL, user 2026-10-04: "a number entry and a check box to override").
-        if (!hasSaved && dimEl) {
-            for (const id of ['waterResolution', 'esaResolution', 'satImgResolution', 'cityRasterDim', 'trailsDim']) {
-                const el = document.getElementById(id);
-                if (el) el.value = dimEl.value;
-            }
-        }
+        if (!hasSaved) copyDimToLayerResolutions();
     }
 
     // Fly to region on map (if map is visible)
@@ -206,7 +170,7 @@ export async function selectCoordinate(index, opts = {}) {
     if (map) {
         const bounds = [[selectedRegion.south, selectedRegion.west],
         [selectedRegion.north, selectedRegion.east]];
-        try { map.fitBounds(bounds, { padding: [20, 20] }); } catch (e) { /* best-effort; failure is non-fatal */ }
+        try { map.fitBounds(bounds, { padding: [20, 20] }); } catch { /* best-effort; failure is non-fatal */ }
     }
 
     // If the user is already in Edit/DEM view, region selection should immediately
@@ -216,7 +180,7 @@ export async function selectCoordinate(index, opts = {}) {
         await loadAllLayers();
     }
 
-    window.appState._updateWorkflowStepper?.();
+    (window.appState as any)._updateWorkflowStepper?.();
 
     // Emit on the event bus so any module can react to region selection
     // without needing a direct function reference.
@@ -228,9 +192,8 @@ export async function selectCoordinate(index, opts = {}) {
 /**
  * Select a region and immediately navigate to the Edit (DEM) tab,
  * triggering a full layer load (DEM + water mask + satellite).
- * @param {number} index - Index into `coordinatesData`
  */
-export async function goToEdit(index) {
+export async function goToEdit(index: number): Promise<void> {
     await selectCoordinate(index, { skipEditReload: true });
     switchView('dem');
 
@@ -246,7 +209,7 @@ export async function goToEdit(index) {
         setSidebarMode('normal');
     }
 
-    loadAllLayers().catch(err => {
+    loadAllLayers().catch((err: any) => {
         console.error('Error loading layers in goToEdit:', err);
         showToast('Error loading layers: ' + (err?.message || err), 'error');
     });

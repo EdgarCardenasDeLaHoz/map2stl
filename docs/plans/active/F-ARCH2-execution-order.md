@@ -1,6 +1,6 @@
 # F-ARCH2 — Execution order of the architecture plans
 
-_Written 2026-12-30 from the plan review; batches 0–11b done by 2026-12-31 (✓ in the Status column). Covers F-MODELSDIR, F-DEPS, F-FETCHLAYER, F-UXREVIEW, F-DEMSTORE, F-CACHEPRUNE, F-DEFAULTS, F-CORESPLIT, F-SKYLINEPKG, F-PHOTOLABEL, F-SPLITFILES, F-GLOBALS, F-TESTLAYOUT, F-IMPORTS, F-CACHEREG, F-TASKS, F-PREVIEWREUSE and F-VUEMIGRATE._
+_Written 2026-12-30 from the plan review; batches 0–11b and 19–22 done by 2026-12-31 (✓ in the Status column). Covers F-MODELSDIR, F-DEPS, F-FETCHLAYER, F-UXREVIEW, F-DEMSTORE, F-CACHEPRUNE, F-DEFAULTS, F-CORESPLIT, F-SKYLINEPKG, F-PHOTOLABEL, F-SPLITFILES, F-GLOBALS, F-TESTLAYOUT, F-IMPORTS, F-CACHEREG, F-TASKS, F-PREVIEWREUSE and F-VUEMIGRATE._
 
 Every batch ends with the full suite, run once in the main thread, never by the agents: `~/.venvs/map2stl/Scripts/python -m pytest` from the repo (worktree) root, never bare `pytest`, plus `tests/e2e` (and `npx vitest run`, `npm run build`, `npm run lint`) for client batches. Agents run only their own touched tests. Two agents at most per batch, on disjoint files. Step numbers refer to each plan's own step table.
 
@@ -29,10 +29,10 @@ Every batch ends with the full suite, run once in the main thread, never by the 
 | 16 | CACHEREG 5 | PREVIEWREUSE 3–4, only those step 2 approved | |
 | 17 | CACHEREG 6, then PREVIEWREUSE 5 (both edit `docs/INDEX.md`) | TASKS 4–5 | |
 | 18 | TASKS 6–7 | — | |
-| 19 | VUEMIGRATE 0–1 (VUEMIGRATE 0's `npm install --save-dev @vue/test-utils happy-dom` is a main-thread step in the worktree on `arch-improvements`, run before the agent starts) | — | |
-| 20 | VUEMIGRATE 2 | — | |
-| 21 | VUEMIGRATE 3–4 | — | |
-| 22 | VUEMIGRATE 5; roadmap stubs for its later phases | — | |
+| 19 | VUEMIGRATE 0–1 (VUEMIGRATE 0's `npm install --save-dev @vue/test-utils happy-dom` is a main-thread step in the worktree on `arch-improvements`, run before the agent starts) | — | ✓ done 2026-12-31 |
+| 20 | VUEMIGRATE 2 | — | ✓ done 2026-12-31 |
+| 21 | VUEMIGRATE 3–4 | — | ✓ done 2026-12-31 |
+| 22 | VUEMIGRATE 5; roadmap stubs for its later phases | — | ✓ done 2026-12-31 |
 | 23 | LOGGING 1–2 (cites symbol names as renamed by IMPORTS 2a, e.g. `osm_water.layer`) | DEMSOURCES 1 | |
 | 24 | LOGGING 3–4 | DEMSOURCES 2 | |
 | 25 | PYRIGHT 0 (main thread: approved `npm install` of pyright in the worktree on `arch-improvements`), then PYRIGHT 1 | DEMSOURCES 3 | |

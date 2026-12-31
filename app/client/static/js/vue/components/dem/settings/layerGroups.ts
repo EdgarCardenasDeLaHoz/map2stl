@@ -9,7 +9,7 @@
  * panel had the same setting twice (layer card + Fetch / Display / Composite sections), the row
  * here is the only visible control left.
  */
-import { checked, num, setChecked, setField, val } from '../../../dom-fields';
+import { checked, num, setChecked, setField, val } from '../../../composables/dom-fields';
 import { ALHAMBRA_BBOX, bboxIntersects, fetchSurveySources, surveyCoverage } from '../../../../modules/layers/city-detail.js';
 import { LARGE_RIVER_REGION_KM, isLargeRiverRegion } from '../../../../modules/layers/hydrology-print.js';
 

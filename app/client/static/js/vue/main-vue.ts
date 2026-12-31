@@ -153,6 +153,9 @@ document.addEventListener('DOMContentLoaded', () => { domReady = true; }, { once
 // vue-bridge.js::loadCoordinates; the list, the boxes and the table all rebuild from the Pinia store.
 registerLoadCoordinates(() => useRegionsStore().load());
 
+// The "Printed" flag for saved regions (Explore list, header chip).
+void useRegionsStore().loadPrinted();
+
 // (Promise chain, not top-level await: the build target does not allow it.)
 import('../main.js').then(() => {
     installAppStateBridge();

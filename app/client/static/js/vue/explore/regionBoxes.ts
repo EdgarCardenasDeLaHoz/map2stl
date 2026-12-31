@@ -15,7 +15,7 @@
 import { watch } from 'vue';
 import {
     regionBoxStyle, regionColor, regionDrawOrder, regionHaloStyle,
-} from '../../modules/regions/region-geometry.js';
+} from '../lib/regions/region-geometry';
 import type { Region } from '../stores/types';
 import type { RegionsStore } from '../stores/regions';
 import { getPreloadedLayer, getEditMarkersLayer } from '../../modules/core/app-accessors.js';

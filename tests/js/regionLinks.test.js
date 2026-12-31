@@ -1,6 +1,6 @@
 /**
  * regionLinks.test.js — shortcut links to a saved region
- * (app/client/static/js/modules/regions/region-links.js): `#region=<name>&tab=<tab>`.
+ * (app/client/static/js/vue/lib/regions/region-links): `#region=<name>&tab=<tab>`.
  */
 import { describe, it, expect, vi } from 'vitest';
 
@@ -13,7 +13,7 @@ vi.hoisted(() => {
 });
 import {
     TAB_VIEWS, parseRegionHash, regionHash, findRegionIndex,
-} from '../../app/client/static/js/modules/regions/region-links.js';
+} from '../../app/client/static/js/vue/lib/regions/region-links';
 
 describe('parseRegionHash', () => {
     it('reads the region and tab', () => {

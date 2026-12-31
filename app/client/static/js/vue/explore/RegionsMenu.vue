@@ -28,12 +28,13 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { useEscapeClose } from '../useEscapeClose';
+import { useEscapeClose } from '../composables/useEscapeClose';
 import { useRegionsStore } from '../stores/regions';
-import { exportRegionsJson, importRegionsJsonFile } from '../../modules/regions/regions-import-export.js';
+import { useRegionImportExport } from '../composables/useRegionImportExport';
 
 const emit = defineEmits<{ (e: 'wide'): void; (e: 'hide'): void }>();
 const store = useRegionsStore();
+const { exportRegionsJson, importRegionsJsonFile } = useRegionImportExport();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const file = ref<HTMLInputElement | null>(null);

@@ -4,7 +4,7 @@
  * bounds back when it closes. ExploreMap.vue owns the rectangle (via window.setBboxRectangle,
  * bbox-panel.js) and the Edit page's bounds inputs (window.setBboxInputValues).
  */
-import { setBboxInputValues, setBboxRectangle } from '../../modules/map/bbox-panel.js';
+import { setBboxInputValues, setBboxRectangle } from '../composables/useBboxEditor';
 export interface Box { north: number; south: number; east: number; west: number }
 
 /** Show a box as the map's working rectangle and in the Edit page's bounds fields. */

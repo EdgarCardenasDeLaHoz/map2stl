@@ -122,7 +122,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { el as _el, val as _val } from '../../../dom-fields';
+import { el as _el, val as _val } from '../../../composables/dom-fields';
 import { injectModelView } from './useModelView';
 import { updatePuzzlePreview, resetPuzzleEdges } from '../../../../modules/export/viewer/pieces.js';
 

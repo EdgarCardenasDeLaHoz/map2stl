@@ -18,7 +18,7 @@
 
     <!-- The selected region (design guidelines §2 Manager: details of the selection, one
          primary action). "+ New region" sits under the region list (RegionList.vue). -->
-    <!-- New region: a searched place, drawing, or a box being named (new-region.js). -->
+    <!-- New region: a searched place, drawing, or a box being named (useNewRegionDraw.ts). -->
     <NewRegionCard />
 
     <div v-if="hasSelection && newRegionPhase === 'idle'" class="map-selection-card" role="region" :aria-label="`${regionName} selected`">
@@ -44,7 +44,7 @@ import NewRegionCard from './NewRegionCard.vue';
 import ExploreMap from '../../explore/ExploreMap.vue';
 import MapMenu from '../../explore/MapMenu.vue';
 import { globeOpen } from '../../explore/globeState';
-import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import { formatBboxDims } from '../../lib/regions/region-geometry';
 import { loadSelectedRegionDem } from '../../../modules/ui/view-management.js';
 import { openRegionEditor, setGlobeOpen } from '../../../modules/core/vue-bridge.js';
 

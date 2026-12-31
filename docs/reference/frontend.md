@@ -131,7 +131,7 @@ Consequences to know:
 | Edit-tab map tile / terrain overlay mirrors (`#mapTileLayer`, `#showTerrainOverlay`, `#terrainOverlayOpacity`) | View → 🖼 Canvas in `VisualizationSection.vue` | synced with the Explore tab in `event-listeners-map.js` |
 | DEM source list | `#paramDemSource` in `FetchLayersSection.vue` | `window.populateDemSources` in `dem-main.js` fills it from `GET /api/terrain/sources`; unavailable sources are disabled, not hidden |
 | Edit Layers rail (picture tiles, status dots; owns visibility, opacity on the selected row, drag/Alt+arrow order, top drawn on top; replaces the region list on Edit) | `app/client/static/js/vue/components/dem/EditLayersPanel.vue` | layer definitions `app/client/static/js/vue/stores/editLayers.ts::EDIT_LAYERS`; order maths `app/client/static/js/modules/layers/layer-stack-state.js::moveRow`; saved per region as `view.layers` via `stacked-layers.js::getLayerStackState` |
-| Selected layer's settings (Edit, right) | `app/client/static/js/vue/components/dem/LayerSettings.vue` (rows `components/dem/settings/layerGroups.ts::GROUPS`, `SetRow.vue`) | writes existing controls by id: `app/client/static/js/vue/dom-fields.ts::setField`; sub-pages via `components/shared/CollapsibleSection.vue` (`sub`), `stores/editPanel.ts` |
+| Selected layer's settings (Edit, right) | `app/client/static/js/vue/components/dem/LayerSettings.vue` (rows `components/dem/settings/layerGroups.ts::GROUPS`, `SetRow.vue`) | writes existing controls by id: `app/client/static/js/vue/composables/dom-fields.ts::setField`; sub-pages via `components/shared/CollapsibleSection.vue` (`sub`), `stores/editPanel.ts` |
 | Layer rack (legacy view of the stack; the rail above is the Edit UI) | `app/client/static/js/vue/components/dem/LayerViewSection.vue` | `app/client/static/js/modules/layers/stacked-layers.js::getLayerOrder`, `getActiveLayers`, `moveLayer` |
 | Edit map grids: straight, true (real lat/lon bent by the projection), pixel; all default on, a saved off stays off | Canvas > View rows (`layerGroups.ts`), sub-page Grid & map options in `VisualizationSection.vue` (`#showGridlines`, `#showRealGrid`, `#showPixelGrid`) | `app/client/static/js/modules/layers/stacked-layers.js::drawLayerGrid`; maths `app/client/static/js/modules/dem/graticule.js::graticuleLines`; saved as `view.real_grid_show`, `view.pixel_grid_show` |
 | Composite panel | `app/client/static/js/vue/components/dem/CompositeDemSection.vue` | `app/client/static/js/modules/layers/composite-dem.js::_computeCompositeDem`, `window.applyCompositeToDem` |
@@ -140,12 +140,12 @@ Consequences to know:
 | Picking a region and opening Extrude loads its DEM (region's own settings), fills the bed, builds | — | `app/client/static/js/modules/ui/view-management.js::_ensureDemForExtrude` |
 | Header: title, region pill `#regionContextPill` (→ Explore), tabs, ✨, "✓ Saved", "?" menu (keys, diagnostics, guides, results, docs) | `app/client/static/js/vue/components/layout/MainHeader.vue` | `app/client/static/js/modules/ui/view-management.js::switchView` |
 | Settings collect / apply / autosave | `MainHeader.vue` (`#saveSettingsStatus`) | `app/client/static/js/modules/ui/presets.js::collectAllSettings`, `applyAllSettings`, `setupAutoSave` |
-| Region boxes on the map (outlines, ≤ 20 in view + selected, hover ↔ list row) | — (Leaflet) | `app/client/static/js/vue/explore/regionBoxes.ts::startRegionBoxes`, rule `app/client/static/js/modules/regions/viewport-regions.js::selectViewportRegions` |
+| Region boxes on the map (outlines, ≤ 20 in view + selected, hover ↔ list row) | — (Leaflet) | `app/client/static/js/vue/explore/regionBoxes.ts::startRegionBoxes`, rule `app/client/static/js/vue/lib/regions/viewport-regions.ts::selectViewportRegions` |
 | Region editor (rename, group, bounds + size, delete, notes) | `app/client/static/js/vue/explore/RegionEditor.vue` | `app/client/static/js/vue/stores/regions.ts` (editor target) |
 | Selected-region card on the Explore map (size, position, ✎ Edit box, Load DEM ›) | `app/client/static/js/vue/components/views/MapContainer.vue` | `app/client/static/js/modules/ui/view-management.js::loadSelectedRegionDem`, `app/client/static/js/vue/explore/RegionEditor.vue` |
 | Explore map corner: 🌍 Globe, Map ▾ (style, terrain relief, grid, labels) | `MapContainer.vue` (the old Terrain / Grid / Labels floating buttons stay hidden for their ids) | `app/client/static/js/modules/events/event-listeners-map.js` |
-| New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/modules/map/new-region.js` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
-| Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/explore/RegionList.vue` | `app/client/static/js/vue/explore/regionList.ts::buildListModel`, sizes `app/client/static/js/modules/regions/region-geometry.js::formatBboxDims` |
+| New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/vue/composables/useNewRegionDraw.ts` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
+| Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/explore/RegionList.vue` | `app/client/static/js/vue/explore/regionList.ts::buildListModel`, sizes `app/client/static/js/vue/lib/regions/region-geometry.ts::formatBboxDims` |
 | Sidebar mode (width, hide) | `app/client/static/js/vue/components/sidebar/SidebarPanel.vue` | registers `setSidebarMode` with `modules/core/vue-bridge.js`; nothing else writes its DOM — [why](../decisions/frontend.md#2026-08-30--vue-owns-the-sidebar-mode-and-nothing-else-touches-its-dom) |
 
 - **Design guidelines:** pages follow `Projects/design-guidelines.md` and the map2stl appendix
@@ -183,12 +183,21 @@ Consequences to know:
 
 ## Conventions a change must respect
 
+- **Where new client code goes** (F-VUEMIGRATE). Never a new file under `modules/` (the guard
+  `tests/js/legacy-modules-allowlist.test.js` fails; `node scripts/legacy-js-size.mjs` prints the
+  size per folder). Pure logic is a typed module in `vue/lib/<area>/`; an engine that owns a canvas
+  or map is a composable `vue/composables/useX.ts` with a `dispose()`; markup you used to fill by id
+  is a template in the owning component; shared state is a Pinia store (or a small reactive object
+  when node tests must load it, see `vue/lib/map/bbox-fields.ts`). Do not import `vue` from a
+  module that legacy code loads in node tests (it stubs `document`). Component tests:
+  `// @vitest-environment happy-dom` plus `@vue/test-utils`, under `tests/js/components/`.
+
 - **Control ids are the interface.** Renaming an `id=` in a `.vue` file silently breaks the module
   that reads it — no import fails. Grep for the id before renaming.
 - **Shared state goes on `window.appState`** (or the store), not a module-local closure. See
   [the bridge](#how-state-flows-windowappstate--pinia) for which to use.
 - **One writer per multi-representation state.** Anything that changes the viewed area calls
-  `app/client/static/js/modules/map/bbox-panel.js::setBboxRectangle`; the input fields are display
+  `app/client/static/js/vue/composables/useBboxEditor.ts::setBboxRectangle`; the input fields are display
   only. [why](../decisions/frontend.md#2026-08-28--one-helper-owns-appstateboundingbox)
 - **Layers fetch their own data when switched on** via `LAYER_AUTOLOAD`; no separate load button.
   [why](../decisions/frontend.md#2026-08-28--layers-fetch-their-own-data-when-switched-on)

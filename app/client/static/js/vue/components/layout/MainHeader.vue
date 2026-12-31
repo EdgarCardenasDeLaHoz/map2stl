@@ -13,7 +13,7 @@
       <span class="ctx-caret" aria-hidden="true">▾</span>
     </button>
     <!-- A printed file exists for this region; amber when a new build would not match it
-         (size or aspect). Badge only: nothing is blocked. modules/regions/printed-models.js. -->
+         (size or aspect). Badge only: nothing is blocked. vue/lib/regions/printed-models.ts. -->
     <span v-if="printedChip" class="printed-chip" id="printedChip"
           :class="{ differs: printedChip.differs }" :title="printedChip.title">
       {{ printedChip.differs ? 'Printed · differs' : 'Printed' }}
@@ -315,11 +315,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
-import { useEscapeClose } from '../../useEscapeClose';
-import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import { useEscapeClose } from '../../composables/useEscapeClose';
+import { formatBboxDims } from '../../lib/regions/region-geometry';
 import {
   printedEntry, printedTitle, printedDiff, hasDiff, printedDiffTitle,
-} from '../../../modules/regions/printed-models.js';
+} from '../../lib/regions/printed-models';
 import {
   missingSources, bannerText, isDismissed, dismiss,
 } from '../../../modules/ui/keys-banner.js';

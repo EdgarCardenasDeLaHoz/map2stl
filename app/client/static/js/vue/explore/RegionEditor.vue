@@ -70,7 +70,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
-import { bboxSizeKm, formatBboxSize, parseBbox } from '../../modules/regions/region-geometry.js';
+import { bboxSizeKm, formatBboxSize, parseBbox } from '../lib/regions/region-geometry';
 import { restoreBox, setBoxPreview } from './exploreMap';
 import { showToast } from '../../modules/core/ui-helpers.js';
 

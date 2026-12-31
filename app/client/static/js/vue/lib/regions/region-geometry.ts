@@ -1,8 +1,8 @@
 /**
- * modules/regions/region-geometry.js — pure helpers for region boxes.
+ * vue/lib/regions/region-geometry.ts — pure helpers for region boxes.
  *
  * No DOM, no Leaflet, no window: imported by RegionEditor.vue, regionBoxes.ts,
- * viewport-regions.js and map/bbox-panel.js,
+ * viewport-regions.ts and useBboxEditor.ts,
  * and unit-tested in tests/js/regionGeometry.test.js.
  *
  * Exports:
@@ -16,6 +16,8 @@
  *   regionHaloStyle(state)             — the dark halo drawn under it
  */
 
+import type { BBox } from '../../stores/types';
+
 const KM_PER_DEG_LAT = 110.574;
 const KM_PER_DEG_LON_EQUATOR = 111.32;
 
@@ -23,10 +25,8 @@ const KM_PER_DEG_LON_EQUATOR = 111.32;
  * Width, height and area of a {north, south, east, west} box in kilometres.
  * Width is measured at the box's middle latitude (good to a few percent for the
  * box sizes the app saves). A box crossing the antimeridian (west > east) wraps.
- * @param {{north:number, south:number, east:number, west:number}} b
- * @returns {{widthKm:number, heightKm:number, areaKm2:number}}
  */
-export function bboxSizeKm(b) {
+export function bboxSizeKm(b: BBox): BoxSize {
     const north = Math.min(90, b.north);
     const south = Math.max(-90, b.south);
     let dLon = b.east - b.west;
@@ -38,7 +38,9 @@ export function bboxSizeKm(b) {
     return { widthKm, heightKm, areaKm2: widthKm * heightKm };
 }
 
-function _fmt(v) {
+export interface BoxSize { widthKm: number; heightKm: number; areaKm2: number }
+
+function _fmt(v: number): string {
     if (v < 100) return v.toFixed(1);
     if (v < 1000) return String(Math.round(v));
     return Math.round(v).toLocaleString('en-US');
@@ -46,34 +48,29 @@ function _fmt(v) {
 
 /**
  * Human-readable size: "12.4 × 8.1 km · 100 km²".
- * @param {{widthKm:number, heightKm:number, areaKm2:number}} size
- * @returns {string}
  */
-export function formatBboxSize(size) {
+export function formatBboxSize(size: BoxSize): string {
     return `${_dims(size)} · ${_fmt(size.areaKm2)} km²`;
 }
 
-function _dims(size) {
+function _dims(size: BoxSize): string {
     return `${_fmt(size.widthKm)} × ${_fmt(size.heightKm)} km`;
 }
 
 /**
  * Width × height of a region box: "12.4 × 8.1 km". '' when an edge is not a number.
- * @param {{north:number, south:number, east:number, west:number}|null} b
- * @returns {string}
  */
-export function formatBboxDims(b) {
+export function formatBboxDims(b: BBox | null | undefined): string {
     if (!b || ![b.north, b.south, b.east, b.west].every(Number.isFinite)) return '';
     return _dims(bboxSizeKm(b));
 }
 
 /**
  * Parse four coordinate strings (or numbers) into a box.
- * @returns {{north:number, south:number, east:number, west:number}|null}
- *   null when a value is missing, out of range, or north <= south.
+ * @returns null when a value is missing, out of range, or north <= south.
  */
-export function parseBbox(n, s, e, w) {
-    const [north, south, east, west] = [n, s, e, w].map((v) => parseFloat(v));
+export function parseBbox(n: unknown, s: unknown, e: unknown, w: unknown): BBox | null {
+    const [north, south, east, west] = [n, s, e, w].map((v) => parseFloat(String(v)));
     if ([north, south, east, west].some((v) => !Number.isFinite(v))) return null;
     if (north > 90 || south < -90 || north <= south) return null;
     if (Math.abs(east) > 180 || Math.abs(west) > 180) return null;
@@ -96,10 +93,8 @@ export const REGION_PALETTE = [
 /**
  * A region's colour, the same on the map and in the list: picked from REGION_PALETTE by
  * its name (FNV-1a hash), so it stays the same across reloads and when regions are added.
- * @param {string} name
- * @returns {string}
  */
-export function regionColor(name) {
+export function regionColor(name: string | null | undefined): string {
     let h = 0x811c9dc5;
     for (const ch of String(name ?? '')) {
         h ^= ch.codePointAt(0);
@@ -112,12 +107,13 @@ export function regionColor(name) {
  * Regions in drawing order: largest first, so a small box is drawn over a large one and
  * takes the clicks inside it (user 2026-10-04). The selected region gets no special place:
  * putting it on top let a large selected box swallow the small ones inside it.
- * @param {Array<{north:number, south:number, east:number, west:number}>} regions
- * @returns {Array} a sorted copy
+ * @returns a sorted copy
  */
-export function regionDrawOrder(regions) {
+export function regionDrawOrder<T extends BBox>(regions: T[]): T[] {
     return [...regions].sort((a, b) => bboxSizeKm(b).areaKm2 - bboxSizeKm(a).areaKm2);
 }
+
+export type BoxState = 'normal' | 'hover' | 'selected';
 
 /**
  * Leaflet path options for a saved-region rectangle, outlined in the region's colour.
@@ -126,11 +122,9 @@ export function regionDrawOrder(regions) {
  * so the interior still takes clicks and hovers (SVG only hit-tests painted areas, and a
  * zero-opacity fill counts as painted; `fill: false` would leave only the stroke clickable).
  * Filled boxes for every region tinted the whole map (2026-10-01), hence outlines.
- * @param {'normal'|'hover'|'selected'} state
- * @param {string} [color] the region's colour (regionColor)
- * @returns {object}
+ * @param color the region's colour (regionColor)
  */
-export function regionBoxStyle(state, color = '#ffffff') {
+export function regionBoxStyle(state: BoxState, color = '#ffffff'): Record<string, unknown> {
     switch (state) {
         case 'selected':
             return { color, weight: 3.5, opacity: 1, fill: true, fillColor: color, fillOpacity: 0.14 };
@@ -144,23 +138,17 @@ export function regionBoxStyle(state, color = '#ffffff') {
 /**
  * The dark halo drawn under each box (a second, non-interactive rectangle 2 px
  * wider), so a light outline still reads on light tiles such as OpenStreetMap.
- * @param {'normal'|'hover'|'selected'} state
- * @returns {object}
  */
-export function regionHaloStyle(state) {
+export function regionHaloStyle(state: BoxState): Record<string, unknown> {
     const { weight } = regionBoxStyle(state);
     return { color: '#000000', weight: weight + 2, opacity: 0.45, fill: false, interactive: false };
 }
 
 /**
  * A box widthKm wide and widthKm / aspect tall (ground km), centred on lat/lon.
- * @param {number} lat
- * @param {number} lon
- * @param {number} widthKm
- * @param {number} [aspect=1] width / height
- * @returns {{north:number, south:number, east:number, west:number}}
+ * @param aspect width / height
  */
-export function boxAround(lat, lon, widthKm, aspect = 1) {
+export function boxAround(lat: number, lon: number, widthKm: number, aspect = 1): BBox {
     const heightKm = widthKm / (aspect > 0 ? aspect : 1);
     const dLat = heightKm / KM_PER_DEG_LAT / 2;
     const dLon = widthKm / (KM_PER_DEG_LON_EQUATOR * Math.max(0.01, Math.cos(lat * Math.PI / 180))) / 2;
@@ -174,11 +162,9 @@ export const POINT_PLACE_KM = 12;
  * The box to suggest for a searched place (new-region flow): the place's own outline when
  * it has one at least 1 km across (a town, a park, a lake), else a POINT_PLACE_KM-wide box
  * around it shaped like the printer bed (a peak's outline is a point).
- * @param {{lat:number, lon:number, bbox?:{north:number, south:number, east:number, west:number}|null}} place
- * @param {number} [aspect=1] bed width / height
- * @returns {{north:number, south:number, east:number, west:number}}
+ * @param aspect bed width / height
  */
-export function placeBox(place, aspect = 1) {
+export function placeBox(place: { lat: number; lon: number; bbox?: BBox | null }, aspect = 1): BBox {
     const b = place.bbox;
     if (b && [b.north, b.south, b.east, b.west].every(Number.isFinite)) {
         const { widthKm, heightKm } = bboxSizeKm(b);
