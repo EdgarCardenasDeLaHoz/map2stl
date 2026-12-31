@@ -39,7 +39,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.api_models.composite import CompositeCityRaster, DemMerge
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.server.core.dem.composite import (
     _CITY_CHANNELS,
     CompositeCityRasterRequest,
@@ -51,7 +51,7 @@ from app.server.schemas import MergeRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["composite"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 

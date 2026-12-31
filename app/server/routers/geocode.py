@@ -18,7 +18,7 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.geocode import EdgeLandmarks, GeocodeResults
 from app.server.core.responses import error_response
 from app.server.core.validation import run_sync, validate_bbox, validate_bbox_diagonal
@@ -34,7 +34,7 @@ router = APIRouter(tags=["geocode"])
 EDGE_LANDMARKS_MAX_DIAG_KM = 60.0
 
 
-@router.get("/api/geocode", responses={200: {"model": GeocodeResults}, 502: {"model": ApiError}})
+@router.get("/api/geocode", responses={200: {"model": GeocodeResults}, 502: {"model": Problem}})
 async def geocode_search(
     q: str = Query(..., min_length=1, max_length=200, description="Place or landmark name"),
     limit: int = Query(5, ge=1, le=20, description="Maximum results"),

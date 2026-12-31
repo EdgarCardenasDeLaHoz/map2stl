@@ -12,13 +12,13 @@ import logging
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.export import ExportStarted, ExportStatus
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["export"])
 
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 #: A route that answers with a file (``FileResponse``) rather than JSON.
 _FILE = {200: {"description": "The file.", "content": {"application/octet-stream": {}}}}
 

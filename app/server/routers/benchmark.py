@@ -26,7 +26,7 @@ from app.api_models.benchmark import (
     BenchmarkScoreJob,
     BenchmarkUsage,
 )
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.server.core.city import benchmark_scores as scores
 from app.server.core.jobs import Job, JobRegistry
 
@@ -37,7 +37,7 @@ def status_body(job: Job) -> dict:
 
 
 router = APIRouter(tags=["benchmark"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 _jobs = JobRegistry("benchmark", ttl=900)
 
 

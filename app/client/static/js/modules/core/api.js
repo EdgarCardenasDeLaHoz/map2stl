@@ -139,11 +139,9 @@ export const api = (() => {
     /**
      * Describe a failed response using the server's own words where it has any.
      *
-     * Our routers answer with {error: "..."}, but anything FastAPI raises itself
-     * answers with `detail` instead — a string for HTTPException, and a list of
-     * per-field objects for a 422 request-validation failure. Reading only
-     * `error` reduced both of those to "HTTP 422 Unprocessable Entity", which
-     * names neither the field nor the problem.
+     * Every error is RFC 9457 problem details: `detail` is the message (a 422 also carries
+     * `errors`, one object per field). `error` is the deprecated copy of `detail` and is still
+     * read, as is the old list-valued `detail` of a 422.
      *
      * @param {Response} resp
      * @param {any} data - Already-parsed body: an object for JSON, a Blob otherwise.
@@ -151,8 +149,8 @@ export const api = (() => {
      */
     function _describeFailure(resp, data) {
         const detail = data && data.detail;
-        if (data && typeof data.error === 'string' && data.error) return data.error;
         if (typeof detail === 'string' && detail) return detail;
+        if (data && typeof data.error === 'string' && data.error) return data.error;
         if (Array.isArray(detail) && detail.length) {
             // loc is like ["body", "model_height"]; drop the first element, which
             // only says which part of the request the field lives in.

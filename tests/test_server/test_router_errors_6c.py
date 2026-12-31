@@ -35,7 +35,8 @@ def _async_raises(exc):
 
 def _check(r, status, code, message):
     assert r.status_code == status, r.text
-    assert r.json() == {"error": message, "detail": message, "code": code}
+    body = r.json()
+    assert (body["error"], body["detail"], body["code"]) == (message, message, code)
 
 
 class _Down(UnavailableError):

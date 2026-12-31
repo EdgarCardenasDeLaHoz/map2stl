@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from fastapi.responses import JSONResponse
 
+from app.server.core.errors import PROBLEM_MEDIA_TYPE, problem
+
 
 def error_response(msg: str, status: int = 500) -> JSONResponse:
-    """Return a JSON error response with a standardized shape."""
-    return JSONResponse(content={"error": msg}, status_code=status)
+    """An error response in the one shape (RFC 9457 problem details; ``instance`` is added by the middleware)."""
+    return JSONResponse(content=problem(status, msg), status_code=status, media_type=PROBLEM_MEDIA_TYPE)

@@ -5,7 +5,7 @@ import logging
 import numpy as np
 from fastapi import APIRouter
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from geo2stl.geo import NSEW
 from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 from geo2stl.projections import (
@@ -19,7 +19,7 @@ logger = logging.getLogger("app.server.routers.terrain")
 router = APIRouter(tags=["terrain"])
 
 #: Body of an error status the terrain routes return.
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 
 # ---------------------------------------------------------------------------

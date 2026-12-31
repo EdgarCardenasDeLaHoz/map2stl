@@ -25,13 +25,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app.api_models.errors import ApiError
+from app.api_models.errors import Problem
 from app.api_models.usage import GoogleUsage, NetUsage, UsageStatus, UsageWritten
 from app.server import settings as _settings
 from geo2stl import google_usage, net
 
 router = APIRouter(tags=["usage"])
-_ERR = {"model": ApiError}
+_ERR = {"model": Problem}
 
 MAX_EVENTS = 1000
 MAX_BYTES = 512_000

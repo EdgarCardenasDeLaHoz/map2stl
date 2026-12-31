@@ -40,7 +40,7 @@ def test_start_and_puzzle_bytes(client, monkeypatch):
     r = client.post("/api/export/puzzle", json={})
     assert r.content == _old({"task_id": "id-puzzle"})
     r = client.post("/api/export/start", json={"format": "zip"})
-    assert r.status_code == 400 and r.json() == {"error": "Unsupported format: zip"}
+    assert r.status_code == 400 and r.json()["detail"] == "Unsupported format: zip"
 
 
 def test_status_bytes(client, frozen_task):
@@ -62,7 +62,7 @@ def test_status_bytes_with_pieces(client, frozen_task):
 
 def test_status_not_found(client):
     r = client.get("/api/export/status/nope")
-    assert r.status_code == 404 and r.content == _old({"error": "Task not found"})
+    assert r.status_code == 404 and r.json()["detail"] == "Task not found"
 
 
 def test_job_status_and_cancel_bytes(client, frozen_task):
