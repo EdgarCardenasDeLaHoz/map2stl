@@ -16,7 +16,6 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const state = { guides: [], current: null, observer: null };
-window.guidesPage = state;
 
 async function getJson(url) {
     const res = await fetch(url);

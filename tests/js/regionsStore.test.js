@@ -35,7 +35,7 @@ beforeEach(() => {
     setActivePinia(createPinia());
     const mem = {};
     globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
-    globalThis.window = { setSelectedRegion: vi.fn() };
+    globalThis.window = { appState: {} };
     globalThis.confirm = () => true;
     api = fakeApi([R('Paris', 48.8, 2.3), R('Lima', -12, -77)]);
     setRegionsApi(api);

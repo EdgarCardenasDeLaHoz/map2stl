@@ -20,8 +20,10 @@ Where each piece of browser code lives, and a one-line index of its functions.
   `app/client/static/js/vue/main-vue.ts`); it mounts Vue, then `import('../main.js')`, so
   there is one module graph and one copy of every module. Dev loop: every JS edit, `modules/**`
   included, needs `npm run build` (or the Vite dev server). See [frontend.md](frontend.md).
-- **Most modules publish on `window.*`** (`window.loadDEM`, `window.setStackMode`, ...) and
-  coordinate through `window.appState` and `window.events`.
+- **Modules call each other through ES imports** (`import { loadDEM } from '../dem/dem-main.js'`),
+  not `window.*`; shared state is `window.appState`, events are `events` / `EV` from
+  `modules/core/events.js`. What is still on `window`, and why: [frontend.md](frontend.md#wiring-imports-not-window).
+  Where a table below still says `window.X`, read it as an export of that module.
 - **Pure helper modules use real ES exports** (no DOM, no `window`), unit-tested under
   `tests/js/`. They are imported by other modules and by Vue components:
 
@@ -71,6 +73,9 @@ flowchart LR
 | `storage-migrate.js` | `migrateStorageKeys` | Imported first: copies `strm2stl_*` localStorage keys to `map2stl_*` |
 | `state.js` | `window.appState` | Pre-Vue Proxy store (`get/set/on/off/emit`); replaced by the Pinia bridge at DOMContentLoaded ([frontend.md](frontend.md#how-state-flows-windowappstate--pinia)) |
 | `events.js` | `window.events`, `window.EV` | Event bus + constants. `EV.BBOX_CHANGED` fires from `setBboxRectangle`, the mini-map drag and a drawn rectangle; `EV.VIEW_CHANGED` from the end of `switchView` |
+| `app-accessors.js` | `getMap`, `setMap`, `getBoundingBox`, `setSelectedRegion`, ... (get/set pairs) | Thin get/set over `window.appState` keys (map, layers, globe, sidebar state, water opacity) |
+| `vue-bridge.js` | `registerLoadCoordinates`/`loadCoordinates`, `registerCityBuildingsPanel` + panel wrappers, `registerSidebar`, `registerGlobe`, `registerMapControls`, `registerCityLayerSetter`/`setCityLayer`, `registerClearLandmarkSearch`, `registerEditLayerWanted`, `markBridgeReady` | What Vue components hand to legacy modules when they mount; wrappers are no-ops until registered (F-GLOBALS step 13) |
+| `test-hooks.js` | (assigns the e2e names) | The one module that writes test-facing names on `window`; see [frontend.md](frontend.md#wiring-imports-not-window) |
 | `api.js` | `window.api` | All fetch helpers: regions, terrain, export, cities (`start/status/result/cancel`, landmarks), composite (`demMerge`, city raster), registration, mesh, geocode, cache (`clearRegion` only), settings (`default` only) |
 | `ui-helpers.js` | `showToast`, `toastAnimation`, `toastDropIndex`, `toastLane`, `setLayerStatus`, `getProjectionParams`, `layerResolution`, `emitStackUpdate`, `decode*Values` | Toasts (plain text, max 3, errors persist until closed and stay closed, centred between the side panels; see frontend.md "Feedback surfaces"), layer status; `layerResolution(id)` is the grid a layer is fetched at (its own control, never below `#paramDim`, max 2000); `getProjectionParams()` is the single source of projection settings for every layer fetch (F-PROJ-DIMS); `emitStackUpdate` coalesces to one stack redraw per animation frame; base64 grid decoders |
 | `usage-log.js` | `window.usageLog` (`pause`, `resume`, `flush`, `session`) | Local usage log (F-USAGE): capture-phase clicks and committed changes, `EV.BBOX_CHANGED` / `REGION_SELECTED` / `DEM_LOADED`, wraps `window.fetch` (every `/api/` call's status and ms), `showToast`, errors; batches to `POST /api/usage` every 5 s. Secret-looking controls are redacted; `map2stl_usage_log` = `off` pauses |
@@ -109,7 +114,7 @@ flowchart LR
 | `river-lines.js` | `window.drawRiverLines`, `window.riverLinesCSSDelta`; pure `decodeRiverLines`, `projectLines`, `visibleFrac`, `fracInside`, `fracToBbox`, `riverLinesQuery`, `strokeRiverLines` | River lines over the Edit map (`#hydroShowLines`, view only): `/api/terrain/river-lines` for the visible part of the region plus 25 %, refetched when the view leaves it or the zoom changes ×1.6; drawn screen-space on `#riverLinesCanvas` like the grid (stacked-layers.js `applyStackedTransform` / `_applyTransformCSS` call it); status key `layerStatus.riverLines` |
 | `view-rotation.js` | `window.setViewRotation`, `resetViewRotation`, `applyViewRotation`, `restoreViewRotation`; pure `normalizeAngle`, `snapAngle`, `fitScale`, `rotationCss`, `unrotateClientPoint`, `angleFromPointer`, `ROTATE_SNAP_DEG`; DOM `stackLayoutRect`, `stackPoint`, `currentRotation` | Display-only rotation of the Edit map (CSS `rotate() scale()` on `#layersStack`, angle in `appState.viewRotation` + localStorage). Pointer code uses `stackPoint`, sizing code `stackLayoutRect`; control is `vue/components/dem/ViewRotateControl.vue` |
 | `borders-overlay.js` | `loadBorders`, `renderBorders`, `clearBorders` | Border grid from `/api/terrain/borders` (view only); `loadBorders({activate, bbox, dim})` can fetch before the DEM lands (dim defaults to the DEM request's); keeps the grid so the Countries / States switches and colours repaint without refetching |
-| `final-height.js` | `decodeFloat32`, `refreshFinalHeight`, `renderFinalHeight`, `finalHeightSubtitle` | Edit layer "Final height" (stack key `FinalHeight`, view only): POSTs `window.cityExportBody()` to `/api/export/terrain-height` when the layer is on and the body changes (1.5 s debounce, stale request aborted), draws the float32 mm grid min-max scaled through `buildColorLUT(#finalHeightColormap)` into `appState.finalHeightSourceCanvas`; `finalHeightSubtitle` gives the rail row's "min–max mm" / "computing…". Shows terrain, water, rivers and trees; no buildings or roads |
+| `final-height.js` | `decodeFloat32`, `refreshFinalHeight`, `renderFinalHeight`, `finalHeightSubtitle` | Edit layer "Final height" (stack key `FinalHeight`, view only): POSTs `export-handlers.js::cityExportBody()` to `/api/export/terrain-height` when the layer is on and the body changes (1.5 s debounce, stale request aborted), draws the float32 mm grid min-max scaled through `buildColorLUT(#finalHeightColormap)` into `appState.finalHeightSourceCanvas`; `finalHeightSubtitle` gives the rail row's "min–max mm" / "computing…". Shows terrain, water, rivers and trees; no buildings or roads |
 | `city-overlay.js` | `loadCityData`, `cancelCityFetch`, `clearCityOverlay`, `selectCityBuilding`, `enhanceBuildingHeights`, `_drawCityCanvas` | OSM fetch (via `city-fetch.js`), terrain Z, feature pre-bake, building picking |
 | `city-render.js` | `renderCityOverlay`, `renderCityOnDEM`, `_renderViaWorker`, `loadCityRaster` | City overlay painting (off-thread in `app/client/static/js/workers/city-worker.js` when OffscreenCanvas is available; each view keeps its last picture) + `/api/cities/raster` layer |
 | `city-fetch.js` | `runCityFetch`, `summarizeCityFetch`, `mirrorHost`, `LAYER_STATE_ICON`, `cityPanelOsmParams`, `cityBuildOsmParams` | Pure: start → poll → result of the background city fetch; per-layer summary for `CityFetchProgress.vue` |
@@ -162,7 +167,7 @@ flowchart LR
 |---|---|---|
 | `view-management.js` | `switchView`, `switchDemSubtab`, `setupDemSubtabs`, `saveCurrentRegion`, `deleteRegion`, `renderSidebarTable`, `toggleBboxLayerVisibility`, `toggleDemSettingsPanel`, `_setSidebarViews`, `loadSelectedRegionDem` | Tabs and sub-tabs (`switchView` is null-safe for any view name); sidebar list/table view (the mode itself is `SidebarPanel.vue`'s); region delete (confirm → `DELETE /api/regions/{name}` → reload); show/hide region boxes on the map; "Load DEM ›" on the Explore map (clicks `#tabEdit` then `#loadDemBtn`) |
 | `app-setup.js` | `setupStackedLayers`, `loadAllLayers`, `setupAutoReload` | Init wiring; `loadAllLayers` uses `Promise.allSettled` |
-| `presets.js` | `initPresetProfiles`, `applyPreset`, `collectAllSettings`, `applyAllSettings`, `saveNewPreset`, `revertPreset`, `loadSelectedPreset`, `setupAutoSave`, `_migratePreset`, `loadAndApplyRegionSettings`, `flushPendingAutoSave` | Presets, auto-save, `PRESET_VERSION` migration, revert snapshot. Region settings are a whole-JSON PUT, so: a stale settings GET (another region selected meanwhile) applies nothing and returns null; a failed GET blocks autosave for that region until a load succeeds; `flushPendingAutoSave` (called by `regions.js::selectCoordinate`) saves a debounced edit under the region being left; PUTs go out in order on one chain. `city.building_scale` is the "Building height" slider (`#cityLayer_buildings_value`, default 1); a saved 0.5 loads as 1 (`_legacyBuildingScale`). Sends `projection.clip_valid_region` only; `city.trails_layer` `{enabled, mode, value}` (Off / Raised / Cut in and the amount) is restored through `window.setCityLayer` (`ModelContainer.vue`) |
+| `presets.js` | `initPresetProfiles`, `applyPreset`, `collectAllSettings`, `applyAllSettings`, `saveNewPreset`, `revertPreset`, `loadSelectedPreset`, `setupAutoSave`, `_migratePreset`, `loadAndApplyRegionSettings`, `flushPendingAutoSave` | Presets, auto-save, `PRESET_VERSION` migration, revert snapshot. Region settings are a whole-JSON PUT, so: a stale settings GET (another region selected meanwhile) applies nothing and returns null; a failed GET blocks autosave for that region until a load succeeds; `flushPendingAutoSave` (called by `regions.js::selectCoordinate`) saves a debounced edit under the region being left; PUTs go out in order on one chain. `city.building_scale` is the "Building height" slider (`#cityLayer_buildings_value`, default 1); a saved 0.5 loads as 1 (`_legacyBuildingScale`). Sends `projection.clip_valid_region` only; `city.trails_layer` `{enabled, mode, value}` (Off / Raised / Cut in and the amount) is restored through `vue-bridge.js::setCityLayer` (registered by `CityLayersCard.vue`) |
 | `curve-editor-state.js` | `CurveEditorState`, `CURVE_PRESETS` | Curve editor state class + presets |
 | `curve-editor.js` | `initCurveEditor`, `applyCurveTodem`, `undoCurve`, `redoCurve`, `setCurvePreset`, `drawCurve` | Elevation curve editor |
 | `keyboard-shortcuts.js` | `setupKeyboardShortcuts` | Ctrl+1/2/3 = Explore / Edit / Extrude (the header tabs; no Globe shortcut), Ctrl+S, Ctrl+R, Ctrl+Z/Y, Escape, arrows, G |
@@ -340,7 +345,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | Function | Purpose |
 |---|---|
 | `loadTrails({activate})` | Fetch `/api/terrain/trails`, retain payload, render. `activate` (default true) switches the layer on; `loadAllLayers` and `LAYER_AUTOLOAD` pass false |
-| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty (palette by region: green/blue/black in North America and Australia/NZ, green/blue/red/black elsewhere; `window.TRAILS_DIFFICULTY_RGB` is a getter for the legend); fires `trails-rendered` |
+| `renderTrails(data?)` | Paint ski + hiking; ski wins on overlap; area masks tinted; optional colour-by-difficulty (palette by region: green/blue/black in North America and Australia/NZ, green/blue/red/black elsewhere; `trails-overlay.js::trailsDifficultyPalette()` gives the legend its palette); fires `trails-rendered` |
 | `_viewSettings()` (private) | Read every Trails Display control in one place |
 | `refreshTrailsCategories()` | Repaint from the retained payload; never refetches |
 | `clearTrails()` / `cancelTrailsLoad()` | Clear / abort |
@@ -379,7 +384,7 @@ One line per function. `window.*` unless marked (private) or (export).
 | `setSplitViewEnabled(on)` / `isSplitViewEnabled()` | Composite / Satellite side-by-side |
 | `applyStackedTransform()` | Shared CSS zoom/pan transform |
 | `enableStackedZoomPan()` | Wheel/drag + hover tooltip on `#layersStack` |
-| `drawLayerGrid()` | Edit map grids on `#layerGridCanvas`, mapped onto `appState.demLayout`: pixel (`#showPixelGrid`), straight (`#showGridlines`) and true (`#showRealGrid`, inner `drawTrueGrid`, via `graticule.js::graticuleLines`). All default on; colour, opacity and spacing (auto / km / degrees; pixel grid in DEM px, default 100) come from `grid-options.js::readGridSettings`, persisted by `presets.js` under `GRID_PRESET_FIELDS`. `window.syncGridSpacingRows` (event-listeners-map.js) shows the spacing inputs that apply |
+| `drawLayerGrid()` | Edit map grids on `#layerGridCanvas`, mapped onto `appState.demLayout`: pixel (`#showPixelGrid`), straight (`#showGridlines`) and true (`#showRealGrid`, inner `drawTrueGrid`, via `graticule.js::graticuleLines`). All default on; colour, opacity and spacing (auto / km / degrees; pixel grid in DEM px, default 100) come from `grid-options.js::readGridSettings`, persisted by `presets.js` under `GRID_PRESET_FIELDS`. `grid-options.js::syncGridSpacingRows` shows the spacing inputs that apply |
 | `clearAllLayerBuffers()` | Free every buffer and reset zoom (region change) |
 
 ### `composite-dem.js`, `composite-spec.js`
@@ -416,7 +421,7 @@ One line per function. `window.*` unless marked (private) or (export).
 
 ### `model-viewer.js` and `viewer/`
 
-F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the `window.*` block, the F-DETAIL listener, auto-rebuild). The rest lives in `modules/export/viewer/`: `state.js` (`V`, the shared mutable fields, and the `_gcode` / `_pieces` / `_full` registries), `camera.js` (`initModelViewer`, orbit, zoom, fit), `overlays.js` (grid, axes, bed outline, HUD), `preview.js` (`previewModelIn3D`, `_readBuildParams`, `_createPreviewGate`, `_replaceMesh`), `city.js` (quick view, finished model, `haversineDiagKm`), `colors.js` (colours, layers legend, satellite, view modes), `pieces.js` (cut lines, Pieces view, cut drag), `gcode.js` (Print view). The table below lists the functions by name; find a name's file with `grep -n "function <name>" modules/export/viewer/`.
+F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the F-DETAIL listener, auto-rebuild). The rest lives in `modules/export/viewer/`: `state.js` (`V`, the shared mutable fields, and the `_gcode` / `_pieces` / `_full` registries), `camera.js` (`initModelViewer`, orbit, zoom, fit), `overlays.js` (grid, axes, bed outline, HUD), `preview.js` (`previewModelIn3D`, `_readBuildParams`, `_createPreviewGate`, `_replaceMesh`), `city.js` (quick view, finished model, `haversineDiagKm`), `colors.js` (colours, layers legend, satellite, view modes), `pieces.js` (cut lines, Pieces view, cut drag), `gcode.js` (Print view). The table below lists the functions by name; find a name's file with `grep -n "function <name>" modules/export/viewer/`.
 
 | Function | Purpose |
 |---|---|
@@ -479,7 +484,7 @@ F-SPLITFILES: `model-viewer.js` is the entry (`clearViewerModel`, the `window.*`
 
 ### `guides.js` (standalone, ES module)
 
-State on `window.guidesPage`.
+State is module-local (`state`); nothing is on `window`.
 
 | Function | Purpose |
 |---|---|

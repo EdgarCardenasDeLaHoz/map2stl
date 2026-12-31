@@ -13,14 +13,18 @@
 // All application state lives on the reactive Proxy created by modules/state.js.
 // Modules can subscribe via window.appState.on('key', fn).
 // Do NOT reassign window.appState — that would destroy the Proxy and its listeners.
-import { EV, events } from './modules/core/events.js';
+
 import { setupGridToggle } from './modules/map/bbox-panel.js';
 import { _setDemEmptyState, _updateWorkflowStepper } from './modules/dem/dem-main.js';
-import { clearAllLayerBuffers } from './modules/layers/stacked-layers.js';
-import { clearLastWaterMaskData, setupWaterMaskListeners } from './modules/layers/water-mask.js';
-import { clearWaterHydrology } from './modules/layers/water-hydrology-combined.js';
-import { cancelTrailsLoad, clearTrails } from './modules/layers/trails-overlay.js';
-if (!window.appState?.set) window.appState = {};   // fallback if state.js not loaded
+
+import { setupWaterMaskListeners } from './modules/layers/water-mask.js';
+
+import { _setExportButtonsEnabled } from './modules/export/export-handlers.js';
+import { applyCurveSettings } from './modules/ui/curve-editor.js';
+import { switchView, setupDemSubtabs } from './modules/ui/view-management.js';
+import { setupEventListeners } from './modules/events/event-listeners.js';
+import { openRegionFromLocation } from './modules/regions/region-links.js';
+import { loadCoordinates } from './modules/core/vue-bridge.js';
 
 // Map & globe instances (set once during init by vue/explore/leafletMap.ts)
 window.appState.map = null;
@@ -46,7 +50,6 @@ window.appState.lastWaterMaskData = null;
 window.appState.satEsaLoaded = false;
 
 // Shared helpers (set later by modules)
-window.appState.haversineDiagKm = null;
 
 // Land cover configuration — owned by water-mask.js; exposed on window.appState.
 window.appState.landCoverConfig = {
@@ -92,125 +95,6 @@ window.appState.demParams = {
 
 // (lastAppliedPresetName moved to modules/presets.js)
 
-/**
- * Clear all cached layer data
- * Call this when changing regions to prevent stale data
- */
-function clearLayerCache() {
-    window.appState.lastDemData = null;
-    clearLastWaterMaskData();
-    clearWaterHydrology();
-    window.appState.currentDemBbox = null;
-    window.appState.selectedCityBuildingIndex = null;
-    _setDemEmptyState(true);
-    // The old DEM's request is what the export, composite and hydrology routes
-    // read dem_id from, so it must not outlive its DEM: without this a failed
-    // or cancelled load leaves them building the previous region.
-    window.appState.lastDemRequest = null;
-    window.appState.lastDemEmpty = null;
-    window.appState.generatedModelData = null;
-    window.appState.originalDemValues = null;  // Reset so next Apply uses new region's data
-    window.appState.curveDataVmin = null;  // Reset stable curve coordinate system
-    window.appState.curveDataVmax = null;
-
-    // Reset layer tracking
-    window.appState.layerBboxes = { dem: null, water: null, landCover: null };
-    window.appState.layerStatus = { dem: 'empty', water: 'empty', landCover: 'empty' };
-    window.appState.cityRasterSourceCanvas = null;
-    window.appState.compositeDemSourceCanvas = null;
-    window.appState.compositeCityRaster = null;
-    window.appState.satImgSourceCanvas = null;
-    window.appState._satImgRawCanvas = null;
-    window.appState._satImgBbox = null;
-    window.appState.satEsaLoaded = false;
-    window.appState.waterHydrologyCanvas = null;
-
-    // A slow trails (Overpass) query started for the old region must not paint
-    // over the new one.
-    cancelTrailsLoad();
-    clearTrails();
-    window.appState.trailsSourceCanvas = null;
-    window.appState.lastTrailsData = null;
-
-    // Free all DOM layer buffer canvases and reset the stacked view
-    clearAllLayerBuffers();
-
-    // Update status indicators
-    events.emit(EV.STATUS_UPDATE);
-}
-
-/**
- * Clear any visual layer displays from the UI (DEM, water, satellite, combined)
- * Call this when changing regions so previously-loaded images/overlays are removed.
- */
-function clearLayerDisplays() {
-    const placeholders = {
-        demImage: '<p style="text-align:center;padding:50px;color:var(--text-dim);">Select a region to view DEM</p>',
-        waterMaskImage: '<p style="text-align:center;padding:50px;color:var(--text-dim);">Select a region to view water mask</p>',
-        satelliteImage: '<p style="text-align:center;padding:50px;color:var(--text-dim);">Select a region to view land cover</p>',
-        combinedImage: '<p style="text-align:center;padding:50px;color:var(--text-dim);">Select a region to view combined layers</p>'
-    };
-
-    Object.keys(placeholders).forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-            // remove any attached canvases or images
-            el.innerHTML = placeholders[id];
-        }
-    });
-
-    // remove any gridline overlays
-    document.querySelectorAll('.dem-gridlines-overlay').forEach(n => n.remove());
-}
-
-/**
- * Get current bounding box as object
- */
-function getCurrentBboxObject() {
-    let bounds;
-    const boundingBox = window.appState.boundingBox;
-    const selectedRegion = window.appState.selectedRegion;
-    if (boundingBox) {
-        // boundingBox is a Leaflet layer (L.rectangle) — extract its LatLngBounds
-        bounds = typeof boundingBox.getBounds === 'function'
-            ? boundingBox.getBounds()
-            : boundingBox;
-    } else if (selectedRegion) {
-        return {
-            north: selectedRegion.north,
-            south: selectedRegion.south,
-            east: selectedRegion.east,
-            west: selectedRegion.west
-        };
-    } else {
-        return null;
-    }
-
-    return {
-        north: bounds.getNorth(),
-        south: bounds.getSouth(),
-        east: bounds.getEast(),
-        west: bounds.getWest()
-    };
-}
-
-/**
- * Check if a layer's bbox matches current bbox
- */
-function isLayerCurrent(layerName) {
-    const currentBbox = getCurrentBboxObject();
-    const layerBbox = window.appState.layerBboxes[layerName];
-
-    if (!currentBbox || !layerBbox) return false;
-
-    const epsilon = 0.0001;
-    return Math.abs(currentBbox.north - layerBbox.north) < epsilon &&
-        Math.abs(currentBbox.south - layerBbox.south) < epsilon &&
-        Math.abs(currentBbox.east - layerBbox.east) < epsilon &&
-        Math.abs(currentBbox.west - layerBbox.west) < epsilon;
-}
-window.getCurrentBboxObject = getCurrentBboxObject;
-
 // ============================================================
 // INITIALIZATION
 // ============================================================
@@ -221,16 +105,16 @@ document.addEventListener('DOMContentLoaded', async function () {
         console.error('Leaflet library not loaded!');
         document.getElementById('coordinatesList').innerHTML = '<div class="loading" style="color:red">Error: Leaflet library failed to load. Try refreshing or use a different browser.</div>';
         // Still try to load coordinates without map
-        await window.loadCoordinates();
+        await loadCoordinates();
         return;
     }
 
     // The Leaflet map and the globe start themselves (vue/explore/ExploreMap.vue, GlobeView.vue)
     // when main-vue.ts announces the app-state bridge, which happened just before this handler.
-    await window.loadCoordinates?.();
+    await loadCoordinates();
 
-    window.setupEventListeners?.();
-    window.setupDemSubtabs?.();
+    setupEventListeners();
+    setupDemSubtabs();
     setupWaterMaskListeners();
     setupGridToggle();
 
@@ -242,46 +126,20 @@ document.addEventListener('DOMContentLoaded', async function () {
     // dem-main.js's populateDemSources() on DOMContentLoaded.
 
     // Activate default tab (map) so tab button gets .active class
-    window.switchView?.('map');
+    switchView('map');
 
     // A shortcut link (/#region=Granada&tab=edit, region-links.js) opens that region.
-    await window.openRegionFromLocation?.();
+    await openRegionFromLocation();
 });
-
-// Backward-compat aliases — modules should prefer window.appState.xxx directly.
-window.getBoundingBox = () => window.appState.boundingBox;
-
-window.setCoordinatesData = (d) => { window.appState.coordinatesData = d; };
-window.setSelectedRegion = (r) => { window.appState.selectedRegion = r; };
-window['getSelectedRegion'] = () => window.appState.selectedRegion;
-window.setBoundingBox = (b) => { window.appState.boundingBox = b; };
-window.setMap = (m) => { window.appState.map = m; };
-window.getMap = () => window.appState.map;
-window.setPreloadedLayer = (l) => { window.appState.preloadedLayer = l; };
-window.getPreloadedLayer = () => window.appState.preloadedLayer;
-window.setEditMarkersLayer = (l) => { window.appState.editMarkersLayer = l; };
-window.getEditMarkersLayer = () => window.appState.editMarkersLayer;
-window.setDrawnItems = (d) => { window.appState.drawnItems = d; };
-window.getDrawnItems = () => window.appState.drawnItems;
-window.setGlobeScene = (s) => { window.appState.globeScene = s; };
-window.getGlobeScene = () => window.appState.globeScene;
-window.setGlobe = (g) => { window.appState.globe = g; };
-window.setSidebarState = (s) => { window.appState.sidebarState = s; };
-
-window.clearLayerDisplays = clearLayerDisplays;
-window.clearLayerCache = clearLayerCache;
-window.isLayerCurrent = isLayerCurrent;
 
 // Appearance
 window.appState.waterOpacity = 0.7;
-window.getWaterOpacity = () => window.appState.waterOpacity;
 
 // ============================================================
 // SIDEBAR
 // ============================================================
 
 window.appState.sidebarState = 'normal'; // 'normal', 'expanded', 'hidden'
-window.getSidebarState = () => window.appState.sidebarState;
 
 // The floating "Regions" button is wired by SidebarPanel.vue, which owns the
 // sidebar mode. A second listener used to live here and set the classes and the
@@ -294,13 +152,12 @@ window.getSidebarState = () => window.appState.sidebarState;
 window.appState.generatedModelData = null;
 
 window.appState._applyCurveSettings = function (points, presetName) {
-    window.applyCurveSettings?.(points, presetName);
+    applyCurveSettings(points, presetName);
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    window._setExportButtonsEnabled?.(false);
+    _setExportButtonsEnabled(false);
     _setDemEmptyState(true);
     _updateWorkflowStepper();
 });
 
-window.appState.haversineDiagKm = (...args) => window.haversineDiagKm?.(...args);

@@ -54,6 +54,7 @@ import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { renderDEMCanvas } from '../dem/dem-main.js';
 import { applyMeshRegistration } from './mesh-layer.js';
+import { haversineDiagKm } from '../core/number-utils.js';
 const _zoom = {
     ref: { scale: 1, offsetX: 0, offsetY: 0 },
     mesh: { scale: 1, offsetX: 0, offsetY: 0 },
@@ -368,9 +369,7 @@ async function _loadOsmOverlay(bbox, width, height) {
     _osmAbortController = new AbortController();
     const signal = _osmAbortController.signal;
 
-    const diagKm = typeof window.haversineDiagKm === 'function'
-        ? window.haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west)
-        : 0;
+    const diagKm = haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west);
     // Same two-tier cap city-overlay.js uses: full detail under CITY_MAX_DIAG_KM,
     // coarse (roads/water/large buildings only) up to CITY_COARSE_MAX_DIAG_KM,
     // silently skip beyond that — /api/cities itself rejects >15km diagonal

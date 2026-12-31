@@ -15,7 +15,7 @@
  *
  * External dependencies:
  *   window.api                          — from modules/core/api.js
- *   window.getBoundingBox()             — L.Rectangle | null, from app.js
+ *   getBoundingBox()             — L.Rectangle | null, from app.js
  *   window.appState.selectedRegion
  *   window.appState.trailsSourceCanvas  — set here; read by stacked-layers.js
  *   window.appState.lastTrailsData      — retained payload for local repaints
@@ -27,6 +27,7 @@ import { finiteOr } from '../core/number-utils.js';
 import { decodeHikingAreaValues, decodeHikingTrailValues, decodeSkiAreaValues, decodeSkiDifficultyValues, decodeSkiTrailValues, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { getBoundingBox } from '../core/app-accessors.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Module-scope state
@@ -146,13 +147,10 @@ function _viewSettings() {
  * @param {object} [data] — response from /api/terrain/trails; defaults to the
  *     retained payload so checkbox toggles can repaint without a refetch.
  */
-// Exposed so the Trails Display legend is built from the same palette the
-// renderer uses, rather than a second copy that can drift out of step. A getter,
-// because the palette depends on the region selected when it is read.
-Object.defineProperty(window, 'TRAILS_DIFFICULTY_RGB', {
-    configurable: true,
-    get: _difficultyPalette,
-});
+// Exported so the Trails Display legend is built from the same palette the renderer uses,
+// rather than a second copy that can drift out of step. A function, because the palette
+// depends on the region selected when it is read.
+export { _difficultyPalette as trailsDifficultyPalette };
 
 export function renderTrails(data) {
     const payload = data || window.appState?.lastTrailsData;
@@ -271,7 +269,7 @@ export function refreshTrailsCategories() {
  *   `LAYER_AUTOLOAD` has already turned the layer on before it calls in.
  */
 export async function loadTrails({ activate = true } = {}) {
-    const boundingBox = window.getBoundingBox?.();
+    const boundingBox = getBoundingBox();
     const selectedRegion = window.appState?.selectedRegion;
 
     const coords = getBboxCoords(boundingBox, selectedRegion);

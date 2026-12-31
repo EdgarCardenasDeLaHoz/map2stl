@@ -227,8 +227,9 @@
 </template>
 <script setup lang="ts">
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
+import { toggleCityBuildingsPanel } from '../../../modules/core/vue-bridge.js';
 
 function toggleCityTablePanel() {
-  (window as any).toggleCityBuildingsPanel?.();
+  toggleCityBuildingsPanel();
 }
 </script>

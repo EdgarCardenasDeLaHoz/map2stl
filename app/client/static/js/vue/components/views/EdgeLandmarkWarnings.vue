@@ -33,6 +33,7 @@ import { useAppStore } from '../../stores/app';
 import { bboxKey, toBbox } from '../../../modules/map/landmarks.js';
 import { EV, events } from '../../../modules/core/events.js';
 import { api } from '../../../modules/core/api.js';
+import { getMap } from '../../../modules/core/app-accessors.js';
 
 const props = withDefaults(defineProps<{ fetcher?: boolean; compact?: boolean; max?: number }>(),
   { fetcher: false, compact: false, max: 5 });
@@ -41,7 +42,6 @@ type Landmark = { name: string; message: string; lat: number; lon: number;
   class?: string; type?: string };
 type State = { key: string; loading: boolean; error: string | null; landmarks: Landmark[] };
 
-const w = window as any;
 const store = useAppStore();
 const state = computed(() => store.edgeLandmarks as State | null);
 const dismissedKey = ref('');
@@ -54,7 +54,7 @@ const open = ref(false);
 function dismiss() { dismissedKey.value = state.value?.key || ''; }
 
 function panTo(l: Landmark) {
-  const map = w.getMap?.();
+  const map = getMap();
   if (map && store.activeView === 'map') map.setView([l.lat, l.lon], Math.max(map.getZoom(), 16));
 }
 

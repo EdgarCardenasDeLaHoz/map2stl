@@ -3,6 +3,8 @@ import { decodeEsaValues, decodeWaterMask, emitStackUpdate, getBboxCoords, getPr
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { enableZoomAndPan, mapElevationToColor } from '../dem/dem-loader.js';
+import { getBoundingBox, getWaterOpacity } from '../core/app-accessors.js';
+import { isLayerCurrent } from './layer-cache.js';
 /**
  * modules/water-mask.js — Water mask fetch, render, land cover editor.
  *
@@ -19,8 +21,8 @@ import { enableZoomAndPan, mapElevationToColor } from '../dem/dem-loader.js';
  * External dependencies:
  *   window.api                          — from modules/api.js
  *   window.waterMaskCache               — from modules/cache.js
- *   window.getBoundingBox()             — L.Rectangle | null, from app.js
- *   window.getWaterOpacity()            — current water opacity (0-1), from app.js
+ *   getBoundingBox()             — L.Rectangle | null, from app.js
+ *   getWaterOpacity()            — current water opacity (0-1), from app.js
  *   window.switchDemSubtab(name)        — from app.js
  *   window.appState.selectedRegion
  *   window.appState.lastDemData
@@ -33,7 +35,7 @@ import { enableZoomAndPan, mapElevationToColor } from '../dem/dem-loader.js';
  *   window.enableZoomAndPan(canvas)            — global from dem-loader.js
  *   window.mapElevationToColor(t, cmap)        — global from dem-loader.js
  *   recolorDEM()                        — global from dem-loader.js
- *   window.isLayerCurrent(name)                — global from app.js file-top
+ *   isLayerCurrent(name)                — global from app.js file-top
  *   updateLayerStatusIndicators()       — global from app.js file-top
  *   updateStackedLayers()               — global from stacked-layers.js
  *   window.showToast(msg, type)                — global from app.js file-top
@@ -78,7 +80,7 @@ export async function loadWaterMask() {
     _waterMaskAbortController = new AbortController();
     const signal = _waterMaskAbortController.signal;
 
-    const boundingBox = window.getBoundingBox?.();
+    const boundingBox = getBoundingBox();
     const selectedRegion = window.appState.selectedRegion;
 
     const bbox = getBboxCoords(boundingBox, selectedRegion);
@@ -184,7 +186,7 @@ export async function loadEsaLandCover() {
     _esaAbortController = new AbortController();
     const signal = _esaAbortController.signal;
 
-    const boundingBox = window.getBoundingBox?.();
+    const boundingBox = getBoundingBox();
     const selectedRegion = window.appState.selectedRegion;
     const bbox = getBboxCoords(boundingBox, selectedRegion);
     if (!bbox) {
@@ -336,12 +338,12 @@ export async function renderCombinedView() {
     const container = document.getElementById('combinedImage');
     const lastDemData = window.appState.lastDemData;
 
-    if (!lastDemData || !window.isLayerCurrent('dem')) {
+    if (!lastDemData || !isLayerCurrent('dem')) {
         container.innerHTML = '<p style="text-align:center;padding:20px;">Load DEM first.</p>';
         return;
     }
 
-    if (!lastWaterMaskData || !window.isLayerCurrent('water')) {
+    if (!lastWaterMaskData || !isLayerCurrent('water')) {
         container.innerHTML = '<p style="text-align:center;padding:20px;">Loading water mask for combined view...</p>';
         await loadWaterMask();
     }
@@ -356,7 +358,7 @@ export async function renderCombinedView() {
     const imgData = ctx.createImageData(width, height);
 
     const waterScale = 0.05;   // no control sets it
-    const opacityVal = window.getWaterOpacity?.() ?? 0.7;
+    const opacityVal = getWaterOpacity() ?? 0.7;
     const wmDims = lastWaterMaskData?.water_mask_dimensions;
     const wmRaw = lastWaterMaskData ? decodeWaterMask(lastWaterMaskData) : null;
     // DEM and water mask are fetched independently (different resolution

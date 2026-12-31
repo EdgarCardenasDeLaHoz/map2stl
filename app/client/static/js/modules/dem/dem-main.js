@@ -27,6 +27,12 @@ import { getLayerSourceCanvases } from '../layers/stacked-layers.js';
 import { renderCityOnDEM } from '../layers/city-render.js';
 import { loadCityData } from '../layers/city-overlay.js';
 import { loadEsaLandCover } from '../layers/water-mask.js';
+import { _setExportButtonsEnabled } from '../export/export-handlers.js';
+import { _readBuildParams } from '../export/viewer/preview.js';
+import { loadServerDefaults } from '../ui/presets.js';
+import { switchDemSubtab } from '../ui/view-management.js';
+import { getBoundingBox } from '../core/app-accessors.js';
+import { clearLayerCache } from '../layers/layer-cache.js';
 
 // Colormap LUT cache — keyed by colormap name; rebuilt only on first use per colormap.
 const _lutCache = new Map();
@@ -142,7 +148,7 @@ function _applyDemResult(data, north, south, east, west) {
         // stays disabled until the Extrude view rebuilds from this one.
         if (window.appState.generatedModelData) {
             window.appState.generatedModelData = null;
-            window._setExportButtonsEnabled?.(false);
+            _setExportButtonsEnabled(false);
         }
     }
 
@@ -252,7 +258,7 @@ async function _loadDEM(highRes = false) {
     loadDEM._controller = new AbortController();
     const signal = loadDEM._controller.signal;
 
-    const boundingBox = window.getBoundingBox?.();
+    const boundingBox = getBoundingBox();
     const selectedRegion = window.appState.selectedRegion;
 
     const coords = _getBboxCoords(boundingBox, selectedRegion);
@@ -306,7 +312,7 @@ async function _loadDEM(highRes = false) {
     };
 
     // Clear DEM cache before loading new DEM
-    window.clearLayerCache?.();
+    clearLayerCache();
     window.appState.demSampling = null;
     // While loading, show spinner/canvas area and hide the empty-state message.
     _setDemEmptyState(false);
@@ -328,7 +334,7 @@ async function _loadDEM(highRes = false) {
         // become the loaded DEM, or every layer that reacts to lastDemData runs for the old
         // box with the new region's settings (isDemResponseCurrent).
         if (!isDemResponseCurrent({ north, south, east, west },
-            _getBboxCoords(window.getBoundingBox?.(), window.appState.selectedRegion))) {
+            _getBboxCoords(getBoundingBox(), window.appState.selectedRegion))) {
             if (loadDEM._controller?.signal === signal) setLayerStatus('dem', 'empty');
             return;
         }
@@ -452,8 +458,7 @@ export function renderDEMCanvas(values, width, height, colormap, vmin, vmax, opt
 
             // Notify curve-editor.js (and any other listeners) that a new DEM is loaded.
             events.emit(EV.DEM_LOADED, vmin, vmax);
-            // Auto-rebuild the 3D model if the Extrude view is currently open.
-            window._modelViewerAutoRebuild?.();
+            // (model-viewer.js rebuilds the 3D model on DEM_LOADED if the Extrude view is open.)
             window.appState.curveDataVmin = vmin;
             window.appState.curveDataVmax = vmax;
 
@@ -572,7 +577,7 @@ export function _setDemEmptyState(isEmpty) {
         const compareHidden = document.getElementById('compareInlineContainer')?.classList.contains('hidden') ?? true;
         const combinedHidden = document.getElementById('combinedContainer')?.classList.contains('hidden') ?? true;
         if (layersHidden && compareHidden && combinedHidden) {
-            window.switchDemSubtab?.(window.appState?.activeDemSubtab || 'layers');
+            switchDemSubtab(window.appState?.activeDemSubtab || 'layers');
         }
     }
 }
@@ -650,7 +655,7 @@ export function updatePrintDimensions() {
     const demCanvas = document.querySelector(`#demImage ${DEM_CANVAS_SELECTOR}`);
     const gridW = demCanvas?.width || lastDemData.width;
     const gridH = demCanvas?.height || lastDemData.height;
-    const bp = window._readBuildParams?.() || {};
+    const bp = _readBuildParams() || {};
     const mmPerPx = bp.mm_per_pixel ?? 1.0;
     // The built preview's z_max is the printed height, base included (export.py
     // terrain_stage). Before a preview exists, estimate: fit height × exaggeration +
@@ -797,7 +802,7 @@ export async function loadSatelliteRGBImage(opts = {}) {
     _satelliteRGBAbortController = new AbortController();
     const signal = _satelliteRGBAbortController.signal;
 
-    const boundingBox = window.getBoundingBox?.();
+    const boundingBox = getBoundingBox();
     const selectedRegion = window.appState.selectedRegion;
 
     const coords = _getBboxCoords(boundingBox, selectedRegion);
@@ -877,7 +882,7 @@ const PRIMARY_DEM_SOURCES = new Set(['COP_AWS', 'h5_local', 'SRTMGL1', 'COP30'])
 export async function populateDemSources(attempt = 0) {
     // The select is rendered by the Vue bundle, which may mount after
     // DOMContentLoaded. Retry briefly rather than silently doing nothing.
-    await window.loadServerDefaults?.();
+    await loadServerDefaults();
     const select = document.getElementById('paramDemSource');
     if (!select) {
         if (attempt < 20) setTimeout(() => populateDemSources(attempt + 1), 100);
@@ -939,7 +944,7 @@ export async function populateDemSources(attempt = 0) {
 // ---------------------------------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', () => {
-    window._setExportButtonsEnabled?.(false);
+    _setExportButtonsEnabled(false);
     _setDemEmptyState(true);
     _updateWorkflowStepper();
     populateDemSources();

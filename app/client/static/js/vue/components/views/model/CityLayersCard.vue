@@ -89,6 +89,7 @@ import { computed, nextTick, ref } from 'vue';
 import { el as _el } from '../../../dom-fields';
 import { injectModelView } from './useModelView';
 import { loadCityData } from '../../../../modules/layers/city-overlay.js';
+import { registerCityLayerSetter } from '../../../../modules/core/vue-bridge.js';
 
 const { isCity, panelMode } = injectModelView();
 
@@ -183,8 +184,8 @@ async function setLayerAuto(l: CityLayer) {
   await nextTick();
   _emitChange(`cityLayer_${l.id}_enabled`);
 }
-/** Set one layer's row from outside (a saved region's settings, presets.js). */
-(window as any).setCityLayer = async (id: string, patch: Partial<CityLayer>) => {
+/** Set one layer's row from outside (a saved region's settings, presets.js, via vue-bridge.js). */
+registerCityLayerSetter(async (id: string, patch: Partial<CityLayer>) => {
   const l = cityLayers.value.find((x) => x.id === id);
   if (!l) return;
   if (typeof patch.mode === 'string' && l.modes.includes(patch.mode)) l.mode = patch.mode;
@@ -196,7 +197,7 @@ async function setLayerAuto(l: CityLayer) {
   if (Number.isFinite(patch.value)) l.value = Number(patch.value);
   await nextTick();
   for (const part of ['enabled', 'mode', 'value']) _emitChange(`cityLayer_${id}_${part}`);
-};
+});
 async function resetLayers() {
   for (const d of LAYER_DEFAULTS) {
     const l = cityLayers.value.find((x) => x.id === d.id);

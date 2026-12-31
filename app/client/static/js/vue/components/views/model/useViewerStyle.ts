@@ -7,6 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, w
 import { el as _el, checked as _checked } from '../../../dom-fields';
 import { colorbarTicks, rampToCss } from '../../../../modules/export/colorbar-utils.js';
 import type { ModelView } from './useModelView';
+import { viewerColorbar, viewerLayers, setViewerLayerVisible } from '../../../../modules/export/viewer/colors.js';
 
 export function useViewerStyle(mv: ModelView) {
   const { store, formTick } = mv;
@@ -41,21 +42,21 @@ export function useViewerStyle(mv: ModelView) {
     cb.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  // Colour bar: ramp and mm range from window.viewerColorbar() (model-viewer.js), re-read when the
+  // Colour bar: ramp and mm range from viewerColorbar() (model-viewer.js), re-read when the
   // viewer says it recoloured or rebuilt.
   const colorbar = ref<{ css: string; ticks: string[] } | null>(null);
   function refreshColorbar() {
-    const d = (window as any).viewerColorbar?.();
+    const d = viewerColorbar();
     colorbar.value = d ? { css: rampToCss(d.ramp), ticks: colorbarTicks(d.minMm, d.maxMm, 5) } : null;
   }
-  // Layers legend: window.viewerLayers() (model-viewer.js), re-read with the colour bar.
+  // Layers legend: viewerLayers() (model-viewer.js), re-read with the colour bar.
   type LayerRow = { name: string; label: string; color: string; visible: boolean; count: number };
   const layers = ref<LayerRow[]>([]);
   function refreshLayers() {
-    layers.value = (window as any).viewerLayers?.() ?? [];
+    layers.value = viewerLayers() ?? [];
   }
   function setLayer(label: string, on: boolean) {
-    (window as any).setViewerLayerVisible?.(label, on);
+    setViewerLayerVisible(label, on);
   }
   function showAllLayers() {
     layers.value.forEach(l => { if (!l.visible) setLayer(l.label, true); });

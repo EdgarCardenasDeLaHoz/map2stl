@@ -57,7 +57,6 @@ import { newRegion } from '../../../modules/map/new-region.js';
 type Box = { north: number; south: number; east: number; west: number };
 type Place = { name: string; display_name: string; lat: number; lon: number; class?: string; type?: string };
 
-const w = window as any;
 const phase = ref<'idle' | 'place' | 'drawing' | 'pending'>('idle');
 const place = ref<Place | null>(null);
 const box = ref<Box | null>(null);
@@ -88,7 +87,7 @@ const position = computed(() => {
 const groups = computed(() => {
   void phase.value;
   const counts = new Map<string, number>();
-  for (const r of (w.getCoordinatesData?.() || []) as { label?: string }[]) {
+  for (const r of ((window as any).appState?.coordinatesData || []) as { label?: string }[]) {
     if (r.label) counts.set(r.label, (counts.get(r.label) || 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g);

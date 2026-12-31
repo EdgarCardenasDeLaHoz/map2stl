@@ -143,7 +143,6 @@ export const useAppStore = defineStore('app', {
         // These are stored with markRaw to prevent Vue from making them reactive.
         _updateWorkflowStepper: null as (() => void) | null,
         _applyCurveSettings: null as ((...args: unknown[]) => void) | null,
-        haversineDiagKm: null as ((...args: unknown[]) => number) | null,
     }),
 });
 

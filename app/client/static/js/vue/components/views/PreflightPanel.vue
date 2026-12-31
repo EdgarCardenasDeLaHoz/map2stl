@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
+import { runPreflight } from '../../../modules/export/export-handlers.js';
 
 interface LayerFigures { polygons: number; widened?: number; clamped?: number }
 interface PreflightReport {
@@ -89,13 +90,12 @@ const layerRows = computed(() => Object.entries(report.value?.layers || {})
   .map(([name, l]) => ({ name, ...l })));
 
 async function run() {
-  const w = window as any;
   loading.value = true;
   error.value = '';
   const tick = props.formTick ?? 0;
   const edges = edgesTick.value;
   try {
-    const { data, error: err } = await w.runPreflight(format.value);
+    const { data, error: err } = await runPreflight(format.value);
     if (err) throw new Error(err);
     report.value = data as PreflightReport;
     checkedAt.value = tick;

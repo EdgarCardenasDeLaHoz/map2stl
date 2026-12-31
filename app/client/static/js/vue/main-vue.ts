@@ -21,6 +21,8 @@ import App from './App.vue';
 import ModelScorePanel from './components/views/ModelScorePanel.vue';
 import { useAppStore } from './stores/app';
 import { useRegionsStore } from './stores/regions';
+import { refreshCityLayers } from '../modules/export/viewer/city.js';
+import { markBridgeReady, registerLoadCoordinates } from '../modules/core/vue-bridge.js';
 
 // ─── 1. Bootstrap Vue ────────────────────────────────────────────────────────
 
@@ -60,7 +62,6 @@ const ALL_KEYS = [
     'satImgSourceCanvas', '_satImgRawCanvas', '_satImgBbox',
     'generatedModelData', 'terrainMesh', 'cuts',
     '_updateWorkflowStepper', '_applyCurveSettings',
-    'haversineDiagKm',
 ] as const;
 
 // Canvas / function keys that must not be made reactive by Pinia
@@ -75,7 +76,6 @@ const RAW_KEYS = new Set([
     // whole, never changed in place, so watchers on the key still fire.
     'osmCityData',
     '_updateWorkflowStepper', '_applyCurveSettings',
-    'haversineDiagKm',
 ]);
 
 function installAppStateBridge(): void {
@@ -137,7 +137,7 @@ function installAppStateBridge(): void {
     (window as unknown as Record<string, unknown>).appState = bridgeProxy;
 
     // The city data can arrive after the preview was built (reload): redraw the quick view.
-    _methods.on('osmCityData', (v) => { if (v) window.refreshCityLayers?.(); });
+    _methods.on('osmCityData', (v) => { if (v) refreshCityLayers(); });
 
     console.log('[vue] appState bridge installed — backed by Pinia store');
 }
@@ -150,15 +150,15 @@ let domReady = document.readyState === 'complete';
 document.addEventListener('DOMContentLoaded', () => { domReady = true; }, { once: true });
 
 // The legacy modules (import, save-new-region, Edit's save) reload the saved regions through
-// this name; the list, the boxes and the table all rebuild from the Pinia store.
-(window as any).loadCoordinates = () => useRegionsStore().load();
+// vue-bridge.js::loadCoordinates; the list, the boxes and the table all rebuild from the Pinia store.
+registerLoadCoordinates(() => useRegionsStore().load());
 
 // (Promise chain, not top-level await: the build target does not allow it.)
 import('../main.js').then(() => {
     installAppStateBridge();
     // Components that register with appState (the Explore map: setMap, setPreloadedLayer ...)
     // wait for this: before it, those writes would go to the discarded pre-bridge proxy.
-    (window as any).__map2stlBridgeReady = true;
+    markBridgeReady();
     window.dispatchEvent(new Event('map2stl:bridge-ready'));
     if (domReady) document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
 });

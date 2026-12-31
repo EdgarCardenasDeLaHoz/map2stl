@@ -219,6 +219,16 @@ _STACK_ALPHA = """() => {
 }"""
 
 
+# Order-sensitive checksum of the stack's pixels: changes when any layer's picture changes.
+_STACK_SUM = """() => {
+  const c = document.getElementById('stackViewCanvas');
+  if (!c || !c.width) return -1;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let h = 0;
+  for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0;
+  return h;
+}"""
+
 def test_layer_rail_drives_the_map(strict_page, live_server_url_testmode):
     """The Edit page's layer rail changes the rendered stack and emits STACKED_UPDATE.
 
@@ -238,14 +248,25 @@ def test_layer_rail_drives_the_map(strict_page, live_server_url_testmode):
     panel.wait_for(state="visible", timeout=10_000)
     page.wait_for_function(f"() => ({_STACK_ALPHA})() > 0", timeout=10_000)
 
-    # Eye: hide Terrain -> blank stack; show -> painted again.
+    # Eye: hiding Terrain repaints the stack without it; showing it brings the picture back.
+    # Compare against the painted count rather than expecting a blank canvas: an earlier test
+    # in the session may have left another layer (Final height) visible.
+    # Leave Terrain alone on the stack, whatever earlier tests switched on. The locator matches
+    # only eyes still pressed, so click its first match until none is left.
+    others = panel.locator('.el-row:not([data-layer="terrain"]) .el-eye[aria-pressed="true"]')
+    for _ in range(20):
+        if not others.count():
+            break
+        others.first.click()
+    page.wait_for_function(f"() => ({_STACK_ALPHA})() > 0", timeout=5_000)
+    painted = page.evaluate(_STACK_SUM)
     eye = panel.locator('.el-row[data-layer="terrain"] .el-eye')
     eye.click()
     assert eye.get_attribute("aria-pressed") == "false"
-    page.wait_for_function(f"() => ({_STACK_ALPHA})() === 0", timeout=5_000)
+    page.wait_for_function(f"(p) => ({_STACK_SUM})() !== p", arg=painted, timeout=5_000)
     eye.click()
     assert eye.get_attribute("aria-pressed") == "true"
-    page.wait_for_function(f"() => ({_STACK_ALPHA})() > 0", timeout=5_000)
+    page.wait_for_function(f"(p) => ({_STACK_SUM})() === p", arg=painted, timeout=5_000)
 
     # Reorder: Alt+ArrowUp on the last layer row moves it up one place.
     def order() -> list[str]:

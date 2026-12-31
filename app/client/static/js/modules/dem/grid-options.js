@@ -161,3 +161,21 @@ export const GRID_PRESET_FIELDS = Object.freeze({
     pixelGridColor: 'pixel_grid_color',
     pixelGridOpacity: 'pixel_grid_opacity',
 });
+
+// Show which spacing inputs apply: Auto -> line count; Kilometres -> preset (+ custom);
+// Degrees -> custom number. Same for the true grid's mode.
+export function syncGridSpacingRows() {
+    const mode = document.getElementById('gridUnitMode')?.value;
+    const km = mode === 'km' || mode === 'meters';
+    const preset = document.getElementById('gridMetersSpacing')?.value;
+    document.getElementById('gridCountRow')?.classList.toggle('hidden', mode !== 'auto');
+    document.getElementById('gridMetersSpacingRow')?.classList.toggle('hidden', !km);
+    document.getElementById('gridCustomRow')?.classList.toggle('hidden', !(mode === 'degrees' || (km && preset === 'custom')));
+    const unit = document.getElementById('gridSpacingUnit');
+    if (unit) unit.textContent = km ? 'km' : '°';
+    const rMode = document.getElementById('realGridMode')?.value;
+    const rFixed = rMode === 'km' || rMode === 'degrees';
+    document.getElementById('realGridSpacing')?.classList.toggle('hidden', !rFixed);
+    const rUnit = document.getElementById('realGridUnit');
+    if (rUnit) { rUnit.classList.toggle('hidden', !rFixed); rUnit.textContent = rMode === 'km' ? 'km' : '°'; }
+}

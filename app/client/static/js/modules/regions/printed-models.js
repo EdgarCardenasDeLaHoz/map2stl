@@ -105,7 +105,7 @@ async function _fetchOnce() {
         const res = await fetch('/api/regions/printed');
         if (res.ok) {
             const data = await res.json();
-            (window.appState ||= {}).printedModels = data;
+            window.appState.printedModels = data;
             // Still scanning: ask again every 3 s (the next call is a forced refetch).
             if (data.status === 'scanning') {
                 _shared.timer = setTimeout(() => loadPrintedModels({ force: true }), POLL_MS);

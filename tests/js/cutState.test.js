@@ -20,6 +20,7 @@ import {
     cutsWithActive, cutsWithAdded, cutsWithBox, cutsWithRenamed, cutsWithout, decodeRecipeHeader,
     mergeRecipeCuts, moveBox, nextCutName, normalizeCuts, resizeBox, setCuts, sidecarName, withCut,
 } from '../../app/client/static/js/modules/export/cut-state.js';
+import { registerCutHooks } from '../../app/client/static/js/modules/export/cut-hooks.js';
 import { planImport, summaryRows, uniqueName } from '../../app/client/static/js/modules/export/recipe-import.js';
 
 const REGION = { north: 38, south: 37, east: -3, west: -4 };
@@ -142,7 +143,7 @@ describe('names and recipe', () => {
 describe('request fields and state', () => {
     it('withCut adds cut, region_name and optionally region_settings', () => {
         window.appState = { selectedRegion: { name: 'Granada, ES', ...REGION }, cuts: { active: 'a', items: [item('a', 'Alhambra')] } };
-        window.collectAllSettings = () => ({ cuts: cutsForSave(), dem: { dim: 600 } });
+        registerCutHooks({ collectSettings: () => ({ cuts: cutsForSave(), dem: { dim: 600 } }) });
         const plain = withCut({ name: 'Granada_ES' });
         expect(plain.cut.name).toBe('Alhambra');
         expect(plain.cut.shape.type).toBe('rect');
@@ -156,8 +157,7 @@ describe('request fields and state', () => {
     });
     it('setCuts stores, autosaves and re-runs preview and final height', () => {
         const calls = [];
-        window.scheduleSettingsAutoSave = () => calls.push('save');
-        window._modelViewerAutoRebuild = () => calls.push('rebuild');
+        registerCutHooks({ scheduleSave: () => calls.push('save'), rebuild: () => calls.push('rebuild') });
         h.height = () => calls.push('height');
         setCuts({ active: 'a', items: [item('a', 'A')] });
         expect(window.appState.cuts.active).toBe('a');

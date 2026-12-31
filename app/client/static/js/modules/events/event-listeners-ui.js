@@ -5,8 +5,8 @@
  * (The region editor is Vue: vue/explore/RegionEditor.vue.)
  *
  * Exposes on window:
- *   window._setupResizablePanel()
- *   window._setupSettingsJsonToggle()
+ *   _setupResizablePanel()
+ *   _setupSettingsJsonToggle()
  */
 
 import { EV, events } from '../core/events.js';
@@ -14,7 +14,10 @@ import { emitStackUpdate } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { recolorDEM } from '../dem/dem-gridlines.js';
-window._setupResizablePanel = function _setupResizablePanel() {
+import { drawCurve } from '../ui/curve-editor.js';
+import { ensureDemViewportSpace } from '../ui/view-management.js';
+import { getCurrentBboxObject } from '../layers/layer-cache.js';
+export function _setupResizablePanel() {
     const resizeHandle = document.getElementById('settingsPanelResizeHandle');
     const rightPanel = document.getElementById('demRightPanel');
     if (!resizeHandle || !rightPanel) return;
@@ -66,7 +69,7 @@ window._setupResizablePanel = function _setupResizablePanel() {
                 );
                 const compactW = Math.max(260, Math.min(460, Math.ceil(contentW + 24)));
                 rightPanel.style.width = compactW + 'px';
-                window._ensureDemViewportSpace?.();
+                ensureDemViewportSpace();
             });
         }
     } catch (_) { /* best-effort; failure is non-fatal */ }
@@ -82,19 +85,19 @@ window._setupResizablePanel = function _setupResizablePanel() {
                 if (cont.clientWidth > 0 && cont.clientHeight > 0) {
                     cc.width = cont.clientWidth;
                     cc.height = cont.clientHeight;
-                    window.drawCurve?.();
+                    drawCurve();
                 }
             }
             if (window.appState.lastDemData?.values?.length) recolorDEM();
         });
     }).observe(rightPanel);
-};
+}
 
-window._setupSettingsJsonToggle = function _setupSettingsJsonToggle() {
+export function _setupSettingsJsonToggle() {
 
     document.getElementById('clearRegionCacheBtn')?.addEventListener('click', async () => {
         const btn = document.getElementById('clearRegionCacheBtn');
-        const bbox = window.getCurrentBboxObject?.();
+        const bbox = getCurrentBboxObject();
         if (!bbox || !bbox.north) {
             showToast('No region loaded', 'warning');
             return;
@@ -117,4 +120,4 @@ window._setupSettingsJsonToggle = function _setupSettingsJsonToggle() {
             btn.textContent = '🗑️';
         }
     });
-};
+}

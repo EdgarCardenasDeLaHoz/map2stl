@@ -11,6 +11,8 @@ import { bboxEqual, formatKmDims, formatMm, mergeRecipeCuts, setCuts } from './c
 import { formatGroundLength } from './print-scale.js';
 import { api } from '../core/api.js';
 import { selectCoordinate } from '../regions/regions.js';
+import { applyAllSettings, scheduleSettingsAutoSave } from '../ui/presets.js';
+import { loadCoordinates } from '../core/vue-bridge.js';
 
 /** The recipe in `file`; throws Error(message) when the server refuses it. */
 export async function uploadRecipe(file) {
@@ -76,7 +78,7 @@ export function summaryRows(recipe, plan) {
 }
 
 function _regionList() {
-    return window.getCoordinatesData?.() || window.appState?.coordinatesData || [];
+    return window.appState?.coordinatesData || [];
 }
 
 /**
@@ -93,7 +95,7 @@ export async function openRecipe(recipe, plan, { useNewName = false } = {}) {
             name, north: b.north, south: b.south, east: b.east, west: b.west,
         });
         if (error) throw new Error(data?.error || data?.detail || error);
-        await window.loadCoordinates?.();
+        await loadCoordinates();
         target = name;
     }
     if (!target) throw new Error('Choose how to open this region.');
@@ -103,9 +105,9 @@ export async function openRecipe(recipe, plan, { useNewName = false } = {}) {
 
     // The region's own saved settings are in the form now: the recipe's replace them.
     const settings = recipe.settings || {};
-    window.applyAllSettings?.(settings);
+    applyAllSettings(settings);
     setCuts(mergeRecipeCuts(settings.cuts, recipe.cut), { rebuild: false, save: false });
-    window.scheduleSettingsAutoSave?.();
+    scheduleSettingsAutoSave();
     document.getElementById('tabExtrude')?.click();
     return target;
 }

@@ -38,6 +38,9 @@ import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { mapElevationToColor } from '../dem/dem-loader.js';
 import { _cancelCityRenders, loadCityRaster, renderCityOnDEM, renderCityOverlay } from './city-render.js';
+import { refreshCityNotice } from '../export/viewer/city.js';
+import { haversineDiagKm } from '../core/number-utils.js';
+import { syncSelectedCityBuilding, syncCityBuildingsTable, isCityBuildingsPanelVisible } from '../core/vue-bridge.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
 const PATH_CHUNK = 32;      // footprints per canvas path: one huge path is slow to build (see _drawCityCanvas)
@@ -300,10 +303,7 @@ export function _prebakeFeatures(features, geoToPx, bakKey, slot = '_px') {
 export async function loadCityData() {
     const { selectedRegion } = window.appState || {};
     if (!selectedRegion) { showToast('Select a region first', 'warning'); return; }
-    // haversineDiagKm lives on window (model-viewer.js), not appState.
-    const diagKm = typeof window.haversineDiagKm === 'function'
-        ? window.haversineDiagKm(selectedRegion.north, selectedRegion.south, selectedRegion.east, selectedRegion.west)
-        : 0;
+    const diagKm = haversineDiagKm(selectedRegion.north, selectedRegion.south, selectedRegion.east, selectedRegion.west);
     const maxDiag = CITY_MAX_DIAG_KM ?? 10;
     const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
     // Regions between the two thresholds still get city data, just the
@@ -416,7 +416,7 @@ export async function loadCityData() {
         if (run.status !== 'done') {
             const cityErr = run.error || run.status;
             showToast('OSM error: ' + cityErr, 'error');
-            window.refreshCityNotice?.();
+            refreshCityNotice();
             if (statusEl) statusEl.textContent = 'Failed.';
             const cd = document.getElementById('stripDotCities');
             if (cd) { cd.classList.remove('loading', 'loaded'); cd.classList.add('error'); }
@@ -458,7 +458,7 @@ export async function loadCityData() {
             simplify_tolerance: simplifyTol, min_area: minArea, detail,
             ...(detail === 'coarse' ? { coarse_buildings: coarseBuildingsMode(coarseFields.coarse_buildings) } : {}),
         };
-        window.syncCityBuildingsTable?.();
+        syncCityBuildingsTable();
         window.appState.selectedCityBuildingIndex = null;
         _invalidateCityCache();   // new data → force full re-render
         loadCityRaster();       // auto-load raster view (fast, server-side)
@@ -655,11 +655,11 @@ export function selectCityBuilding(index) {
     const features = window.appState?.osmCityData?.buildings?.features || [];
     if (!Number.isInteger(index) || index < 0 || index >= features.length) {
         window.appState.selectedCityBuildingIndex = null;
-        window.syncSelectedCityBuilding?.(null);
+        syncSelectedCityBuilding(null);
         return;
     }
     window.appState.selectedCityBuildingIndex = index;
-    window.syncSelectedCityBuilding?.(index);
+    syncSelectedCityBuilding(index);
     renderCityOverlay();
     renderCityOnDEM();
 }
@@ -704,7 +704,7 @@ export function clearCityOverlay() {
         window.appState.set('osmCityData', null);
         window.appState.osmCityTaskId = null;
     }
-    window.syncCityBuildingsTable?.();
+    syncCityBuildingsTable();
     if (window.appState) window.appState.selectedCityBuildingIndex = null;
     // Cancel pending renders (RAF IDs live in city-render.js)
     _cancelCityRenders();
@@ -1151,7 +1151,7 @@ function _initCityOverlaySubscriptions() {
     document.addEventListener('click', (e) => {
         const canvas = e.target?.closest?.('canvas.city-dem-overlay, canvas.osm-overlay, #stackViewCanvas, #layerCityRasterCanvas');
         if (!canvas) return;
-        if (!window.isCityBuildingsPanelVisible?.()) return;
+        if (!isCityBuildingsPanelVisible()) return;
         if (!document.getElementById('cityLayerBuildings')?.checked) return;
         const city = window.appState?.osmCityData;
         if (!city?.buildings?.features?.length) return;

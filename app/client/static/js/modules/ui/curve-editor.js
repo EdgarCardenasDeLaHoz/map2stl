@@ -37,6 +37,7 @@
 import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
 import { recolorDEM } from '../dem/dem-gridlines.js';
+import { CurveEditorState } from './curve-editor-state.js';
 let _state = null;
 
 let curveCanvas = null;
@@ -70,7 +71,7 @@ function _updateCurveUndoRedoBtns() {
 }
 
 function _getState() {
-    if (!_state) _state = new window.CurveEditorState();
+    if (!_state) _state = new CurveEditorState();
     return _state;
 }
 
@@ -78,11 +79,11 @@ function _getState() {
 // Init
 // ─────────────────────────────────────────────────────────────────────────────
 
-function initCurveEditor() {
+export function initCurveEditor() {
     curveCanvas = document.getElementById('curveCanvas');
     if (!curveCanvas) return;
 
-    _state = new window.CurveEditorState();
+    _state = new CurveEditorState();
     curveCtx = curveCanvas.getContext('2d');
 
     const container = curveCanvas.parentElement;
@@ -281,7 +282,7 @@ function _setupCurveEventListeners() {
 // Curve operations — delegate to _state
 // ─────────────────────────────────────────────────────────────────────────────
 
-function setCurvePreset(presetName) {
+export function setCurvePreset(presetName) {
     _getState().loadPreset(presetName);
     _syncToAppState();
     drawCurve();
@@ -299,7 +300,7 @@ function removeCurvePointNear(x, y) {
     drawCurve();
 }
 
-function drawCurve() {
+export function drawCurve() {
     const state = _getState();
     state._lut = null;
     if (!curveCtx || !curveCanvas) return;
@@ -482,7 +483,7 @@ function applyCurveTodemSilent() {
     recolorDEM();
 }
 
-function undoCurve() {
+export function undoCurve() {
     const state = _getState();
     if (!state.undo()) return;
     _syncToAppState();
@@ -491,7 +492,7 @@ function undoCurve() {
     _updateCurveUndoRedoBtns();
 }
 
-function redoCurve() {
+export function redoCurve() {
     const state = _getState();
     if (!state.redo()) return;
     _syncToAppState();
@@ -510,21 +511,9 @@ function resetDemToOriginal() {
     }
 }
 
-function applyCurveSettings(points, presetName) {
+export function applyCurveSettings(points, presetName) {
     _getState().setPoints(points, presetName || 'custom');
     _syncToAppState();
     drawCurve();
     applyCurveTodemSilent();
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Expose on window
-// ─────────────────────────────────────────────────────────────────────────────
-
-window.initCurveEditor = initCurveEditor;
-window.setCurvePreset = setCurvePreset;
-window.drawCurve = drawCurve;
-window.applyCurveSettings = applyCurveSettings;
-window.undoCurve = undoCurve;
-window.redoCurve = redoCurve;
-window.curvePresets = window.CURVE_PRESETS;

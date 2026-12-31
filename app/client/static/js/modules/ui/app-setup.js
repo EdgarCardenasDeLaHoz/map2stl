@@ -9,6 +9,11 @@ import { loadWaterMask, renderCombinedView } from '../layers/water-mask.js';
 import { loadWaterHydrology } from '../layers/water-hydrology-combined.js';
 import { loadEsaLandCover } from '../layers/water-mask.js';
 import { loadTrails } from '../layers/trails-overlay.js';
+import { haversineDiagKm } from '../core/number-utils.js';
+import { isEditLayerWanted } from '../core/vue-bridge.js';
+import { switchView, switchDemSubtab } from './view-management.js';
+import { getBoundingBox } from '../core/app-accessors.js';
+
 /**
  * modules/app-setup.js
  *
@@ -21,10 +26,10 @@ import { loadTrails } from '../layers/trails-overlay.js';
  *   window.appState.lastDemData, window.appState.selectedRegion
  *   window.getCoordinatesData?.()
  *   window.loadDEM?.(), window.loadWaterMask?.(),
- *   window.loadSatelliteRGBImage?.(), window.clearLayerCache?.(),
- *   window.updateLayerStatusIndicators?.(), window.isLayerCurrent?.(),
+ *   window.loadSatelliteRGBImage?.(), clearLayerCache(),
+ *   window.updateLayerStatusIndicators?.(), isLayerCurrent(),
  *   window.renderCombinedView?.(), window.updateStackedLayers?.(),
- *   window.switchView?.(), window.switchDemSubtab?.()
+ *   switchView(), switchDemSubtab()
  *   showToast (global, from ui-helpers.js)
  */
 
@@ -33,7 +38,7 @@ import { loadTrails } from '../layers/trails-overlay.js';
 /**
  * Initialise stacked layers: wire mode selector buttons and load buttons.
  */
-window.setupStackedLayers = function setupStackedLayers() {
+export function setupStackedLayers() {
     // Wire mode selector buttons
     document.getElementById('layerModeSelector')
         ?.querySelectorAll('.layer-mode-btn')
@@ -57,7 +62,7 @@ window.setupStackedLayers = function setupStackedLayers() {
             }
         });
     }
-};
+}
 
 // ─── setupAutoReload ──────────────────────────────────────────────────────────
 
@@ -65,7 +70,7 @@ window.setupStackedLayers = function setupStackedLayers() {
  * Watch settings inputs and auto-reload all layers when they change
  * (only if the `#autoReloadLayers` checkbox is checked).
  */
-window.setupAutoReload = function setupAutoReload() {
+export function setupAutoReload() {
     const autoReloadCheckbox = document.getElementById('autoReloadLayers');
     const settingsToWatch = ['paramDim'];
 
@@ -75,12 +80,12 @@ window.setupAutoReload = function setupAutoReload() {
             el.addEventListener('change', () => {
                 if (autoReloadCheckbox && autoReloadCheckbox.checked && window.appState.selectedRegion) {
                     showToast('Settings changed - reloading layers...', 'info');
-                    window.loadAllLayers?.();
+                    loadAllLayers();
                 }
             });
         }
     });
-};
+}
 
 // ─── loadAllLayers ────────────────────────────────────────────────────────────
 
@@ -90,8 +95,8 @@ window.setupAutoReload = function setupAutoReload() {
  * Switches to the Edit view first.
  * @returns {Promise<void>}
  */
-window.loadAllLayers = async function loadAllLayers() {
-    const boundingBox    = window.getBoundingBox?.();
+export async function loadAllLayers() {
+    const boundingBox    = getBoundingBox();
     const selectedRegion = window.appState.selectedRegion;
 
     if (!boundingBox && !selectedRegion) {
@@ -100,7 +105,7 @@ window.loadAllLayers = async function loadAllLayers() {
     }
 
     // Switch to DEM view
-    window.switchView?.('dem');
+    switchView('dem');
 
     // Show loading state
     const demImage = document.getElementById('demImage');
@@ -119,7 +124,7 @@ window.loadAllLayers = async function loadAllLayers() {
         // (stores/editLayers.ts::isEditLayerWanted): on a continent-sized box the rivers alone
         // took minutes for a layer that was off (Amazon, 2026-10-04). Switching one on later
         // loads it (stacked-layers.js LAYER_AUTOLOAD).
-        const wanted = (id) => (window.isEditLayerWanted ? window.isEditLayerWanted(id) : true);
+        const wanted = (id) => isEditLayerWanted(id);
         const tasks = [
             loadWaterMask(),
             wanted('water') && loadWaterHydrology(),
@@ -129,12 +134,9 @@ window.loadAllLayers = async function loadAllLayers() {
             wanted('trails') && loadTrails({ activate: false }),
         ].filter(Boolean);
 
-        // haversineDiagKm lives on window (model-viewer.js), not appState, and
-        // takes the bbox as explicit args — this previously always evaluated to
-        // undefined, so bulk-load never included city data for any region size.
         const r = selectedRegion || boundingBox;
-        const diagKm = (r && typeof window.haversineDiagKm === 'function')
-            ? window.haversineDiagKm(r.north, r.south, r.east, r.west)
+        const diagKm = r
+            ? haversineDiagKm(r.north, r.south, r.east, r.west)
             : null;
         const maxDiag = CITY_MAX_DIAG_KM ?? 10;
         const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
@@ -160,13 +162,13 @@ window.loadAllLayers = async function loadAllLayers() {
         // Precompute combined output, but keep the visible canvas on Layers
         // so the user always lands on a non-empty default rendering pane.
         renderCombinedView();
-        window.switchDemSubtab?.('layers');
+        switchDemSubtab('layers');
 
     } catch (error) {
         console.error('Error loading layers:', error);
         showToast('Error loading layers: ' + error.message, 'error');
     }
-};
+}
 
 // ─── ensureA11yLabels ────────────────────────────────────────────────────────
 
@@ -174,7 +176,7 @@ window.loadAllLayers = async function loadAllLayers() {
  * Add aria-labels for controls that are rendered dynamically or hidden from
  * normal label-for associations so automated audits can still resolve names.
  */
-window.ensureA11yLabels = function ensureA11yLabels() {
+export function ensureA11yLabels() {
     const byId = {
         cityLayerBuildings: 'Include city buildings layer',
         cityLayerRoads: 'Include city roads layer',
@@ -224,15 +226,15 @@ window.ensureA11yLabels = function ensureA11yLabels() {
             el.setAttribute('aria-label', label);
         }
     });
-};
+}
 
 document.addEventListener('DOMContentLoaded', () => {
-    window.ensureA11yLabels?.();
+    ensureA11yLabels();
 
     const root = document.body;
     if (!root) return;
-    const observer = new MutationObserver(() => window.ensureA11yLabels?.());
+    const observer = new MutationObserver(() => ensureA11yLabels());
     observer.observe(root, { childList: true, subtree: true });
 });
 
-window.ensureA11yLabels?.();
+ensureA11yLabels();

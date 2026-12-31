@@ -16,6 +16,8 @@ import { useRegionsStore } from '../stores/regions';
 import { formatBboxDims, regionColor } from '../../modules/regions/region-geometry.js';
 import { clamp, facesCamera, latLngToVec, rotateXY, yawToFace } from './globeMath';
 import { globeOpen } from './globeState';
+import { setGlobeScene, setGlobe } from '../../modules/core/app-accessors.js';
+import { registerGlobe, unregisterGlobe } from '../../modules/core/vue-bridge.js';
 
 declare const THREE: any;
 
@@ -111,8 +113,8 @@ function init(): boolean {
     scene.add(earth);
 
     // The old globe object, for the legacy getters (setGlobeScene / setGlobe).
-    (window as any).setGlobeScene?.(scene);
-    (window as any).setGlobe?.(mesh);
+    setGlobeScene(scene);
+    setGlobe(mesh);
     ready = true;
     faceSelected();
     buildMarkers();
@@ -257,10 +259,12 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && globeOpen.value) setOpen(false);
 }
 
+const _api = {
+  init: () => { syncOpen(); if (globeOpen.value && init()) { resize(); if (!raf) raf = requestAnimationFrame(frame); } },
+  setOpen,
+};
 onMounted(() => {
-  const w = window as any;
-  w.initGlobe = () => { syncOpen(); if (globeOpen.value && init()) { resize(); if (!raf) raf = requestAnimationFrame(frame); } };
-  w.setGlobeOpen = setOpen;
+  registerGlobe(_api);
   mo = new MutationObserver(syncOpen);
   if (root.value) mo.observe(root.value, { attributes: true, attributeFilter: ['class'] });
   if (host.value) { resizeObs = new ResizeObserver(resize); resizeObs.observe(host.value); }
@@ -273,9 +277,7 @@ onBeforeUnmount(() => {
   resizeObs?.disconnect();
   cancelAnimationFrame(raf);
   renderer?.dispose?.();
-  const w = window as any;
-  delete w.initGlobe;
-  delete w.setGlobeOpen;
+  unregisterGlobe(_api);
 });
 </script>
 

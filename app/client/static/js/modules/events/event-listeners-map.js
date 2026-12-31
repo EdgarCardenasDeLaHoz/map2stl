@@ -5,8 +5,8 @@
  * (The Explore map controls, draw tool and globe are Vue: vue/explore/.)
  *
  * Exposes on window:
- *   window._setupMapAndDemListeners()
- *   window._setupBboxListeners()
+ *   _setupMapAndDemListeners()
+ *   _setupBboxListeners()
  */
 import {
     endProjectionPreview, isProjectionPreviewActive, markPreviewDemLanded, projTiming, projTimingStart,
@@ -31,8 +31,13 @@ import { loadBorders } from '../layers/borders-overlay.js';
 import { loadWaterHydrology } from '../layers/water-hydrology-combined.js';
 import { loadTrails } from '../layers/trails-overlay.js';
 import { loadEsaLandCover } from '../layers/water-mask.js';
+import { syncGridSpacingRows } from '../dem/grid-options.js';
+import { loadAllLayers } from '../ui/app-setup.js';
+import { getBoundingBox, setSelectedRegion } from '../core/app-accessors.js';
+import { clearLayerCache } from '../layers/layer-cache.js';
+import { loadCoordinates, setTileLayer, toggleTerrainOverlay, setTerrainOverlayOpacity } from '../core/vue-bridge.js';
 
-window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
+export function _setupMapAndDemListeners() {
     let _colormapTimer = null;
     document.getElementById('demColormap')?.addEventListener('change', () => {
         _invalidateLutCache();
@@ -199,7 +204,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             const frame = previewMe ? _loadedFrame() : null;
             const active = getActiveLayers() || new Set();
             // The box and grid loadDEM is about to fetch (dem-main.js loadDEM reads the same).
-            const coords = getBboxCoords(window.getBoundingBox?.(), st.selectedRegion);
+            const coords = getBboxCoords(getBoundingBox(), st.selectedRegion);
             const grid = nextDemGrid();
 
             showToast('Projection changed — re-fetching layers…', 'info');
@@ -323,7 +328,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     });
 
     document.getElementById('mapTileLayer')?.addEventListener('change', e => {
-        window.setTileLayer?.(e.target.value);
+        setTileLayer(e.target.value);
         showToast(`Map style: ${e.target.options[e.target.selectedIndex].text}`, 'info');
     });
 
@@ -331,7 +336,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     // overlay through leafletMap.ts and ExploreMap.vue mirrors its state into these inputs.
     document.getElementById('showTerrainOverlay')?.addEventListener('change', e => {
         const on = e.target.checked;
-        window.toggleTerrainOverlay?.(on);
+        toggleTerrainOverlay(on);
         showToast(on ? 'Terrain relief enabled' : 'Terrain relief disabled', 'info');
     });
 
@@ -348,26 +353,8 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         drawLayerGrid();
         events.emit(EV.STACKED_UPDATE);
     };
-    // Show which spacing inputs apply: Auto -> line count; Kilometres -> preset (+ custom);
-    // Degrees -> custom number. Same for the true grid's mode.
-    const _syncSpacingRows = () => {
-        const mode = document.getElementById('gridUnitMode')?.value;
-        const km = mode === 'km' || mode === 'meters';
-        const preset = document.getElementById('gridMetersSpacing')?.value;
-        document.getElementById('gridCountRow')?.classList.toggle('hidden', mode !== 'auto');
-        document.getElementById('gridMetersSpacingRow')?.classList.toggle('hidden', !km);
-        document.getElementById('gridCustomRow')?.classList.toggle('hidden', !(mode === 'degrees' || (km && preset === 'custom')));
-        const unit = document.getElementById('gridSpacingUnit');
-        if (unit) unit.textContent = km ? 'km' : '°';
-        const rMode = document.getElementById('realGridMode')?.value;
-        const rFixed = rMode === 'km' || rMode === 'degrees';
-        document.getElementById('realGridSpacing')?.classList.toggle('hidden', !rFixed);
-        const rUnit = document.getElementById('realGridUnit');
-        if (rUnit) { rUnit.classList.toggle('hidden', !rFixed); rUnit.textContent = rMode === 'km' ? 'km' : '°'; }
-    };
-    window.syncGridSpacingRows = _syncSpacingRows;
-    _syncSpacingRows();
-    const _onGridChange = () => { _syncSpacingRows(); _refreshGridlines(); };
+    syncGridSpacingRows();
+    const _onGridChange = () => { syncGridSpacingRows(); _refreshGridlines(); };
     // Every grid control redraws at once: selects/checkboxes on change, sliders/colours/numbers on input.
     ['gridlineCount', 'showGridlines', 'gridUnitMode', 'gridMetersSpacing', 'showPixelGrid', 'showRealGrid', 'realGridMode']
         .forEach(id => document.getElementById(id)?.addEventListener('change', _onGridChange));
@@ -378,7 +365,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('terrainOverlayOpacity')?.addEventListener('input', e => {
         const val = e.target.value;
         document.getElementById('terrainOpacityValue').textContent = `${val}%`;
-        window.setTerrainOverlayOpacity?.(Number(val));
+        setTerrainOverlayOpacity(Number(val));
     });
 
     document.getElementById('paramDim')?.addEventListener('input', () => {
@@ -431,9 +418,9 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         events.emit(EV.STACKED_UPDATE);
         showToast('Satellite layer cleared', 'info');
     });
-};
+}
 
-window._setupBboxListeners = function _setupBboxListeners() {
+export function _setupBboxListeners() {
     /** Read the four bbox input fields. Returns { n, s, e, w } as floats (may be NaN). */
     function _readBboxInputs() {
         return {
@@ -467,12 +454,12 @@ window._setupBboxListeners = function _setupBboxListeners() {
         let selectedRegion = window.appState.selectedRegion;
         if (!selectedRegion) selectedRegion = { name: null };
         selectedRegion = { ...selectedRegion, north: nc, south: sc, east: ec, west: wc };
-        window.setSelectedRegion?.(selectedRegion);
+        setSelectedRegion(selectedRegion);
         window.appState.selectedRegion = selectedRegion;
         window.appState.currentDemBbox = { north: nc, south: sc, east: ec, west: wc };
         setBboxRectangle(nc, sc, ec, wc);
-        window.clearLayerCache?.();
-        window.loadAllLayers?.();
+        clearLayerCache();
+        loadAllLayers();
     });
 
     ['bboxNorth', 'bboxSouth', 'bboxEast', 'bboxWest'].forEach(id => {
@@ -530,9 +517,9 @@ window._setupBboxListeners = function _setupBboxListeners() {
             selectedRegion.north = n; selectedRegion.south = s;
             selectedRegion.east = e; selectedRegion.west = w;
             showToast('Bbox saved', 'success');
-            await window.loadCoordinates?.();
+            await loadCoordinates();
         } catch (err) {
             showToast('Save failed: ' + err.message, 'error');
         }
     });
-};
+}

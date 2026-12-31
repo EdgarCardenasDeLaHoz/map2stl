@@ -13,6 +13,7 @@ import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, formatGroundLength, modelScale, parseBedSize, piecesNeeded,
 } from '../../../../modules/export/print-scale.js';
 import { CITY_COARSE_MAX_DIAG_KM } from '../../../../modules/core/constants.js';
+import { updatePuzzlePreview } from '../../../../modules/export/viewer/pieces.js';
 
 // Ranges of the Vertical & surface fields. The Width and Height sliders write those
 // fields, so they use the same ranges: a slider narrower than its field could not
@@ -146,7 +147,7 @@ export function useModelView(formTick: Ref<number>) {
     if (!f) return;
     _setField('splitCols', String(f.cols));
     _setField('splitRows', String(f.rows));
-    (window as any).updatePuzzlePreview?.();
+    updatePuzzlePreview();
   }
 
   // ── Printer bed ──────────────────────────────────────────────────────────────

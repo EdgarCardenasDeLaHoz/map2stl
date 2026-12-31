@@ -97,6 +97,7 @@ import { useModelView } from './model/useModelView';
 import { usePieces } from './model/usePieces';
 import { useSlice } from './model/useSlice';
 import { useViewerStyle } from './model/useViewerStyle';
+import { cancelExport } from '../../../modules/export/export-handlers.js';
 
 // The cards live in ./model/: the shared readouts are useModelView, the Pieces view usePieces, the
 // Print view useSlice and the Model view's style useViewerStyle. Each provides itself; the cards inject.
@@ -138,11 +139,6 @@ useViewerStyle(mv);
 // Auto-rebuild wiring lives in modules/export/model-viewer.js (attached to the build
 // inputs by id and to modelContainer visibility changes).
 
-// The export lifecycle lives in modules/export/export-handlers.js, which is a
-// plain ES module loaded outside the Vue bundle; reach it through window.
-function cancelExport() {
-    (window as any).cancelExport?.();
-}
 </script>
 <style scoped>
 /* Extrude cards (design guidelines §4: cards 18 px radius, background steps, 11 px floor). */

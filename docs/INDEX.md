@@ -33,7 +33,7 @@ Links are relative to `map2stl/docs/`.
   - [pipeline.md](reference/pipeline.md) — saved location → printable file, stage by stage.
   - [api.md](reference/api.md) — every route and its Pydantic models.
   - [sdk.md](reference/sdk.md) — notebooks → `TerrainSession` → routes.
-  - [frontend.md](reference/frontend.md) — Vue + ES modules, `window.appState` ↔ Pinia, control ownership.
+  - [frontend.md](reference/frontend.md) — Vue + ES modules, `window.appState` ↔ Pinia, what is still on `window` and why (`vue-bridge.js`, `test-hooks.js`), control ownership.
   - [frontend-modules.md](reference/frontend-modules.md) — JS/Vue module map and function index.
   - [packages.md](reference/packages.md) — geo2stl / city2stl / numpy2stl boundaries, app → library calls.
   - [layer-system.md](reference/layer-system.md), [projections.md](reference/projections.md), [composite-dem-design.md](reference/composite-dem-design.md)

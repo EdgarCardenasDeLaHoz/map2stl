@@ -65,7 +65,7 @@
     <div style="margin-top:6px;">
       <label class="check-label"><input type="checkbox" id="trailsColorByDifficulty" aria-label="Color ski pistes by difficulty grade"> 🎨 Color ski by difficulty</label>
     </div>
-    <!-- Built from window.TRAILS_DIFFICULTY_RGB and the class names the last
+    <!-- Built from trailsDifficultyPalette() and the class names the last
          response carried, so the swatches always match what was painted. -->
     <div v-if="difficultyLegend.length" style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;">
       <span v-for="entry in difficultyLegend" :key="entry.name"
@@ -97,6 +97,8 @@
 <script setup lang="ts">
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { toggleCityBuildingsPanel, isCityBuildingsPanelCollapsed } from '../../../modules/core/vue-bridge.js';
+import { trailsDifficultyPalette } from '../../../modules/layers/trails-overlay.js';
 
 const cityTableToggleLabel = ref('Show Buildings Table');
 
@@ -109,7 +111,7 @@ const difficultyUntagged = ref(false);
 /** Rebuild the legend from the retained payload's class list and the palette. */
 function _syncDifficultyLegend() {
   const classes = (window as any).appState?.lastTrailsData?.difficulty_classes;
-  const palette = (window as any).TRAILS_DIFFICULTY_RGB;
+  const palette = trailsDifficultyPalette();
   if (!Array.isArray(classes) || !Array.isArray(palette)) {
     difficultyLegend.value = [];
     return;
@@ -124,12 +126,12 @@ function _syncDifficultyLegend() {
 }
 
 function _syncCityTableToggleLabel() {
-  const collapsed = (window as any).isCityBuildingsPanelCollapsed?.();
+  const collapsed = isCityBuildingsPanelCollapsed();
   cityTableToggleLabel.value = collapsed ? 'Show Buildings Table' : 'Hide Buildings Table';
 }
 
 function toggleCityTablePanel() {
-  (window as any).toggleCityBuildingsPanel?.();
+  toggleCityBuildingsPanel();
   _syncCityTableToggleLabel();
 }
 

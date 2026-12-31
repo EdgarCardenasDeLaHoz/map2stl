@@ -41,6 +41,7 @@ import { computed, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { panoAppliedCount, panoKeptCount } from '../../../modules/layers/pano-heights.js';
 import { loadCityData } from '../../../modules/layers/city-overlay.js';
+import { switchView } from '../../../modules/ui/view-management.js';
 
 const store = useAppStore() as any;
 const what = ref(false);
@@ -94,7 +95,7 @@ function change(patch: Record<string, unknown>) {
 const setOn = (v: boolean) => change({ mode: v ? 'auto' : 'off' });
 const setReport = (v: string) => change({ report: v });
 const setSingles = (v: boolean) => change({ singles: v });
-const openTools = () => (window as any).switchView?.('heights');
+const openTools = () => switchView('heights');
 </script>
 
 <style scoped>

@@ -16,8 +16,8 @@
  * External dependencies (accessed via window / window.appState):
  *   window.api                  — api.js module
  *   window.curvePresets         — curve preset key→points map (set by app.js)
- *   window.setCurvePreset(name) — apply a curve preset (set by app.js)
- *   window.loadAllLayers()      — trigger full layer reload (set by app.js)
+ *   setCurvePreset(name) — apply a curve preset (set by app.js)
+ *   loadAllLayers()      — trigger full layer reload (set by app.js)
  *   window.appState.selectedRegion
  *   window.appState.activeCurvePreset
  *   window.appState.curvePoints
@@ -26,7 +26,8 @@
  */
 
 import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
-import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
+import { registerCutHooks } from '../export/cut-hooks.js';
+import { GRID_PRESET_FIELDS, GRID_DEFAULTS, syncGridSpacingRows } from '../dem/grid-options.js';
 import { storedRotation } from '../layers/view-rotation.js';
 import { selectedDemSource } from '../dem/dem-source.js';
 import { showToast } from '../core/ui-helpers.js';
@@ -35,6 +36,10 @@ import { applyLayerStackState, getLayerStackState } from '../layers/stacked-laye
 import { refreshTrailsCategories } from '../layers/trails-overlay.js';
 import { drawRiverLines } from '../layers/river-lines.js';
 import { setViewRotation } from '../layers/view-rotation.js';
+import { loadAllLayers } from './app-setup.js';
+import { setCurvePreset } from './curve-editor.js';
+import { CURVE_PRESETS } from './curve-editor-state.js';
+import { setCityLayer } from '../core/vue-bridge.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -74,7 +79,7 @@ let _presetSnapshot = null;
 // Init
 // ─────────────────────────────────────────────────────────────────────────────
 
-function initPresetProfiles() {
+export function initPresetProfiles() {
     let saved = null;
     try { saved = localStorage.getItem('map2stl_userPresets'); } catch (_) { /* best-effort; failure is non-fatal */ }
     if (saved) {
@@ -216,7 +221,7 @@ const _dv = (path) => {
 };
 
 /** Fetch the region-less server defaults once at startup into appState.defaults. */
-async function loadServerDefaults() {
+export async function loadServerDefaults() {
     if (window.appState?.defaults) return;
     const { data, error } = await api.settings.default();
     if (!error && data?.settings && !window.appState.defaults) window.appState.defaults = data.settings;
@@ -246,15 +251,15 @@ function applyPreset(preset) {
         window.appState.demParams.subtractWater = preset.subtractWater;
     }
 
-    if (preset.elevationCurve && window.curvePresets?.[preset.elevationCurve]) {
-        window.setCurvePreset?.(preset.elevationCurve);
+    if (preset.elevationCurve && CURVE_PRESETS[preset.elevationCurve]) {
+        setCurvePreset(preset.elevationCurve);
         document.querySelectorAll('.curve-presets button').forEach(b => {
             b.classList.toggle('active', b.dataset.preset === preset.elevationCurve);
         });
     }
 
     if (document.getElementById('autoReloadLayers')?.checked && window.appState.selectedRegion) {
-        window.loadAllLayers?.();
+        loadAllLayers();
     }
 }
 
@@ -279,7 +284,7 @@ function getCurrentSettings() {
  * terrain_session.py's _DEFAULT_SETTINGS structure exactly.
  * @returns {Object}
  */
-function collectAllSettings() {
+export function collectAllSettings() {
     // city.layers from individual checkboxes
     const cityLayers = [];
     if (_chk('cityLayerBuildings', true)) cityLayers.push('buildings');
@@ -469,7 +474,7 @@ function _legacyBuildingScale(v) {
     return Number(v) === 0.5 ? 1.0 : v;
 }
 
-function applyAllSettings(s) {
+export function applyAllSettings(s) {
     if (!s) return;
     const set = _set;
     const setChk = _setChk;
@@ -561,7 +566,7 @@ function applyAllSettings(s) {
             if (id === 'gridUnitMode' && v === 'meters') v = 'km';
             set(id, v);
         }
-        window.syncGridSpacingRows?.();
+        syncGridSpacingRows();
     }
     setChk('hydroShowLines', view.river_lines ?? false);
     drawRiverLines();
@@ -647,10 +652,10 @@ function applyAllSettings(s) {
     if (city.water_depression_m != null) set('cityWaterOffset', city.water_depression_m);
     if (city.roof_shapes != null) set('cityRoofShapes', city.roof_shapes === 'off' ? 'off' : 'auto');
     if (city.trails_layer && typeof city.trails_layer === 'object') {
-        window.setCityLayer?.('trails', city.trails_layer);
+        setCityLayer('trails', city.trails_layer);
     }
     if (city.builtup_layer && typeof city.builtup_layer === 'object') {
-        window.setCityLayer?.('builtup', city.builtup_layer);
+        setCityLayer('builtup', city.builtup_layer);
     }
     if (typeof city.trees === 'boolean') setChk('cityTrees', city.trees);
     if (typeof city.level_ground === 'boolean') setChk('cityLevelGround', city.level_ground);
@@ -700,7 +705,7 @@ function applyAllSettings(s) {
  * Autosave calls this; the header status says "✓ Saved" or why it did not.
  * @returns {Promise<boolean>} true when saved
  */
-async function saveRegionSettings(regionName) {
+export async function saveRegionSettings(regionName) {
     const name = regionName || window.appState.selectedRegion?.name;
     if (!name) return false;
     _setStatus('pending', 'Saving…');
@@ -747,7 +752,7 @@ function _isNoneSaved(error) {
  *   or the load failed (autosave blocked for the region); null: the response was stale
  *   (another region was selected meanwhile) and nothing was applied.
  */
-async function loadAndApplyRegionSettings(regionName) {
+export async function loadAndApplyRegionSettings(regionName) {
     const gen = ++_loadGen;
     const isStale = () => gen !== _loadGen || window.appState?.selectedRegion?.name !== regionName;
     try {
@@ -934,7 +939,7 @@ function _blockAutoSave(region) {
  * Save now, under the CURRENT region's name, any edit still waiting in the debounce window.
  * selectCoordinate calls it before the form changes to another region's values.
  */
-function flushPendingAutoSave() {
+export function flushPendingAutoSave() {
     const region = _pendingRegion;
     if (!region) return;
     clearTimeout(_autoSaveTimer);
@@ -959,16 +964,8 @@ async function _autoSave(region) {
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Expose on window
-// ─────────────────────────────────────────────────────────────────────────────
-
-window.initPresetProfiles = initPresetProfiles;
-window.collectAllSettings = collectAllSettings;
-window.loadServerDefaults = loadServerDefaults;
-window.applyAllSettings = applyAllSettings;
-window.saveRegionSettings = saveRegionSettings;
-window.loadAndApplyRegionSettings = loadAndApplyRegionSettings;
 // For edits outside the two watched panels (the Layers rail's switches, sliders and drags).
-window.scheduleSettingsAutoSave = _scheduleAutoSave;
-window.flushPendingAutoSave = flushPendingAutoSave;
+export { _scheduleAutoSave as scheduleSettingsAutoSave };
+
+// cut-state.js cannot import this module (it imports cut-state): it calls these.
+registerCutHooks({ collectSettings: collectAllSettings, scheduleSave: _scheduleAutoSave });

@@ -46,6 +46,8 @@ import { EV, events } from '../../../modules/core/events.js';
 import { api } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
 import { setBboxInputValues, setBboxRectangle } from '../../../modules/map/bbox-panel.js';
+import { setSelectedRegion, getMap } from '../../../modules/core/app-accessors.js';
+import { registerClearLandmarkSearch } from '../../../modules/core/vue-bridge.js';
 
 type Place = {
   name: string; display_name: string; lat: number; lon: number;
@@ -118,7 +120,7 @@ async function search() {
 
 function goTo(r: Place) {
   picked.value = r;
-  const map = w.getMap?.();
+  const map = getMap();
   const L = w.L;
   if (!map || !L) return;
   // Close the list: the choice is made, and the list covered the map (F3, 2026-10-02).
@@ -148,9 +150,9 @@ function extendBox() {
   const b = { north: r5(next.north), south: r5(next.south), east: r5(next.east), west: r5(next.west) };
   setBboxInputValues(b.north, b.south, b.east, b.west);
   const sel = store.selectedRegion as any;
-  if (sel) w.setSelectedRegion?.({ ...sel, ...b });
+  if (sel) setSelectedRegion({ ...sel, ...b });
   setBboxRectangle(b.north, b.south, b.east, b.west);   // emits EV.BBOX_CHANGED
-  w.getMap?.()?.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [30, 30] });
+  getMap()?.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [30, 30] });
   showToast(`Box extended to include ${p!.name}. Reload layers (↺) and 💾 Save in the Edit tab to keep it.`,
     'info', 7000);
 }
@@ -165,7 +167,7 @@ function clearAll() {
 }
 
 // The new-region flow clears the search when it is cancelled or saved.
-w.clearLandmarkSearch = () => { clearAll(); query.value = ''; };
+registerClearLandmarkSearch(() => { clearAll(); query.value = ''; });
 onBeforeUnmount(() => { if (marker) marker.remove(); unsubscribe?.(); });
 </script>
 <style scoped>

@@ -10,11 +10,11 @@
  * punctuation (`#region=san-juan` finds "San Juan").
  *
  * Public API (exposed on window):
- *   window.openRegionFromLocation() → Promise<boolean>   (called from app.js after start-up)
+ *   openRegionFromLocation() → Promise<boolean>   (called from app.js after start-up)
  *
  * Dependencies (resolved at call-time via window):
  *   window.getCoordinatesData(), window.selectCoordinate(i), window.goToEdit(i),
- *   window.switchView(view), window.showToast?.(msg, kind),
+ *   switchView(view), window.showToast?.(msg, kind),
  *   window.events / window.EV (REGION_SELECTED, VIEW_CHANGED)
  */
 
@@ -23,6 +23,7 @@ import { EV, events } from '../core/events.js';
 import { showToast } from '../core/ui-helpers.js';
 import { goToEdit } from './regions.js';
 import { selectCoordinate } from './regions.js';
+import { switchView } from '../ui/view-management.js';
 export const TAB_VIEWS = { explore: 'map', globe: 'globe', edit: 'dem', extrude: 'model' };
 const VIEW_TABS = Object.fromEntries(Object.entries(TAB_VIEWS).map(([t, v]) => [v, t]));
 
@@ -83,10 +84,10 @@ function _syncHash() {
  * names no region; shows a toast when the region does not exist.
  * @returns {Promise<boolean>} true when a region was opened
  */
-async function openRegionFromLocation() {
+export async function openRegionFromLocation() {
     const link = parseRegionHash(location.hash);
     if (!link) return false;
-    const regions = window.getCoordinatesData?.() || [];
+    const regions = window.appState?.coordinatesData || [];
     const index = findRegionIndex(regions, link.region);
     if (index < 0) {
         showToast(`No saved region is called "${link.region}"`, 'error');
@@ -100,7 +101,7 @@ async function openRegionFromLocation() {
         } else {
             await selectCoordinate(index);
             const view = TAB_VIEWS[link.tab];
-            if (window.appState?.activeView !== view) window.switchView(view);
+            if (window.appState?.activeView !== view) switchView(view);
         }
     } finally {
         _opening = false;
@@ -109,7 +110,6 @@ async function openRegionFromLocation() {
     return true;
 }
 if (typeof window !== 'undefined') {   // the pure helpers above are also imported by Node tests
-    window.openRegionFromLocation = openRegionFromLocation;
     events.on?.(EV.REGION_SELECTED, _syncHash);
     events.on?.(EV.VIEW_CHANGED, _syncHash);
     // A link pasted into the address bar of an open page (replaceState does not fire this).

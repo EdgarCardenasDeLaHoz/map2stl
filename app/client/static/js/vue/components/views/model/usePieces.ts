@@ -5,12 +5,14 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, type InjectionKey } from 'vue';
 import { gridOf, piecesStale as piecesStaleCheck, sizeText as pieceSizeText } from '../../../../modules/export/pieces-utils.js';
 import type { ModelView } from './useModelView';
+import { runSplitForView, cancelSplitForView, splitBodyKey, splitTask as exportedSplitTask } from '../../../../modules/export/export-handlers.js';
+import { setPiecesMode, setPieceVisible, setPiecesExplode, isolatePiece, selectPiece } from '../../../../modules/export/viewer/pieces.js';
 
 export function usePieces(mv: ModelView) {
   const { store, formTick, viewMode, hasMesh, splitOn } = mv;
 
   // ── Pieces view (F-VIEWMODES phase B) ─────────────────────────────────────────
-  // Split now runs window.runSplitForView() (export-handlers.js: the Download button's job); the
+  // Split now runs runSplitForView() (export-handlers.js: the Download button's job); the
   // viewer (model-viewer.js showPieces and friends) draws the pieces, this card and list drive it.
   interface PieceRow { key: string; color: string; sizeText: string }
   const pieces = ref<PieceRow[]>([]);
@@ -30,22 +32,21 @@ export function usePieces(mv: ModelView) {
     const { cols, rows } = gridOf(pieces.value.map((p) => p.key));
     return cols && rows ? `${cols} × ${rows}` : `${pieces.value.length}`;
   });
-  const _w = window as any;
   function refreshCurrentKey() {
-    if (pieces.value.length) currentKey.value = _w.splitBodyKey?.() ?? '';
+    if (pieces.value.length) currentKey.value = splitBodyKey() ?? '';
   }
   function splitNow() {
     splitError.value = '';
     splitRunning.value = true;
     splitPct.value = 0;
     splitMsg.value = 'Starting…';
-    _w.runSplitForView?.();
+    runSplitForView();
   }
-  function cancelSplit() { _w.cancelSplitForView?.(); }
+  function cancelSplit() { cancelSplitForView(); }
   // Print needs the split job's files. Opening Print only looks for an existing result; the job
   // (about a minute when cold) starts from the "Prepare print pieces" button in the Print card.
   const splitTask = ref<{ taskId: string; bodyKey: string } | null>(null);
-  function refreshSplitTask() { splitTask.value = _w.splitTask?.() ?? null; }
+  function refreshSplitTask() { splitTask.value = exportedSplitTask() ?? null; }
   watch([viewMode, hasMesh], () => { refreshSplitTask(); });
   function onSplitProgress(e: Event) {
     const d = (e as CustomEvent).detail;
@@ -62,7 +63,7 @@ export function usePieces(mv: ModelView) {
     selectedPiece.value = null;
     isolated.value = false;
     splitRunning.value = false;
-    _w.setPiecesExplode?.(explodeMm.value);
+    setPiecesExplode(explodeMm.value);
     syncPiecesMode();
   }
   function onSplitFailed(e: Event) {
@@ -76,28 +77,28 @@ export function usePieces(mv: ModelView) {
   }
   function pickPiece(key: string) {
     selectedPiece.value = selectedPiece.value === key ? null : key;
-    _w.selectPiece?.(selectedPiece.value);
+    selectPiece(selectedPiece.value);
   }
   function onPieceSwitch(key: string, e: Event) {
     const on = (e.target as HTMLInputElement).checked;
     pieceShown.value = { ...pieceShown.value, [key]: on };
-    _w.setPieceVisible?.(key, on);
+    setPieceVisible(key, on);
   }
   function setAllPieces(on: boolean) {
     pieceShown.value = Object.fromEntries(pieces.value.map((p) => [p.key, on]));
-    pieces.value.forEach((p) => _w.setPieceVisible?.(p.key, on));
+    pieces.value.forEach((p) => setPieceVisible(p.key, on));
   }
   function onExplode(e: Event) {
     explodeMm.value = Number((e.target as HTMLInputElement).value);
-    _w.setPiecesExplode?.(explodeMm.value);
+    setPiecesExplode(explodeMm.value);
   }
   function toggleIsolate() {
     isolated.value = !isolated.value;
-    _w.isolatePiece?.(isolated.value ? selectedPiece.value : null);
+    isolatePiece(isolated.value ? selectedPiece.value : null);
   }
   /** Pieces are drawn in the Pieces view while there are some and Split is on; the model otherwise. */
   function syncPiecesMode() {
-    _w.setPiecesMode?.(viewMode.value === 'pieces' && splitOn.value && pieces.value.length > 0);
+    setPiecesMode(viewMode.value === 'pieces' && splitOn.value && pieces.value.length > 0);
   }
   watch([viewMode, splitOn, () => pieces.value.length], syncPiecesMode);
   watch([formTick, viewMode], refreshCurrentKey);
@@ -114,7 +115,7 @@ export function usePieces(mv: ModelView) {
   onMounted(() => _pieceEvents.forEach(([t, h]) => window.addEventListener(t, h)));
   onBeforeUnmount(() => {
     _pieceEvents.forEach(([t, h]) => window.removeEventListener(t, h));
-    _w.setPiecesMode?.(false);
+    setPiecesMode(false);
   });
 
   watch([viewMode, formTick, () => pieces.value.length], refreshSplitTask, { immediate: true });

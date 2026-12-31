@@ -9,12 +9,14 @@
  *   (Arrow Up/Down are handled by the region list rows, not here)
  *
  * Exposes on window:
- *   window.setupKeyboardShortcuts()
+ *   setupKeyboardShortcuts()
  */
 
 import { newRegion } from '../map/new-region.js';
 import { showToast } from '../core/ui-helpers.js';
-window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
+import { loadAllLayers } from './app-setup.js';
+import { switchView } from './view-management.js';
+export function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
@@ -25,17 +27,17 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
                 // toggled from the map), so it has no shortcut.
                 case '1':
                     e.preventDefault();
-                    window.switchView?.('map');
+                    switchView('map');
                     showToast('Explore (Ctrl+1)', 'info');
                     break;
                 case '2':
                     e.preventDefault();
-                    window.switchView?.('dem');
+                    switchView('dem');
                     showToast('Edit (Ctrl+2)', 'info');
                     break;
                 case '3':
                     e.preventDefault();
-                    window.switchView?.('model');
+                    switchView('model');
                     showToast('Extrude (Ctrl+3)', 'info');
                     break;
                 case 's': case 'S':
@@ -45,7 +47,7 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
                     break;
                 case 'r': case 'R':
                     e.preventDefault();
-                    if (window.appState.selectedRegion) window.loadAllLayers?.();
+                    if (window.appState.selectedRegion) loadAllLayers();
                     break;
             }
         }
@@ -60,4 +62,4 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
         // page-wide handler looked up a missing #coordinateList, threw, and stopped
         // arrow-key scrolling everywhere (removed 2026-10-01).
     });
-};
+}

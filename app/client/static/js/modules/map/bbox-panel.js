@@ -4,6 +4,8 @@ import { loadSatelliteImage } from '../dem/dem-main.js';
 import { drawGridlinesOverlay } from '../dem/dem-gridlines.js';
 import { loadDEM } from '../dem/dem-main.js';
 import { loadWaterMask } from '../layers/water-mask.js';
+import { getBoundingBox, setBoundingBox, setSelectedRegion, getMap } from '../core/app-accessors.js';
+import { clearLayerCache } from '../layers/layer-cache.js';
 
 // === Constants ===
 // Shared by every caller of setBboxRectangle, so the box looks the same however
@@ -22,10 +24,10 @@ const BBOX_RECT_STYLE = { color: REGION_ACCENT, weight: 2, dashArray: '6 4', fil
  *
  * Depends on:
  *   window.appState.selectedRegion, window.appState.currentDemBbox
- *   window.getBoundingBox?.(), window.setBoundingBox?.(), window.getMap?.(),
- *   window.setSelectedRegion?.(), window.showToast?.(), window.events / window.EV
+ *   getBoundingBox(), setBoundingBox(), getMap(),
+ *   setSelectedRegion(), window.showToast?.(), window.events / window.EV
  *   window.drawGridlinesOverlay?.(), window.loadDEM?.(), window.loadWaterMask?.(),
- *   window.loadSatelliteImage?.(), window.clearLayerCache?.()
+ *   window.loadSatelliteImage?.(), clearLayerCache()
  */
 
 // ─── Mini-map state ──────────────────────────────────────────────────────────
@@ -77,10 +79,10 @@ export function setBboxInputValues(n, s, e, w) {
  * @returns {object|null} The rectangle, or null when there is no map yet.
  */
 export function setBboxRectangle(n, s, e, w) {
-    const map = window.getMap?.();
+    const map = getMap();
     if (!map) return null;
     const bounds = [[s, w], [n, e]];
-    let bb = window.getBoundingBox?.();
+    let bb = getBoundingBox();
     if (bb?.setBounds) {
         bb.setBounds(bounds);
         // A previous caller may have detached it from the map.
@@ -89,7 +91,7 @@ export function setBboxRectangle(n, s, e, w) {
         bb = L.rectangle(bounds, BBOX_RECT_STYLE);
         bb.addTo(map);
     }
-    window.setBoundingBox?.(bb);
+    setBoundingBox(bb);
     events.emit(EV.BBOX_CHANGED, { north: n, south: s, east: e, west: w });
     return bb;
 }
@@ -178,13 +180,13 @@ export function _onBboxMiniMouseUp() {
         selectedRegion.north = n; selectedRegion.south = s;
         selectedRegion.east = e; selectedRegion.west = w;
         window.appState.selectedRegion = selectedRegion;
-        window.setSelectedRegion?.(selectedRegion);
+        setSelectedRegion(selectedRegion);
 
         const currentDemBbox = { north: n, south: s, east: e, west: w };
         window.appState.currentDemBbox = currentDemBbox;
         events.emit(EV.BBOX_CHANGED, currentDemBbox);
 
-        window.clearLayerCache?.();
+        clearLayerCache();
         loadDEM().then(() => {
             loadWaterMask();
             loadSatelliteImage();

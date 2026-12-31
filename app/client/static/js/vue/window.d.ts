@@ -1,28 +1,17 @@
-// Global bridge functions injected by legacy JS modules.
-// These are populated at runtime and accessed via optional chaining.
+// What the client still puts on window (F-GLOBALS step 14). Modules wire each other with imports;
+// the names below are the app-state proxy and the test hooks (modules/core/test-hooks.js).
 
 interface Window {
-    // Map layer stack (modules/layers/stacked-layers.js), driven by the Layers rail
-    setLayerOpacity?: (mode: string, opacity: number) => void;
-    getLayerOpacities?: () => Record<string, number>;
-    getLayerOrder?: () => string[];
-    setLayerOrder?: (order: string[]) => void;
-    getActiveLayers?: () => Set<string>;
-    setLayerVisible?: (mode: string, on: boolean, opts?: { autoload?: boolean; user?: boolean }) => void;
-    getHiddenLayers?: () => Set<string>;
-    getLayerStackState?: () => { order: string[]; opacity: Record<string, number>; visible: Record<string, boolean> };
-    applyLayerStackState?: (saved: unknown) => void;
-    // Debounced region-settings save (modules/ui/presets.js)
-    scheduleSettingsAutoSave?: () => void;
-
-    // Sidebar state management (app.js / view-management.js)
-    setSidebarState?: (mode: string) => void;
-
-    // Leaflet map instance (set by vue/explore/leafletMap.ts::initMap via window.setMap)
-    getMap?: () => { invalidateSize?: (options?: { animate?: boolean }) => void } | null;
-
-    // Legacy app state proxy (replaced by Pinia in Stage 7+)
+    // The reactive app state (modules/core/state.js; main-vue.ts replaces it with the Pinia bridge)
     appState?: Record<string, unknown> & {
         on?: (key: string, cb: (val: unknown) => void) => void;
     };
+
+    // Test hooks (modules/core/test-hooks.js); tests/e2e and the screenshot scripts call them
+    getCoordinatesData?: () => unknown[];
+    selectCoordinate?: (index: number) => unknown;
+    setUiTools?: (on: boolean, page?: 'edit' | 'extrude') => void;
+    haversineDiagKm?: (north: number, south: number, east: number, west: number) => number;
+    CITY_MAX_DIAG_KM?: number;
+    __stackedUpdateCount?: number;
 }

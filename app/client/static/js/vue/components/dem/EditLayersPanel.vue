@@ -93,6 +93,8 @@ import { getHiddenLayers, getLayerOpacities, getLayerOrder, setLayerOpacity, set
 import { CITY_COARSE_MAX_DIAG_KM } from '../../../modules/core/constants.js';
 import { EV, events } from '../../../modules/core/events.js';
 import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
+import { scheduleSettingsAutoSave } from '../../../modules/ui/presets.js';
+import { ensureDemViewportSpace } from '../../../modules/ui/view-management.js';
 
 const store = useEditLayersStore();
 const ui = useUiModeStore();
@@ -254,7 +256,7 @@ function toggleEye(l: EditLayer) {
 
 /** Save the region's settings (the rail is outside the panels presets.js watches). */
 function save() {
-  w().scheduleSettingsAutoSave?.();
+  scheduleSettingsAutoSave();
 }
 
 // ── ◀ Hide: collapse the list to a reopen tab (like the settings panel's), saved per viewer ──
@@ -272,7 +274,7 @@ function setCollapsed(c: boolean) {
     events.emit(EV.STACKED_UPDATE);
     emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
-    requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
+    requestAnimationFrame(() => ensureDemViewportSpace());
   });
 }
 
@@ -310,7 +312,7 @@ function afterCompactChange() {
     events.emit(EV.STACKED_UPDATE);
     emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
-    requestAnimationFrame(() => w()._ensureDemViewportSpace?.());
+    requestAnimationFrame(() => ensureDemViewportSpace());
   });
 }
 

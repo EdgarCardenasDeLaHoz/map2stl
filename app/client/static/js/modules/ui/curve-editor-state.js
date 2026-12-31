@@ -239,10 +239,4 @@ class CurveEditorState {
     }
 }
 
-// Browser: expose on window.  Vitest / ES module: named export.
-if (typeof window !== 'undefined') {
-    window.CurveEditorState = CurveEditorState;
-    window.CURVE_PRESETS = CURVE_PRESETS;
-}
-
 export { CurveEditorState, CURVE_PRESETS };

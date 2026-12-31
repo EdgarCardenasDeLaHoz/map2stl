@@ -19,7 +19,7 @@
       {{ printedChip.differs ? 'Printed · differs' : 'Printed' }}
     </span>
     <div class="tabs">
-      <!-- data-view attributes must stay — window.switchView() reads them via querySelector -->
+      <!-- data-view attributes must stay — switchView() reads them via querySelector -->
       <button class="tab active" data-view="map" id="tabExplore">
         <span class="tab-step" id="tabStep1" aria-hidden="true"></span>Explore
       </button>
@@ -67,7 +67,6 @@
         </div>
       </div>
     </div>
-
 
     <!-- Keys modal -->
     <div v-if="keysOpen" class="keys-overlay" @click.self="keysOpen = false">
@@ -315,7 +314,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useUiModeStore } from '../../stores/uiMode';
 import { useAppStore } from '../../stores/app';
 import { useEscapeClose } from '../../useEscapeClose';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
@@ -327,12 +325,12 @@ import {
 } from '../../../modules/ui/keys-banner.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
 import { populateDemSources } from '../../../modules/dem/dem-main.js';
+import { collectAllSettings, applyAllSettings } from '../../../modules/ui/presets.js';
+import { switchView } from '../../../modules/ui/view-management.js';
+import { loadCoordinates } from '../../../modules/core/vue-bridge.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
-const ui = useUiModeStore();
-// Screenshot and SOP scripts show every section of a page (or all pages) without clicking.
-(window as any).setUiTools = (on: boolean, page?: 'edit' | 'extrude') => ui.setAll(on, page);
 const toolsOpen = ref(false);
 function closeHelp() { helpOpen.value = false; toolsOpen.value = false; }
 // Escape closes an open dropdown; a dialog opening closes it too (escape-stack menu entries).
@@ -349,7 +347,7 @@ const TOOLS: { label: string; hint: string; view: string }[] = [
 const TOOL_VIEWS: string[] = TOOLS.map((t) => t.view);
 function openTool(t: { view: string }) {
   toolsOpen.value = false;
-  (window as any).switchView?.(t.view);
+  switchView(t.view);
 }
 const HELP = [
   { icon: '🔑', label: 'Keys & data folders', hint: 'Earth Engine, OpenTopography, local elevation tiles', action: () => openKeys() },
@@ -396,7 +394,7 @@ const printedChip = computed(() => {
 });
 
 function goExplore() {
-  (window as any).switchView?.('map');
+  switchView('map');
 }
 
 // Keys modal state
@@ -553,7 +551,7 @@ const skiPct = computed(() => {
 });
 
 function countSkiRegions() {
-  const all = ((window as any).getCoordinatesData?.() || []) as Array<{ tags?: string[] }>;
+  const all = ((window as any).appState?.coordinatesData || []) as Array<{ tags?: string[] }>;
   skiCount.value = all.filter((r) => Array.isArray(r.tags) && r.tags.includes('ski')).length;
 }
 
@@ -562,7 +560,7 @@ function countSkiRegions() {
 async function openTags() {
   tagsOpen.value = true;
   countSkiRegions();
-  await (window as any).loadCoordinates?.();
+  await loadCoordinates();
   countSkiRegions();
 }
 
@@ -574,7 +572,7 @@ async function pollDetectSki(taskId: string) {
     skiProgress.value = data;
     if (data.found > foundBefore) {
       // New ski areas are saved as they are found; show them in the list straight away.
-      await (window as any).loadCoordinates?.();
+      await loadCoordinates();
       countSkiRegions();
     }
     if (data.status === 'running') {
@@ -583,7 +581,7 @@ async function pollDetectSki(taskId: string) {
     }
     skiRunning.value = false;
     if (data.status === 'done') {
-      await (window as any).loadCoordinates?.();
+      await loadCoordinates();
       countSkiRegions();
     }
   } catch {
@@ -608,7 +606,7 @@ async function startDetectSki() {
 
 function showSkiInExplore() {
   tagsOpen.value = false;
-  (window as any).switchView?.('map');
+  switchView('map');
   const sel = document.getElementById('coordCategoryFilter') as HTMLSelectElement | null;
   if (sel) {
     sel.value = 'ski';
@@ -627,12 +625,12 @@ const jsonText = ref('');
 const jsonError = ref('');
 function jsonLoad() {
   jsonError.value = '';
-  jsonText.value = JSON.stringify((window as any).collectAllSettings?.() ?? {}, null, 2);
+  jsonText.value = JSON.stringify(collectAllSettings() ?? {}, null, 2);
 }
 function jsonLoadOnce() { if (!jsonText.value) jsonLoad(); }
 function jsonApply() {
   try {
-    (window as any).applyAllSettings?.(JSON.parse(jsonText.value));
+    applyAllSettings(JSON.parse(jsonText.value));
     jsonError.value = '';
     showToast('Settings applied from JSON', 'success');
   } catch (e: any) {

@@ -4,7 +4,7 @@
  *
  * ExploreMap.vue calls initMap() once the app-state bridge is ready. The map and its feature
  * groups are registered through the legacy window accessors (setMap, setPreloadedLayer, ...),
- * so Edit, Extrude and new-region.js keep reading `window.getMap()` as before. Every layer
+ * so Edit, Extrude and new-region.js keep reading `getMap()` as before. Every layer
  * change is mirrored into mapLayers.ts, which the Map menu renders.
  *
  * Depends on globals: L (Leaflet + Leaflet.draw), window.showToast, window.api.dem,
@@ -16,6 +16,8 @@ import { decodeDemValues } from '../../modules/core/ui-helpers.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
 import { api } from '../../modules/core/api.js';
 import { mapElevationToColor } from '../../modules/dem/dem-loader.js';
+import { setMap, setPreloadedLayer, setEditMarkersLayer, setDrawnItems } from '../../modules/core/app-accessors.js';
+import { registerMapControls } from '../../modules/core/vue-bridge.js';
 
 declare const L: any;
 
@@ -317,7 +319,6 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
             demOverlayLoading = false;
         }
 
-
         // The overlay was drawn at a fixed 70%: apply the slider's value.
         demOverlayLayer?.setOpacity?.(mapLayers.terrainOpacity / 100);
         const on = !!demOverlayLayer;
@@ -385,8 +386,7 @@ export function initMap(el: string | HTMLElement = 'map'): any {
         worldCopyJump: true,
     }).setView([20, 0], 2);
 
-    const w = window as any;
-    w.setMap?.(_map);
+    setMap(_map);
 
     // Relief (OpenTopoMap) by default, so mountains and valleys show while choosing an area to
     // print (F-DESIGN new-region flow, 2026-10-02); the Map menu's choice is remembered.
@@ -398,9 +398,9 @@ export function initMap(el: string | HTMLElement = 'map'): any {
     _preloadedLayer = new L.FeatureGroup().addTo(_map);
     _editMarkersLayer = new L.FeatureGroup().addTo(_map);
     _drawnItems = new L.FeatureGroup().addTo(_map);
-    w.setPreloadedLayer?.(_preloadedLayer);
-    w.setEditMarkersLayer?.(_editMarkersLayer);
-    w.setDrawnItems?.(_drawnItems);
+    setPreloadedLayer(_preloadedLayer);
+    setEditMarkersLayer(_editMarkersLayer);
+    setDrawnItems(_drawnItems);
 
     _map.on('zoomend', _updateEditMarkerVisibility);
     _map.on('moveend', _updateEditMarkerVisibility);
@@ -437,15 +437,14 @@ export function initMap(el: string | HTMLElement = 'map'): any {
 /** Remove the map (the Explore page is gone), so a remount starts clean. */
 export function destroyMap(): void {
     if (!_map) return;
-    const w = window as any;
     _map.remove();
     _map = null;
     _preloadedLayer = _editMarkersLayer = _drawnItems = _drawControl = null;
     currentTileLayer = demOverlayLayer = _labelsLayer = mapGridLayer = null;
-    w.setMap?.(null);
-    w.setPreloadedLayer?.(null);
-    w.setEditMarkersLayer?.(null);
-    w.setDrawnItems?.(null);
+    setMap(null);
+    setPreloadedLayer(null);
+    setEditMarkersLayer(null);
+    setDrawnItems(null);
 }
 
 // ── Map grid (graticule) ────────────────────────────────────────────────────
@@ -485,7 +484,6 @@ function updateMapGrid(): void {
         dashArray: '4, 4'
     };
 
-
     // Draw latitude lines
     for (let lat = south; lat <= north; lat += interval) {
         const line = L.polyline([[lat, west], [lat, east]], gridStyle);
@@ -523,7 +521,6 @@ function updateMapGrid(): void {
     }
 }
 
-
 /**
  * Show or hide the map graticule overlay.
  * @param show - true to enable the grid, false to remove it
@@ -547,15 +544,7 @@ export const getDrawControl = (): any => _drawControl;
 export const getMapGridEnabled = (): boolean => mapGridEnabled;
 export const setMapGridEnabled = (v: boolean): void => { mapGridEnabled = v; mapLayers.grid = v; };
 
-/** The legacy window names other modules call (Edit's map controls, new-region.js). */
+/** Hand the controls the legacy modules call (Edit's map controls, new-region.js) to vue-bridge.js. */
 export function installLeafletGlobals(): void {
-    const w = window as any;
-    w.setTileLayer = setTileLayer;
-    w.toggleMapLabels = toggleMapLabels;
-    w.toggleTerrainOverlay = toggleTerrainOverlay;
-    w.setTerrainOverlayOpacity = setTerrainOverlayOpacity;
-    w.toggleMapGrid = toggleMapGrid;
-    w.getDrawControl = getDrawControl;
-    w.getMapGridEnabled = getMapGridEnabled;
-    w.setMapGridEnabled = setMapGridEnabled;
+    registerMapControls({ setTileLayer, toggleTerrainOverlay, setTerrainOverlayOpacity, getDrawControl });
 }

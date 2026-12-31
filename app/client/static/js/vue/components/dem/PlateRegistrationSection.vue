@@ -91,6 +91,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { api as apiClient } from '../../../modules/core/api.js';
 import { showToast } from '../../../modules/core/ui-helpers.js';
+import { getMap } from '../../../modules/core/app-accessors.js';
 
 type Pack = { slug: string; city: string; scorable: boolean; placeable: boolean; verdict: string | null };
 
@@ -235,7 +236,7 @@ function clearMapLayer() {
 
 function showOnMap() {
   const L = (window as any).L;
-  const map = (window as any).getMap?.();
+  const map = getMap();
   const g = result.value?.geometry;
   if (!L || !map || !g?.corners) return;
   clearMapLayer();

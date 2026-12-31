@@ -24,6 +24,9 @@ import { formatBboxDims, bboxSizeKm, placeBox } from '../regions/region-geometry
 import { bedFitMm } from '../export/print-scale.js';
 import { bedAspect, readBedPreference } from './bed-preference.js';
 import { EV, events } from '../core/events.js';
+import { saveCurrentRegion } from '../ui/view-management.js';
+import { setBoundingBox, getMap, getDrawnItems } from '../core/app-accessors.js';
+import { clearLandmarkSearch, getDrawControl } from '../core/vue-bridge.js';
 
 const ACCENT = '#0a84ff';
 
@@ -31,7 +34,7 @@ let _state = { phase: 'idle', place: null, box: null };
 let _suggestion = null;   // L.Rectangle, dashed
 let _pending = null;      // L.Rectangle in the drawn-items group, editable
 
-const _map = () => window.getMap?.();
+const _map = () => getMap();
 
 // The bed chosen in Extrude (a persisted preference; square when none): it only shapes the
 // dashed suggestion box and the printed-size hint. Explore has no bed control (2026-11-13).
@@ -71,13 +74,13 @@ function _clearSuggestion() {
 function _removePending() {
     if (!_pending) return;
     _pending.editing?.disable();
-    window.getDrawnItems?.()?.removeLayer(_pending);
+    getDrawnItems()?.removeLayer(_pending);
     _pending.remove();
     _pending = null;
 }
 
 function _drawHandler() {
-    return window.getDrawControl?.()?._toolbars?.draw?._modes?.rectangle?.handler || null;
+    return getDrawControl()?._toolbars?.draw?._modes?.rectangle?.handler || null;
 }
 
 // While dragging, Leaflet.draw's tooltip shows the box's size and printed size.
@@ -134,7 +137,7 @@ function _makePending(layer) {
     layer.editing?.enable();
     const box = _boxOf(layer.getBounds());
     _tag(layer, box);
-    window.setBoundingBox?.(layer.getBounds());
+    setBoundingBox(layer.getBounds());
     events.emit(EV.BBOX_CHANGED, box);
     _state = { phase: 'pending', place: _state.place, box };
     _emit();
@@ -152,7 +155,7 @@ function fromSuggestion() {
     if (!L || !map || !box) return;
     _clearSuggestion();
     const rect = L.rectangle([[box.south, box.west], [box.north, box.east]]);
-    window.getDrawnItems?.()?.addLayer(rect);
+    getDrawnItems()?.addLayer(rect);
     _makePending(rect);
 }
 
@@ -161,7 +164,7 @@ function _onEdited(e) {
     if (!_pending || (e.layer && e.layer !== _pending)) return;
     const box = _boxOf(_pending.getBounds());
     _tag(_pending, box);
-    window.setBoundingBox?.(_pending.getBounds());
+    setBoundingBox(_pending.getBounds());
     events.emit(EV.BBOX_CHANGED, box);
     _state = { ..._state, box };
     _emit();
@@ -182,9 +185,9 @@ function cancel() {
     _clearSuggestion();
     if (_pending) {
         _removePending();
-        window.setBoundingBox?.(null);
+        setBoundingBox(null);
     }
-    if (was === 'place' || was === 'pending') window.clearLandmarkSearch?.();
+    if (was === 'place' || was === 'pending') clearLandmarkSearch();
     _state = { phase: 'idle', place: null, box: null };
     _emit();
 }
@@ -192,10 +195,10 @@ function cancel() {
 /** @returns {Promise<boolean>} saved */
 async function save(name, label) {
     if (_state.phase !== 'pending') return false;
-    const saved = await window.saveCurrentRegion?.({ name, label });
+    const saved = await saveCurrentRegion({ name, label });
     if (!saved) return false;
     _removePending();
-    window.clearLandmarkSearch?.();
+    clearLandmarkSearch();
     _state = { phase: 'idle', place: null, box: null };
     _emit();
     return true;

@@ -8,16 +8,16 @@
  *   window.goToEdit(index)
  *
  * Dependencies (resolved at call-time via window):
- *   window.getCoordinatesData()     / window.setCoordinatesData(data)
- *   window.setSelectedRegion(r)
- *   window.getMap()
- *   window.getSidebarState()        / window.setSidebarState(s)
+ *   window.getCoordinatesData()     / setCoordinatesData(data)
+ *   setSelectedRegion(r)
+ *   getMap()
+ *   getSidebarState()        / setSidebarState(s)
  *   window.clearCityOverlay?.()
- *   window.haversineDiagKm(n, s, e, w)
+ *   haversineDiagKm(n, s, e, w)
  *   window.loadDEM?.()
  *   window.loadWaterMask?.()
  *   window.loadSatelliteImage?.()   (or bare call — global in app.js)
- *   window.loadAndApplyRegionSettings?.(name)
+ *   loadAndApplyRegionSettings(name)
  *   window.loadWaterMask?.()
  *   window._updateCitiesLoadButton?.(region)
  *   window.appState._updateWorkflowStepper?.()
@@ -34,7 +34,14 @@ import { cancelCityFetch, clearCityOverlay } from '../layers/city-overlay.js';
 import { clearMeshLayer } from '../layers/mesh-layer.js';
 import { clearMeshPointPairs } from '../layers/mesh-registration.js';
 import { clearBorders } from '../layers/borders-overlay.js';
-
+import { haversineDiagKm } from '../core/number-utils.js';
+import { clearViewerModel } from '../export/model-viewer.js';
+import { loadAllLayers } from '../ui/app-setup.js';
+import { loadAndApplyRegionSettings, flushPendingAutoSave } from '../ui/presets.js';
+import { switchView } from '../ui/view-management.js';
+import { setSelectedRegion, getMap, getSidebarState } from '../core/app-accessors.js';
+import { clearLayerCache, clearLayerDisplays } from '../layers/layer-cache.js';
+import { setSidebarMode, setRegionEditorOpen } from '../core/vue-bridge.js';
 
 // ── Auto-scale thresholds ────────────────────────────────────────────────────
 
@@ -62,7 +69,7 @@ const AUTO_SCALE = {
  *  1. Sets `window.appState.selectedRegion` and calls `window.setSelectedRegion`.
  *  2. Calls `clearLayerCache()` and `clearLayerDisplays()` to flush stale layer data.
  *  3. Calls `clearCityOverlay()` if available so city auto-load triggers for the new region.
- *  4. Awaits `window.loadAndApplyRegionSettings(name)` — writes demParams, dim, sat_scale etc.
+ *  4. Awaits `loadAndApplyRegionSettings(name)` — writes demParams, dim, sat_scale etc.
  *     Falls back to `selectedRegion.parameters` if no saved settings exist.
  *  5. Without saved settings: raises `#paramDim` to the AUTO_SCALE breakpoint for the region's
  *     size (never lowers it) and sets every layer resolution to it.
@@ -76,12 +83,12 @@ const AUTO_SCALE = {
  * @returns {Promise<void>}
  */
 export async function selectCoordinate(index, opts = {}) {
-    const coordinatesData = window.getCoordinatesData?.() || [];
+    const coordinatesData = window.appState?.coordinatesData || [];
     const selectedRegion = coordinatesData[index];
     // An edit still in the autosave debounce belongs to the region being left: save it
     // under that name while the form still holds its values.
-    window.flushPendingAutoSave?.();
-    window.setSelectedRegion?.(selectedRegion);
+    flushPendingAutoSave();
+    setSelectedRegion(selectedRegion);
     window.appState.selectedRegion = selectedRegion;
 
     // Populate bbox inputs immediately so they're never empty after selection
@@ -95,8 +102,8 @@ export async function selectCoordinate(index, opts = {}) {
 
     // CRITICAL: Clear cached layer data and clear visual displays when region changes
     // Prevents stale water mask / land cover / DEM from showing with new region
-    window.clearLayerCache();
-    window.clearLayerDisplays();
+    clearLayerCache();
+    clearLayerDisplays();
     // Clear city overlay so auto-load triggers for the new region
     if (typeof clearCityOverlay === 'function') clearCityOverlay();
     // An imported mesh is registered against the previous region's bbox, and so
@@ -106,7 +113,7 @@ export async function selectCoordinate(index, opts = {}) {
     clearBorders();
     // The 3D viewer keeps the previous mesh until a new preview replaces it, and
     // the dragged puzzle cuts come back on any region of the same size.
-    window.clearViewerModel?.();
+    clearViewerModel();
     // A city fetch task of the old region otherwise keeps its progress on screen
     // and keeps polling into appState.cityFetch; aborting it also cancels the
     // server-side task (over-size regions return before loadCityData clears it).
@@ -121,7 +128,7 @@ export async function selectCoordinate(index, opts = {}) {
     // Load parameters: try saved region_settings.json first, fall back to
     // legacy coordinates.json parameters, then hard-coded defaults.
     // Await so settings are applied before DEM is loaded below.
-    const hasSaved = await window.loadAndApplyRegionSettings?.(selectedRegion.name);
+    const hasSaved = await loadAndApplyRegionSettings(selectedRegion.name);
     // null: another region was selected while the GET was in flight; its own call owns the form now.
     if (hasSaved === null || window.appState.selectedRegion?.name !== selectedRegion.name) return;
     if (!hasSaved && selectedRegion.parameters) {
@@ -164,7 +171,7 @@ export async function selectCoordinate(index, opts = {}) {
     // ESA WorldCover is 10m native; use that for city scale to avoid quality loss.
     // Also raise paramDim for small regions so the water/sat alignment target is high enough.
     {
-        const diagKm = window.haversineDiagKm?.(
+        const diagKm = haversineDiagKm(
             selectedRegion.north, selectedRegion.south,
             selectedRegion.east, selectedRegion.west
         );
@@ -195,7 +202,7 @@ export async function selectCoordinate(index, opts = {}) {
     }
 
     // Fly to region on map (if map is visible)
-    const map = window.getMap?.();
+    const map = getMap();
     if (map) {
         const bounds = [[selectedRegion.south, selectedRegion.west],
         [selectedRegion.north, selectedRegion.east]];
@@ -206,7 +213,7 @@ export async function selectCoordinate(index, opts = {}) {
     // refresh the loaded layers for the new bbox.
     const demContainerVisible = !document.getElementById('demContainer')?.classList.contains('hidden');
     if (!opts.skipEditReload && demContainerVisible) {
-        await window.loadAllLayers?.();
+        await loadAllLayers();
     }
 
     window.appState._updateWorkflowStepper?.();
@@ -225,21 +232,21 @@ export async function selectCoordinate(index, opts = {}) {
  */
 export async function goToEdit(index) {
     await selectCoordinate(index, { skipEditReload: true });
-    window.switchView('dem');
+    switchView('dem');
 
     // Keep the region list visible so the user can switch to another region
     document.getElementById('sidebarListView')?.classList.remove('hidden');
     document.getElementById('sidebarTableView')?.classList.add('hidden');
-    window.setRegionEditorOpen?.(false);
+    setRegionEditorOpen(false);
 
     // Ensure sidebar is in normal mode (visible, not expanded/hidden). Editing a
     // region needs the panel on screen; SidebarPanel.vue owns the mode, so go
     // through it rather than moving its classes underneath it.
-    if (window.getSidebarState?.() !== 'normal') {
-        window.setSidebarMode?.('normal');
+    if (getSidebarState() !== 'normal') {
+        setSidebarMode('normal');
     }
 
-    window.loadAllLayers?.().catch(err => {
+    loadAllLayers().catch(err => {
         console.error('Error loading layers in goToEdit:', err);
         showToast('Error loading layers: ' + (err?.message || err), 'error');
     });

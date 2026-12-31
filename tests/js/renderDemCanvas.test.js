@@ -5,7 +5,6 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 // (audit 2026-10-05). Only a new DEM - values, size or display range - is announced now.
 
 let announced;
-let rebuilds;
 const h = vi.hoisted(() => ({ emit: null }));
 vi.mock('../../app/client/static/js/modules/core/events.js', () => ({
     EV: { DEM_LOADED: 'dem:loaded' },
@@ -16,6 +15,8 @@ vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', async (orig) =>
     buildColorLUT: () => new Uint8Array(1024 * 3),
     setLayerStatus() {},
 }));
+// The empty-state toggle switches the DEM sub-tab; this test is not about the tab strip.
+vi.mock('../../app/client/static/js/modules/ui/view-management.js', () => ({ switchDemSubtab() {}, switchView() {}, setupDemSubtabs() {} }));
 let renderDEMCanvas;
 
 beforeAll(async () => {
@@ -31,13 +32,12 @@ beforeAll(async () => {
     globalThis.window = globalThis.window || {};
     Object.assign(globalThis.window, {
         appState: { layerBboxes: {} },
-        _modelViewerAutoRebuild: () => { rebuilds++; },
         addEventListener() {},
     });
     ({ renderDEMCanvas } = await import('../../app/client/static/js/modules/dem/dem-main.js'));
 });
 
-beforeEach(() => { announced = 0; rebuilds = 0; });
+beforeEach(() => { announced = 0; });
 
 describe('renderDEMCanvas', () => {
     it('announces a new DEM once, not again for a recolour or a resize frame', () => {
@@ -46,12 +46,10 @@ describe('renderDEMCanvas', () => {
         window.appState.lastDemData.bbox = { north: 1, south: 0, east: 1, west: 0 };
         window.appState.lastDemData.sourceDimensions = [2, 2];
         expect(announced).toBe(1);
-        expect(rebuilds).toBe(1);
 
         renderDEMCanvas(values, 2, 2, 'viridis', 1, 4);   // recolour
         renderDEMCanvas(values, 2, 2, 'viridis', 1, 4);   // resize frame
         expect(announced).toBe(1);
-        expect(rebuilds).toBe(1);
         expect(window.appState.lastDemData.colormap).toBe('viridis');
         expect(window.appState.lastDemData.bbox).toEqual({ north: 1, south: 0, east: 1, west: 0 });
     });

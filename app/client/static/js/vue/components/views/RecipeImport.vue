@@ -56,7 +56,7 @@ async function onFile(e: Event) {
   failure.value = '';
   try {
     const r = await uploadRecipe(file);
-    const regions = (window as any).getCoordinatesData?.() || [];
+    const regions = (window as any).appState?.coordinatesData || [];
     plan.value = planImport(r, regions);
     fileName.value = file.name;
     recipe.value = r;

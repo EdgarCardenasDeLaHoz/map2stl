@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { haversineDiagKm } from './helpers/haversineDiagKm.js';
+import { haversineDiagKm } from '../../app/client/static/js/modules/core/number-utils.js';
 
 describe('haversineDiagKm', () => {
     it('returns 0 for a zero-size bbox', () => {

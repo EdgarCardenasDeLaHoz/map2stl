@@ -45,6 +45,8 @@ import ExploreMap from '../../explore/ExploreMap.vue';
 import MapMenu from '../../explore/MapMenu.vue';
 import { globeOpen } from '../../explore/globeState';
 import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import { loadSelectedRegionDem } from '../../../modules/ui/view-management.js';
+import { openRegionEditor, setGlobeOpen } from '../../../modules/core/vue-bridge.js';
 
 const store = useAppStore();
 type Box = { name: string; north: number; south: number; east: number; west: number };
@@ -65,14 +67,13 @@ onMounted(() => window.addEventListener('map2stl:new-region', onNewRegion));
 onBeforeUnmount(() => window.removeEventListener('map2stl:new-region', onNewRegion));
 
 function toggleGlobe() {
-  (window as any).setGlobeOpen?.(!globeOpen.value);
+  setGlobeOpen(!globeOpen.value);
 }
 function loadDem() {
-  (window as any).loadSelectedRegionDem?.();
+  loadSelectedRegionDem();
 }
 function editBox() {
-  const w = window as any;
-  const i = (w.getCoordinatesData?.() || []).findIndex((r: Box) => r.name === regionName.value);
-  if (i >= 0) void w.openRegionEditor?.(i);
+  const i = ((window as any).appState?.coordinatesData || []).findIndex((r: Box) => r.name === regionName.value);
+  if (i >= 0) openRegionEditor(i);
 }
 </script>

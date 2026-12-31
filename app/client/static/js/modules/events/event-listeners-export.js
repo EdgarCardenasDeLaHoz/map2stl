@@ -12,13 +12,21 @@ import { showToast } from '../core/ui-helpers.js';
 import { updatePrintDimensions } from '../dem/dem-main.js';
 import { _invalidateCityCache, clearCityOverlay, enhanceBuildingHeights, loadCityData } from '../layers/city-overlay.js';
 import { renderCityOnDEM, renderCityOverlay } from '../layers/city-render.js';
+import { downloadSTL, downloadModel, downloadCrossSection, downloadFitTest, exportCityModel, exportPuzzle } from '../export/export-handlers.js';
+import { refreshCityLayers } from '../export/viewer/city.js';
+import { updateBedOutline } from '../export/viewer/overlays.js';
+import { updatePuzzlePreview } from '../export/viewer/pieces.js';
+import { _rebuildColors as rebuildViewerColors, setViewerNormals, setViewerWireframe } from '../export/viewer/colors.js';
+import { resetViewerCamera } from '../export/viewer/camera.js';
+import { setViewerAutoRotate } from '../export/model-viewer.js';
+import { syncSelectedCityBuilding, hideCityBuildingsPanel } from '../core/vue-bridge.js';
 
-window._setupModelExportListeners = function _setupModelExportListeners() {
+export function _setupModelExportListeners() {
     // Generate / Preview buttons removed — model auto-rebuilds via
     // _modelViewerAutoRebuild() (see model-viewer.js).
-    document.getElementById('downloadSTLBtn')?.addEventListener('click', () => window.downloadSTL?.());
-    document.getElementById('downloadOBJBtn')?.addEventListener('click', () => window.downloadModel?.('obj'));
-    document.getElementById('download3MFBtn')?.addEventListener('click', () => window.downloadModel?.('3mf'));
+    document.getElementById('downloadSTLBtn')?.addEventListener('click', () => downloadSTL());
+    document.getElementById('downloadOBJBtn')?.addEventListener('click', () => downloadModel('obj'));
+    document.getElementById('download3MFBtn')?.addEventListener('click', () => downloadModel('3mf'));
 
     ['mmPerPixel', 'exportModelHeight', 'exportBaseHeight'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', () => updatePrintDimensions());
@@ -29,13 +37,13 @@ window._setupModelExportListeners = function _setupModelExportListeners() {
         // toggling it here missed a saved "Custom…" restored before this listener attached.
         bedSel.addEventListener('change', () => {
             updatePrintDimensions();
-            window.updateBedOutline?.();
+            updateBedOutline();
         });
     }
     ['bedCustomW', 'bedCustomH'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', () => {
             updatePrintDimensions();
-            window.updateBedOutline?.();
+            updateBedOutline();
         });
     });
 
@@ -58,10 +66,10 @@ window._setupModelExportListeners = function _setupModelExportListeners() {
         if (el && !el.value) _setMidVal();
     });
     document.getElementById('downloadCrossSectionBtn')
-        ?.addEventListener('click', () => window.downloadCrossSection?.());
-};
+        ?.addEventListener('click', () => downloadCrossSection());
+}
 
-window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
+export function _setupCityAndExportListeners() {
     document.getElementById('loadCityDataBtn')?.addEventListener('click', () => loadCityData());
     document.getElementById('cityRoofShapes')
         ?.addEventListener('change', () => reloadBuildingsForRoofShapes({ appState: window.appState, loadCityData }));
@@ -72,9 +80,9 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
         const toggle = document.getElementById(id);
         if (toggle) toggle.addEventListener('change', () => {
             if (id === 'cityLayerBuildings' && !toggle.checked) {
-                window.hideCityBuildingsPanel?.();
+                hideCityBuildingsPanel();
                 window.appState.selectedCityBuildingIndex = null;
-                window.syncSelectedCityBuilding?.(null);
+                syncSelectedCityBuilding(null);
             }
             _invalidateCityCache();
             renderCityOverlay();
@@ -101,54 +109,54 @@ window._setupCityAndExportListeners = function _setupCityAndExportListeners() {
     });
     // cityRoadWidth removed — road canvas width is now a fixed default; road_depression_m is for 3D export
 
-    document.getElementById('exportCityBtn')?.addEventListener('click', () => window.exportCityModel?.());
+    document.getElementById('exportCityBtn')?.addEventListener('click', () => exportCityModel());
 
     // Knob, clearance and plate options apply to both puzzles, so the Puzzle details
     // card always shows them (no longer hidden while the terrain puzzle is off).
     document.getElementById('puzzleEnabled')
-        ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+        ?.addEventListener('change', () => updatePuzzlePreview());
     // Every field that changes the drawn cut lines, the knob outline and the clearance
     // gap included (they were missing, so the preview kept the old shape).
     ['splitCols', 'splitRows', 'splitKnobWidth', 'splitKnobDepth', 'splitClearance', 'cityPieceMm']
         .forEach(id => {
-            document.getElementById(id)?.addEventListener('input', () => window.updatePuzzlePreview?.());
+            document.getElementById(id)?.addEventListener('input', () => updatePuzzlePreview());
         });
     ['splitKnobShape', 'splitTabsPerEdge'].forEach(id => {
         document.getElementById(id)
-            ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+            ?.addEventListener('change', () => updatePuzzlePreview());
     });
     document.getElementById('cityPuzzleEnabled')
-        ?.addEventListener('change', () => window.updatePuzzlePreview?.());
+        ?.addEventListener('change', () => updatePuzzlePreview());
 
     // City Model layer table (ModelContainer.vue: cityLayer_<id>_enabled / _value / _mode).
     // Delegated because the rows are a Vue v-for; refreshCityLayers (model-viewer.js)
     // debounces, so a checkbox firing both input and change rebuilds once.
     const cityLayerControl = /^cityLayer_.+_(enabled|value|mode)$/;
     ['input', 'change'].forEach(type => document.addEventListener(type, e => {
-        if (cityLayerControl.test(e.target?.id || '')) window.refreshCityLayers?.();
+        if (cityLayerControl.test(e.target?.id || '')) refreshCityLayers();
     }));
 
     // setViewerWireframe (model-viewer.js) covers every mesh in the scene and requests
     // a render; flipping terrainMesh's material alone left the view unchanged until
     // the next camera move, and city meshes never changed.
     document.getElementById('viewerWireframe')?.addEventListener('change', e => {
-        window.setViewerWireframe?.(e.target.checked);
+        setViewerWireframe(e.target.checked);
     });
     document.getElementById('viewerAutoRotate')?.addEventListener('change', e => {
-        window.setViewerAutoRotate?.(e.target.checked);
+        setViewerAutoRotate(e.target.checked);
     });
     document.getElementById('viewerColormap')?.addEventListener('change', e => {
-        window.rebuildViewerColors?.(e.target.value);
+        rebuildViewerColors(e.target.value);
     });
     document.getElementById('viewerResetCamera')?.addEventListener('click', () => {
-        window.resetViewerCamera?.();
+        resetViewerCamera();
     });
     document.getElementById('viewerNormals')?.addEventListener('change', e => {
-        window.setViewerNormals?.(e.target.checked);
+        setViewerNormals(e.target.checked);
     });
 
     document.getElementById('exportPuzzle3MFBtn')
-        ?.addEventListener('click', () => window.exportPuzzle?.());
+        ?.addEventListener('click', () => exportPuzzle());
     document.getElementById('puzzleFitTestBtn')
-        ?.addEventListener('click', () => window.downloadFitTest?.());
-};
+        ?.addEventListener('click', () => downloadFitTest());
+}

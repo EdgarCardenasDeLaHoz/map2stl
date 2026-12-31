@@ -40,7 +40,6 @@ import { recolorDEM } from '../dem/dem-gridlines.js';
 import { loadDEM } from '../dem/dem-main.js';
 import { openMeshRegistrationModal } from './mesh-registration.js';
 import { setStackMode, updateStackedLayers } from './stacked-layers.js';
-window.appState = window.appState || {};
 
 function _ensureMeshImportState() {
     if (!window.appState.meshImport) {

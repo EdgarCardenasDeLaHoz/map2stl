@@ -17,7 +17,7 @@
  *   window.api                      — from modules/api.js
  *   window.waterMaskCache           — from modules/cache.js
  *   window.appState.waterHydrologyCanvas  — set here; read by stacked-layers.js
- *   window.getBoundingBox()         — L.Rectangle | null, from app.js
+ *   getBoundingBox()         — L.Rectangle | null, from app.js
  *   window.getBboxCoords(bb, region) — helper from app.js
  *   window.showToast(msg, type)     — from app.js
  *   window.decodeWaterMask(data)     — from water-mask.js
@@ -38,6 +38,7 @@ import { waterMaskCache } from '../core/cache.js';
 import { decodeHydrologyOrders, decodeHydrologyValues, decodeWaterMask, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { getBoundingBox } from '../core/app-accessors.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Module-scope state
@@ -221,7 +222,7 @@ function renderWaterHydrologyCombined(waterData, hydroData) {
  * @returns {Promise<boolean|undefined>} true once rendered (with or without rivers)
  */
 export async function loadWaterHydrology({ grid: nextGrid = null } = {}) {
-  const boundingBox = window.getBoundingBox?.();
+  const boundingBox = getBoundingBox();
   const selectedRegion = window.appState?.selectedRegion;
 
   const coords = getBboxCoords(boundingBox, selectedRegion);

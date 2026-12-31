@@ -165,13 +165,14 @@ import { useAppStore } from '../../../stores/app';
 import { useUiModeStore, type UiTool } from '../../../stores/uiMode';
 import { FIELD_RANGE, injectModelView } from './useModelView';
 import { injectViewerStyle } from './useViewerStyle';
+import { setViewerSatRoofs } from '../../../../modules/export/viewer/colors.js';
 
 const store = useAppStore();
 const ui = useUiModeStore();
 const { panelMode } = injectModelView();
 const { viewerCmap } = injectViewerStyle();
 function onSatRoofs(e: Event) {
-  (window as any).setViewerSatRoofs?.((e.target as HTMLInputElement).checked);
+  setViewerSatRoofs((e.target as HTMLInputElement).checked);
 }
 
 // ── More card: one open section at a time ────────────────────────────────────

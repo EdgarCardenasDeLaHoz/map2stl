@@ -34,6 +34,8 @@ import RegionList from '../../explore/RegionList.vue';
 import RegionsMenu from '../../explore/RegionsMenu.vue';
 import RegionTable from '../../explore/RegionTable.vue';
 import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
+import { getMap, setSidebarState } from '../../../modules/core/app-accessors.js';
+import { registerSidebar, unregisterSidebar } from '../../../modules/core/vue-bridge.js';
 
 const app = useAppStore();
 const regions = useRegionsStore();
@@ -57,13 +59,13 @@ function setSidebarMode(newMode: 'expanded' | 'normal' | 'hidden') {
   if (newMode !== 'hidden') lastVisibleMode = newMode;
   app.sidebarMode = newMode;
   regions.tableOpen = newMode === 'expanded';
-  window.setSidebarState?.(newMode);
+  setSidebarState(newMode);
   // The editor only lives in the narrow panel.
   if (newMode !== 'normal') regions.editingName = null;
   document.getElementById('openSidebarBtn')?.classList.toggle('hidden', newMode !== 'hidden');
   // The width transition runs for 300 ms: re-measure the map when it starts and when it ends.
   const relayout = () => {
-    window.getMap?.()?.invalidateSize?.();
+    getMap()?.invalidateSize?.();
     emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
   };
@@ -83,24 +85,19 @@ function openRegionEditor(index: number) {
 
 function handleOpenSidebarClick() { setSidebarMode(lastVisibleMode); }
 let _openBtn: HTMLElement | null = null;
+const _api = { setMode: setSidebarMode, setEditorOpen: setRegionEditorOpen, openEditor: openRegionEditor };
 
 onMounted(() => {
   setSidebarMode('normal');
   // The one way for the non-Vue modules to change the panel (see view-management.js).
-  const w = window as any;
-  w.setSidebarMode = setSidebarMode;
-  w.setRegionEditorOpen = setRegionEditorOpen;
-  w.openRegionEditor = openRegionEditor;
+  registerSidebar(_api);
   _openBtn = document.getElementById('openSidebarBtn');
   _openBtn?.addEventListener('click', handleOpenSidebarClick);
 });
 
 onBeforeUnmount(() => {
   _openBtn?.removeEventListener('click', handleOpenSidebarClick);
-  const w = window as any;
-  if (w.setSidebarMode === setSidebarMode) delete w.setSidebarMode;
-  if (w.setRegionEditorOpen === setRegionEditorOpen) delete w.setRegionEditorOpen;
-  if (w.openRegionEditor === openRegionEditor) delete w.openRegionEditor;
+  unregisterSidebar(_api);
 });
 </script>
 

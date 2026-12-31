@@ -58,27 +58,27 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { mapLayers as layers, TILE_STYLES } from './mapLayers';
+import { setTileLayer, toggleMapLabels, toggleTerrainOverlay, setTerrainOverlayOpacity, toggleMapGrid } from './leafletMap';
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
-const w = () => window as any;
 
 function close() { open.value = false; }
 
 function onStyle(e: Event) {
-  w().setTileLayer?.((e.target as HTMLSelectElement).value);
+  setTileLayer((e.target as HTMLSelectElement).value);
 }
 function toggleTerrain() {
-  w().toggleTerrainOverlay?.(!layers.terrain);
+  toggleTerrainOverlay(!layers.terrain);
 }
 function onOpacity(e: Event) {
-  w().setTerrainOverlayOpacity?.(Number((e.target as HTMLInputElement).value));
+  setTerrainOverlayOpacity(Number((e.target as HTMLInputElement).value));
 }
 function toggleGrid() {
-  w().toggleMapGrid?.(!layers.grid);
+  toggleMapGrid(!layers.grid);
 }
 function toggleLabels() {
-  w().toggleMapLabels?.(!layers.labels);
+  toggleMapLabels(!layers.labels);
 }
 
 function onDocDown(e: MouseEvent) {

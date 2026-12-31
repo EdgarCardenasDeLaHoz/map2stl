@@ -19,7 +19,7 @@ vi.mock('../../app/client/static/js/modules/layers/stacked-layers.js', () => ({
     applyLayerStackState() {}, getLayerStackState: () => null,
 }));
 
-let els, win, api, toasts;
+let els, win, api, toasts, mod;
 
 function el(value = '') {
     return { value, checked: false, dataset: {}, style: {}, dispatchEvent() { return true; }, addEventListener() {}, classList: { add() {}, remove() {}, toggle() {} } };
@@ -42,7 +42,7 @@ async function load() {
     globalThis.document = { getElementById: id => els[id] ?? null, querySelectorAll: () => [], addEventListener() {}, querySelector: () => null };
     globalThis.Event = class { constructor(t) { this.type = t; } };
     globalThis.CSS = { escape: s => s };
-    await import('../../app/client/static/js/modules/ui/presets.js');
+    mod = await import('../../app/client/static/js/modules/ui/presets.js');
 }
 
 beforeEach(async () => { vi.useFakeTimers(); await load(); });
@@ -54,7 +54,7 @@ describe('F1 stale response', () => {
     it('drops a GET that returns after another region was selected', async () => {
         const d = deferred();
         api.regions.getSettings.mockReturnValueOnce(d.promise);
-        const p = win.loadAndApplyRegionSettings('A');
+        const p = mod.loadAndApplyRegionSettings('A');
         win.appState.selectedRegion = { name: 'B' };
         d.resolve({ data: { settings: { satellite: { dim: 123 } } }, error: null });
         expect(await p).toBeNull();
@@ -64,8 +64,8 @@ describe('F1 stale response', () => {
     it('a newer call for the same region supersedes the older one', async () => {
         const d1 = deferred(), d2 = deferred();
         api.regions.getSettings.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
-        const p1 = win.loadAndApplyRegionSettings('A');
-        const p2 = win.loadAndApplyRegionSettings('A');
+        const p1 = mod.loadAndApplyRegionSettings('A');
+        const p2 = mod.loadAndApplyRegionSettings('A');
         d2.resolve({ data: { settings: { satellite: { dim: 300 } } }, error: null });
         d1.resolve({ data: { settings: { satellite: { dim: 100 } } }, error: null });
         expect(await p1).toBeNull();
@@ -76,13 +76,13 @@ describe('F1 stale response', () => {
 
 describe('F2 failure blocks autosave', () => {
     async function edit() {
-        win.scheduleSettingsAutoSave();
+        mod.scheduleSettingsAutoSave();
         await vi.advanceTimersByTimeAsync(2000);
     }
 
     it('a 500 on the settings GET stops autosave and toasts', async () => {
         api.regions.getSettings.mockResolvedValue({ data: null, error: 'HTTP 500 Internal Server Error' });
-        expect(await win.loadAndApplyRegionSettings('A')).toBe(false);
+        expect(await mod.loadAndApplyRegionSettings('A')).toBe(false);
         await vi.advanceTimersByTimeAsync(10);
         expect(toasts.some(t => t[1] === 'error')).toBe(true);
         await edit();
@@ -91,14 +91,14 @@ describe('F2 failure blocks autosave', () => {
 
     it('a thrown network error blocks too', async () => {
         api.regions.getSettings.mockRejectedValue(new Error('offline'));
-        await win.loadAndApplyRegionSettings('A');
+        await mod.loadAndApplyRegionSettings('A');
         await edit();
         expect(api.regions.saveSettings).not.toHaveBeenCalled();
     });
 
     it('404 / empty settings still allow autosave', async () => {
         api.regions.getSettings.mockResolvedValue({ data: null, error: 'HTTP 404 Not Found' });
-        await win.loadAndApplyRegionSettings('A');
+        await mod.loadAndApplyRegionSettings('A');
         await vi.advanceTimersByTimeAsync(10);
         await edit();
         expect(api.regions.saveSettings).toHaveBeenCalledTimes(1);
@@ -106,9 +106,9 @@ describe('F2 failure blocks autosave', () => {
 
     it('a later successful load unblocks the region', async () => {
         api.regions.getSettings.mockResolvedValueOnce({ data: null, error: 'HTTP 500' });
-        await win.loadAndApplyRegionSettings('A');
+        await mod.loadAndApplyRegionSettings('A');
         api.regions.getSettings.mockResolvedValueOnce({ data: { settings: {} }, error: null });
-        await win.loadAndApplyRegionSettings('A');
+        await mod.loadAndApplyRegionSettings('A');
         await vi.advanceTimersByTimeAsync(10);
         await edit();
         expect(api.regions.saveSettings).toHaveBeenCalledTimes(1);
@@ -117,15 +117,15 @@ describe('F2 failure blocks autosave', () => {
 
 describe('F5 / F7 restore', () => {
     it('restores satellite.dim', () => {
-        win.applyAllSettings({ satellite: { dim: 450 } });
+        mod.applyAllSettings({ satellite: { dim: 450 } });
         expect(els.satImgResolution.value).toBe(450);
     });
 
     it('clears the rescale range when the saved value is null or absent', () => {
-        win.applyAllSettings({ view: { rescale_min: null } });
+        mod.applyAllSettings({ view: { rescale_min: null } });
         expect(els.rescaleMin.value).toBe('');
         expect(els.rescaleMax.value).toBe('');
-        win.applyAllSettings({ view: { rescale_min: 10, rescale_max: 20 } });
+        mod.applyAllSettings({ view: { rescale_min: 10, rescale_max: 20 } });
         expect(els.rescaleMin.value).toBe(10);
         expect(els.rescaleMax.value).toBe(20);
     });
@@ -133,8 +133,8 @@ describe('F5 / F7 restore', () => {
 
 describe('F12 flush on region switch', () => {
     it('saves the pending edit under the old region name', async () => {
-        win.scheduleSettingsAutoSave();
-        win.flushPendingAutoSave();
+        mod.scheduleSettingsAutoSave();
+        mod.flushPendingAutoSave();
         await Promise.resolve();
         expect(api.regions.saveSettings).toHaveBeenCalledTimes(1);
         expect(api.regions.saveSettings.mock.calls[0][0]).toBe('A');
@@ -148,8 +148,8 @@ describe('F12 flush on region switch', () => {
         api.regions.saveSettings
             .mockImplementationOnce(async () => { await d.promise; order.push(1); return { error: null }; })
             .mockImplementationOnce(async () => { order.push(2); return { error: null }; });
-        const p1 = win.saveRegionSettings('A');
-        const p2 = win.saveRegionSettings('A');
+        const p1 = mod.saveRegionSettings('A');
+        const p2 = mod.saveRegionSettings('A');
         await Promise.resolve();
         d.resolve();
         await Promise.all([p1, p2]);
@@ -161,7 +161,7 @@ describe('best DEM source per region', () => {
     it('asks for the defaults with the selected region box', async () => {
         win.appState.selectedRegion = { name: 'A', north: 37.19, south: 37.17, east: -3.58, west: -3.61 };
         api.regions.getSettings.mockResolvedValueOnce({ data: { settings: {} }, error: null });
-        await win.loadAndApplyRegionSettings('A');
+        await mod.loadAndApplyRegionSettings('A');
         expect(api.settings.default).toHaveBeenCalledWith(win.appState.selectedRegion);
     });
 });
@@ -180,7 +180,7 @@ describe('server-owned defaults', () => {
         };
         win.appState.defaults = defaults;
         els = {};
-        const out = win.collectAllSettings();
+        const out = mod.collectAllSettings();
         for (const [sec, keys] of Object.entries(defaults)) {
             for (const k of Object.keys(keys)) expect(out[sec][k], `${sec}.${k}`).toBeDefined();
         }

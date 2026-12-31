@@ -8,11 +8,11 @@ import { formatFilament, formatPrintTime, layerText, parseGcode } from '../../..
 import { PRINT_BED, bedLabel } from '../../../../modules/export/print-scale.js';
 import type { ModelView } from './useModelView';
 import type { PiecesState } from './usePieces';
+import { showGcode, setGcodeLayer, setGcodeTravel, setGcodeColorBy, setGcodeTypeVisible, gcodeLegend, setGcodeMode, clearGcode } from '../../../../modules/export/viewer/gcode.js';
 
 export function useSlice(mv: ModelView, ps: PiecesState) {
   const { store, viewMode, bedFit } = mv;
   const { pieces, splitTask } = ps;
-  const _w = window as any;
 
   // ── Print view (F-VIEWMODES phase C) ──────────────────────────────────────────
   // Slice runs POST /api/print/slice on the split task from the Pieces view, polls the job, then
@@ -31,7 +31,7 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
   const layerZs = ref<number[]>([]);
   const travelOn = ref(false);
   const colorBy = ref('type');
-  const legend = ref<any>(null);   // window.gcodeLegend(): line-type switches or a ramp with min / mid / max
+  const legend = ref<any>(null);   // gcodeLegend(): line-type switches or a ramp with min / mid / max
   const curaBusy = ref(false);
   const curaNote = ref('');
   const curaFailed = ref(false);
@@ -78,8 +78,8 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
   }
   function dropGcode() {
     _sliceRun++;
-    _w.setGcodeMode?.(false);
-    _w.clearGcode?.();
+    setGcodeMode(false);
+    clearGcode();
     slice.value = null; sliceStats.value = null; layerCount.value = 0; layerNo.value = 0; layerZs.value = []; legend.value = null;
     sliceRunning.value = false; sliceError.value = ''; curaNote.value = '';
   }
@@ -88,7 +88,7 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
     if (!t || !printPiece.value || sliceRunning.value) return;
     const run = ++_sliceRun;
     const piece = printPiece.value;
-    _w.clearGcode?.();
+    clearGcode();
     slice.value = null; sliceStats.value = null; layerCount.value = 0; sliceError.value = ''; curaNote.value = '';
     sliceRunning.value = true; slicePct.value = 0; sliceMsg.value = 'Starting…';
     try {
@@ -118,12 +118,12 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
           const parsed = parseGcode(text);
           if (!parsed.layerCount) throw new Error('The G-code has no printed layers');
           layerZs.value = parsed.layers.map((l) => l.z);
-          layerCount.value = _w.showGcode?.(parsed) ?? parsed.layerCount;
+          layerCount.value = showGcode(parsed) ?? parsed.layerCount;
           layerNo.value = layerCount.value;
           sliceStats.value = st.stats ?? null;
           slice.value = { jobId, taskId: t.taskId, piece };
-          _w.setGcodeTravel?.(travelOn.value);
-          _w.setGcodeColorBy?.(colorBy.value);
+          setGcodeTravel(travelOn.value);
+          setGcodeColorBy(colorBy.value);
           refreshLegend();
           break;
         }
@@ -136,20 +136,20 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
   }
   function onLayer(e: Event) {
     layerNo.value = Number((e.target as HTMLInputElement).value);
-    _w.setGcodeLayer?.(layerNo.value);
+    setGcodeLayer(layerNo.value);
   }
-  function refreshLegend() { legend.value = _w.gcodeLegend?.() ?? null; }
+  function refreshLegend() { legend.value = gcodeLegend() ?? null; }
   function onColorBy() {
-    _w.setGcodeColorBy?.(colorBy.value);
+    setGcodeColorBy(colorBy.value);
     refreshLegend();
   }
   function onTypeVisible(name: string, e: Event) {
-    _w.setGcodeTypeVisible?.(name, (e.target as HTMLInputElement).checked);
+    setGcodeTypeVisible(name, (e.target as HTMLInputElement).checked);
     refreshLegend();
   }
   function onTravel(e: Event) {
     travelOn.value = (e.target as HTMLInputElement).checked;
-    _w.setGcodeTravel?.(travelOn.value);
+    setGcodeTravel(travelOn.value);
   }
   async function openInCura() {
     const s = slice.value;
@@ -172,7 +172,7 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
   }
   /** The Print view draws the gcode while there is a fresh slice; otherwise the model or pieces. */
   function syncGcodeMode() {
-    _w.setGcodeMode?.(viewMode.value === 'print' && !!slice.value && !sliceStale.value && !sliceRunning.value);
+    setGcodeMode(viewMode.value === 'print' && !!slice.value && !sliceStale.value && !sliceRunning.value);
   }
   watch([viewMode, slice, sliceStale, sliceRunning], syncGcodeMode);
   watch(sliceStale, (stale) => { if (stale) dropGcode(); });
@@ -180,7 +180,7 @@ export function useSlice(mv: ModelView, ps: PiecesState) {
 
   onBeforeUnmount(() => {
     _sliceRun++;
-    _w.setGcodeMode?.(false);
+    setGcodeMode(false);
   });
   /* A finished, current slice: shows the Result card and the floating layer bar and colours. */
   const showSlice = computed(() => !!slice.value && !sliceRunning.value && !sliceStale.value);

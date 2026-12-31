@@ -10,9 +10,10 @@
  * Pure helpers (tested in tests/js/cutState.test.js): normalizeCuts, activeCut, clampBox,
  * resizeBox, moveBox, cropDemToCut, featuresInBox, cutShare, cutPrintMm, cutReadout, cutFilename, nextCutName,
  * decodeRecipeHeader, sidecarName, bboxEqual, mergeRecipeCuts, and the cutsWith* updaters.
- * Stateful: getCuts, setCuts, withCut (reads window.appState / window.collectAllSettings).
+ * Stateful: getCuts, setCuts, withCut (read window.appState and the registerCutHooks callbacks).
  */
 import { bboxSizeKm } from '../regions/region-geometry.js';
+import { cutHooks } from './cut-hooks.js';
 import { formatGroundLength } from './print-scale.js';
 import { getProjectionParams } from '../core/ui-helpers.js';
 import { refreshFinalHeight } from '../layers/final-height.js';
@@ -378,9 +379,9 @@ export function setCuts(next, { rebuild = true, save = true } = {}) {
     const w = _win();
     if (!w.appState) return;
     w.appState.cuts = normalizeCuts(next);
-    if (save) w.scheduleSettingsAutoSave?.();
+    if (save) cutHooks.scheduleSave?.();
     if (rebuild) {
-        w._modelViewerAutoRebuild?.();
+        cutHooks.rebuild?.();
         refreshFinalHeight();
     }
 }
@@ -400,7 +401,7 @@ export function withCut(body, { settings = false } = {}) {
     const w = _win();
     const out = { ...body, cut: cutPayload(getActiveCut()), region_name: w.appState?.selectedRegion?.name || body?.name || 'terrain' };
     if (settings) {
-        const s = w.collectAllSettings?.();
+        const s = cutHooks.collectSettings?.();
         if (s) out.region_settings = s;
     }
     return out;

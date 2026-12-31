@@ -1,66 +1,66 @@
 /**
  * modules/model-viewer.js — Three.js 3D terrain viewer + puzzle export.
  *
- * Loaded as a plain <script> before app.js.
+ * Imported by main.js for its side effects (auto-rebuild wiring).
  *
  * previewModelIn3D() (build/replace terrain in the viewer) is module-local; the
  * auto-preview watcher at the bottom of this file calls it.
  *
- * Public API (all on window):
+ * Viewer API (named exports of viewer/*.js, imported where used):
  *   haversineDiagKm(N, S, E, W)                — bbox diagonal in km
  *   updatePuzzlePreview()                       — draw puzzle cut lines in viewer
- *   window.setViewerAutoRotate(val)             — orbit the camera around the model
- *   window.resetViewerCamera()                  — fit camera to everything shown
- *   window.rebuildViewerColors(cmap)            — recolor mesh from a colormap name
- *   window.viewerColorbar()                     — {ramp, minMm, maxMm, cmap} for the Model view's
+ *   setViewerAutoRotate(val)             — orbit the camera around the model
+ *   resetViewerCamera()                  — fit camera to everything shown
+ *   rebuildViewerColors(cmap)            — recolor mesh from a colormap name
+ *   viewerColorbar()                     — {ramp, minMm, maxMm, cmap} for the Model view's
  *                                                 colour bar (null without a mesh); window event
  *                                                 'viewer-colors-changed' fires after every recolour
  *                                                 or mesh build
- *   window.viewerLayers()                       — [{name, label, color, visible, count}] for the parts
+ *   viewerLayers()                       — [{name, label, color, visible, count}] for the parts
  *                                                 drawn now (sublayers grouped under their legend
  *                                                 label, e.g. Buildings): the Layers style's legend
  *                                                 (colours: city-fullmodel.js LAYER_COLORS)
- *   window.setViewerLayerVisible(label, on)     — hide/show those meshes (view only, the export is
+ *   setViewerLayerVisible(label, on)     — hide/show those meshes (view only, the export is
  *                                                 unchanged); reset when the model is rebuilt
- *   window.setViewerNormals(bool)               — toggle normals-debug material (every mesh)
- *   window.setViewerWireframe(bool)             — toggle wireframe (every mesh)
- *   window.refreshCityLayers()                  — City model layer edited: quick view now,
+ *   setViewerNormals(bool)               — toggle normals-debug material (every mesh)
+ *   setViewerWireframe(bool)             — toggle wireframe (every mesh)
+ *   refreshCityLayers()                  — City model layer edited: quick view now,
  *                                                 finished model rebuilt after 1.5 s
- *   window.updateBedOutline()                   — redraw the printer-bed outline
- *   window.puzzleEdgesFor(cols, rows)           — dragged cut positions {col_edges_mm,
+ *   updateBedOutline()                   — redraw the printer-bed outline
+ *   puzzleEdgesFor(cols, rows)           — dragged cut positions {col_edges_mm,
  *                                                 row_edges_mm} for that grid, or null
- *   window.resetPuzzleEdges()                   — back to the even split
- *   window.clearViewerModel()                   — drop the previous region's mesh,
+ *   resetPuzzleEdges()                   — back to the even split
+ *   clearViewerModel()                   — drop the previous region's mesh,
  *                                                 overlays, HUD and dragged cuts, and the pieces
  *   Pieces view (F-VIEWMODES phase B; helpers in pieces-utils.js):
- *   window.showPieces(buffer, info)             — build one mesh per piece from a parts file
+ *   showPieces(buffer, info)             — build one mesh per piece from a parts file
  *                                                 (/api/export/pieces/{id}, model mm) in the group
  *                                                 `piecesGroup`; info = [{key, bbox_mm}] or null.
  *                                                 Returns [{key, color, size:[w,d,h] mm, col, row}]
- *   window.setPiecesMode(on)                    — Pieces view on: the normal model and cut lines
+ *   setPiecesMode(on)                    — Pieces view on: the normal model and cut lines
  *                                                 are not drawn, the pieces are; off restores it
- *   window.setPieceVisible(key, on)             — show / hide one piece
- *   window.setPiecesExplode(mm)                 — move each piece outward by mm per grid step
- *   window.isolatePiece(key|null)               — only that piece, or null for all again
- *   window.selectPiece(key|null)                — highlight a piece (the list calls it)
- *   window.clearPieces()                        — drop the pieces
+ *   setPieceVisible(key, on)             — show / hide one piece
+ *   setPiecesExplode(mm)                 — move each piece outward by mm per grid step
+ *   isolatePiece(key|null)               — only that piece, or null for all again
+ *   selectPiece(key|null)                — highlight a piece (the list calls it)
+ *   clearPieces()                        — drop the pieces
  *   event 'pieces-selected' {detail:{key|null}} — a click on a piece (or on empty space)
  *   Print view (F-VIEWMODES phase C; the parser is gcode-view.js):
- *   window.showGcode(parsed)                    — draw parseGcode() output as line segments in
+ *   showGcode(parsed)                    — draw parseGcode() output as line segments in
  *                                                 `gcodeGroup` (bed mm -> viewer frame: x, y -> -z,
  *                                                 z -> y, centred on the bed, model SCALE), one
  *                                                 buffer with a draw range per layer. Returns the
  *                                                 layer count; shows the top layer
- *   window.setGcodeLayer(n)                     — layers 1..n shown, layer n bright, the rest dimmed
- *   window.setGcodeTravel(on)                   — blue travel moves of the current layer
- *   window.setGcodeColorBy(mode)                — 'type' (Cura's line-type colours), 'speed', 'width',
+ *   setGcodeLayer(n)                     — layers 1..n shown, layer n bright, the rest dimmed
+ *   setGcodeTravel(on)                   — blue travel moves of the current layer
+ *   setGcodeColorBy(mode)                — 'type' (Cura's line-type colours), 'speed', 'width',
  *                                                 'height' or 'flow' (blue-green-yellow-red ramp over the
  *                                                 2nd-98th percentile); recolours, no re-parse
- *   window.setGcodeTypeVisible(name, on)        — show/hide one ";TYPE:" (Line type mode); name is e.g. 'SKIN'
- *   window.gcodeLegend()                        — legend of the current colouring (see its doc), null without gcode
- *   window.setGcodeMode(on)                     — Print view on: the model and pieces are not drawn,
+ *   setGcodeTypeVisible(name, on)        — show/hide one ";TYPE:" (Line type mode); name is e.g. 'SKIN'
+ *   gcodeLegend()                        — legend of the current colouring (see its doc), null without gcode
+ *   setGcodeMode(on)                     — Print view on: the model and pieces are not drawn,
  *                                                 the gcode is; camera fits the gcode. Off restores
- *   window.clearGcode()                         — drop the gcode
+ *   clearGcode()                         — drop the gcode
  *
  * Puzzle cut lines (updatePuzzlePreview) are drawn at appState.puzzleEdges when
  * they belong to the current grid, else evenly, with the jigsaw knobs the
@@ -88,22 +88,14 @@
  */
 
 import { V } from './viewer/state.js';
-import {
-    _cancelFullModel, _removeCityFull, _removeCityQuick, haversineDiagKm, refreshCityLayers,
-} from './viewer/city.js';
-import {
-    _disposeMesh, _rebuildColors, setViewerLayerVisible, setViewerNormals, setViewerSatRoofs, setViewerWireframe, viewerColorbar, viewerLayers,
-} from './viewer/colors.js';
-import { _previewGate, _readBuildParams, previewModelIn3D } from './viewer/preview.js';
-import { _renderHud, updateBedOutline } from './viewer/overlays.js';
-import {
-    clearGcode, gcodeLegend, setGcodeColorBy, setGcodeLayer, setGcodeMode, setGcodeTravel, setGcodeTypeVisible, showGcode,
-} from './viewer/gcode.js';
-import {
-    clearPieces, isolatePiece, puzzleEdgesFor, resetPuzzleEdges, selectPiece, setPieceVisible, setPiecesExplode, setPiecesMode, showPieces, updatePuzzlePreview,
-} from './viewer/pieces.js';
-import { resetViewerCamera } from './viewer/camera.js';
-
+import { EV, events } from '../core/events.js';
+import { registerCutHooks } from './cut-hooks.js';
+import { _cancelFullModel, _removeCityFull, _removeCityQuick, refreshCityLayers } from './viewer/city.js';
+import { _disposeMesh } from './viewer/colors.js';
+import { _previewGate, previewModelIn3D } from './viewer/preview.js';
+import { _renderHud } from './viewer/overlays.js';
+import { clearGcode } from './viewer/gcode.js';
+import { clearPieces } from './viewer/pieces.js';
 
 /**
  * Drop everything the previous region left in the viewer: the terrain mesh,
@@ -113,7 +105,7 @@ import { resetViewerCamera } from './viewer/camera.js';
  * Called when the selected region changes (modules/regions/regions.js), so the
  * old box is never on screen beside the new region's settings.
  */
-function clearViewerModel() {
+export function clearViewerModel() {
     V._previewSeq++;
     // The superseded preview's mesh will never be shown, so the same body must
     // not be skipped as a duplicate when this region is selected again.
@@ -159,28 +151,11 @@ function clearViewerModel() {
  * objects instead left every part but the terrain, the cut lines and the bed
  * outline standing still.
  */
-function setViewerAutoRotate(val) {
+export function setViewerAutoRotate(val) {
     V.viewerAutoRotate = !!val;
     V.needsRender = true;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Expose on window
-// ─────────────────────────────────────────────────────────────────────────────
-
-window.haversineDiagKm      = haversineDiagKm;
-window.updatePuzzlePreview  = updatePuzzlePreview;
-window._readBuildParams     = _readBuildParams;
-window.setViewerAutoRotate  = setViewerAutoRotate;
-window.resetViewerCamera    = resetViewerCamera;
-window.rebuildViewerColors  = _rebuildColors;
-window.viewerColorbar       = viewerColorbar;
-window.viewerLayers         = viewerLayers;
-window.setViewerLayerVisible = setViewerLayerVisible;
-window.setViewerSatRoofs    = setViewerSatRoofs;
-window.setViewerNormals     = setViewerNormals;
-window.setViewerWireframe   = setViewerWireframe;
-window.refreshCityLayers    = refreshCityLayers;
 // The F-DETAIL switches are part of the finished model's request (cityExportBody) too.
 if (typeof document !== 'undefined') {
     const detailControl = /^(city(Alhambra|RoofShapes|Trees)|trailsShow(Ski|Hiking|Areas))$/;
@@ -188,25 +163,6 @@ if (typeof document !== 'undefined') {
         if (detailControl.test(e.target?.id || '')) refreshCityLayers();
     }));
 }
-window.updateBedOutline     = updateBedOutline;
-window.puzzleEdgesFor       = puzzleEdgesFor;
-window.resetPuzzleEdges     = resetPuzzleEdges;
-window.clearViewerModel     = clearViewerModel;
-window.showPieces           = showPieces;
-window.setPiecesMode        = setPiecesMode;
-window.setPieceVisible      = setPieceVisible;
-window.setPiecesExplode     = setPiecesExplode;
-window.isolatePiece         = isolatePiece;
-window.selectPiece          = selectPiece;
-window.clearPieces          = clearPieces;
-window.showGcode            = showGcode;
-window.setGcodeLayer        = setGcodeLayer;
-window.setGcodeTravel       = setGcodeTravel;
-window.setGcodeColorBy      = setGcodeColorBy;
-window.setGcodeTypeVisible  = setGcodeTypeVisible;
-window.gcodeLegend          = gcodeLegend;
-window.setGcodeMode         = setGcodeMode;
-window.clearGcode           = clearGcode;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auto-rebuild wiring
@@ -233,6 +189,10 @@ export function _scheduleRebuild() {
     if (_rebuildTimer) clearTimeout(_rebuildTimer);
     _rebuildTimer = setTimeout(_doAutoRebuild, 200);
 }
+
+// A new DEM while the Extrude view is open, and a changed cut (cut-state.js::setCuts).
+events.on(EV.DEM_LOADED, _scheduleRebuild);
+registerCutHooks({ rebuild: _scheduleRebuild });
 
 function _doAutoRebuild() {
     _rebuildTimer = null;

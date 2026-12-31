@@ -24,6 +24,7 @@ import { api as apiClient } from '../../modules/core/api.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
 import { goToEdit } from '../../modules/regions/regions.js';
 import { selectCoordinate } from '../../modules/regions/regions.js';
+import { setSelectedRegion } from '../../modules/core/app-accessors.js';
 
 type ApiResult<T = any> = Promise<{ data: T; error: string | null }>;
 export interface RegionsApi {
@@ -218,7 +219,7 @@ export const useRegionsStore = defineStore('regions', {
             await this.load();
             const fresh = this.regions.find((r) => r.name === name);
             if (fresh && wasSelected) {
-                (window as any).setSelectedRegion?.(fresh);
+                setSelectedRegion(fresh);
                 app.selectedRegion = fresh;
             }
             toast(name !== oldName ? `Renamed to "${name}"` : 'Region saved', 'success');
@@ -233,7 +234,7 @@ export const useRegionsStore = defineStore('regions', {
             if (error) { toast(`Failed to delete region: ${error}`, 'error'); return false; }
             const app = useAppStore();
             if ((app.selectedRegion as Region | null)?.name === name) {
-                (window as any).setSelectedRegion?.(null);
+                setSelectedRegion(null);
                 app.selectedRegion = null;
             }
             if (this.editingName === name) this.editingName = null;

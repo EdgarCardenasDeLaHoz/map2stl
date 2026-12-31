@@ -12,7 +12,7 @@ import { _updateHud, _updateSceneOverlays } from './overlays.js';
 import { initModelViewer, resetViewerCamera } from './camera.js';
 import { updatePuzzlePreview } from './pieces.js';
 import { withCut } from '../cut-state.js';
-import { _demSettings } from '../export-handlers.js';
+import { _demSettings, _setExportButtonsEnabled, citySurveyCoverageReady } from '../export-handlers.js';
 import { showToast } from '../../core/ui-helpers.js';
 import { api } from '../../core/api.js';
 import { updatePrintDimensions } from '../../dem/dem-main.js';
@@ -164,7 +164,7 @@ export async function previewModelIn3D() {
         };
         _previewGate.settle(ticket, true);
         window.appState.modelPreviewState = 'ready';
-        window._setExportButtonsEnabled?.(true);
+        _setExportButtonsEnabled(true);
         updatePrintDimensions();     // peak height from this preview's z_max
         window.appState._updateWorkflowStepper?.();
         const w = data.cols ?? ldd.width, h = data.rows ?? ldd.height;   // a cut shows its own grid
@@ -185,7 +185,7 @@ export async function previewModelIn3D() {
         // The request reads survey coverage synchronously; asked for the first time it is
         // still 'unknown' and the trees are left out. Rebuild once the answer is in.
         const preview = V._lastPreview;
-        window.citySurveyCoverageReady?.().then(() => {
+        citySurveyCoverageReady().then(() => {
             if (V._lastPreview === preview && _fullModelRequest()?.key !== _full.key) refreshCityLayers();
         });
         resetViewerCamera();
@@ -208,7 +208,7 @@ export async function previewModelIn3D() {
         // its poll writes over the error below and its result is drawn anyway.
         V._lastPreview = null;
         _cancelFullModel();
-        window._setExportButtonsEnabled?.(false);
+        _setExportButtonsEnabled(false);
         window.appState._updateWorkflowStepper?.();
         if (statusEl) statusEl.textContent = '❌ ' + e.message;
         showToast('Preview failed: ' + e.message, 'error');

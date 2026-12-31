@@ -124,6 +124,7 @@
 import { computed, ref } from 'vue';
 import { el as _el, val as _val } from '../../../dom-fields';
 import { injectModelView } from './useModelView';
+import { updatePuzzlePreview, resetPuzzleEdges } from '../../../../modules/export/viewer/pieces.js';
 
 const { store, formTick, isCity, splitOn, setSplit, bedFit, useBedGrid, onPieceInput, panelMode } = injectModelView();
 // Joints drill-in of the Pieces card.
@@ -152,14 +153,14 @@ const CUT_VIEWS = [
 ] as const;
 function setCutView(v: 'hidden' | 'show' | 'edit') {
   store.cutView = v;
-  (window as any).updatePuzzlePreview?.();
+  updatePuzzlePreview();
 }
 
 function onSplitToggle(e: Event) {
   setSplit((e.target as HTMLInputElement).checked);
 }
 function resetCuts() {
-  (window as any).resetPuzzleEdges?.();
+  resetPuzzleEdges();
 }
 </script>
 <style scoped>

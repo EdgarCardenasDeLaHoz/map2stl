@@ -10,7 +10,7 @@
  *   keyboard-shortcuts.js      — global keyboard shortcuts
  *
  * Exposes on window:
- *   window.setupEventListeners()
+ *   setupEventListeners()
  */
 
 // Named so addEventListener deduplicates if setupEventListeners is called more than once
@@ -18,18 +18,26 @@ import { toggleCollapsible } from '../core/ui-helpers.js';
 import { enableStackedZoomPan } from '../layers/stacked-layers.js';
 import { clearWaterHydrology, loadWaterHydrology } from '../layers/water-hydrology-combined.js';
 import { clearTrails, loadTrails, refreshTrailsCategories } from '../layers/trails-overlay.js';
+import { setupStackedLayers, setupAutoReload } from '../ui/app-setup.js';
+import { initCurveEditor } from '../ui/curve-editor.js';
+import { setupKeyboardShortcuts } from '../ui/keyboard-shortcuts.js';
+import { initPresetProfiles } from '../ui/presets.js';
+import { switchView } from '../ui/view-management.js';
+import { _setupModelExportListeners, _setupCityAndExportListeners } from './event-listeners-export.js';
+import { _setupMapAndDemListeners, _setupBboxListeners } from './event-listeners-map.js';
+import { _setupResizablePanel, _setupSettingsJsonToggle } from './event-listeners-ui.js';
 function _onCollapsibleClick(e) {
     const header = e.target.closest('.collapsible-header');
     if (header) toggleCollapsible(header);
 }
 
 let _listenersWired = false;
-window.setupEventListeners = function setupEventListeners() {
+export function setupEventListeners() {
     if (_listenersWired) return;
     _listenersWired = true;
     // Tab buttons
     document.querySelectorAll('.tab').forEach(tab => {
-        tab.addEventListener('click', () => window.switchView?.(tab.dataset.view));
+        tab.addEventListener('click', () => switchView(tab.dataset.view));
     });
 
     // Collapsible section headers — event delegation replaces inline onclick="toggleCollapsible(this)"
@@ -37,27 +45,27 @@ window.setupEventListeners = function setupEventListeners() {
 
     // Control buttons
 
-    window._setupBboxListeners?.();
+    _setupBboxListeners();
 
     // sidebarToggleBtn is handled by the Vue SidebarPanel component's @click="cycleSidebar"
     // bboxVisToggleBtn is handled by SidebarPanel.vue's @click="toggleBboxVis"; a
     // second listener here toggled twice per click, so the button did nothing.
 
-    window._setupModelExportListeners?.();
-    window._setupMapAndDemListeners?.();
+    _setupModelExportListeners();
+    _setupMapAndDemListeners();
 
-    window.setupAutoReload?.();
-    window.setupStackedLayers?.();
-    window.setupKeyboardShortcuts?.();
+    setupAutoReload();
+    setupStackedLayers();
+    setupKeyboardShortcuts();
 
-    window._setupResizablePanel?.();
+    _setupResizablePanel();
 
-    window.initCurveEditor?.();
-    window.initPresetProfiles?.();
+    initCurveEditor();
+    initPresetProfiles();
     enableStackedZoomPan();
 
-    window._setupSettingsJsonToggle?.();
-    window._setupCityAndExportListeners?.();
+    _setupSettingsJsonToggle();
+    _setupCityAndExportListeners();
 
     // Combined Water + Hydrology section
     document.getElementById('loadWaterHydrologyBtn')?.addEventListener('click', () => loadWaterHydrology());
@@ -82,4 +90,4 @@ window.setupEventListeners = function setupEventListeners() {
         document.getElementById(id)?.addEventListener(
             'input', () => refreshTrailsCategories());
     }
-};
+}

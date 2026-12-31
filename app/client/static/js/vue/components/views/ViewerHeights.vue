@@ -40,6 +40,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { HEIGHT_CLASS_COLOURS, heightClassCounts } from '../../../modules/layers/pano-heights.js';
+import { refreshCityQuickColours } from '../../../modules/export/viewer/city.js';
+import { resetViewerCamera } from '../../../modules/export/viewer/camera.js';
 
 const store = useAppStore() as any;
 const menu = ref(false);
@@ -55,11 +57,11 @@ const rows = computed(() => [
   { key: 'e', label: 'Estimate', colour: HEIGHT_CLASS_COLOURS.estimate, n: counts.value.estimate },
 ]);
 
-const resetView = () => (window as any).resetViewerCamera?.();
+const resetView = () => resetViewerCamera();
 function setMode(m: 'source' | 'plain') {
   store.heightColours = m;
   menu.value = false;
-  (window as any).refreshCityQuickColours?.();
+  refreshCityQuickColours();
 }
 const close = () => { menu.value = false; };
 onMounted(() => document.addEventListener('click', close));

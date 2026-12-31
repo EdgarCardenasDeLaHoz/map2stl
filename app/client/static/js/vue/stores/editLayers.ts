@@ -12,6 +12,7 @@ import { defineStore } from 'pinia';
 import { checked, num, setChecked, setField, val } from '../dom-fields';
 import { getActiveLayers, setLayerVisible, setStackMode } from '../../modules/layers/stacked-layers.js';
 import { DEM_CANVAS_SELECTOR } from '../../modules/core/constants.js';
+import { registerEditLayerWanted } from '../../modules/core/vue-bridge.js';
 
 export type EditLayerId = 'canvas' | 'terrain' | 'water' | 'city' | 'satellite' | 'trails' | 'landcover' | 'mesh' | 'borders' | 'finalHeight';
 
@@ -150,7 +151,7 @@ export function isEditLayerWanted(id: EditLayerId): boolean {
   const active = getActiveLayers() as Set<string> | undefined;
   return l.inModel() || !!active?.has(l.stack);
 }
-w().isEditLayerWanted = isEditLayerWanted;
+registerEditLayerWanted(isEditLayerWanted);
 
 /**
  * Show or hide a layer's preview on the canvas (loads it the first time). `user` true is the

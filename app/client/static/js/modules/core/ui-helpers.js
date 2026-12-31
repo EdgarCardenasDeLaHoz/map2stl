@@ -228,7 +228,7 @@ export function toggleCollapsible(header) {
                     if (container.clientWidth > 0 && container.clientHeight > 0) {
                         cc.width = container.clientWidth;
                         cc.height = container.clientHeight;
-                        window.drawCurve?.();
+                        import('../ui/curve-editor.js').then((m) => m.drawCurve());
                     }
                 }
                 // Histogram + colorbar — redraw at current panel width

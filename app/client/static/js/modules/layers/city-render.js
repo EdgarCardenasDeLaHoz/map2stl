@@ -26,7 +26,7 @@
  *   Falls back to the synchronous _drawCityCanvas path if workers are unavailable.
  */
 import { isBuildingPart } from './city-overlay.js';
-import { finiteOr } from '../core/number-utils.js';
+import { finiteOr, haversineDiagKm } from '../core/number-utils.js';
 import { stackLayoutRect } from './view-rotation.js';
 import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM, DEM_CANVAS_SELECTOR, GEO_M_PER_DEG_LON } from '../core/constants.js';
 import { _cityRenderState } from './city-overlay.js';
@@ -35,6 +35,7 @@ import { EV, events } from '../core/events.js';
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
 import { _buildGeoToPx, _buildingHeightRange, _buildingPalette, _drawCityCanvas, _invalidateCityCache, _makeCacheKey, _prebakeFeatures, clearCityOverlay } from './city-overlay.js';
+import { syncSelectedCityBuilding, hideCityBuildingsPanel, setCityBuildingsTableAvailable } from '../core/vue-bridge.js';
 
 // ---------------------------------------------------------------------------
 // PERF6B — Web Worker singleton
@@ -617,9 +618,6 @@ export function _updateCitiesLoadButton(region) {
     const loadBtn = document.getElementById('loadCityDataBtn');
     const infoRow = document.getElementById('cityInfoRow');
     if (!loadBtn || !region) return;
-    // haversineDiagKm lives on window (model-viewer.js), not appState.
-    const haversineDiagKm = window.haversineDiagKm;
-    if (typeof haversineDiagKm !== 'function') return;
     const diagKm = haversineDiagKm(region.north, region.south, region.east, region.west);
     const maxDiag = CITY_MAX_DIAG_KM ?? 10;
     const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
@@ -642,11 +640,11 @@ export function _updateCitiesLoadButton(region) {
     }
 
     // Keep the buildings table and selection feature disabled when city data is unavailable.
-    window.setCityBuildingsTableAvailable?.(available);
+    setCityBuildingsTableAvailable(available);
     if (!available) {
-        window.hideCityBuildingsPanel?.();
+        hideCityBuildingsPanel();
         window.appState.selectedCityBuildingIndex = null;
-        window.syncSelectedCityBuilding?.(null);
+        syncSelectedCityBuilding(null);
         if (window.appState?.osmCityData) {
             clearCityOverlay();
         }

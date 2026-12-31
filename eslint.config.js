@@ -15,24 +15,27 @@ const vendorGlobals = {
   Chart: 'readonly',
 };
 
-// F-GLOBALS: the client wires modules with imports, not `window.X =`. Names in the allowlist
-// are the baseline still to be removed; any other write to window/globalThis is an error.
+// F-GLOBALS: the client wires modules with imports, not `window.X =`. Only the files in
+// eslint/window-globals.allow.js may assign on window/globalThis, and only the names listed there.
 const WIN = '/^(window|globalThis)$/';
-const allowedNames = `/^(${windowGlobalsAllow.map((n) => n.replace(/\$/g, '\\$')).join('|')})$/`;
 const windowWriteMessage =
   'Do not assign on window/globalThis: import the function or use appState. ' +
-  'Test hooks go in modules/core/test-hooks.js (eslint/window-globals.allow.js is the baseline).';
-const windowWriteSelectors = [
-  // window.X = / window.X ||= / globalThis.X ??= ; also window['X'] = (literal key)
-  `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=false]:not([left.property.name=${allowedNames}])`,
-  `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=true][left.property.type='Literal']:not([left.property.value=${allowedNames}])`,
-  `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=true][left.property.type!='Literal']`,
-  // (window as any).X = ...
-  `AssignmentExpression[left.type='MemberExpression'][left.object.type='TSAsExpression'][left.object.expression.name=${WIN}][left.computed=false]:not([left.property.name=${allowedNames}])`,
-  `AssignmentExpression[left.type='MemberExpression'][left.object.type='TSAsExpression'][left.object.expression.name=${WIN}][left.computed=true]`,
-  // Object.assign(window, {...})
-  `CallExpression[callee.object.name='Object'][callee.property.name='assign'][arguments.0.name=${WIN}]`,
-].map((selector) => ({ selector, message: windowWriteMessage }));
+  'Test hooks go in modules/core/test-hooks.js (eslint/window-globals.allow.js lists the exceptions).';
+function windowWriteSelectors(allowedNames = []) {
+  const re = `/^(${allowedNames.map((n) => n.replace(/\$/g, '\\$')).join('|')})$/`;
+  const except = (path) => (allowedNames.length ? `:not([${path}=${re}])` : '');
+  return [
+    // window.X = / window.X ||= / globalThis.X ??= ; also window['X'] = (literal key)
+    `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=false]${except('left.property.name')}`,
+    `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=true][left.property.type='Literal']${except('left.property.value')}`,
+    `AssignmentExpression[left.type='MemberExpression'][left.object.name=${WIN}][left.computed=true][left.property.type!='Literal']`,
+    // (window as any).X = ...
+    `AssignmentExpression[left.type='MemberExpression'][left.object.type='TSAsExpression'][left.object.expression.name=${WIN}][left.computed=false]${except('left.property.name')}`,
+    `AssignmentExpression[left.type='MemberExpression'][left.object.type='TSAsExpression'][left.object.expression.name=${WIN}][left.computed=true]`,
+    // Object.assign(window, {...}) and Object.defineProperty(window, ...)
+    `CallExpression[callee.object.name='Object'][callee.property.name=/^(assign|defineProperty)$/][arguments.0.name=${WIN}]`,
+  ].map((selector) => ({ selector, message: windowWriteMessage }));
+}
 
 export default [
   {
@@ -115,13 +118,15 @@ export default [
   {
     files: ['app/client/**/*.{js,ts,vue}'],
     ignores: ['**/vendor/**'],
-    rules: { 'no-restricted-syntax': ['error', ...windowWriteSelectors] },
+    rules: { 'no-restricted-syntax': ['error', ...windowWriteSelectors()] },
   },
-  {
-    // The one module allowed to assign test-facing names (F-GLOBALS step 3).
-    files: ['app/client/static/js/modules/core/test-hooks.js'],
-    rules: { 'no-restricted-syntax': 'off' },
-  },
+  // The files that may assign on window, each with the names it may assign.
+  ...windowGlobalsAllow.map(({ file, names }) => ({
+    files: [file],
+    rules: {
+      'no-restricted-syntax': names === '*' ? 'off' : ['error', ...windowWriteSelectors(names)],
+    },
+  })),
   // Must be last: turns off stylistic rules that conflict with Prettier.
   { rules: prettierConfig.rules },
 ];

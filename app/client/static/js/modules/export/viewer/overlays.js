@@ -4,7 +4,7 @@
  */
 
 import { V } from './state.js';
-import { haversineDiagKm } from './city.js';
+import { haversineDiagKm } from '../../core/number-utils.js';
 import { parseBedSize } from '../print-scale.js';
 
 // ─────────────────────────────────────────────────────────────────────────────

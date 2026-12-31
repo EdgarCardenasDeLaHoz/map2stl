@@ -8,6 +8,7 @@
 
 import { api } from '../core/api.js';
 import { showToast } from '../core/ui-helpers.js';
+import { loadCoordinates } from '../core/vue-bridge.js';
 function _downloadJson(filename, payload) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -161,7 +162,7 @@ export async function importRegionsJsonFile(file) {
         imported += 1;
     }
 
-    await window.loadCoordinates?.();
+    await loadCoordinates();
 
     if (imported > 0) {
         const message = failed > 0

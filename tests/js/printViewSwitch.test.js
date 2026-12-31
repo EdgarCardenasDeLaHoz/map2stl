@@ -27,7 +27,7 @@ describe('Print view does not start the split job by itself', () => {
         expect(model('PrintCards.vue')).toMatch(/@click="cancelSplit">Cancel</);
     });
     it('splitNow is the only caller of the split job', () => {
-        expect(model('usePieces.ts').match(/_w.runSplitForView/g)).toHaveLength(1);
+        expect(model('usePieces.ts').match(/^\s+runSplitForView\(/gm)).toHaveLength(1);
     });
 });
 

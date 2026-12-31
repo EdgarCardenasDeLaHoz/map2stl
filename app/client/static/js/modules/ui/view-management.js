@@ -7,6 +7,8 @@ import { setBboxInputValues } from '../map/bbox-panel.js';
 import { updateCompareCanvases } from '../map/compare-view.js';
 import { selectCoordinate } from '../regions/regions.js';
 import { loadDEM } from '../dem/dem-main.js';
+import { getBoundingBox, getMap } from '../core/app-accessors.js';
+import { loadCoordinates, toggleCityBuildingsPanel, isCityBuildingsPanelCollapsed, setRegionEditorOpen, initGlobe } from '../core/vue-bridge.js';
 // ============================================================
 // VIEW MANAGEMENT — modules/ui/view-management.js
 // Handles top-level tab switching, the new-region save, "Load DEM ›" and DEM sub-tab
@@ -44,7 +46,7 @@ const TOOL_VIEW_NAMES = ['benchmark', 'heights', 'photo', 'plate'];
  * Re-measure the Leaflet map after its container changed size or visibility.
  */
 function _invalidateMapSize() {
-    window.getMap?.()?.invalidateSize?.();
+    getMap()?.invalidateSize?.();
 }
 
 /**
@@ -69,7 +71,7 @@ function _ensureDemForExtrude() {
     loadDEM();
 }
 
-window.switchView = function switchView(view) {
+export function switchView(view) {
     const containers = Object.fromEntries(
         Object.entries(VIEW_CONTAINERS).map(([name, id]) => [name, document.getElementById(id)]));
     const modelContainer = containers.model;
@@ -101,14 +103,14 @@ window.switchView = function switchView(view) {
         requestAnimationFrame(_invalidateMapSize);
         setTimeout(_invalidateMapSize, 120);
     } else if (view === 'globe') {
-        window.initGlobe?.();
+        initGlobe();
     } else if (view === 'dem') {
         // Re-bind DEM subtab handlers in case Vue components mounted after initial setup.
-        window.setupDemSubtabs?.();
+        setupDemSubtabs();
         // The Layers panel takes the region list's place (F-DESIGN, 2026-10-02); the
         // header's region pill switches back to Explore to pick another region.
         if (sidebar) sidebar.style.display = 'none';
-        window.setRegionEditorOpen?.(false);
+        setRegionEditorOpen(false);
         // Fill bbox inputs immediately if a region is selected (they're normally filled
         // after DEM loads, leaving them blank if the user arrives via the tab button)
         const selectedRegion = window.appState.selectedRegion;
@@ -128,7 +130,7 @@ window.switchView = function switchView(view) {
         _ensureDemForExtrude();
     }
     events.emit(EV.VIEW_CHANGED, view);
-};
+}
 
 // ---------------------------------------------------------------------------
 // loadSelectedRegionDem
@@ -139,14 +141,14 @@ window.switchView = function switchView(view) {
  * region's DEM. Clicks the existing controls (#tabEdit, then #loadDemBtn) so it
  * is exactly what the user would do by hand, busy state of the button included.
  */
-window.loadSelectedRegionDem = function loadSelectedRegionDem() {
+export function loadSelectedRegionDem() {
     if (!window.appState.selectedRegion) {
         showToast('Select a region first', 'warning');
         return;
     }
     document.getElementById('tabEdit')?.click();
     document.getElementById('loadDemBtn')?.click();
-};
+}
 
 // ---------------------------------------------------------------------------
 // saveCurrentRegion
@@ -158,8 +160,8 @@ window.loadSelectedRegionDem = function loadSelectedRegionDem() {
  * @param {{name?: string, label?: string}} [opts]
  * @returns {Promise<boolean>} saved
  */
-window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
-    const boundingBox = window.getBoundingBox?.();
+export async function saveCurrentRegion(opts = {}) {
+    const boundingBox = getBoundingBox();
     if (!boundingBox) {
         showToast('Draw a box on the map first.', 'warning');
         return false;
@@ -194,9 +196,9 @@ window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
             return false;
         }
         showToast(`Saved "${regionName}"`, 'success');
-        await window.loadCoordinates?.();
+        await loadCoordinates();
         // Select it, so the next step (Load DEM ›, or Extrude) is one click away.
-        const i = (window.getCoordinatesData?.() || []).findIndex((r) => r.name === regionName);
+        const i = (window.appState?.coordinatesData || []).findIndex((r) => r.name === regionName);
         if (i >= 0) selectCoordinate(i);
         return true;
     } catch (err) {
@@ -204,66 +206,101 @@ window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
         showToast('Could not save the region', 'error');
         return false;
     }
-};
+}
 
 // ---------------------------------------------------------------------------
 // setupDemSubtabs
 // ---------------------------------------------------------------------------
 
 /**
+ * Collapse or expand the right settings panel and restore the terrain canvas.
+ */
+export function toggleDemSettingsPanel(forceCollapsed = null) {
+    const wrapper = document.getElementById('demRightPanel');
+    if (!wrapper) return;
+    const collapsed = (typeof forceCollapsed === 'boolean')
+        ? forceCollapsed
+        : !wrapper.classList.contains('settings-collapsed');
+    wrapper.classList.toggle('settings-collapsed', collapsed);
+
+    // A dragged, restored, or auto-clamped panel carries an inline width,
+    // and an inline declaration outranks the collapsed rule's width:0, so
+    // the panel would stay open as an empty gap with its contents hidden.
+    // Stash the width on collapse and put it back on expand. The resize
+    // handle goes with it; a 5px col-resize sliver against a closed panel
+    // is dead weight.
+    if (collapsed) {
+        if (wrapper.style.width) wrapper.dataset.expandedWidth = wrapper.style.width;
+        wrapper.style.width = '';
+    } else if (wrapper.dataset.expandedWidth) {
+        wrapper.style.width = wrapper.dataset.expandedWidth;
+    }
+    document.getElementById('settingsPanelResizeHandle')
+        ?.classList.toggle('hidden', collapsed);
+
+    document.getElementById('layersContainer')?.classList.remove('hidden');
+    document.getElementById('compareInlineContainer')?.classList.add('hidden');
+    document.getElementById('combinedContainer')?.classList.add('hidden');
+    document.getElementById('demControlsInner')?.classList.remove('hidden');
+    events.emit(EV.STACKED_UPDATE);
+    emitStackUpdate();
+    _invalidateMapSize();
+    window.dispatchEvent(new Event('resize'));
+    requestAnimationFrame(() => ensureDemViewportSpace());
+}
+
+// Keep DEM viewport usable when side panels consume too much width.
+export function ensureDemViewportSpace() {
+    const demContainer = document.getElementById('demContainer');
+    const center = document.querySelector('.dem-image-section');
+    if (!demContainer || !center) return;
+    if (demContainer.classList.contains('hidden')) return;
+
+    const minCenter = window.innerWidth <= 1200 ? 180 : 280;
+    const centerW = center.getBoundingClientRect().width;
+    if (centerW >= minCenter) return;
+
+    // First recovery step: collapse the city buildings table if it is open.
+    const cityCollapsed = isCityBuildingsPanelCollapsed() ?? true;
+    if (!cityCollapsed) {
+        toggleCityBuildingsPanel();
+    }
+
+    const centerW2 = center.getBoundingClientRect().width;
+    if (centerW2 >= minCenter) return;
+
+    // Second recovery step: clamp settings width so center gets breathing room.
+    const right = document.getElementById('demRightPanel');
+    if (!right || right.classList.contains('settings-collapsed')) return;
+
+    const cityCollapsedTabW = document.getElementById('cityTableCollapsedTab')?.getBoundingClientRect().width || 0;
+    const settingsHandleW = document.getElementById('settingsPanelResizeHandle')?.getBoundingClientRect().width || 0;
+    // Collapsed (#layersHideBtn), the Layers panel is only its reopen tab, so this is the tab's width.
+    const layersPanelW = document.getElementById('editLayersPanel')?.getBoundingClientRect().width || 0;
+    const targetMax = Math.max(220, demContainer.clientWidth - minCenter - cityCollapsedTabW - settingsHandleW - layersPanelW);
+    const currentW = right.getBoundingClientRect().width;
+    right.style.width = `${Math.max(220, Math.min(currentW, targetMax))}px`;
+
+    if (center.getBoundingClientRect().width < (minCenter - 20)) {
+        toggleDemSettingsPanel(true);
+    }
+}
+
+/**
  * Wire click listeners on the DEM strip sub-tab buttons.
  * Also handles the settings panel collapse/expand toggle.
  */
-window.setupDemSubtabs = function setupDemSubtabs() {
+export function setupDemSubtabs() {
     const rightPanel = document.getElementById('demRightPanel');
     // Delegate subtab clicks so late-mounted Vue children still work.
     if (rightPanel && rightPanel.dataset.subtabBound !== '1') {
         rightPanel.addEventListener('click', (event) => {
             const btn = event.target.closest?.('[data-subtab]');
             if (!btn || btn.disabled) return;
-            window.switchDemSubtab?.(btn.dataset.subtab);
+            switchDemSubtab(btn.dataset.subtab);
         });
         rightPanel.dataset.subtabBound = '1';
     }
-
-    /**
-     * Collapse or expand the right settings panel and restore the terrain canvas.
-     */
-    function toggleSettingsPanel(forceCollapsed = null) {
-        const wrapper = document.getElementById('demRightPanel');
-        if (!wrapper) return;
-        const collapsed = (typeof forceCollapsed === 'boolean')
-            ? forceCollapsed
-            : !wrapper.classList.contains('settings-collapsed');
-        wrapper.classList.toggle('settings-collapsed', collapsed);
-
-        // A dragged, restored, or auto-clamped panel carries an inline width,
-        // and an inline declaration outranks the collapsed rule's width:0, so
-        // the panel would stay open as an empty gap with its contents hidden.
-        // Stash the width on collapse and put it back on expand. The resize
-        // handle goes with it; a 5px col-resize sliver against a closed panel
-        // is dead weight.
-        if (collapsed) {
-            if (wrapper.style.width) wrapper.dataset.expandedWidth = wrapper.style.width;
-            wrapper.style.width = '';
-        } else if (wrapper.dataset.expandedWidth) {
-            wrapper.style.width = wrapper.dataset.expandedWidth;
-        }
-        document.getElementById('settingsPanelResizeHandle')
-            ?.classList.toggle('hidden', collapsed);
-
-        document.getElementById('layersContainer')?.classList.remove('hidden');
-        document.getElementById('compareInlineContainer')?.classList.add('hidden');
-        document.getElementById('combinedContainer')?.classList.add('hidden');
-        document.getElementById('demControlsInner')?.classList.remove('hidden');
-        events.emit(EV.STACKED_UPDATE);
-        emitStackUpdate();
-        _invalidateMapSize();
-        window.dispatchEvent(new Event('resize'));
-        requestAnimationFrame(() => window._ensureDemViewportSpace?.());
-    }
-
-    window.toggleDemSettingsPanel = toggleSettingsPanel;
 
     // setupDemSubtabs re-runs on every entry into the Edit view so that Vue
     // children mounted after the first pass still get wired. addEventListener
@@ -290,49 +327,12 @@ window.setupDemSubtabs = function setupDemSubtabs() {
             ?.setAttribute('aria-expanded', String(pinned));
     });
 
-    bindSettingsToggle('settingsExternalBtn', () => toggleSettingsPanel());
-    bindSettingsToggle('settingsHideBtn', () => toggleSettingsPanel(true));
-    bindSettingsToggle('settingsCollapsedTab', () => toggleSettingsPanel(false));
-
-    // Keep DEM viewport usable when side panels consume too much width.
-    window._ensureDemViewportSpace = function _ensureDemViewportSpace() {
-        const demContainer = document.getElementById('demContainer');
-        const center = document.querySelector('.dem-image-section');
-        if (!demContainer || !center) return;
-        if (demContainer.classList.contains('hidden')) return;
-
-        const minCenter = window.innerWidth <= 1200 ? 180 : 280;
-        const centerW = center.getBoundingClientRect().width;
-        if (centerW >= minCenter) return;
-
-        // First recovery step: collapse the city buildings table if it is open.
-        const cityCollapsed = window.isCityBuildingsPanelCollapsed?.() ?? true;
-        if (!cityCollapsed && typeof window.toggleCityBuildingsPanel === 'function') {
-            window.toggleCityBuildingsPanel();
-        }
-
-        const centerW2 = center.getBoundingClientRect().width;
-        if (centerW2 >= minCenter) return;
-
-        // Second recovery step: clamp settings width so center gets breathing room.
-        const right = document.getElementById('demRightPanel');
-        if (!right || right.classList.contains('settings-collapsed')) return;
-
-        const cityCollapsedTabW = document.getElementById('cityTableCollapsedTab')?.getBoundingClientRect().width || 0;
-        const settingsHandleW = document.getElementById('settingsPanelResizeHandle')?.getBoundingClientRect().width || 0;
-        // Collapsed (#layersHideBtn), the Layers panel is only its reopen tab, so this is the tab's width.
-        const layersPanelW = document.getElementById('editLayersPanel')?.getBoundingClientRect().width || 0;
-        const targetMax = Math.max(220, demContainer.clientWidth - minCenter - cityCollapsedTabW - settingsHandleW - layersPanelW);
-        const currentW = right.getBoundingClientRect().width;
-        right.style.width = `${Math.max(220, Math.min(currentW, targetMax))}px`;
-
-        if (center.getBoundingClientRect().width < (minCenter - 20)) {
-            window.toggleDemSettingsPanel?.(true);
-        }
-    };
+    bindSettingsToggle('settingsExternalBtn', () => toggleDemSettingsPanel());
+    bindSettingsToggle('settingsHideBtn', () => toggleDemSettingsPanel(true));
+    bindSettingsToggle('settingsCollapsedTab', () => toggleDemSettingsPanel(false));
 
     if (!window.appState._demViewportGuardBound) {
-        window.addEventListener('resize', () => window._ensureDemViewportSpace?.());
+        window.addEventListener('resize', () => ensureDemViewportSpace());
         window.appState._demViewportGuardBound = true;
     }
 
@@ -342,11 +342,11 @@ window.setupDemSubtabs = function setupDemSubtabs() {
         const compareHidden = document.getElementById('compareInlineContainer')?.classList.contains('hidden') ?? true;
         const combinedHidden = document.getElementById('combinedContainer')?.classList.contains('hidden') ?? true;
         if (layersHidden && compareHidden && combinedHidden) {
-            window.switchDemSubtab?.(window.appState?.activeDemSubtab || 'layers');
+            switchDemSubtab(window.appState?.activeDemSubtab || 'layers');
         }
-        window._ensureDemViewportSpace?.();
+        ensureDemViewportSpace();
     });
-};
+}
 
 // ---------------------------------------------------------------------------
 // switchDemSubtab
@@ -356,7 +356,7 @@ window.setupDemSubtabs = function setupDemSubtabs() {
  * Switch the active DEM sub-tab, showing/hiding the appropriate container.
  * @param {'dem'|'water'|'landcover'|'combined'|'satellite'|'cities'|'compare'} subtab
  */
-window.switchDemSubtab = function switchDemSubtab(subtab) {
+export function switchDemSubtab(subtab) {
     window.appState.activeDemSubtab = subtab;
 
     // Update active state on strip buttons
@@ -394,5 +394,5 @@ window.switchDemSubtab = function switchDemSubtab(subtab) {
             break;
     }
 
-    requestAnimationFrame(() => window._ensureDemViewportSpace?.());
-};
+    requestAnimationFrame(() => ensureDemViewportSpace());
+}

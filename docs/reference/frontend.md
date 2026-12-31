@@ -12,6 +12,23 @@ file owns which pipeline control, and the conventions a change must respect.
 
 ---
 
+## Wiring: imports, not `window`
+
+Modules call each other through ES imports (one Vite graph, see [frontend-modules.md](frontend-modules.md#how-the-code-is-wired)); nothing assigns `window.X = fn` to be found later. What is left on `window`, and why (the list is `eslint/window-globals.allow.js`; `npm run lint` fails on any other write, and on a read of a name nothing assigns):
+
+| Where | Names | Why |
+|---|---|---|
+| `modules/core/test-hooks.js` | `getCoordinatesData`, `selectCoordinate`, `_updateCitiesLoadButton`, `loadWaterMask`, `renderCombinedView`, `haversineDiagKm`, `CITY_MAX_DIAG_KM`, `__stackedUpdateCount`, `setUiTools` | Playwright (`tests/e2e`) and the screenshot scripts call them; one comment per name says which test. App code must not read them |
+| `modules/core/state.js`, `vue/main-vue.ts` | `appState` | The app-state proxy and its Pinia replacement (above); e2e, the console and every module read the one instance |
+| `modules/core/usage-log.js` | `usageLog`, `fetch` | F-USAGE: `window.usageLog.pause()` is a console feature; the log wraps `fetch` to record API calls |
+| `reports.js` | `reportsPage` | A classic `<script>` with no import graph; `tests/js/reportsTiers.test.js` reads it |
+
+Vue components that legacy modules must call (`CityBuildingsPanel`, `SidebarPanel`, `GlobeView`, `LandmarkSearch`, `CityLayersCard`, the map controls, the saved-regions reload) register a function in `modules/core/vue-bridge.js` when they mount; the legacy module imports the wrapper (a no-op until registered, as `window.fn?.()` was). `modules/export/cut-hooks.js` does the same for `cut-state.js`, which the presets and the 3D viewer import and so cannot be imported by it. `vue/window.d.ts` types only the names above.
+
+To add a cross-module call: export the function and import it. If an import would make a cycle that touches `document` at load, import it where it is called (a function body), or register it through one of the two bridge modules. To add a test hook: add the name to `test-hooks.js` with the test that reads it. Tests that stub a moved function use `vi.mock(<module path>)`, not `window.X = ...`.
+
+---
+
 ## Two frontends, one DOM
 
 `app/client/templates/index.html` loads two `type="module"` scripts, in this order:
@@ -96,8 +113,8 @@ Consequences to know:
   bridge's `has` trap reports them missing (`'meshImport' in window.appState` is false).
 - New shared state that a component will read: declare it in `app/client/static/js/vue/stores/app.ts` (and in `ALL_KEYS`
   if `app.js`/modules seed it before DOMContentLoaded).
-- `window.get*` / `window.set*` accessors in `app.js` (`getMap`, `setBoundingBox`, ...) are legacy
-  aliases over the same keys.
+- The `getMap` / `setBoundingBox` / ... accessors are exports of `modules/core/app-accessors.js`
+  (thin get/set over the same keys); import them, or read `window.appState.<key>`.
 
 ---
 
@@ -129,7 +146,7 @@ Consequences to know:
 | Explore map corner: 🌍 Globe, Map ▾ (style, terrain relief, grid, labels) | `MapContainer.vue` (the old Terrain / Grid / Labels floating buttons stay hidden for their ids) | `app/client/static/js/modules/events/event-listeners-map.js` |
 | New region: search → framed place + suggested box, live size while drawing, pending box with handles, name/group card, save selects | `app/client/static/js/vue/components/views/NewRegionCard.vue` | `app/client/static/js/modules/map/new-region.js` (`window.newRegion`), `region-geometry.js::placeBox`, `print-scale.js::bedFitMm`, `view-management.js::saveCurrentRegion` |
 | Region list: "In view (N) / All (M)" toggle, size under each name, ＋ New region under the list | `app/client/static/js/vue/explore/RegionList.vue` | `app/client/static/js/vue/explore/regionList.ts::buildListModel`, sizes `app/client/static/js/modules/regions/region-geometry.js::formatBboxDims` |
-| Sidebar mode (width, hide) | `app/client/static/js/vue/components/sidebar/SidebarPanel.vue` | publishes `window.setSidebarMode`; nothing else writes its DOM — [why](../decisions/frontend.md#2026-08-30--vue-owns-the-sidebar-mode-and-nothing-else-touches-its-dom) |
+| Sidebar mode (width, hide) | `app/client/static/js/vue/components/sidebar/SidebarPanel.vue` | registers `setSidebarMode` with `modules/core/vue-bridge.js`; nothing else writes its DOM — [why](../decisions/frontend.md#2026-08-30--vue-owns-the-sidebar-mode-and-nothing-else-touches-its-dom) |
 
 - **Design guidelines:** pages follow `Projects/design-guidelines.md` and the map2stl appendix
   [../design-guidelines.md](../design-guidelines.md). Extrude is rebuilt to them (2026-10-01);
@@ -179,7 +196,7 @@ Consequences to know:
   the server's `dem_id`) into `appState.lastDemRequest`;
   `app/client/static/js/modules/export/export-handlers.js::_demSettings` sends that snapshot at
   export. Never re-derive DEM settings from the DOM at export time. See [pipeline.md](pipeline.md).
-- **Setup functions that re-run must bind idempotently.** `window.setupDemSubtabs` (in
+- **Setup functions that re-run must bind idempotently.** `setupDemSubtabs` (in
   `view-management.js`) runs at init from `app.js` and again on every entry into the Edit view, so
   Vue children mounted later still get wired. Guard each bind with a dataset flag; prefer an
   explicit boolean over a toggle.

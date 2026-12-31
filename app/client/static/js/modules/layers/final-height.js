@@ -17,7 +17,7 @@
  *   renderFinalHeight()          — repaint from the kept grid (colour map changed)
  *   finalHeightSubtitle()        — "min–max mm", "computing…" or a failure line
  *
- * Reads: #finalHeightColormap, window.cityExportBody(), getActiveLayers().
+ * Reads: #finalHeightColormap, cityExportBody(), getActiveLayers().
  * Writes: window.appState.finalHeightSourceCanvas (stacked-layers.js draws it, key
  * 'FinalHeight'), window.appState.finalHeightStatus.
  */
@@ -25,6 +25,7 @@
 import { buildColorLUT, emitStackUpdate } from '../core/ui-helpers.js';
 import { EV, events } from '../core/events.js';
 import { getActiveLayers } from './stacked-layers.js';
+import { cityExportBody } from '../export/export-handlers.js';
 const DEBOUNCE_MS = 1500;
 
 let _timer = null;
@@ -56,7 +57,7 @@ function _setStatus(s) {
 function _body() {
     if (!window.appState?.lastDemData) return null;
     try {
-        return window.cityExportBody();
+        return cityExportBody();
     } catch (_) {
         return null;
     }

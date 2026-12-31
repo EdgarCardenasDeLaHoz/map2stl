@@ -153,6 +153,9 @@ import { EV, events } from '../../../modules/core/events.js';
 import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
 import { recolorDEM } from '../../../modules/dem/dem-gridlines.js';
 import { selectCityBuilding } from '../../../modules/layers/city-overlay.js';
+import { haversineDiagKm } from '../../../modules/core/number-utils.js';
+import { registerCityBuildingsPanel, unregisterCityBuildingsPanel } from '../../../modules/core/vue-bridge.js';
+import { getMap } from '../../../modules/core/app-accessors.js';
 
 type BuildingRow = {
   index: number;
@@ -189,6 +192,7 @@ let _resizeStartW = panelWidth.value;
 let _rafPending = false;
 let _onResizeMove: ((e: MouseEvent) => void) | null = null;
 let _onResizeUp: (() => void) | null = null;
+let _panelApi: Parameters<typeof registerCityBuildingsPanel>[0] | null = null;
 
 function _toFiniteNumber(val: unknown): number | null {
   const num = typeof val === 'number' ? val : Number(val);
@@ -356,7 +360,7 @@ function _emitPanelResizeEffects() {
   requestAnimationFrame(() => {
     events.emit?.(EV.STACKED_UPDATE);
     emitStackUpdate();
-    window.getMap?.()?.invalidateSize?.();
+    getMap()?.invalidateSize?.();
     window.dispatchEvent(new Event('resize'));
     if ((window as any).appState?.lastDemData?.values?.length) {
       recolorDEM();
@@ -380,9 +384,8 @@ function showPanel() {
 function _isTableOpenAllowed() {
   if (!tableAvailable.value) return false;
   const region = (window as any).appState?.selectedRegion;
-  const haversine = (window as any).appState?.haversineDiagKm;
-  if (region && typeof haversine === 'function') {
-    const diagKm = haversine(region.north, region.south, region.east, region.west);
+  if (region) {
+    const diagKm = haversineDiagKm(region.north, region.south, region.east, region.west);
     if (diagKm > 10) return false;
   }
   return true;
@@ -452,13 +455,13 @@ onMounted(() => {
   document.addEventListener('mousemove', _onResizeMove);
   document.addEventListener('mouseup', _onResizeUp);
 
-  (window as any).openCityBuildingsPanel = () => {
+  const open = () => {
     showPanel();
     if (collapsed.value) return;
     const panel = document.getElementById('cityTablePanel');
     panel?.scrollIntoView({ block: 'nearest' });
   };
-  (window as any).toggleCityBuildingsPanel = () => {
+  const toggle = () => {
     if (!_isTableOpenAllowed()) {
       collapsed.value = true;
       return true;
@@ -470,18 +473,20 @@ onMounted(() => {
     }
     return collapsed.value;
   };
-  (window as any).hideCityBuildingsPanel = () => {
+  const hide = () => {
     collapsed.value = true;
   };
-  (window as any).setCityBuildingsTableAvailable = (available: boolean) => {
+  const setAvailable = (available: boolean) => {
     tableAvailable.value = !!available;
     if (!tableAvailable.value) collapsed.value = true;
     _emitPanelState();
   };
-  (window as any).isCityBuildingsPanelCollapsed = () => collapsed.value;
-  (window as any).isCityBuildingsPanelVisible = () => !collapsed.value && tableAvailable.value;
-  (window as any).syncCityBuildingsTable = _syncTableHook;
-  (window as any).syncSelectedCityBuilding = _syncSelectedHook;
+  const isCollapsed = () => collapsed.value;
+  const isVisible = () => !collapsed.value && tableAvailable.value;
+  registerCityBuildingsPanel(_panelApi = {
+    open, toggle, hide, setAvailable, isCollapsed, isVisible,
+    syncTable: _syncTableHook, syncSelected: _syncSelectedHook,
+  });
   void _syncRowsFromState();
   void _syncSelectedRow((window as any).appState?.selectedCityBuildingIndex ?? null);
   _emitPanelState();
@@ -497,30 +502,7 @@ onBeforeUnmount(() => {
     document.removeEventListener('mouseup', _onResizeUp);
     _onResizeUp = null;
   }
-  if ((window as any).openCityBuildingsPanel) {
-    delete (window as any).openCityBuildingsPanel;
-  }
-  if ((window as any).toggleCityBuildingsPanel) {
-    delete (window as any).toggleCityBuildingsPanel;
-  }
-  if ((window as any).hideCityBuildingsPanel) {
-    delete (window as any).hideCityBuildingsPanel;
-  }
-  if ((window as any).setCityBuildingsTableAvailable) {
-    delete (window as any).setCityBuildingsTableAvailable;
-  }
-  if ((window as any).isCityBuildingsPanelCollapsed) {
-    delete (window as any).isCityBuildingsPanelCollapsed;
-  }
-  if ((window as any).isCityBuildingsPanelVisible) {
-    delete (window as any).isCityBuildingsPanelVisible;
-  }
-  if ((window as any).syncCityBuildingsTable === _syncTableHook) {
-    delete (window as any).syncCityBuildingsTable;
-  }
-  if ((window as any).syncSelectedCityBuilding === _syncSelectedHook) {
-    delete (window as any).syncSelectedCityBuilding;
-  }
+  if (_panelApi) unregisterCityBuildingsPanel(_panelApi);
 });
 </script>
 

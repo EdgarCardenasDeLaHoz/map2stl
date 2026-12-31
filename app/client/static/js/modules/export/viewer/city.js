@@ -18,6 +18,8 @@ import {
 } from '../city-fullmodel.js';
 import { noBuildingsNotice } from '../city-notice.js';
 import { CITY_COARSE_MAX_DIAG_KM } from '../../core/constants.js';
+import { haversineDiagKm } from '../../core/number-utils.js';
+import { cityExportBody } from '../export-handlers.js';
 import { _buildGeoToPx } from '../../layers/city-overlay.js';
 
 /** The plain object behind a Vue reactive proxy (or the value itself). */
@@ -71,8 +73,8 @@ export function _cancelFullModel() {
 
 /** The City Model request the Download button would send now, or null outside a city box. */
 export function _fullModelRequest() {
-    if (!_isCityBox() || typeof window.cityExportBody !== 'function') return null;
-    const body = window.cityExportBody();
+    if (!_isCityBox()) return null;
+    const body = cityExportBody();
     // The key spans the whole body, so it already carries reference_landmarks / roof_shapes;
     // named here so a change to any of them can never be served the cached model.
     delete body.puzzle;   // the viewer reads only the parts: no puzzle cut (preview_only, _runFullModel)
@@ -121,7 +123,7 @@ export function _scheduleFullModel(data, baseStatus, { keepShown = false, req = 
  * own build is a model-cache hit instead of a second full build (Granada: two
  * identical builds at once took 320 s).
  */
-window.cityFullModelRun = function cityFullModelRun(key) {
+export function cityFullModelRun(key) {
     key = sameBuildKey(key);   // the Download body has the puzzle, the viewer's request does not
     if (_full.timer && _full.key === key) {
         clearTimeout(_full.timer);
@@ -129,7 +131,7 @@ window.cityFullModelRun = function cityFullModelRun(key) {
         _full.run = _runFullModel(key);
     }
     return _full.key === key && _full.state === 'running' ? _full.run : null;
-};
+}
 
 async function _runFullModel(key) {
     if (_full.key !== key) return;
@@ -373,11 +375,11 @@ export function _noBuildingsText() {
 }
 
 /** The city fetch ended without data: say so on the status line (nothing else re-draws it). */
-window.refreshCityNotice = function refreshCityNotice() {
+export function refreshCityNotice() {
     const last = V._lastPreview;
     if (!last || V.cityQuickMesh || V.cityFullGroup || _full.state === 'running') return;
     _setStatusSuffix(last.statusFor(0), '');
-};
+}
 
 /** Street View / photo heights on the buildings shown (status line). */
 export function _svCount() {
@@ -385,10 +387,9 @@ export function _svCount() {
 }
 
 /** Recolour the preview buildings (Colours menu: by height source or plain). */
-function refreshCityQuickColours() {
+export function refreshCityQuickColours() {
     if (V._lastPreview && V.cityQuickMesh) _updateCityQuickView(V._lastPreview.data);
 }
-window.refreshCityQuickColours = refreshCityQuickColours;
 
 /** The building under the mouse in the preview, as a hover card in appState.heightHover. */
 let _hoverAt = 0;
@@ -480,16 +481,3 @@ export function _removeCityQuick() {
     _emitColorsChanged();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function haversineDiagKm(north, south, east, west) {
-    const R    = 6371;
-    const dLat = (north - south) * Math.PI / 180;
-    const mid  = ((north + south) / 2) * Math.PI / 180;
-    const dLon = (east - west) * Math.PI / 180;
-    const dy   = R * dLat;
-    const dx   = R * Math.cos(mid) * dLon;
-    return Math.sqrt(dx * dx + dy * dy);
-}

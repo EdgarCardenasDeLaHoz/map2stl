@@ -12,8 +12,8 @@ const source = readFileSync(join(exportDir, 'model-viewer.js'), 'utf8');
 const cityMatch = readFileSync(join(exportDir, 'viewer', 'city.js'), 'utf8')
     .match(/^export function _fullModelRequest\(\) \{[\s\S]*?^\}$/m);
 const match = [cityMatch[0].replace(/^export /, '')];
-const make = (body) => new Function('window', '_isCityBox',
-    `${match[0]}; return _fullModelRequest;`)({ cityExportBody: () => body }, () => true);
+const make = (body) => new Function('cityExportBody', '_isCityBox',
+    `${match[0]}; return _fullModelRequest;`)(() => body, () => true);
 
 describe('_fullModelRequest key', () => {
     const base = { layers: { buildings: { enabled: true } }, roof_shapes: 'auto', reference_landmarks: false };

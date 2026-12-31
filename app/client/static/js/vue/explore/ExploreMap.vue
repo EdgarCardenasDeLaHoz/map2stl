@@ -1,6 +1,6 @@
 <template>
   <!-- The Explore page's Leaflet map. #map stays: Edit, Extrude and the draw tools reach the
-       map through window.getMap(), registered by leafletMap.ts::initMap. -->
+       map through getMap(), registered by leafletMap.ts::initMap. -->
   <div id="map" ref="el"></div>
 </template>
 
@@ -10,6 +10,7 @@ import { useRegionsStore } from '../stores/regions';
 import { destroyMap, initMap, installLeafletGlobals } from './leafletMap';
 import { mapLayers } from './mapLayers';
 import { startRegionBoxes } from './regionBoxes';
+import { isBridgeReady } from '../../modules/core/vue-bridge.js';
 
 declare const L: any;
 
@@ -49,7 +50,7 @@ function start() {
 // main-vue.ts announces the app-state bridge once it has taken over window.appState: the map
 // must not register itself (setMap, setPreloadedLayer ...) before that.
 onMounted(() => {
-  if ((window as any).__map2stlBridgeReady) start();
+  if (isBridgeReady()) start();
   else window.addEventListener('map2stl:bridge-ready', start, { once: true });
 });
 

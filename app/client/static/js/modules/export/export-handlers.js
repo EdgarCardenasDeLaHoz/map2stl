@@ -1,9 +1,9 @@
 /**
  * modules/export-handlers.js — Model generation and file export handlers.
  *
- * Loaded as a plain <script> before app.js.
+ * Imported by main.js and the event listeners / Vue components that start an export.
  *
- * Public API (all on window):
+ * Public API (named exports):
  *   _setExportButtonsEnabled(enabled) — toggle export button states
  *   downloadSTL()                     — POST to /api/export/stl → download
  *   downloadModel(format)             — POST to /api/export/{format} → download
@@ -14,7 +14,7 @@
  *                                       'city' / 'puzzle' export would send → {data, error}
  *   runSplitForView()                 — Pieces view: start the job the Download button would
  *                                       start (same body), poll it, fetch /api/export/pieces/{id}
- *                                       and show it (window.showPieces). Progress as window
+ *                                       and show it (viewer/pieces.js::showPieces). Progress as window
  *                                       events 'pieces-progress' {pct, message}, result as
  *                                       'pieces-loaded' {pieces, bodyKey, ms} / 'pieces-failed'
  *                                       {message}. The finished task is remembered with its body;
@@ -34,7 +34,6 @@
  *   window.appState.osmCityParams  (OSM tolerance / min area / detail the city data
  *                                   was loaded with; sent with the City Model build)
  *   window.appState.cityLandmarkOverrides  (City Model landmark_overrides, F-LANDMARK)
- *   window.showToast(msg, type)                    — file-top global in app.js
  */
 
 import { buildingsWithOverrides, hasOverrides } from '../layers/building-heights.js';
@@ -55,13 +54,17 @@ import { CITY_COARSE_MAX_DIAG_KM } from '../core/constants.js';
 import { getProjectionParams } from '../core/ui-helpers.js';
 import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
+import { haversineDiagKm } from '../core/number-utils.js';
+import { cityFullModelRun } from './viewer/city.js';
+import { _readBuildParams } from './viewer/preview.js';
+import { puzzleEdgesFor, showPieces } from './viewer/pieces.js';
 import { buildCompositeLayerSpec } from '../layers/composite-dem.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function _setExportButtonsEnabled(enabled) {
+export function _setExportButtonsEnabled(enabled) {
     const ids = ['downloadSTLBtn', 'downloadOBJBtn', 'download3MFBtn',
         'exportCityBtn', 'downloadCrossSectionBtn', 'exportPuzzle3MFBtn', 'modelDownloadBtn'];
     for (const id of ids) {
@@ -230,7 +233,7 @@ function _exportParams() {
     const md = window.appState?.generatedModelData;
     const params = {
         ...(md?.demSettings || _demSettings()),
-        ...(md?.buildParams || window._readBuildParams?.() || {}),
+        ...(md?.buildParams || _readBuildParams() || {}),
         name: _regionName(),
     };
     // Smooth river channels: read now, not from the preview. The preview always shows
@@ -263,7 +266,7 @@ function _exportParams() {
 let _exportAbort = null;
 
 /** Stop waiting on the in-flight export. Wired to the progress bar's ✕. */
-function cancelExport() {
+export function cancelExport() {
     _exportAbort?.abort();
 }
 
@@ -347,7 +350,7 @@ function _puzzleExtra() {
         layout: document.getElementById('puzzleLayout')?.checked ?? false,
         bed_mm: _bedMm(),
         // Cuts dragged in the Extrude preview, if they belong to this grid.
-        ...(window.puzzleEdgesFor?.(cols, rows) || {}),
+        ...(puzzleEdgesFor(cols, rows) || {}),
     };
 }
 
@@ -406,14 +409,14 @@ function _cityExtra() {
             bed_mm: extra.bed_mm,
             // The preview draws the City grid only while Split/Puzzle is off.
             ...(document.getElementById('puzzleEnabled')?.checked ? {}
-                : window.puzzleEdgesFor?.() || {}),
+                : puzzleEdgesFor() || {}),
         };
     }
     return extra;
 }
 
 /** Terrain jigsaw puzzle: a .zip of OBJ pieces + 3MFs (app/server/core/export/puzzle.py). */
-function exportPuzzle() {
+export function exportPuzzle() {
     const extra = _puzzleExtra();
     if (extra.split_cols * extra.split_rows > 64) {
         showToast('Too many pieces (max 64 total)', 'warning');
@@ -422,7 +425,7 @@ function exportPuzzle() {
     return _asyncExport('puzzle', extra, `${_fileStem()}_puzzle.zip`);
 }
 
-async function exportCityModel() {
+export async function exportCityModel() {
     if (!window.appState?.lastDemRequest?.dem_id) {
         showToast('Load the DEM first', 'warning');
         return;
@@ -432,7 +435,7 @@ async function exportCityModel() {
     const extra = _cityExtra();
     // The Extrude viewer may be building this exact model in the background: wait for it,
     // so this build is a model-cache hit rather than a second full build alongside it.
-    const running = window.cityFullModelRun?.(JSON.stringify({ format: 'city', ..._exportParams(), ...extra }));
+    const running = cityFullModelRun(JSON.stringify({ format: 'city', ..._exportParams(), ...extra }));
     if (running) {
         _progressEl().set(5, 'Finishing the model being built for the 3D view...');
         await running;
@@ -445,7 +448,7 @@ async function exportCityModel() {
  * export would send, to POST /api/export/preflight (nothing is built).
  * Resolves to {data, error} like every api call.
  */
-async function runPreflight(format = 'city') {
+export async function runPreflight(format = 'city') {
     if (!window.appState?.generatedModelData) {
         return { data: null, error: 'Load a DEM first - the pre-flight uses the model the preview shows.' };
     }
@@ -527,16 +530,16 @@ function _splitBody() {
 function _isCityBox() {
     const b = window.appState?.currentDemBbox || window.appState?.selectedRegion;
     if (!b) return false;
-    return window.haversineDiagKm(b.north, b.south, b.east, b.west) <= (CITY_COARSE_MAX_DIAG_KM ?? 25);
+    return haversineDiagKm(b.north, b.south, b.east, b.west) <= (CITY_COARSE_MAX_DIAG_KM ?? 25);
 }
 
 /** The finished split task the Pieces and Print views use: {taskId, bodyKey}, or null (none, or downloaded). */
-function splitTask() {
+export function splitTask() {
     return _splitTask.taskId ? { taskId: _splitTask.taskId, bodyKey: _splitTask.bodyKey } : null;
 }
 
 /** Short key of the body Download would send now. */
-function splitBodyKey() {
+export function splitBodyKey() {
     return bodyHash(JSON.stringify(_splitBody()));
 }
 
@@ -563,7 +566,7 @@ function _emit(type, detail) {
     window.dispatchEvent(new CustomEvent(type, { detail }));
 }
 
-function cancelSplitForView() {
+export function cancelSplitForView() {
     _splitAbort?.abort();
 }
 
@@ -571,7 +574,7 @@ function cancelSplitForView() {
  * Split now (Pieces view): the job the Download button would start, with the same body, then the
  * pieces file shown in the viewer. Resolves to true when the pieces are on screen.
  */
-async function runSplitForView() {
+export async function runSplitForView() {
     if (!window.appState?.lastDemRequest?.dem_id) {
         showToast('Load the DEM first', 'warning');
         return false;
@@ -590,7 +593,7 @@ async function runSplitForView() {
         }
         const bodyKey = bodyHash(JSON.stringify(body));
         // A model the 3D view is building for this exact request: wait for it (cache hit).
-        const running = body.format === 'city' ? window.cityFullModelRun?.(JSON.stringify(body)) : null;
+        const running = body.format === 'city' ? cityFullModelRun(JSON.stringify(body)) : null;
         if (running) await running;
         const task_id = await _startTask(body, abort.signal);
         const st = await _pollTask(task_id, startedAt, abort.signal, (s, now) =>
@@ -599,7 +602,7 @@ async function runSplitForView() {
         const res = await fetch(`/api/export/pieces/${encodeURIComponent(task_id)}`, { signal: abort.signal });
         if (!res.ok) throw new Error(`Pieces HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();
-        const pieces = window.showPieces(buffer, st.piece_info || null);
+        const pieces = showPieces(buffer, st.piece_info || null);
         _splitTask = { taskId: task_id, bodyKey };
         _emit('pieces-loaded', { pieces, bodyKey, ms: Date.now() - startedAt });
         return true;
@@ -694,21 +697,21 @@ async function _asyncExport(format, extra = {}, fileName = null) {
 // Downloads
 // ─────────────────────────────────────────────────────────────────────────────
 
-function downloadSTL() {
+export function downloadSTL() {
     if (!window.appState?.generatedModelData) {
         showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
     _asyncExport('stl');
 }
 
-function downloadModel(format) {
+export function downloadModel(format) {
     if (!window.appState?.generatedModelData) {
         showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
     _asyncExport(format);
 }
 
-function downloadCrossSection() {
+export function downloadCrossSection() {
     if (!window.appState?.generatedModelData) {
         showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
@@ -765,7 +768,7 @@ function downloadCrossSection() {
  * Download the puzzle fit-test coupon: one two-piece joint per clearance
  * (0.2 to 0.5 mm), cut with the chosen knob shape. Needs no region.
  */
-async function downloadFitTest() {
+export async function downloadFitTest() {
     try {
         const resp = await fetch('/api/export/fit-test', {
             method: 'POST',
@@ -784,21 +787,8 @@ async function downloadFitTest() {
     }
 }
 
-window._setExportButtonsEnabled = _setExportButtonsEnabled;
-window.downloadSTL = downloadSTL;
-window.downloadModel = downloadModel;
-window.downloadCrossSection = downloadCrossSection;
-window.downloadFitTest = downloadFitTest;
-window.exportCityModel = exportCityModel;
 // The City Model export request, as exportCityModel sends it: the viewer builds the same
 // one in the background (viewer/city.js::_scheduleFullModel), so a download hits the cache.
-window.cityExportBody = () => ({ format: 'city', ..._exportParams(), ..._cityExtra() });
+export const cityExportBody = () => ({ format: 'city', ..._exportParams(), ..._cityExtra() });
 /** Resolves once the selected box's survey coverage is known (model-viewer.js rebuilds then). */
-window.citySurveyCoverageReady = () => surveyCoverageReady(window.appState?.selectedRegion, fetchSurveySources);
-window.exportPuzzle = exportPuzzle;
-window.runPreflight = runPreflight;
-window.cancelExport = cancelExport;
-window.runSplitForView = runSplitForView;
-window.cancelSplitForView = cancelSplitForView;
-window.splitBodyKey = splitBodyKey;
-window.splitTask = splitTask;
+export const citySurveyCoverageReady = () => surveyCoverageReady(window.appState?.selectedRegion, fetchSurveySources);

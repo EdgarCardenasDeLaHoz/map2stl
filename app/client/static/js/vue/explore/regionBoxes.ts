@@ -18,6 +18,7 @@ import {
 } from '../../modules/regions/region-geometry.js';
 import type { Region } from '../stores/types';
 import type { RegionsStore } from '../stores/regions';
+import { getPreloadedLayer, getEditMarkersLayer } from '../../modules/core/app-accessors.js';
 
 declare const L: any;
 
@@ -53,8 +54,8 @@ export function startRegionBoxes(map: any, store: RegionsStore): () => void {
     let extra: string | null = null;   // a hovered region drawn although it is outside the set
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const layer = () => (window as any).getPreloadedLayer?.();
-    const markers = () => (window as any).getEditMarkersLayer?.();
+    const layer = () => getPreloadedLayer();
+    const markers = () => getEditMarkersLayer();
     const sigOf = (r: Region) => `${r.north},${r.south},${r.east},${r.west}`;
 
     function stateFor(name: string): 'selected' | 'hover' | 'normal' {
