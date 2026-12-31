@@ -31,6 +31,7 @@ def fake_ee(tmp_path, monkeypatch, settings_override):
         return arr
 
     monkeypatch.setattr(sat, "_ee_download", download)
+    monkeypatch.setattr(sat, "_aws_worldcover", lambda *a, **k: None)   # no S3 HEAD: take the EE path
     return calls
 
 

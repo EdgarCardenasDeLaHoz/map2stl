@@ -141,7 +141,8 @@ def _proxy_addresses() -> set[tuple[str, int]]:
 
 #: State of the network guard. ``allowed`` is True only inside a test marked ``integration`` or
 #: ``requires_network``; ``current`` is the nodeid of the running test (None between tests).
-_NET = {"allowed": False, "current": None, "last": None, "proxies": set(), "blocked": 0}
+_NET = {"allowed": False, "current": None, "last": None, "proxies": set(), "blocked": 0,
+        "by_origin": {}}
 
 
 
@@ -155,7 +156,14 @@ def _check_address(sock, address):
         local = host in ("127.0.0.1", "::1", "localhost")
         if not local or (host, port) in _NET["proxies"]:
             _NET["blocked"] += 1
-            where = (_NET["current"] or f"outside any test (after {_NET['last']})")
+            # A thread belongs to the test that started it (``Thread.start`` hook below), however
+            # late it connects; a leaked thread is blamed on its own test, not on the running one.
+            origin = getattr(threading.current_thread(), "_origin_test", None) or _NET["current"]
+            if origin:
+                _NET["by_origin"][origin] = _NET["by_origin"].get(origin, 0) + 1
+            where = (origin or f"outside any test (after {_NET['last']})")
+            if origin and origin != _NET["current"]:
+                where += f" (leaked thread, running during {_NET['current'] or 'no test'})"
             raise NetworkBlocked(
                 f"network access to {host}:{port} in {where} (thread {threading.current_thread().name}); "
                 "stub it, join the job before the test ends, or mark the test @pytest.mark.requires_network")
@@ -175,6 +183,14 @@ def _network_guard_session():
     _NET["proxies"] = _proxy_addresses()
     real_connect = socket.socket.connect
     real_connect_ex = socket.socket.connect_ex
+    real_start = threading.Thread.start
+
+    def start(thread, *a, **k):
+        thread._origin_test = (getattr(threading.current_thread(), "_origin_test", None)
+                               or _NET["current"])
+        return real_start(thread, *a, **k)
+
+    threading.Thread.start = start
 
     def connect(sock, address):
         _check_address(sock, address)
@@ -189,6 +205,11 @@ def _network_guard_session():
         yield
     finally:
         socket.socket.connect, socket.socket.connect_ex = real_connect, real_connect_ex
+        threading.Thread.start = real_start
+        if _NET["by_origin"]:
+            import sys
+            sys.stderr.write("\nblocked network connects by originating test: "
+                             + ", ".join(f"{n} {t}" for t, n in sorted(_NET["by_origin"].items())) + "\n")
 
 
 @pytest.fixture(autouse=True)
@@ -210,9 +231,10 @@ def _block_network(request, _network_guard_session):
     try:
         yield
     finally:
-        if _NET["blocked"]:
+        own = _NET["by_origin"].get(request.node.nodeid, 0)
+        if own:
             # A warning, not a failure: it shows in the summary, also under xdist.
-            warnings.warn(f"{_NET['blocked']} blocked network connects in {request.node.nodeid}: "
+            warnings.warn(f"{own} blocked network connects in {request.node.nodeid}: "
                           "stub the fetch", stacklevel=1)
         _NET["allowed"], _NET["current"], _NET["last"] = False, None, request.node.nodeid
         os.environ.update(saved_env)
