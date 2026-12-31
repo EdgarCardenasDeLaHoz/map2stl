@@ -183,8 +183,12 @@ def browser_type_launch_args(browser_type_launch_args: dict, browser_type) -> di
     newer build sits in ms-playwright), use the installed Edge instead of erroring every test;
     ``--browser-channel`` on the command line still wins.
     """
+    # A CI runner has no GPU, so D3D11 cannot create a WebGL context and the 3D viewer logs a
+    # console error that fails the test; there, render WebGL in software (SwiftShader) instead.
+    gl = (["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+          if os.environ.get("GITHUB_ACTIONS") == "true" else ["--use-angle=d3d11"])
     args = {**browser_type_launch_args,
-            "args": [*browser_type_launch_args.get("args", []), "--use-angle=d3d11"]}
+            "args": [*browser_type_launch_args.get("args", []), *gl]}
     if (browser_type.name == "chromium" and "channel" not in args
             and not Path(browser_type.executable_path).exists()):
         args["channel"] = "msedge"
