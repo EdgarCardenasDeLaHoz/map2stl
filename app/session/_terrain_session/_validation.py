@@ -153,9 +153,9 @@ class _ValidationMixin:
         """Display current settings grouped by category."""
         for group, vals in self.settings.items():
             if not isinstance(vals, dict):
-                print(f"── {group} ── (unexpected value: {vals!r})")
+                print(f"── {group} ── (unexpected value: {vals!r})")  # noqa: T201 - settings_table prints by design
                 continue
-            print(f"── {group} ──")
+            print(f"── {group} ──")  # noqa: T201 - settings_table prints by design
             from IPython.display import display  # notebook-only; ~1 s to import
             display(pd.DataFrame(
                 {"value": {k: str(v) if isinstance(

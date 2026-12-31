@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import logging
 
-from geo2stl import copernicus_aws, idee_mdt
-from geo2stl.opentopo import OPENTOPO_DATASETS
+from geo2stl import copernicus_aws, dem_adapters, idee_mdt  # noqa: F401 (dem_adapters registers)
+from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger(__name__)
 
@@ -20,23 +20,14 @@ logger = logging.getLogger(__name__)
 # DEM source metadata: native resolution and the default source
 # ---------------------------------------------------------------------------
 
-#: Native grid of every DEM source. ``arcsec`` is the sample spacing (exact for
-#: counting samples across a bbox); ``native_resolution_m`` is its nominal ground
-#: size at the equator, for display ("~30 m"). ``local`` is whatever GeoTIFF store
+#: Native grid of every DEM source, a view of ``geo2stl.dem_registry.DEM_SOURCES`` (F-DEMSOURCES).
+#: ``arcsec`` is the sample spacing (exact for counting samples across a bbox);
+#: ``native_resolution_m`` is its nominal ground size at the equator, for display ("~30 m"). ``local`` is whatever GeoTIFF store
 #: ``config.json``'s ``ocean_root`` points at; the project's store is GEBCO 2025
 #: (15 arc-second, ~460 m), not SRTM, despite the source's historical label.
 DEM_SOURCE_INFO: dict[str, dict] = {
-    "local": {"label": "Local tile store (GEBCO 2025)", "arcsec": 15,
-              "native_resolution_m": 460},
-    "h5_local": {"label": "Local SRTM3 H5", "arcsec": 3, "native_resolution_m": 90},
-    **{demtype: {"label": info["label"], "arcsec": info["arcsec"],
-                 "native_resolution_m": info["resolution_m"]}
-       for demtype, info in OPENTOPO_DATASETS.items()},
-    idee_mdt.SOURCE_ID: {"label": idee_mdt.LABEL, "arcsec": idee_mdt.ARCSEC,
-                         "native_resolution_m": idee_mdt.RESOLUTION_M},
-    copernicus_aws.SOURCE_ID: {"label": copernicus_aws.LABEL, "arcsec": 1,
-                               "native_resolution_m": copernicus_aws.RESOLUTION_M},
-}
+    src.id: {"label": src.label, "arcsec": src.arcsec, "native_resolution_m": src.resolution_m}
+    for src in DEM_SOURCES.values()}
 
 
 def native_resolution_m(source: str) -> float | None:
@@ -92,10 +83,11 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
     }
 
 
-#: Regional ground models: each a module with SOURCE_ID, RESOLUTION_M and
-#: covers_whole_box(north, south, east, west) (data for the whole box, not just its centre). Where one covers a region it beats every global DEM
+#: Regional ground models, a view of the registry's ``regional`` sources: each a module with
+#: SOURCE_ID, RESOLUTION_M and covers_whole_box(north, south, east, west) (data for the whole
+#: box, not just its centre). Where one covers a region it beats every global DEM
 #: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
-REGIONAL_SOURCES: tuple = (idee_mdt,)
+REGIONAL_SOURCES: tuple = tuple(src.module for src in DEM_SOURCES.values() if src.regional)
 #: Typical error of the global models (SRTMGL1, Copernicus 30 m) against lidar ground: p90 over
 #: 14 Spanish towns, 4.5-12 m, median 8 m, and it hardly falls with coarser pixels (building and
 #: tree tops, not resolution; docs/plans/README.md, 2026-12-23).
@@ -114,30 +106,30 @@ def regional_dem_source(north: float, south: float, east: float, west: float,
     would show in a *model_height_mm* print of the box's relief; else None. When the relief
     cannot be read, the regional model is used (never worse, only a download)."""
     height = float(model_height_mm or DEFAULT_MODEL_HEIGHT_MM)
-    for mod in sorted(REGIONAL_SOURCES, key=lambda m: m.RESOLUTION_M):
-        if not mod.covers_whole_box(north, south, east, west):
+    for src in sorted((s for s in DEM_SOURCES.values() if s.regional),
+                      key=lambda s: s.resolution_m):
+        if not src.covers_whole_box(north, south, east, west):
             continue
         try:
-            relief = mod.relief_m(north, south, east, west)
+            relief = src.relief_m(north, south, east, west)
         except Exception as exc:  # noqa: BLE001 - offline or refused: keep the better model
-            logger.warning("Relief of %s unknown (%s); using it anyway", mod.SOURCE_ID, exc)
-            return mod.SOURCE_ID
+            logger.warning("Relief of %s unknown (%s); using it anyway", src.id, exc)
+            return src.id
         if relief > 0 and GLOBAL_ERROR_M * height / relief < PRINT_LAYER_MM:
             return None
-        return mod.SOURCE_ID
+        return src.id
     return None
 
 
 def default_dem_source(api_key_configured: bool,
-                       h5_available: bool | None = None,
                        bbox=None, model_height_mm: float | None = None) -> str:
     """The DEM source a new region starts with: the best one available for its box.
 
     A regional lidar ground model that covers *bbox* (``(north, south, east, west)`` or a
     dict) comes first, where the global models' error would show in a *model_height_mm*
-    print (:func:`regional_dem_source`); then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
-    configured; without one, Copernicus DEM from AWS Open Data (``COP_AWS``: global, free, no
-    key, needs only the network). *h5_available* is kept for old callers and no longer read.
+    print (:func:`regional_dem_source`); then the usable global source with the lowest
+    ``default_rank``: SRTM 30 m (``SRTMGL1``) when an OpenTopography key is configured, else
+    Copernicus DEM from AWS Open Data (``COP_AWS``: global, free, no key, needs only the network).
     """
     if bbox is not None:
         if isinstance(bbox, dict):
@@ -145,8 +137,12 @@ def default_dem_source(api_key_configured: bool,
         regional = regional_dem_source(*bbox, model_height_mm=model_height_mm)
         if regional:
             return regional
-    if api_key_configured:
-        return "SRTMGL1"
+    ranked = sorted((s for s in DEM_SOURCES.values()
+                     if not s.regional and s.default_rank is not None),
+                    key=lambda s: s.default_rank)
+    for src in ranked:
+        if api_key_configured or not src.needs_key:
+            return src.id
     return copernicus_aws.SOURCE_ID
 
 

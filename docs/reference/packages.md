@@ -71,6 +71,11 @@ flowchart TD
   | 4 | geo2stl does not import city2stl | forbidden |
   | 5 | numpy2stl does not import app, city2stl, geo2stl, skyline, photo_label | forbidden |
   | 6 | tools do not import `app.server` or `app.client` | forbidden |
+- **Library and app code log; only CLIs print.** Modules use `logger = logging.getLogger(__name__)`.
+  `print` is allowed in CLI `main()`s, scripts (`tools/`, `scripts/`, `city2stl/registration/scripts/`),
+  tests, and the SDK display methods marked `# noqa: T201` (`viz.plot_data`, `verify`,
+  `settings_table`). Ruff rule `T20` enforces it (`ruff.toml` per-file ignores); `skyline/` and
+  `photo_label/` keep their prints until their own passes.
 - **Metres per degree are defined once**, in `geo2stl/geo.py::M_PER_DEG_LAT` and
   `geo2stl/geo.py::m_per_deg_lon`.
   - Why → [architecture.md](../decisions/architecture.md), "Metres per degree are defined once,

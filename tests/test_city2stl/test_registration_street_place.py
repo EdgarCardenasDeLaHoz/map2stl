@@ -809,3 +809,18 @@ def test_map_terrain_wide_flips_the_h5_dem_to_row_zero_south_and_caches(monkeypa
     assert calls == ["strm_data.h5"]
     monkeypatch.setattr(geodem, "fetch_h5_dem", lambda *a, **k: pytest.fail("not cached"))
     np.testing.assert_array_equal(sp.map_terrain_wide(BBOX, 6), out)
+
+
+def test_terrain_tile_cop30_fallback_logs_a_warning_not_a_print(monkeypatch, caplog, capsys):
+    import geo2stl.dem as geodem
+    monkeypatch.setattr("geo2stl.cache.write_array_cache", lambda *a, **k: None)
+
+    def no_cop(*a):
+        raise OSError("no key")
+    monkeypatch.setattr(geodem, "fetch_opentopo_dem", no_cop)
+    monkeypatch.setattr(geodem, "fetch_h5_dem",
+                        lambda n, s, e, w, h5_file=None: np.ones((3, 3), np.float32))
+    sp._terrain_tile(41.0, -76.0)
+    assert any(r.levelname == "WARNING" and "COP30 unavailable" in r.getMessage()
+               and "OSError" in r.getMessage() for r in caplog.records)
+    assert capsys.readouterr().out == ""

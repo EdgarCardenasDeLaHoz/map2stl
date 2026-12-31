@@ -70,6 +70,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 import multiprocessing as mp
 import pathlib
@@ -82,6 +83,8 @@ from city2stl.registration import align_paths as _paths
 from city2stl.registration import osm_model
 from city2stl.registration import osm_water as locate
 from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
+
+logger = logging.getLogger(__name__)
 
 # Caches stay where the align tool has always written them (align_paths).
 CACHE = _paths.STREET_CACHE
@@ -691,8 +694,8 @@ def _terrain_tile(lat, lon):
         dem = geodem.fetch_opentopo_dem(n, s, e, w, "COP30", None, 512)
         source = "COP30"
     except Exception as exc:
-        print(f"COP30 unavailable ({type(exc).__name__}: {str(exc)[:120]}); using local SRTM",
-              flush=True)
+        logger.warning("COP30 unavailable (%s: %s); using local SRTM",
+                       type(exc).__name__, str(exc)[:120])
         dem = geodem.fetch_h5_dem(n, s, e, w, h5_file=_paths.H5_ROOT / "strm_data.h5")
         source = "SRTM-h5"
     dem = np.asarray(dem, np.float32)

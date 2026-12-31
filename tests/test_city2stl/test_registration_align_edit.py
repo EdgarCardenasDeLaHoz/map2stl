@@ -504,3 +504,20 @@ def test_score_rejects_a_bad_matrix(env):
     _write_pack(env["data"])
     with pytest.raises(ValueError, match="2x3"):
         ae.api_score({"slug": SLUG, "matrix": [1, 0, 0]})
+
+
+def test_refetch_failures_log_warnings_not_prints(env, fakes, monkeypatch, caplog, capsys):
+    import city2stl.osm_raster as osm_raster
+    import geo2stl.sat2stl as sat2stl
+
+    def boom(*a, **k):
+        raise RuntimeError("down")
+    monkeypatch.setattr(osm_raster, "get_osm_semantic_masks", boom)
+    monkeypatch.setattr(sat2stl, "fetch_satellite_tiles", boom)
+    _write_pack(env["data"])
+    r = ae.api_refetch({"slug": SLUG, "matrix": IDENTITY, "resolution": 32})
+    assert r["ok"]
+    msgs = [x.getMessage() for x in caplog.records if x.levelname == "WARNING"]
+    assert any("water mask failed" in m for m in msgs)
+    assert any("satellite failed" in m for m in msgs)
+    assert capsys.readouterr().out == ""

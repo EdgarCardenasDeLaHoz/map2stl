@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import math
 import os
 import re
@@ -23,6 +24,8 @@ from numpy2stl.registration.align.transform import apply_transform
 
 from city2stl.registration.align_paths import data_dir, ground_truth_dir
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, bbox_size_m
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------
 # raster helpers
@@ -378,13 +381,13 @@ def api_refetch(body: dict) -> dict:
         sem = get_osm_semantic_masks((N, S, E, W), resolution=resolution)
         water = (np.asarray(sem["water"], dtype=bool) * 255).astype(np.uint8)
     except Exception as exc:  # semantic masks are optional
-        print(f"[refetch] water mask failed: {exc}", flush=True)
+        logger.warning("refetch: water mask failed: %s", exc)
         water = np.zeros_like(osm_u8)
 
     try:
         sat = fetch_sat((N, S, E, W), osm_u8.shape[:2])
     except Exception as exc:
-        print(f"[refetch] satellite failed: {exc}", flush=True)
+        logger.warning("refetch: satellite failed: %s", exc)
         sat = np.zeros((*osm_u8.shape[:2], 3), dtype=np.uint8)
 
     # OSM px -> STL px scale that makes the new raster line up with the STL frame

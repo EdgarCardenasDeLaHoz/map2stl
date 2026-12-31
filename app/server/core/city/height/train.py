@@ -25,7 +25,8 @@ from city2stl.height.train import TrainConfig, train
 logger = logging.getLogger(__name__)
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    """Collect tiles and train the height U-Net (the ``python -m`` entry point)."""
     import argparse
 
     ap = argparse.ArgumentParser(description="Train U-Net height predictor")
@@ -40,7 +41,7 @@ if __name__ == "__main__":
         default=Path(__file__).resolve().parents[6] / "models" / "height_unet.pt"
     )
     ap.add_argument("--tiles-per-city", type=int, default=100)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     logging.basicConfig(
         level=logging.INFO,
@@ -66,3 +67,7 @@ if __name__ == "__main__":
         f"Training complete.  Best val loss: {result['best_val_loss']:.4f}  "
         f"Checkpoint: {result['checkpoint']}"
     )
+
+
+if __name__ == "__main__":
+    main()

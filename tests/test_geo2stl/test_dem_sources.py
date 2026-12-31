@@ -34,11 +34,11 @@ class TestDemSampling:
 
 class TestDefaultSource:
     def test_srtm30_with_a_key(self):
-        assert dem.default_dem_source(True, h5_available=False) == "SRTMGL1"
+        assert dem.default_dem_source(True) == "SRTMGL1"
 
     def test_copernicus_aws_without_a_key(self):
-        assert dem.default_dem_source(False, h5_available=True) == "COP_AWS"
-        assert dem.default_dem_source(False, h5_available=False) == "COP_AWS"
+        assert dem.default_dem_source(False) == "COP_AWS"
+        assert dem.default_dem_source(False) == "COP_AWS"
 
 
 class TestEndpoints:

@@ -84,4 +84,4 @@ def plot_data(im, name=None, bbox=None, colormap="terrain", close=False):
     plt.title(f"{'Elevation distribution' if name is None else name}")
     plt.tight_layout()
 
-    print(f"shape={im.shape}  min={im.min():.1f}  max={im.max():.1f}")
+    print(f"shape={im.shape}  min={im.min():.1f}  max={im.max():.1f}")  # noqa: T201 - notebook display helper
