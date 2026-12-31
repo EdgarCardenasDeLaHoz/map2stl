@@ -13,6 +13,7 @@ import { clearAllLayerBuffers } from '../layers/stacked-layers.js';
 import { _scheduleRebuild } from '../export/model-viewer.js';
 import { renderDEMCanvas } from '../dem/dem-main.js';
 import { CITY_MAX_DIAG_KM } from './constants.js';
+import { EV, events } from './events.js';
 
 // tests/e2e/test_region_workflows.py, test_workflow_paths.py, test_mesh_import.py
 window.getCoordinatesData = () => window.appState.coordinatesData;
@@ -32,3 +33,7 @@ window._modelViewerAutoRebuild = _scheduleRebuild;
 window.renderDEMCanvas = renderDEMCanvas;
 // tests/e2e/test_ui_correctness.py (city size gate reads the shared constant)
 window.CITY_MAX_DIAG_KM = CITY_MAX_DIAG_KM;
+// tests/e2e/test_interactions.py (layer rail drives the map): how many times the stacked layers
+// were told to redraw. Read-only counter; the rail's emit must raise it.
+window.__stackedUpdateCount = 0;
+events.on(EV.STACKED_UPDATE, () => { window.__stackedUpdateCount += 1; });

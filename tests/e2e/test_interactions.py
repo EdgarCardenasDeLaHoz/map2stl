@@ -207,3 +207,71 @@ def test_combined_view_resamples_mismatched_water_mask(strict_page, live_server_
     assert result["w"] == dem_w and result["h"] == dem_h, (
         f"combined canvas should match DEM's own grid ({dem_h}x{dem_w}), got {result}"
     )
+
+
+_STACK_ALPHA = """() => {
+  const c = document.getElementById('stackViewCanvas');
+  if (!c || !c.width) return -1;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i]) n++;
+  return n;
+}"""
+
+
+def test_layer_rail_drives_the_map(strict_page, live_server_url_testmode):
+    """The Edit page's layer rail changes the rendered stack and emits STACKED_UPDATE.
+
+    - The Terrain eye hides/shows its picture: #stackViewCanvas goes blank, then paints again.
+    - Alt+Up/Down reorders the rows (rail order in the DOM).
+    - The rail's "icons only" and "hide" buttons emit STACKED_UPDATE (the map re-measures):
+      the emit counter (test-hooks.js) must rise. This fails if the emit is a dead call such as
+      `window.events?.emit(window.EV?.STACKED_UPDATE)` (window.events/EV no longer exist).
+    """
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_export_pipeline import _select_region_and_load_dem
+
+    page = strict_page
+    _select_region_and_load_dem(page, live_server_url_testmode)
+    panel = page.locator("#editLayersPanel")
+    panel.wait_for(state="visible", timeout=10_000)
+    page.wait_for_function(f"() => ({_STACK_ALPHA})() > 0", timeout=10_000)
+
+    # Eye: hide Terrain -> blank stack; show -> painted again.
+    eye = panel.locator('.el-row[data-layer="terrain"] .el-eye')
+    eye.click()
+    assert eye.get_attribute("aria-pressed") == "false"
+    page.wait_for_function(f"() => ({_STACK_ALPHA})() === 0", timeout=5_000)
+    eye.click()
+    assert eye.get_attribute("aria-pressed") == "true"
+    page.wait_for_function(f"() => ({_STACK_ALPHA})() > 0", timeout=5_000)
+
+    # Reorder: Alt+ArrowUp on the last layer row moves it up one place.
+    def order() -> list[str]:
+        return page.eval_on_selector_all(
+            "#editLayersPanel .el-row", "els => els.map(e => e.dataset.layer)")
+
+    before = order()
+    layers = [i for i in before if i != "canvas"]
+    row = panel.locator(f'.el-row[data-layer="{layers[-1]}"]')
+    row.focus()
+    row.press("Alt+ArrowUp")
+    page.wait_for_function(
+        "(b) => [...document.querySelectorAll('#editLayersPanel .el-row')]"
+        ".map(e => e.dataset.layer).join() !== b",
+        arg=",".join(before), timeout=5_000)
+    after = order()
+    assert after != before and after.index(layers[-1]) == before.index(layers[-1]) - 1
+
+    # Emit: the rail's own buttons tell the stack to redraw.
+    count = lambda: page.evaluate("() => window.__stackedUpdateCount")  # noqa: E731
+    n0 = count()
+    page.locator("#layersCompactBtn").click()
+    page.wait_for_function("(n) => window.__stackedUpdateCount > n", arg=n0, timeout=5_000)
+    n1 = count()
+    page.locator("#layersCompactBtn").click()
+    page.wait_for_function("(n) => window.__stackedUpdateCount > n", arg=n1, timeout=5_000)
+    n2 = count()
+    page.locator("#layersHideBtn").click()
+    page.wait_for_function("(n) => window.__stackedUpdateCount > n", arg=n2, timeout=5_000)
