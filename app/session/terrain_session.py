@@ -43,11 +43,11 @@ from ._terrain_session._constants import (  # noqa: F401
     _ESA_CLASS_LABELS,
     _KNOWN_COLORMAPS,
     _MAP2STL_DIR,
-    _VALID_DEM_SOURCES,
     _VALID_PROJECTIONS,
     _VENV_PYTHON,
     CITY_LAYERS,
     default_settings,
+    valid_dem_sources,
 )
 from ._terrain_session._export import _ExportMixin
 from ._terrain_session._fetch import _FetchMixin

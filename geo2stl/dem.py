@@ -17,7 +17,7 @@ Covers elevation data only:
   - upsample_dem            â€” cv2 upscale to display resolution
   - make_dem_payload        â€” build standard DEM JSON response dict
   - compute_raw_dem         â€” unprocessed DEM array (call via run_in_executor)
-  - DEM_SOURCE_INFO / dem_sampling / default_dem_source — native resolution per
+  - native_resolution_m / dem_sampling / default_dem_source — native resolution per
     source, real samples across a bbox vs the returned grid, the default source
 
 Satellite and water-mask imagery lives in geo2stl/sat.py.
@@ -60,10 +60,8 @@ from geo2stl.dem_registry import DEM_SOURCES, get_dem_source
 from geo2stl.dem_sources import (  # noqa: F401 (re-exports)
     _LAYER_SOURCES,
     DEFAULT_MODEL_HEIGHT_MM,
-    DEM_SOURCE_INFO,
     GLOBAL_ERROR_M,
     PRINT_LAYER_MM,
-    REGIONAL_SOURCES,
     default_dem_source,
     dem_sampling,
     is_shared_grid_source,

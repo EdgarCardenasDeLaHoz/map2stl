@@ -11,7 +11,6 @@ from app.server.config import (
     H5_SRTM_AVAILABLE as _H5_SRTM_AVAILABLE,
 )
 from app.server.config import (
-    OPENTOPO_DATASETS,
     TEST_MODE,
 )
 from app.server.core.dem import tile_store
@@ -40,11 +39,8 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
-from geo2stl import copernicus_aws, idee_mdt
 from geo2stl import opentopo as _opentopo
-from geo2stl.dem import (
-    DEM_SOURCE_INFO,
-)
+from geo2stl.dem_registry import DEM_SOURCES
 from geo2stl.geo import bbox_size_m
 from geo2stl.projections import (
     project_grid as _project_grid,
@@ -477,41 +473,23 @@ async def get_terrain_sources():
     # empty or missing folder the fetch quietly returns zeros and exports a flat
     # slab, so reporting it as ready is worse than reporting nothing at all.
     local_status = tile_store.status()
-    # resolution_m is kept for older clients; native_resolution_m comes from
-    # geo2stl.dem.DEM_SOURCE_INFO, the table the DEM response's sampling uses.
-    sources = [
-        {"id": "local", "label": "Local SRTM Tiles", "provider": "local",
-         "resolution_m": DEM_SOURCE_INFO["local"]["native_resolution_m"],
-         "native_resolution_m": DEM_SOURCE_INFO["local"]["native_resolution_m"],
-         "requires_api_key": False,
-         "available": local_status["available"], "note": local_status["note"]},
-        {"id": "h5_local", "label": "Local SRTM H5 (City-scale, ~90m)",
-         "provider": "local_h5", "resolution_m": 90,
-         "native_resolution_m": DEM_SOURCE_INFO["h5_local"]["native_resolution_m"],
-         "requires_api_key": False, "available": _H5_SRTM_AVAILABLE,
-         "note": "High-fidelity SRTM3 from local strm_data.h5 — best for regions < 15 km."},
-    ]
+    # One row per registered source (geo2stl.dem_registry.DEM_SOURCES). resolution_m is kept
+    # for older clients; native_resolution_m is the figure the DEM response's sampling uses.
+    sources = []
+    for src in DEM_SOURCES.values():
+        ok, note = src.available()
+        if src.id == "local":
+            ok, note = local_status["available"], local_status["note"]
+        row = {
+            "id": src.id, "label": src.label, "provider": src.provider,
+            "resolution_m": src.resolution_m, "native_resolution_m": src.resolution_m,
+            "requires_api_key": src.needs_key, "available": ok, "note": note,
+        }
+        extents = src.coverage(None).extents
+        if extents:
+            row["coverage"] = [list(e) for e in extents]
+        sources.append(row)
     has_key = bool(_opentopo.get_api_key())
-    sources.append({
-        "id": copernicus_aws.SOURCE_ID, "label": copernicus_aws.LABEL,
-        "provider": "AWS Open Data", "resolution_m": copernicus_aws.RESOLUTION_M,
-        "native_resolution_m": DEM_SOURCE_INFO[copernicus_aws.SOURCE_ID]["native_resolution_m"],
-        "requires_api_key": False, "available": True, "note": copernicus_aws.NOTE,
-    })
-    for demtype, info in OPENTOPO_DATASETS.items():
-        sources.append({
-            "id": demtype, "label": info["label"], "provider": "OpenTopography",
-            "resolution_m": info["resolution_m"],
-            "native_resolution_m": DEM_SOURCE_INFO[demtype]["native_resolution_m"],
-            "requires_api_key": True, "available": has_key,
-        })
-    sources.append({
-        "id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL, "provider": "IDEE",
-        "resolution_m": idee_mdt.RESOLUTION_M,
-        "native_resolution_m": DEM_SOURCE_INFO[idee_mdt.SOURCE_ID]["native_resolution_m"],
-        "requires_api_key": False, "available": True, "note": idee_mdt.NOTE,
-        "coverage": [list(e) for e in idee_mdt.EXTENTS],
-    })
     return JSONResponse(content={
         "sources": sources,
         "default_source": region_defaults()["dem"]["dem_source"],

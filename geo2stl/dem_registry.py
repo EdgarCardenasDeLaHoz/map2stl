@@ -48,8 +48,7 @@ class DemSource(Protocol):
     shared_base: bool            # served through shared_base_grid
     default_rank: int | None     # lower wins the default choice; None = never the default
     # A regional source also has ``covers_whole_box(n, s, e, w) -> bool`` and
-    # ``relief_m(n, s, e, w) -> float`` (the default choice reads them), and, until the
-    # ``REGIONAL_SOURCES`` view is retired (step 5), ``module``.
+    # ``relief_m(n, s, e, w) -> float`` (the default choice reads them).
 
     def coverage(self, bbox) -> Coverage: ...
 

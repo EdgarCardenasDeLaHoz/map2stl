@@ -113,7 +113,7 @@ Paths in this part are relative to `map2stl/`.
 
 | I want to... | Start here |
 |---|---|
-| Add a DEM source or option | `geo2stl/dem.py`, `geo2stl/dem_sources.py` (metadata, registry), `geo2stl/dem_h5.py` (SRTM HDF5 store), `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
+| Add a DEM source or option (one adapter file + one `CacheSpec` row: [packages.md](reference/packages.md#adding-a-dem-source)) | `geo2stl/dem_registry.py::DEM_SOURCES` (registry), `geo2stl/dem_adapters/` (one adapter per source), `geo2stl/dem.py`, `geo2stl/dem_sources.py` (default choice, sampling), `geo2stl/dem_h5.py` (SRTM HDF5 store), `app/server/routers/_terrain/dem.py`, `app/client/static/js/modules/dem/dem-main.js` |
 | Keyless global DEM (Copernicus 30/90 m from AWS, `COP_AWS`), the no-key default | `geo2stl/copernicus_aws.py::fetch_copernicus_aws` (tiles, bucket choice, cache); routing and huge-box fallback in `geo2stl/dem.py::_fetch_copernicus_aws`; default in `geo2stl/dem_sources.py::default_dem_source`; client source choice `app/client/static/js/modules/dem/dem-source.js::selectedDemSource` (no hard-coded fallback; the server defaults and validates `dem_source`) |
 | Spain lidar ground DEM (IDEE MDT 5 m, `IDEE_MDT`) and the best-source default | `geo2stl/idee_mdt.py::fetch_idee_mdt` (coverage choice, whole-metre smoothing, Spain-only checks); default in `geo2stl/dem_sources.py::regional_dem_source`; hint in `_terrain/dem.py::_source_resolution` |
 | Change a city layer's geometry in the print | `city2stl/citymodel/geometry.py::feature_polygons`, `city2stl/citymodel/build.py::build_layer` |

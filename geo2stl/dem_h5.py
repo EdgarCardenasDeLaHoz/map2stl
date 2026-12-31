@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from geo2stl.dem_sources import DEM_SOURCE_INFO
+from geo2stl.dem_registry import get_dem_source
 from geo2stl.opentopo import fetch_opentopo_dem
 from geo2stl.projections import fit_grid
 
@@ -84,7 +84,7 @@ def _h5_fill_source(north, south, east, west, shape, api_key):
             g = _dem.fetch_local_dem(north, south, east, west, max(shape), depth_scale=1.0,
                                 water_scale=0.0, subtract_water=False)
             return (fit_grid(np.asarray(g, dtype=np.float32), shape),
-                    DEM_SOURCE_INFO["local"]["label"])
+                    get_dem_source("local").label)
         except Exception as exc:  # noqa: BLE001 - try the next source
             reasons.append(f"local tile store: {exc}")
     else:
@@ -102,7 +102,7 @@ def _h5_fill_source(north, south, east, west, shape, api_key):
                                    api_key=api_key, dim=max(shape))
             _FALLBACK_FAILED.pop(memo, None)
             return (fit_grid(np.asarray(g, dtype=np.float32), shape),
-                    DEM_SOURCE_INFO[demtype]["label"])
+                    get_dem_source(demtype).label)
         except Exception as exc:  # noqa: BLE001 - reported to the user below
             _FALLBACK_FAILED[memo] = time.monotonic()
             reasons.append(f"OpenTopography {demtype}: {exc}")

@@ -20,20 +20,17 @@ logger = logging.getLogger(__name__)
 # DEM source metadata: native resolution and the default source
 # ---------------------------------------------------------------------------
 
-#: Native grid of every DEM source, a view of ``geo2stl.dem_registry.DEM_SOURCES`` (F-DEMSOURCES).
-#: ``arcsec`` is the sample spacing (exact for counting samples across a bbox);
-#: ``native_resolution_m`` is its nominal ground size at the equator, for display ("~30 m"). ``local`` is whatever GeoTIFF store
-#: ``config.json``'s ``ocean_root`` points at; the project's store is GEBCO 2025
-#: (15 arc-second, ~460 m), not SRTM, despite the source's historical label.
-DEM_SOURCE_INFO: dict[str, dict] = {
-    src.id: {"label": src.label, "arcsec": src.arcsec, "native_resolution_m": src.resolution_m}
-    for src in DEM_SOURCES.values()}
+# The native grid of every DEM source lives on its ``geo2stl.dem_registry.DEM_SOURCES`` entry:
+# ``arcsec`` is the sample spacing (exact for counting samples across a bbox);
+# ``resolution_m`` its nominal ground size at the equator, for display ("~30 m"). ``local`` is
+# whatever GeoTIFF store ``config.json``'s ``ocean_root`` points at; the project's store is
+# GEBCO 2025 (15 arc-second, ~460 m), not SRTM, despite the source's historical label.
 
 
 def native_resolution_m(source: str) -> float | None:
     """Nominal native ground resolution of *source* in metres (None if unknown)."""
-    info = DEM_SOURCE_INFO.get(source)
-    return float(info["native_resolution_m"]) if info else None
+    src = DEM_SOURCES.get(source)
+    return float(src.resolution_m) if src else None
 
 
 def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
@@ -48,9 +45,10 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
         bbox: ``(north, south, east, west)`` or a dict with those keys.
         grid_shape: ``(rows, cols)`` of the array actually returned.
     """
-    info = DEM_SOURCE_INFO.get(source)
-    if info is None:
+    src = DEM_SOURCES.get(source)
+    if src is None:
         return None
+    info = {"arcsec": src.arcsec, "native_resolution_m": src.resolution_m}
     if isinstance(bbox, dict):
         north, south, east, west = bbox["north"], bbox["south"], bbox["east"], bbox["west"]
     else:
@@ -83,11 +81,10 @@ def dem_sampling(source: str, bbox, grid_shape) -> dict | None:
     }
 
 
-#: Regional ground models, a view of the registry's ``regional`` sources: each a module with
-#: SOURCE_ID, RESOLUTION_M and covers_whole_box(north, south, east, west) (data for the whole
-#: box, not just its centre). Where one covers a region it beats every global DEM
-#: (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
-REGIONAL_SOURCES: tuple = tuple(src.module for src in DEM_SOURCES.values() if src.regional)
+# Regional ground models are the registry's ``regional`` sources, each with
+# covers_whole_box(north, south, east, west) (data for the whole box, not just its centre).
+# Where one covers a region it beats every global DEM
+# (Spain: IDEE MDT 5 m, ground error on the Alhambra 0.5 m vs SRTM's 3.2 m, 2026-12-23).
 #: Typical error of the global models (SRTMGL1, Copernicus 30 m) against lidar ground: p90 over
 #: 14 Spanish towns, 4.5-12 m, median 8 m, and it hardly falls with coarser pixels (building and
 #: tree tops, not resolution; docs/plans/README.md, 2026-12-23).

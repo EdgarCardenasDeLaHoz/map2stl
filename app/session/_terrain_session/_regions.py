@@ -9,6 +9,7 @@ import pandas as pd
 
 from ._constants import (
     default_settings,
+    valid_dem_sources,
 )
 
 if TYPE_CHECKING:
@@ -96,6 +97,15 @@ class _RegionsMixin:
                         if api_key in self.settings[group]:
                             self.settings[group][api_key] = val
                             break
+
+        self.dem_source_note = None
+        stale = self.settings["dem"].get("dem_source")
+        if stale and stale not in valid_dem_sources():
+            default = default_settings(self._base)["dem"]["dem_source"]
+            self.settings["dem"]["dem_source"] = default
+            self.dem_source_note = (
+                f"The saved DEM source {stale!r} no longer exists; using {default} instead.")
+            logger.warning(f"Region '{name}': {self.dem_source_note}")
 
         logger.info(f"Region : {name}")
         logger.info(f"BBox   : {self.bbox}")

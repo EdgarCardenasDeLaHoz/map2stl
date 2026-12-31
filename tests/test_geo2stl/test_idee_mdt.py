@@ -122,8 +122,7 @@ def test_all_zero_box_is_refused(tmp_path, monkeypatch):
 
 
 def test_source_tables():
-    info = dem.DEM_SOURCE_INFO["IDEE_MDT"]
-    assert info["native_resolution_m"] == 5
+    assert dem.native_resolution_m("IDEE_MDT") == 5
     s = dem.dem_sampling("IDEE_MDT", GRANADA, (400, 695))
     assert 350 < s["native_samples"][0] < 450
 

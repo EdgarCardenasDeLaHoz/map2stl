@@ -15,6 +15,7 @@ import sqlite3
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.defaults import region_defaults
 from app.server.core.city.landmarks import (
     delete_region_override,
     load_region_overrides,
@@ -31,6 +32,7 @@ from app.server.core.storage.region_tags import (
 )
 from app.server.core.validation import model_to_dict
 from city2stl.landmarks import LandmarkError, load_parts_files
+from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["regions"])
@@ -391,6 +393,19 @@ async def delete_region(name: str):
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
+def _replace_stale_dem_source(settings: dict) -> str | None:
+    """Swap a stored ``dem_source`` that is no longer registered for the default source, in
+    *settings* (the response only; the stored value stays until the user saves). Returns a
+    note naming the replaced id, or None."""
+    group = settings.get("dem") if isinstance(settings.get("dem"), dict) else settings
+    stale = group.get("dem_source")
+    if not stale or stale in DEM_SOURCES:
+        return None
+    default = region_defaults()["dem"]["dem_source"]
+    group["dem_source"] = default
+    return f"The saved DEM source {stale!r} no longer exists; using {default} instead."
+
+
 @router.get("/api/regions/{name}/settings")
 async def get_region_settings(name: str):
     """Fetch saved panel settings for a region. Returns empty settings if none saved yet."""
@@ -404,7 +419,11 @@ async def get_region_settings(name: str):
         if row is None:
             return JSONResponse(content={"name": name, "settings": {}})
         settings = json.loads(row["settings_json"] or "{}")
-        return JSONResponse(content={"name": name, "settings": settings})
+        content = {"name": name, "settings": settings}
+        note = _replace_stale_dem_source(settings)
+        if note:
+            content["note"] = note
+        return JSONResponse(content=content)
     except Exception as e:
         logger.error(f"Error fetching region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)

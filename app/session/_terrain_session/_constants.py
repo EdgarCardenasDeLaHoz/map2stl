@@ -6,6 +6,8 @@ import logging
 from pathlib import Path
 
 from app.defaults import region_defaults
+from geo2stl import dem_sources  # noqa: F401  (importing it registers the built-in DEM sources)
+from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -58,11 +60,13 @@ _VALID_PROJECTIONS = frozenset({
     "none", "cosine", "mercator", "equal_area",
     "equidistant", "lambert", "sinusoidal", "miller", "gall", "laea", "lcc",
 })
-_VALID_DEM_SOURCES = frozenset({
-    "local", "h5_local",
-    "SRTMGL1", "SRTMGL3", "AW3D30", "COP30", "COP90", "SRTM15Plus",
-    "IDEE_MDT", "COP_AWS",
-})
+
+
+def valid_dem_sources() -> frozenset:
+    """Every registered DEM source id, read live so a source registered after import counts."""
+    return frozenset(DEM_SOURCES)
+
+
 _KNOWN_COLORMAPS = frozenset({
     "terrain", "viridis", "plasma", "magma", "inferno",
     "cividis", "gray", "ocean", "hot", "RdBu",

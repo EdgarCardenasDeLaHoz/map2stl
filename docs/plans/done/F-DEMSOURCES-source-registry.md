@@ -1,6 +1,6 @@
 # F-DEMSOURCES — One registry for DEM sources
 
-_Proposed 2026-12-30 from the design comparison. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the design comparison. Status: done 2026-12-31._
 
 Scope: DEM sources are dispatched by string in `geo2stl/dem.py::fetch_dem` and `::fetch_layer_data`, and described in three hand-written lists (the metadata dict, the `/api/terrain/sources` route, the diagnostics route), while building-height providers already have a registry. This plan adds a `DemSource` protocol and one registry that the fetch, the default choice, the sources route and diagnostics all read, with one adapter per source moved out of `dem.py`.
 

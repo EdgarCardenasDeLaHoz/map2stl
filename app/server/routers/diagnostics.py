@@ -18,8 +18,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.server.core.dem import tile_store
-from geo2stl import copernicus_aws, idee_mdt
-from geo2stl.dem import DEM_SOURCE_INFO
+from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["diagnostics"])
@@ -64,29 +63,16 @@ def _auth_summary() -> dict:
 
 def _dem_sources() -> dict:
     """Which DEM sources are usable right now."""
-    has_key = _auth_summary()["opentopo_key"]
-    try:
-        from app.server.config import H5_SRTM_FILE  # lazy: optional app.server.config
-        h5_ok = bool(H5_SRTM_FILE and Path(H5_SRTM_FILE).exists())
-    except Exception:
-        h5_ok = False
     local = tile_store.status()
-    return {
-        "local": {"label": "Local SRTM Tiles", "available": local["available"],
-                  "note": local["note"] if not local["available"] else
-                  f"{local['note']}. Coverage is limited; large/continent-scale boxes may be empty."},
-        "h5_local": {"label": "Local SRTM H5 (~90m)", "available": h5_ok},
-        "opentopo": {"label": "OpenTopography (SRTM/COP/ALOS)", "available": has_key,
-                     "note": None if has_key else "Add an API key in the Keys panel to enable."},
-        # Keyless sources, labelled from geo2stl.dem.DEM_SOURCE_INFO (the table the
-        # /api/terrain/sources list is built on), so a new source cannot be left out here.
-        copernicus_aws.SOURCE_ID: {
-            "label": DEM_SOURCE_INFO[copernicus_aws.SOURCE_ID]["label"],
-            "available": True, "note": copernicus_aws.NOTE},
-        idee_mdt.SOURCE_ID: {
-            "label": DEM_SOURCE_INFO[idee_mdt.SOURCE_ID]["label"],
-            "available": True, "note": idee_mdt.NOTE},
-    }
+    out = {}
+    for src in DEM_SOURCES.values():
+        ok, note = src.available()
+        if src.id == "local":
+            ok = local["available"]
+            note = local["note"] if not ok else (
+                f"{local['note']}. Coverage is limited; large/continent-scale boxes may be empty.")
+        out[src.id] = {"label": src.label, "available": ok, "note": note}
+    return out
 
 
 def _coverage_probe(request: Request) -> dict | None:
