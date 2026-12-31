@@ -18,7 +18,7 @@ import torch.nn.functional as F
 _TORCH_AVAILABLE = True
 
 
-def _require_torch():
+def require_torch():
     if not _TORCH_AVAILABLE:
         raise ImportError(
             "PyTorch is required for model definitions. "
@@ -30,7 +30,7 @@ def _require_torch():
 # MobileNetV3 feature extractor
 # ---------------------------------------------------------------------------
 
-def _build_mobilenet_backbone(
+def build_mobilenet_backbone(
     pretrained: bool = True,
     freeze_bn: bool = False,
     in_channels: int = 3,
@@ -53,7 +53,7 @@ def _build_mobilenet_backbone(
         the extra channels are initialised to the mean of the original RGB
         weights so the pretrained features still apply.
     """
-    _require_torch()
+    require_torch()
     from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
     weights = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
@@ -92,7 +92,7 @@ def _build_mobilenet_backbone(
     return features
 
 
-def _mobilenet_out_channels() -> int:
+def mobilenet_out_channels() -> int:
     """Number of output channels from MobileNetV3-Small features."""
     return 576
 
@@ -101,7 +101,7 @@ def _mobilenet_out_channels() -> int:
 # Feature Pyramid Neck (lightweight multi-scale fusion)
 # ---------------------------------------------------------------------------
 
-class _FPN(nn.Module):
+class FPN(nn.Module):
     """Simple Feature Pyramid Network for multi-scale features.
 
     Takes the MobileNetV3 feature map (single scale) and produces a
@@ -175,18 +175,18 @@ class RoofNetV2(nn.Module):
         pretrained: bool = True,
         freeze_backbone: bool = False,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
 
         self.n_classes = n_classes
-        self.backbone = _build_mobilenet_backbone(pretrained=pretrained)
-        backbone_ch = _mobilenet_out_channels()
+        self.backbone = build_mobilenet_backbone(pretrained=pretrained)
+        backbone_ch = mobilenet_out_channels()
 
         if freeze_backbone:
             for p in self.backbone.parameters():
                 p.requires_grad = False
 
-        self.fpn = _FPN(backbone_ch, fpn_channels)
+        self.fpn = FPN(backbone_ch, fpn_channels)
 
         # Height head: dense per-pixel regression + dropout for regularization
         self.height_head = nn.Sequential(

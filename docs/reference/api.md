@@ -220,7 +220,7 @@ with no display returns **501** and the client falls back to typing the path. Re
 
 Building height rasters from multiple providers. Router prefix `/api/height`; request models
 `HeightSourcesRequest` / `HeightFetchRequest` live in the router, which imports the provider
-registry from `city2stl/height/service.py` (`provider_infos`, `_select_providers`).
+registry from `city2stl/height/service.py` (`provider_infos`, `select_providers`).
 
 | Method | Path | Description |
 |--------|------|-------------|

@@ -125,6 +125,7 @@ def _align():
 
 
 def test_align_slug_validation_and_atomic_save(tmp_path, monkeypatch):
+    from city2stl.registration import align_edit
     m = _align()
     # The tool re-exports city2stl.registration.align_edit, which reads its folders fresh from these.
     monkeypatch.setenv("ALIGN_GROUND_TRUTH_DIR", str(tmp_path / "gt"))
@@ -136,9 +137,9 @@ def test_align_slug_validation_and_atomic_save(tmp_path, monkeypatch):
         with pytest.raises(ValueError):
             m.api_save({"slug": bad, "payload": {}})
         with pytest.raises(ValueError):
-            m._meta(bad)
+            align_edit.load_meta(bad)
         with pytest.raises(ValueError):
-            m._load_gray(bad, "x")
+            align_edit.load_gray(bad, "x")
     with pytest.raises(ValueError):
         m.api_load({"slug": "../x"})
     assert not (tmp_path / "x.json").exists()

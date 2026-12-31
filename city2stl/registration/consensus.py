@@ -75,7 +75,7 @@ MAX_CORRECTIONS = 2
 # The ground-truth-free check
 # --------------------------------------------------------------------------
 
-def _place(stl_raw: np.ndarray, matrix, res: int):
+def place(stl_raw: np.ndarray, matrix, res: int):
     """The plate as the export ships it: warped into the OSM frame by the shipped matrix."""
     import cv2
     M = np.asarray(matrix, dtype=np.float64)
@@ -109,7 +109,7 @@ def crop_consensus(stl_raw, osm_raw, matrix, cell_size_m: float, span_m: float |
     """
     osm = height_channel(osm_raw)
     res = osm.shape[0]
-    placed, foot = _place(stl_raw, matrix, res)
+    placed, foot = place(stl_raw, matrix, res)
     if span_m is None:
         span_m = float(foot.sum() ** 0.5) * cell_size_m
     tol_px = max(2.0, AGREE_FRAC * span_m / cell_size_m)
@@ -343,7 +343,7 @@ def correct(stl_raw, osm_raw, matrix, cell_size_m: float, span_m: float | None =
             break
         # The rival the tiles actually agree on, weighted the way the lead weighs them, rather
         # than the average of everything -- an average over scattered dissent points nowhere.
-        rival = _rival_offset(con, cell_size_m)
+        rival = rival_offset(con, cell_size_m)
         if rival is None or con["biggest_cluster"] <= 2:
             break                      # scatter is not a destination
         dy, dx = rival
@@ -361,7 +361,7 @@ def correct(stl_raw, osm_raw, matrix, cell_size_m: float, span_m: float | None =
     return M, con, moved
 
 
-def _rival_offset(con: dict, cell_size_m: float):
+def rival_offset(con: dict, cell_size_m: float):
     """Where the tiles that reject the placement say it should go, or None if they disagree."""
     votes = [v for v in con["votes"] if not v["abstained"]]
     tol_px = con["tol_m"] / cell_size_m

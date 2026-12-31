@@ -42,7 +42,7 @@ Why: [decisions/registration-plate-location.md](../decisions/registration-plate-
 - CLIs: `map2stl/city2stl/registration/scripts/run_registration.py::main`, `benchmark_micropolitan.py`, `robustness_test.py`
 - Street-scale placement (footprint, water, terrain channels; mesa plate; parks don't-care): `map2stl/city2stl/registration/street_place.py::place_plate` (`built_height`, `mesa_additions`, `built_mask`, `map_buildings`, `map_parks`, `density_search`, `refine`, `agreement`)
 - OSM coverage rasters and tag classes: `map2stl/city2stl/registration/osm_model.py::coverage` (`building_class`, `STANDING`, `road_width`)
-- OSM water (sea by coastline voting, widths, direct Overpass): `map2stl/city2stl/registration/osm_water.py::osm_water` (`_coast_layer`, `_tag_width_m`, `_overpass`)
+- OSM water (sea by coastline voting, widths, direct Overpass): `map2stl/city2stl/registration/osm_water.py::osm_water` (`coast_layer`, `tag_width_m`, `overpass`)
 - NCC, peaks, height channel: `map2stl/city2stl/registration/correlate.py::ncc_surface` (`find_peaks`, `height_channel`)
 - Tile consensus verdict: `map2stl/city2stl/registration/consensus.py::crop_consensus` (`verdict`, `correct`, `score_export`, `record_verdict`)
 - Pack and cache locations (`ALIGN_DATA_DIR`): `map2stl/city2stl/registration/align_paths.py::data_dir`

@@ -55,8 +55,6 @@ from city2stl.registration.consensus import (  # noqa: E402,F401
     MIN_TILE_R,
     MIN_VOTERS,
     TILES,
-    _place,
-    _rival_offset,
     correct,
     crop_consensus,
     score_export,

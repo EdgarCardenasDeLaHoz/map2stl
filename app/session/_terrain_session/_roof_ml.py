@@ -301,7 +301,7 @@ class _RoofMLMixin:
         """
         from city2stl.height.tiles import collect_tiles
         from city2stl.height.train import (
-            _DEFAULT_CITIES,
+            DEFAULT_CITIES,
             TrainConfig,
         )
         from city2stl.height.train import (
@@ -312,11 +312,11 @@ class _RoofMLMixin:
         providers = providers or ["ndsm", "wsf3d"]
 
         # Validate city names
-        unknown = [c for c in cities if c not in _DEFAULT_CITIES]
+        unknown = [c for c in cities if c not in DEFAULT_CITIES]
         if unknown:
             raise ValueError(
                 f"Unknown cities: {unknown}.  "
-                f"Available: {list(_DEFAULT_CITIES)}"
+                f"Available: {list(DEFAULT_CITIES)}"
             )
 
         project_root = Path(__file__).resolve().parents[3]

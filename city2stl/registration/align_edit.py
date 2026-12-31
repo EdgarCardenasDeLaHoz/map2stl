@@ -25,7 +25,7 @@ from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, bbox_size_m
 # raster helpers
 # --------------------------------------------------------------------------
 
-def _png_data_uri(img: np.ndarray) -> str:
+def png_data_uri(img: np.ndarray) -> str:
     import cv2
     ok, buf = cv2.imencode(".png", img)
     if not ok:
@@ -33,7 +33,7 @@ def _png_data_uri(img: np.ndarray) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
 
-def _norm_u8(hm: np.ndarray) -> np.ndarray:
+def norm_u8(hm: np.ndarray) -> np.ndarray:
     a = np.nan_to_num(np.asarray(hm, dtype=np.float64), nan=0.0)
     a = np.clip(a, 0, None)
     hi = np.percentile(a[a > 0], 99) if np.any(a > 0) else 1.0
@@ -56,7 +56,7 @@ def _slug_dir(slug, base):
     return p
 
 
-def _load_gray(slug: str, name: str) -> np.ndarray:
+def load_gray(slug: str, name: str) -> np.ndarray:
     """Load a per-city raster as float64, NaNs INTACT.
 
     Prefers the raw .npy heightmap (real metres) the exporter writes; falls
@@ -83,7 +83,7 @@ def _load_gray(slug: str, name: str) -> np.ndarray:
     return img.astype(np.float64)
 
 
-def _meta(slug: str) -> dict:
+def load_meta(slug: str) -> dict:
     p = _slug_dir(slug, data_dir()) / "meta.json"
     if not p.exists():
         raise FileNotFoundError(f"unknown city slug: {slug}")
@@ -99,7 +99,7 @@ def _apply(M, x, y):
             M[1][0] * x + M[1][1] * y + M[1][2])
 
 
-def _stl_footprint_bbox(matrix, bbox_nsew, stl_shape, osm_shape):
+def stl_footprint_bbox(matrix, bbox_nsew, stl_shape, osm_shape):
     """Geographic bbox covered by the STL frame under the user's alignment.
 
     `matrix` is the tool's exported 2x3 affine mapping STL pixels -> OSM pixels
@@ -119,7 +119,7 @@ def _stl_footprint_bbox(matrix, bbox_nsew, stl_shape, osm_shape):
     return max(lats), min(lats), max(lons), min(lons)
 
 
-def _square_bbox(north, south, east, west, margin, center=None):
+def square_bbox(north, south, east, west, margin, center=None):
     """Expand a bbox to a square in metres, scaled by `margin`, about its centre.
 
     `center` optionally overrides that centre with an explicit (lat, lon). The
@@ -142,7 +142,7 @@ def _square_bbox(north, south, east, west, margin, center=None):
     return (lat_c + d_lat, lat_c - d_lat, lon_c + d_lon, lon_c - d_lon), side_m
 
 
-def _cell_size_m(north, south, east, west, resolution):
+def cell_size_m(north, south, east, west, resolution):
     dx, dy = bbox_size_m({"north": north, "south": south, "east": east, "west": west})
     return ((dx + dy) / 2.0) / float(resolution)
 
@@ -253,8 +253,8 @@ def api_refine(body: dict) -> dict:
     if init.shape != (2, 3):
         raise ValueError(f"matrix must be 2x3, got {init.shape}")
 
-    source = _load_gray(slug, "stl_heightmap")
-    target = _load_gray(slug, "osm_buildings")
+    source = load_gray(slug, "stl_heightmap")
+    target = load_gray(slug, "osm_buildings")
 
     # allow_forced_split=False everywhere: letting segmentation change the mask
     # structure mid-search makes the score non-comparable between rungs.
@@ -355,7 +355,7 @@ def api_refetch(body: dict) -> dict:
     )
 
     slug = str(body["slug"])
-    meta = _meta(slug)
+    meta = load_meta(slug)
     matrix = body["matrix"]
     bbox_in = body.get("bbox_nsew") or meta["osm_bbox_nsew"]
     stl_shape = body.get("stl_shape") or meta["stl_shape"]
@@ -367,12 +367,12 @@ def api_refetch(body: dict) -> dict:
     if center is not None:
         center = (float(center[0]), float(center[1]))
 
-    hull = _stl_footprint_bbox(matrix, bbox_in, stl_shape, osm_shape)
-    (N, S, E, W), side_m = _square_bbox(*hull, margin=margin, center=center)
+    hull = stl_footprint_bbox(matrix, bbox_in, stl_shape, osm_shape)
+    (N, S, E, W), side_m = square_bbox(*hull, margin=margin, center=center)
 
     osm = get_osm_building_heightmap((N, S, E, W), resolution=resolution)
     osm_hm = np.nan_to_num(np.asarray(osm["heightmap"], dtype=np.float64), nan=0.0)
-    osm_u8 = _norm_u8(osm_hm)
+    osm_u8 = norm_u8(osm_hm)
 
     try:
         sem = get_osm_semantic_masks((N, S, E, W), resolution=resolution)
@@ -382,7 +382,7 @@ def api_refetch(body: dict) -> dict:
         water = np.zeros_like(osm_u8)
 
     try:
-        sat = _fetch_sat((N, S, E, W), osm_u8.shape[:2])
+        sat = fetch_sat((N, S, E, W), osm_u8.shape[:2])
     except Exception as exc:
         print(f"[refetch] satellite failed: {exc}", flush=True)
         sat = np.zeros((*osm_u8.shape[:2], 3), dtype=np.uint8)
@@ -394,7 +394,7 @@ def api_refetch(body: dict) -> dict:
         "ok": True,
         "bbox_nsew": [N, S, E, W],
         "center": [(N + S) / 2.0, (E + W) / 2.0],
-        "cell_size_m": _cell_size_m(N, S, E, W, resolution),
+        "cell_size_m": cell_size_m(N, S, E, W, resolution),
         "side_m": side_m,
         "resolution": resolution,
         "margin": margin,
@@ -402,14 +402,14 @@ def api_refetch(body: dict) -> dict:
         "osm_shape": list(osm_u8.shape[:2]),
         "buildings_px": int(np.count_nonzero(osm_hm > 0)),
         "images": {
-            "osm_buildings": _png_data_uri(osm_u8),
-            "osm_water": _png_data_uri(water),
-            "sat": _png_data_uri(sat),
+            "osm_buildings": png_data_uri(osm_u8),
+            "osm_water": png_data_uri(water),
+            "sat": png_data_uri(sat),
         },
     }
 
 
-def _fetch_sat(bbox_nsew, shape_hw):
+def fetch_sat(bbox_nsew, shape_hw):
     """ESRI World Imagery resampled onto the OSM pixel grid.
 
     fetch_satellite_tiles hands back a normal image with row 0 = north, while
@@ -448,13 +448,13 @@ def api_score(body: dict) -> dict:
     M = np.asarray(body["matrix"], dtype=np.float64)
     if M.shape != (2, 3):
         raise ValueError(f"matrix must be 2x3, got {M.shape}")
-    source = _load_gray(slug, "stl_heightmap")
-    target = _load_gray(slug, "osm_buildings")
+    source = load_gray(slug, "stl_heightmap")
+    target = load_gray(slug, "osm_buildings")
     t_edge = building_edges(target, source="osm", allow_forced_split=False)
     aligned = apply_transform(source, M, output_shape=target.shape)
     a_edge = building_edges(aligned, source="stl", allow_forced_split=False)
     iou = float(_tolerant_iou(a_edge, t_edge, tol_px=2))
-    cell = float(_meta(slug).get("cell_size_m") or 1.0)
+    cell = float(load_meta(slug).get("cell_size_m") or 1.0)
     gap = None
     a_mask = np.asarray(a_edge, dtype=bool)
     t_mask = np.asarray(t_edge, dtype=bool)

@@ -39,7 +39,7 @@ SQUARE = [(0, 0), (0.001, 0), (0.001, 0.001), (0, 0.001), (0, 0)]
 def _no_network(monkeypatch):
     def boom(*a, **k):
         raise AssertionError("network call in an offline test")
-    monkeypatch.setattr(osm_model._ow, "_overpass", boom)
+    monkeypatch.setattr(osm_model._ow, "overpass", boom)
     monkeypatch.setattr(osm_model, "_nodes", boom)
     monkeypatch.setattr("geo2stl.osm.overpass_query", boom)
 
@@ -53,7 +53,7 @@ def test_elements_fetches_once_then_reads_the_gzip_cache(tmp_path, monkeypatch):
         calls.append((selector, tuple(bbox)))
         return [{"type": "way", "id": 7}]
 
-    monkeypatch.setattr(osm_model._ow, "_overpass", fake)
+    monkeypatch.setattr(osm_model._ow, "overpass", fake)
     cache = tmp_path / "c"
     a = osm_model.elements('["building"]', BBOX, cache, "buildings")
     b = osm_model.elements('["building"]', BBOX, cache, "buildings")
@@ -70,13 +70,13 @@ def test_elements_fetches_once_then_reads_the_gzip_cache(tmp_path, monkeypatch):
 
 
 def test_elements_refetches_a_truncated_cache_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(osm_model._ow, "_overpass", lambda s, b: [{"id": 1}])
+    monkeypatch.setattr(osm_model._ow, "overpass", lambda s, b: [{"id": 1}])
     cache = tmp_path / "c"
     osm_model.elements("[x]", BBOX, cache, "k")
     path = next(cache.iterdir())
     path.write_bytes(b"\x1f\x8b not really gzip")
     calls = []
-    monkeypatch.setattr(osm_model._ow, "_overpass", lambda s, b: calls.append(1) or [{"id": 2}])
+    monkeypatch.setattr(osm_model._ow, "overpass", lambda s, b: calls.append(1) or [{"id": 2}])
     assert osm_model.elements("[x]", BBOX, cache, "k") == [{"id": 2}]
     assert calls == [1]
     # and the rewritten file is good again

@@ -144,7 +144,7 @@ class CitySpec:
 
 
 # Default city bounding boxes used for tile collection
-_DEFAULT_CITIES: dict[str, CitySpec] = {
+DEFAULT_CITIES: dict[str, CitySpec] = {
     "Barcelona": CitySpec("Barcelona", 41.470, 41.310, 2.230, 1.980),
     "Granada":   CitySpec("Granada",   37.230, 37.110, -3.540, -3.720),
     "Cartagena": CitySpec("Cartagena", 10.480, 10.340, -75.440, -75.590),

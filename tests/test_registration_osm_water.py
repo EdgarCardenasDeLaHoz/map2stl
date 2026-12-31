@@ -47,7 +47,7 @@ def _fake_overpass(monkeypatch, by_selector, calls=None):
         if isinstance(out, Exception):
             raise out
         return out
-    monkeypatch.setattr(ow, "_overpass", fake)
+    monkeypatch.setattr(ow, "overpass", fake)
 
 
 # ------------------------------------------------------------------------------ osm_water
@@ -122,7 +122,7 @@ def test_osm_water_recovers_the_sea_from_a_coastline(monkeypatch):
 def test_coast_layer_sea_on_the_other_side_when_direction_reverses(monkeypatch):
     way = _coast_north_at(0.5)
     way["geometry"] = way["geometry"][::-1]     # now heading south: sea on the west
-    layer = ow._coast_layer([way], (1.0, 0.0, 1.0, 0.0), GRID)
+    layer = ow.coast_layer([way], (1.0, 0.0, 1.0, 0.0), GRID)
     assert layer["filled"][:, 5].min() == 1.0
     assert layer["filled"][:, 30].max() == 0.0
 
@@ -130,35 +130,35 @@ def test_coast_layer_sea_on_the_other_side_when_direction_reverses(monkeypatch):
 def test_coast_layer_discards_a_fill_that_escapes():
     # A short stub that does not cut the window: the fill would be the whole window.
     stub = {"geometry": _pts([(0.5, 0.45), (0.5, 0.55)] * 3)}
-    layer = ow._coast_layer([stub], (1.0, 0.0, 1.0, 0.0), GRID)
+    layer = ow.coast_layer([stub], (1.0, 0.0, 1.0, 0.0), GRID)
     assert layer["filled"].sum() == 0.0
 
 
 def test_coast_layer_no_lines_is_empty_and_members_are_read():
-    empty = ow._coast_layer([], (1.0, 0.0, 1.0, 0.0), GRID)
+    empty = ow.coast_layer([], (1.0, 0.0, 1.0, 0.0), GRID)
     assert empty["filled"].sum() == 0 and empty["outline"].sum() == 0
     rel = {"type": "relation", "members": [{"geometry": _coast_north_at(0.5)["geometry"]}]}
-    layer = ow._coast_layer([rel], (1.0, 0.0, 1.0, 0.0), GRID)
+    layer = ow.coast_layer([rel], (1.0, 0.0, 1.0, 0.0), GRID)
     assert layer["filled"][:, 30].min() == 1.0
 
 
 # ------------------------------------------------------------------------------ helpers
 
 def test_tag_width_m_parses_loose_values():
-    assert ow._tag_width_m({"width": "2"}) == 2.0
-    assert ow._tag_width_m({"width": "2 m"}) == 2.0
-    assert ow._tag_width_m({"width": "1.5m"}) == 1.5
-    assert ow._tag_width_m({"est_width": "7"}) == 7.0
-    assert ow._tag_width_m({"width": "wide", "est_width": "3"}) == 3.0   # falls to the next tag
-    assert ow._tag_width_m({"width": "250"}) is None                     # implausible
-    assert ow._tag_width_m({"width": "0"}) is None
-    assert ow._tag_width_m({}) is None
+    assert ow.tag_width_m({"width": "2"}) == 2.0
+    assert ow.tag_width_m({"width": "2 m"}) == 2.0
+    assert ow.tag_width_m({"width": "1.5m"}) == 1.5
+    assert ow.tag_width_m({"est_width": "7"}) == 7.0
+    assert ow.tag_width_m({"width": "wide", "est_width": "3"}) == 3.0   # falls to the next tag
+    assert ow.tag_width_m({"width": "250"}) is None                     # implausible
+    assert ow.tag_width_m({"width": "0"}) is None
+    assert ow.tag_width_m({}) is None
 
 
 def test_geometries_closed_way_is_a_polygon_open_way_a_buffered_line():
     closed = _lake()
     open_way = {"type": "way", "geometry": _pts([(0.0, 0.5), (0.5, 0.5)])}
-    geoms = ow._geometries([closed, open_way])
+    geoms = ow.geometries([closed, open_way])
     assert len(geoms) == 2
     assert geoms[0].geom_type == "Polygon"
     assert geoms[0].area == pytest.approx(0.09)
@@ -172,7 +172,7 @@ def test_geometries_stitches_a_relation_into_one_ring():
     left = [(0.1, 0.1), (0.1, 0.4), (0.4, 0.4)]
     right = [(0.4, 0.4), (0.4, 0.1), (0.1, 0.1)]
     rel = {"type": "relation", "members": [{"geometry": _pts(left)}, {"geometry": _pts(right)}]}
-    geoms = ow._geometries([rel])
+    geoms = ow.geometries([rel])
     assert len(geoms) == 1 and geoms[0].area == pytest.approx(0.09)
 
 
@@ -181,7 +181,7 @@ def test_geometries_linear_mode_strokes_walls_by_barrier_kind_and_tag():
     plain = {"geometry": _pts(ring), "tags": {"barrier": "city_wall"}}
     tagged = {"geometry": _pts(ring), "tags": {"barrier": "city_wall", "width": "20"}}
     default = {"geometry": _pts(ring), "tags": {}}
-    a, b, c = (ow._geometries([e], line_width_m=3.0)[0] for e in (plain, tagged, default))
+    a, b, c = (ow.geometries([e], line_width_m=3.0)[0] for e in (plain, tagged, default))
     # A closed wall circuit is a ring of structure, not the enclosed area.
     assert a.area < 0.01
     assert a.area < b.area                                 # tag width 20 m > city_wall 6 m
@@ -192,7 +192,7 @@ def test_geometries_linear_mode_strokes_walls_by_barrier_kind_and_tag():
 def test_rasterize_flips_to_row_zero_south():
     from shapely.geometry import box
     south_strip = box(0.0, 0.0, 1.0, 0.25)
-    arr = ow._rasterize([south_strip], BBOX, 20)
+    arr = ow.rasterize([south_strip], BBOX, 20)
     assert arr.shape == (20, 20) and arr.dtype == np.float32
     assert arr[:4].min() == 1.0
     assert arr[10:].max() == 0.0
@@ -200,22 +200,22 @@ def test_rasterize_flips_to_row_zero_south():
 
 def test_draw_line_burns_and_clips():
     img = np.zeros((10, 10), np.uint8)
-    ow._draw_line(img, 0, 5, 9, 5)
+    ow.draw_line(img, 0, 5, 9, 5)
     assert img[5].sum() == 10
-    ow._draw_line(img, -50, 0, -40, 0)           # entirely outside: no error, no change
+    ow.draw_line(img, -50, 0, -40, 0)           # entirely outside: no error, no change
     assert img.sum() == 10
 
 
 def test_cache_roundtrip_and_corrupt_file(tmp_path):
     layer = {"filled": np.eye(4, dtype=np.float32), "outline": np.ones((4, 4), np.float32)}
-    assert ow._cache_load("water", BBOX, 4) is None
-    ow._cache_save("water", BBOX, 4, layer)
-    got = ow._cache_load("water", BBOX, 4)
+    assert ow.cache_load("water", BBOX, 4) is None
+    ow.cache_save("water", BBOX, 4, layer)
+    got = ow.cache_load("water", BBOX, 4)
     np.testing.assert_array_equal(got["filled"], layer["filled"])
     assert got["filled"].dtype == np.float32
-    ow._cache_path("water", BBOX, 4).write_bytes(b"not an npz")
-    assert ow._cache_load("water", BBOX, 4) is None
-    assert str(ow._cache_path("water", BBOX, 4)).startswith(str(tmp_path))
+    ow.cache_path("water", BBOX, 4).write_bytes(b"not an npz")
+    assert ow.cache_load("water", BBOX, 4) is None
+    assert str(ow.cache_path("water", BBOX, 4)).startswith(str(tmp_path))
 
 
 def test_overpass_builds_one_selector_query(monkeypatch):
@@ -226,7 +226,7 @@ def test_overpass_builds_one_selector_query(monkeypatch):
         return [{"id": 1}]
 
     monkeypatch.setattr(ow._osm, "overpass_query", fake)
-    out = ow._overpass('[natural="water"]', (2.0, 1.0, 4.0, 3.0), attempts=2)
+    out = ow.overpass('[natural="water"]', (2.0, 1.0, 4.0, 3.0), attempts=2)
     assert out == [{"id": 1}]
     q = seen["query"]
     assert 'way[natural="water"](1.0,3.0,2.0,4.0)' in q       # (S,W,N,E)

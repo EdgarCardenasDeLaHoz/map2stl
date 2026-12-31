@@ -14,10 +14,10 @@ from shapely.geometry import box
 from app.server.core.city.city_data import with_low_default_heights
 from city2stl.heights import (
     LOW_DEFAULT_HEIGHT_M,
-    _fill_heights,
     apply_levels_heights,
     apply_low_default_heights,
     default_height_for,
+    fill_heights,
     is_low_default_footprint,
     low_height_override,
 )
@@ -79,7 +79,7 @@ def test_fill_heights_low_default_and_tags_win():
         {"building": "yes", "ruins": "yes", "building:levels": "2"},
         {"building": "ruins", "height": "8", "building:levels": "3"},   # height wins
     ])
-    out = _fill_heights(gdf, default_m=10.0, lo=3.0, hi=300.0,
+    out = fill_heights(gdf, default_m=10.0, lo=3.0, hi=300.0,
                         levels_col="building:levels", low_default=True)
     assert out["height_m"].tolist() == [3.0, 3.0, 10.0, 12.0, 6.4, 3.0, 10.0, 3.0, 3.0, 8.0]
     assert out["height_source"].tolist() == [
@@ -88,7 +88,7 @@ def test_fill_heights_low_default_and_tags_win():
 
 
 def test_fill_heights_without_flag_is_flat():
-    out = _fill_heights(_gdf([{"building": "ruins"}]), default_m=10.0, lo=3.0)
+    out = fill_heights(_gdf([{"building": "ruins"}]), default_m=10.0, lo=3.0)
     assert out["height_m"].tolist() == [10.0]
 
 

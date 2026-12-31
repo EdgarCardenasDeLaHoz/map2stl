@@ -121,8 +121,8 @@ def _evaluate_city(city: str, bbox: tuple, verbose: bool = False) -> CityResult:
 
     # Height source analysis (how many have explicit height vs levels vs nothing)
     try:
-        from city2stl.heights import _fill_heights
-        gdf_h = _fill_heights(gdf.copy(), default_m=10.0, lo=3.0, hi=300.0,
+        from city2stl.heights import fill_heights
+        gdf_h = fill_heights(gdf.copy(), default_m=10.0, lo=3.0, hi=300.0,
                               levels_col="building:levels")
         if "height_source" in gdf_h.columns:
             from collections import Counter as _C

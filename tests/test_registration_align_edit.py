@@ -54,7 +54,7 @@ def env(tmp_path, monkeypatch):
 
 def test_png_data_uri_roundtrips_pixels():
     img = np.arange(64, dtype=np.uint8).reshape(8, 8) * 3
-    uri = ae._png_data_uri(img)
+    uri = ae.png_data_uri(img)
     assert uri.startswith("data:image/png;base64,")
     raw = np.frombuffer(base64.b64decode(uri.split(",", 1)[1]), np.uint8)
     np.testing.assert_array_equal(cv2.imdecode(raw, cv2.IMREAD_UNCHANGED), img)
@@ -65,7 +65,7 @@ def test_norm_u8_scales_to_the_99th_percentile_and_cleans_nan():
     hm[:5, :5] = 20.0
     hm[0, 0] = np.nan
     hm[9, 9] = -4.0                       # negatives clip to 0
-    out = ae._norm_u8(hm)
+    out = ae.norm_u8(hm)
     assert out.dtype == np.uint8 and out.shape == hm.shape
     assert out[0, 0] == 0 and out[9, 9] == 0
     assert out[2, 2] == 255               # the plateau is the 99th percentile
@@ -73,19 +73,19 @@ def test_norm_u8_scales_to_the_99th_percentile_and_cleans_nan():
     # a spike above the percentile saturates instead of compressing the rest
     hm2 = np.full((20, 20), 10.0)
     hm2[0, 0] = 1000.0
-    out2 = ae._norm_u8(hm2)
+    out2 = ae.norm_u8(hm2)
     assert out2[5, 5] == 255 and out2[0, 0] == 255
 
 
 def test_norm_u8_all_empty_is_zeros():
-    assert ae._norm_u8(np.zeros((4, 4))).max() == 0
-    assert ae._norm_u8(np.full((4, 4), np.nan)).max() == 0
+    assert ae.norm_u8(np.zeros((4, 4))).max() == 0
+    assert ae.norm_u8(np.full((4, 4), np.nan)).max() == 0
 
 
 def test_load_gray_prefers_npy_and_keeps_nan(env):
     folder = _write_pack(env["data"])
     cv2.imwrite(str(folder / "osm_buildings.png"), np.full((96, 96), 77, np.uint8))
-    arr = ae._load_gray(SLUG, "osm_buildings")
+    arr = ae.load_gray(SLUG, "osm_buildings")
     assert arr.dtype == np.float64 and arr.shape == (96, 96)
     assert np.isnan(arr[0, 0]) and arr[20, 20] == 12.0      # npy, with its NaNs, not the png
 
@@ -94,7 +94,7 @@ def test_load_gray_falls_back_to_the_png(env):
     folder = env["data"] / SLUG
     folder.mkdir()
     cv2.imwrite(str(folder / "thing.png"), np.full((6, 7), 77, np.uint8))
-    arr = ae._load_gray(SLUG, "thing")
+    arr = ae.load_gray(SLUG, "thing")
     assert arr.dtype == np.float64 and arr.shape == (6, 7) and (arr == 77).all()
 
 
@@ -102,17 +102,17 @@ def test_load_gray_errors(env):
     folder = env["data"] / SLUG
     folder.mkdir()
     with pytest.raises(FileNotFoundError, match="missing raster"):
-        ae._load_gray(SLUG, "nothing")
+        ae.load_gray(SLUG, "nothing")
     (folder / "junk.png").write_bytes(b"not a png")
     with pytest.raises(RuntimeError, match="could not decode"):
-        ae._load_gray(SLUG, "junk")
+        ae.load_gray(SLUG, "junk")
 
 
 def test_meta_reads_json_and_rejects_unknown_slug(env):
     _write_pack(env["data"], city="Edit")
-    assert ae._meta(SLUG)["city"] == "Edit"
+    assert ae.load_meta(SLUG)["city"] == "Edit"
     with pytest.raises(FileNotFoundError, match="unknown city slug: ghost"):
-        ae._meta("ghost")
+        ae.load_meta("ghost")
 
 
 # ------------------------------------------------------------------------------ geometry
@@ -135,7 +135,7 @@ def test_invert2x3_is_a_true_inverse():
 
 def test_stl_footprint_bbox_identity_covers_the_osm_bbox():
     bbox = (40.01, 40.0, -75.0, -75.01)
-    n, s, e, w = ae._stl_footprint_bbox(IDENTITY, bbox, (50, 50), (100, 100))
+    n, s, e, w = ae.stl_footprint_bbox(IDENTITY, bbox, (50, 50), (100, 100))
     # identity: the STL frame is the top-left 50x50 of the 100x100 OSM raster (row 0 = north)
     assert (n, e) == pytest.approx((40.01, -75.005))
     assert (s, w) == pytest.approx((40.005, -75.01))
@@ -144,7 +144,7 @@ def test_stl_footprint_bbox_identity_covers_the_osm_bbox():
 def test_stl_footprint_bbox_follows_scale_and_shift():
     bbox = (41.0, 40.0, -74.0, -75.0)
     M = [[2.0, 0.0, 10.0], [0.0, 2.0, 20.0]]
-    n, s, e, w = ae._stl_footprint_bbox(M, bbox, (10, 10), (100, 100))
+    n, s, e, w = ae.stl_footprint_bbox(M, bbox, (10, 10), (100, 100))
     assert w == pytest.approx(-75.0 + 0.10)
     assert e == pytest.approx(-75.0 + 0.30)
     assert n == pytest.approx(41.0 - 0.20)
@@ -154,14 +154,14 @@ def test_stl_footprint_bbox_follows_scale_and_shift():
 def test_stl_footprint_bbox_of_a_rotation_is_the_hull():
     th = math.radians(45)
     M = [[math.cos(th), -math.sin(th), 50.0], [math.sin(th), math.cos(th), 0.0]]
-    n, s, e, w = ae._stl_footprint_bbox(M, (1.0, 0.0, 1.0, 0.0), (10, 10), (100, 100))
+    n, s, e, w = ae.stl_footprint_bbox(M, (1.0, 0.0, 1.0, 0.0), (10, 10), (100, 100))
     # a 10 px square turned 45 degrees spans 10*sqrt(2) px in each axis
     assert (e - w) == pytest.approx(10 * math.sqrt(2) / 100, rel=1e-6)
     assert (n - s) == pytest.approx(10 * math.sqrt(2) / 100, rel=1e-6)
 
 
 def test_square_bbox_is_square_in_metres_and_scaled_by_margin():
-    box, side = ae._square_bbox(40.01, 40.0, -75.0, -75.02, margin=1.0)
+    box, side = ae.square_bbox(40.01, 40.0, -75.0, -75.02, margin=1.0)
     n, s, e, w = box
     lat_c = 40.005
     m_lon = ae.M_PER_DEG_LON_EQ * math.cos(math.radians(lat_c))
@@ -170,13 +170,13 @@ def test_square_bbox_is_square_in_metres_and_scaled_by_margin():
     # the wider side (0.02 deg of longitude, ~1.7 km) sets the side length
     assert side == pytest.approx(0.02 * m_lon)
     assert (n + s) / 2 == pytest.approx(lat_c) and (e + w) / 2 == pytest.approx(-75.01)
-    _, side2 = ae._square_bbox(40.01, 40.0, -75.0, -75.02, margin=1.5)
+    _, side2 = ae.square_bbox(40.01, 40.0, -75.0, -75.02, margin=1.5)
     assert side2 == pytest.approx(1.5 * side)
 
 
 def test_square_bbox_center_moves_the_window_but_keeps_its_size():
-    plain, side = ae._square_bbox(40.01, 40.0, -75.0, -75.01, margin=1.2)
-    moved, side_c = ae._square_bbox(40.01, 40.0, -75.0, -75.01, margin=1.2, center=(41.0, -70.0))
+    plain, side = ae.square_bbox(40.01, 40.0, -75.0, -75.01, margin=1.2)
+    moved, side_c = ae.square_bbox(40.01, 40.0, -75.0, -75.01, margin=1.2, center=(41.0, -70.0))
     assert side_c == pytest.approx(side, rel=0.02)           # cos(lat) differs slightly
     assert (moved[0] + moved[1]) / 2 == pytest.approx(41.0)
     assert (moved[2] + moved[3]) / 2 == pytest.approx(-70.0)
@@ -185,9 +185,9 @@ def test_square_bbox_center_moves_the_window_but_keeps_its_size():
 
 def test_cell_size_m_is_the_mean_side_over_resolution():
     # 0.01 deg of latitude is ~1113 m; the longitude side at lat 40 is ~852 m
-    c = ae._cell_size_m(40.01, 40.0, -75.0, -75.01, 100)
+    c = ae.cell_size_m(40.01, 40.0, -75.0, -75.01, 100)
     assert 8.5 < c < 10.0
-    assert ae._cell_size_m(40.01, 40.0, -75.0, -75.01, 200) == pytest.approx(c / 2)
+    assert ae.cell_size_m(40.01, 40.0, -75.0, -75.01, 200) == pytest.approx(c / 2)
 
 
 # ------------------------------------------------------------------------------ save / load
@@ -265,12 +265,12 @@ def test_refetch_returns_the_new_window_and_three_images(env, fakes):
     N, S, E, W = r["bbox_nsew"]
     assert N > S and E > W
     # the window is a metre square centred on the footprint hull, 1.5x its size
-    hull = ae._stl_footprint_bbox(IDENTITY, [40.01, 40.0, -75.0, -75.01], [96, 96], [96, 96])
-    (exp, side) = ae._square_bbox(*hull, margin=1.5)
+    hull = ae.stl_footprint_bbox(IDENTITY, [40.01, 40.0, -75.0, -75.01], [96, 96], [96, 96])
+    (exp, side) = ae.square_bbox(*hull, margin=1.5)
     assert r["bbox_nsew"] == pytest.approx(list(exp))
     assert r["side_m"] == pytest.approx(side)
     assert r["center"] == pytest.approx([(N + S) / 2, (E + W) / 2])
-    assert r["cell_size_m"] == pytest.approx(ae._cell_size_m(N, S, E, W, 64))
+    assert r["cell_size_m"] == pytest.approx(ae.cell_size_m(N, S, E, W, 64))
     assert r["fit_scale"] == pytest.approx(1.5 * 96 / 64)
     assert r["buildings_px"] == 16 * 16                      # the faked 16x16 corner
     osm_img = _decode_uri(r["images"]["osm_buildings"])
@@ -352,7 +352,7 @@ def test_fetch_sat_resizes_and_flips_vertically(monkeypatch):
         return base64.b64encode(buf.tobytes()).decode("ascii")
 
     monkeypatch.setattr(sat2stl, "fetch_satellite_tiles", fake)
-    out = ae._fetch_sat((41.0, 40.0, -74.0, -75.0), (20, 30))
+    out = ae.fetch_sat((41.0, 40.0, -74.0, -75.0), (20, 30))
     assert out.shape == (20, 30, 3) and out.dtype == np.uint8
     assert asked["dim"] == 30
     assert out.flags["C_CONTIGUOUS"]
@@ -365,7 +365,7 @@ def test_fetch_sat_bad_image_raises(monkeypatch):
     monkeypatch.setattr(sat2stl, "fetch_satellite_tiles",
                         lambda *a, **k: base64.b64encode(b"nope").decode())
     with pytest.raises(RuntimeError, match="decode failed"):
-        ae._fetch_sat((1.0, 0.0, 1.0, 0.0), (8, 8))
+        ae.fetch_sat((1.0, 0.0, 1.0, 0.0), (8, 8))
 
 
 # ------------------------------------------------------------------------------ refine

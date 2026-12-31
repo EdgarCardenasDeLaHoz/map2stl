@@ -4,7 +4,7 @@ city2stl/height/service.py — Height-provider registry, selection and per-build
   - ``_REGISTRY`` / ``_PROVIDER_MAP``   the providers and the confidence /
                                         resolution the API reports for each
   - ``provider_infos(bbox)``           registry rows plus coverage for *bbox*
-  - ``_select_providers(bbox, names)``  requested providers, or all that cover *bbox*
+  - ``select_providers(bbox, names)``  requested providers, or all that cover *bbox*
   - ``set_opentopo_api_key(key)``      rebind the OpenTopography-backed providers
   - ``enhance_city_data(payload, ...)`` fill ``default`` building heights from
                                         3DEP lidar (US), then validated survey
@@ -102,7 +102,7 @@ def provider_infos(bbox):
     ]
 
 
-def _select_providers(bbox, requested: list[str] | None = None):
+def select_providers(bbox, requested: list[str] | None = None):
     if requested:
         providers = [_PROVIDER_MAP[name].instance for name in requested if name in _PROVIDER_MAP]
         unknown = [name for name in requested if name not in _PROVIDER_MAP]
@@ -159,7 +159,7 @@ def enhance_city_data(payload: dict[str, Any], north: float, south: float, east:
     # also shut out the fine per-building sources, so Breckenridge, CO kept
     # 3,788 of 3,973 buildings at the 10 m fallback. GBA and Open Buildings
     # alone bring that to 456; 3DEP lidar first, then those two, to 39.
-    providers, _unknown = _select_providers(bbox)
+    providers, _unknown = select_providers(bbox)
 
     results = []
     too_coarse = []

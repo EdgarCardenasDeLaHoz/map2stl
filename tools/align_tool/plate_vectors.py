@@ -17,7 +17,7 @@ So this is a pair, and the pair is the point:
 
 Two conventions are inherited rather than chosen, because the rest of the alignment tool already
 keeps them.  NaN means "no building here", not zero -- a plate cell at ground level is not a
-building of height nothing.  And a raster's row 0 is its SOUTH edge, matching `locate._rasterize`,
+building of height nothing.  And a raster's row 0 is its SOUTH edge, matching `osm_water.rasterize`,
 so latitudes ascend with the row index rather than descending as an image viewer would assume.
 
 The shape of the output is a GeoJSON FeatureCollection whose properties are the ones

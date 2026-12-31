@@ -37,15 +37,7 @@ GROUND_TRUTH = paths.GROUND_TRUTH
 MAX_BODY = 8 * 1024 * 1024
 
 
-from city2stl.registration.align_edit import (  # noqa: E402,F401
-    _cell_size_m,
-    _fetch_sat,
-    _load_gray,
-    _meta,
-    _norm_u8,
-    _png_data_uri,
-    _square_bbox,
-    _stl_footprint_bbox,
+from city2stl.registration.align_edit import (  # noqa: E402
     api_load,
     api_refetch,
     api_refine,

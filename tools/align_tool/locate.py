@@ -101,38 +101,8 @@ PEAK_SEPARATION = 0.15
 MIN_OSM_WATER_FRAC = 0.001
 MIN_PLATE_WATER_FRAC = 0.0008
 
-# Water selectors, the Overpass endpoints and pacing, and the water rasters were promoted to
-# city2stl.registration.osm_water (2026-09-27); every name is re-exported here.
-from city2stl.registration.correlate import edges, find_peaks  # noqa: E402,F401
-from city2stl.registration.osm_water import (  # noqa: E402,F401
-    BARRIER_WIDTH_M,
-    MAX_SEA_FRAC,
-    MIN_SEA_VOTES,
-    OSM_CACHE,
-    OVERPASS_ATTEMPTS,
-    OVERPASS_BACKOFF_S,
-    OVERPASS_MIN_GAP_S,
-    OVERPASS_TIMEOUT_S,
-    OVERPASS_URLS,
-    OVERPASS_USER_AGENT,
-    SEA_VOTE_RATIO,
-    SEED_OFFSET_PX,
-    SELECTORS,
-    WATER_LINE_BUFFER_M,
-    WIDTH_TAGS,
-    _cache_load,
-    _cache_path,
-    _cache_save,
-    _coast_layer,
-    _draw_line,
-    _geometries,
-    _layer,
-    _overpass,
-    _overpass_wait,
-    _rasterize,
-    _tag_width_m,
-    osm_water,
-)
+from city2stl.registration.correlate import edges, find_peaks  # noqa: E402
+from city2stl.registration.osm_water import osm_water  # noqa: E402
 
 # Pixels across the STL heightmap raster.  export_align_data.py rasterises every
 # plate at this size and the drag tool never changes it, so a saved transform's

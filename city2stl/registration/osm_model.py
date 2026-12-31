@@ -1,7 +1,7 @@
 """OSM elements as geometry and tag classes, rasterized as coverage.
 
 The placement's map side (street_place.map_buildings and friends) is built from here.  Two
-things differ from locate._geometries plus locate._rasterize, which the placement used until
+things differ from osm_water.geometries plus osm_water.rasterize, which the placement used until
 2026-09-13:
 
 * Coverage, not all_touched.  Each window is burned at SS times its grid with centre sampling
@@ -46,7 +46,7 @@ def elements(selector: str, bbox, cache_dir: pathlib.Path, kind: str, nodes: boo
                 return json.load(f)
         except (OSError, EOFError, json.JSONDecodeError):
             path.unlink()   # a write cut short; fetch again
-    els = _nodes(selector, bbox) if nodes else _ow._overpass(selector, bbox)
+    els = _nodes(selector, bbox) if nodes else _ow.overpass(selector, bbox)
     tmp = path.with_suffix(".tmp")
     with gzip.open(tmp, "wt", encoding="utf-8") as f:
         json.dump(els, f)

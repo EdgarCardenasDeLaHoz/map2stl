@@ -63,7 +63,7 @@ _OVERPASS_REQUEST_TIMEOUT_S = 300
 # Imported here so fetch.py is the single osm-facing module without callers
 # needing to know the internal split between roads.py and fetch.py.
 from .cache_policy import CITY_PIPELINE_VERSION  # noqa: E402
-from .heights import LANDMARK_TAG_COLS, _fill_heights, _reduce_buildings  # noqa: E402
+from .heights import LANDMARK_TAG_COLS, _reduce_buildings, fill_heights  # noqa: E402
 from .rasterize import _count_verts, _empty_fc  # noqa: E402
 from .roads import get_road_width_m as _get_road_width_m  # noqa: E402
 
@@ -209,7 +209,7 @@ def _fetch_buildings(ox, bbox, tol_deg: float, simplify_tolerance: float, min_ar
                 f"vertices {verts_before} -> {verts_after} ({verts_after/verts_before*100:.1f}%)  |  "
                 f"area {area_before/1e4:.2f} -> {area_after/1e4:.2f} ha  (d {area_delta_pct:+.2f}%)"
             )
-        gdf = _fill_heights(gdf, default_m=10.0, lo=3.0, hi=300.0, levels_col='building:levels',
+        gdf = fill_heights(gdf, default_m=10.0, lo=3.0, hi=300.0, levels_col='building:levels',
                             low_default=True)
         n_pre_dissolve = len(gdf)
         gdf_m_pre_d = _to_metric(gdf)
@@ -366,7 +366,7 @@ def _fetch_polygon_layer(
             gdf.geometry.notna() &
             gdf.geometry.geom_type.isin({"Polygon", "MultiPolygon", "LineString", "MultiLineString"})
         ].reset_index(drop=True)
-        gdf = _fill_heights(gdf, default_m=height_default, lo=height_lo, hi=height_hi)
+        gdf = fill_heights(gdf, default_m=height_default, lo=height_lo, hi=height_hi)
         keep = ["geometry", "height_m", "height_source"] + keep_cols
         gdf = gdf[[c for c in keep if c in gdf.columns]]
         result = json.loads(gdf.to_json())

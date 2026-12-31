@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from city2stl.height.train import (
-    _DEFAULT_CITIES,
+    DEFAULT_CITIES,
     MAX_NAN_FRAC,
     TARGET_RES_M,
     TILE_SIZE,
@@ -45,7 +45,7 @@ def collect_tiles(
 
     Parameters
     ----------
-    city_names    : City keys from _DEFAULT_CITIES.
+    city_names    : City keys from DEFAULT_CITIES.
     tile_dir      : Directory to write tile .npz files.
     providers     : Height provider names (see fetch_building_heights docs).
     tiles_per_city: Maximum tiles to collect per city.
@@ -79,7 +79,7 @@ def collect_tiles(
     collected: list[Path] = []
 
     for city_name in city_names:
-        city = _DEFAULT_CITIES.get(city_name)
+        city = DEFAULT_CITIES.get(city_name)
         if city is None:
             logger.warning("Unknown city %r - skipping", city_name)
             continue

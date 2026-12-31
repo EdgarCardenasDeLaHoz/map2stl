@@ -35,11 +35,11 @@ except ImportError:
 # RoofNetV2 and its building blocks live in the library so inference does not
 # import from tools/; re-exported here for training code.
 from city2stl.roof_nets import (  # noqa: E402,F401
-    _FPN,
+    FPN,
     RoofNetV2,
-    _build_mobilenet_backbone,
-    _mobilenet_out_channels,
-    _require_torch,
+    build_mobilenet_backbone,
+    mobilenet_out_channels,
+    require_torch,
 )
 
 # ---------------------------------------------------------------------------
@@ -98,23 +98,23 @@ class RoofNetV3(nn.Module):
         freeze_backbone: bool = False,
         height_norm: float = HEIGHT_NORM,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
 
         self.n_classes = n_classes
         self.height_norm = height_norm
         self.in_channels = 5  # RGB + prev_mask + prev_height_norm
 
-        self.backbone = _build_mobilenet_backbone(
+        self.backbone = build_mobilenet_backbone(
             pretrained=pretrained, in_channels=self.in_channels,
         )
-        backbone_ch = _mobilenet_out_channels()
+        backbone_ch = mobilenet_out_channels()
 
         if freeze_backbone:
             for p in self.backbone.parameters():
                 p.requires_grad = False
 
-        self.fpn = _FPN(backbone_ch, fpn_channels)
+        self.fpn = FPN(backbone_ch, fpn_channels)
 
         # Mask head: dense per-pixel sigmoid logits (BCE with logits)
         self.mask_head = nn.Sequential(
@@ -260,9 +260,9 @@ class _MobileNetSkipBackbone(nn.Module):
     SKIP_STRIDES: tuple[int, ...] = (2, 8, 16, 32)
 
     def __init__(self, pretrained: bool = True, in_channels: int = 3):
-        _require_torch()
+        require_torch()
         super().__init__()
-        self.features = _build_mobilenet_backbone(
+        self.features = build_mobilenet_backbone(
             pretrained=pretrained, in_channels=in_channels,
         )
 
@@ -370,7 +370,7 @@ class RoofNetV3_1(nn.Module):
         height_norm: float = HEIGHT_NORM,
         scratch_channels: int = SCRATCH_CHANNELS,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
 
         self.n_classes = n_classes
@@ -386,7 +386,7 @@ class RoofNetV3_1(nn.Module):
                 p.requires_grad = False
 
         # FPN takes the deepest feature (s32) and upsamples to input H, W
-        self.fpn = _FPN(self.backbone.SKIP_CHANNELS[-1], fpn_channels)
+        self.fpn = FPN(self.backbone.SKIP_CHANNELS[-1], fpn_channels)
 
         # Retna-style fusion heads, one per output type
         skip_chs = self.backbone.SKIP_CHANNELS
@@ -527,23 +527,23 @@ class RoofNetV3_S(nn.Module):
         height_norm: float = HEIGHT_NORM,
         dropout: float = 0.35,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
 
         self.n_classes = n_classes
         self.height_norm = height_norm
         self.in_channels = 5  # RGB + prev_mask + prev_height_norm
 
-        self.backbone = _build_mobilenet_backbone(
+        self.backbone = build_mobilenet_backbone(
             pretrained=pretrained, in_channels=self.in_channels,
         )
-        backbone_ch = _mobilenet_out_channels()
+        backbone_ch = mobilenet_out_channels()
 
         if freeze_backbone:
             for p in self.backbone.parameters():
                 p.requires_grad = False
 
-        self.fpn = _FPN(backbone_ch, fpn_channels)
+        self.fpn = FPN(backbone_ch, fpn_channels)
 
         # Lightweight heads: single 3x3 conv + dropout + 1x1 output
         self.mask_head = nn.Sequential(
@@ -699,7 +699,7 @@ class HeightUNet(nn.Module):
         dropout: float = 0.25,
         dec_ch: int = 24,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
 
         self.backbone = _MobileNetSkipBackbone(pretrained=pretrained)
@@ -800,7 +800,7 @@ def build_model(
     -------
     RoofNetV2 or RoofNetV3 model on the specified device.
     """
-    _require_torch()
+    require_torch()
 
     if arch in ("unet", "height_unet"):
         model = HeightUNet(
@@ -874,7 +874,7 @@ def build_model(
 
 def double_conv(in_channels: int, out_channels: int) -> nn.Module:
     """Two 3×3 conv+LeakyReLU layers (UNet building block)."""
-    _require_torch()
+    require_torch()
     return nn.Sequential(
         nn.Conv2d(in_channels, in_channels + out_channels, 3, padding=1),
         nn.LeakyReLU(inplace=True),
@@ -885,7 +885,7 @@ def double_conv(in_channels: int, out_channels: int) -> nn.Module:
 
 def res_conv(in_channels: int, out_channels: int) -> nn.Module:
     """Strided 3×3 conv pair that halves spatial resolution (Retna_V1 block)."""
-    _require_torch()
+    require_torch()
     return nn.Sequential(
         nn.Conv2d(in_channels, in_channels + out_channels, 3, padding=1, stride=1),
         nn.LeakyReLU(inplace=True),
@@ -898,7 +898,7 @@ class UNet(nn.Module):
     """Lightweight U-Net (8-channel feature maps) for binary segmentation."""
 
     def __init__(self, in_channels: int, out_classes: int) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
         num_chan = [8, 8, 8, 8]
         self.dconv_down1 = double_conv(in_channels, num_chan[0])
@@ -947,7 +947,7 @@ class Retna_V1(nn.Module):
         out_classes: int,
         hidden_channels: list[int] | None = None,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
         if hidden_channels is None:
             hidden_channels = [8, 8, 8, 8]
@@ -989,7 +989,7 @@ def _valid_groups(channels: int, preferred: int = 8) -> int:
 
 def add_coord_channels(x: torch.Tensor) -> torch.Tensor:
     """Append (y, x) coordinate grids normalised to [-1, 1] as extra channels."""
-    _require_torch()
+    require_torch()
     B, _, H, W = x.shape
     ys = torch.linspace(-1.0, 1.0, H, device=x.device).view(1, 1, H, 1).expand(B, 1, H, W)
     xs = torch.linspace(-1.0, 1.0, W, device=x.device).view(1, 1, 1, W).expand(B, 1, H, W)
@@ -1000,7 +1000,7 @@ class ResBlock(nn.Module):
     """Strided residual block with GroupNorm (Retna_V2 building block)."""
 
     def __init__(self, in_ch: int, out_ch: int, groups: int = 8) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
         mid = in_ch + out_ch
         g_mid = _valid_groups(mid, groups)
@@ -1031,7 +1031,7 @@ class Retna_V2(nn.Module):
         hidden_channels: list[int] | None = None,
         coord_conv: bool = True,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
         if hidden_channels is None:
             hidden_channels = [32, 64, 128, 256]
@@ -1077,7 +1077,7 @@ class RoofNet(nn.Module):
         hidden_channels: list[int] | None = None,
         coord_conv: bool = True,
     ) -> None:
-        _require_torch()
+        require_torch()
         super().__init__()
         if hidden_channels is None:
             hidden_channels = [32, 64, 128, 256]

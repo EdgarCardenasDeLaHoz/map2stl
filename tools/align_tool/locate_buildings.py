@@ -54,6 +54,7 @@ import math
 import locate as L
 import numpy as np
 
+from city2stl.registration.osm_water import fetch_layer  # noqa: E402
 from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
 
 # Every building, without the tag filtering the semantic masks apply. A plate carries every
@@ -558,7 +559,7 @@ def solve_center(
                             f"({result['plate_building_frac']:.4f})")
         return result
 
-    layer = L._layer("building", BUILDING_SELECTOR, bbox, grid, verbose)
+    layer = fetch_layer("building", BUILDING_SELECTOR, bbox, grid, verbose)
     if layer is None:
         result["reason"] = "osm buildings unavailable"
         return result

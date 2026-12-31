@@ -196,9 +196,9 @@ def test_rival_offset_is_the_r_weighted_centre_of_the_biggest_away_cluster():
         {"abstained": True},
     ]
     con = {"votes": votes, "tol_m": 10.0}
-    assert cs._rival_offset(con, 5.0) == (10.0, -4.0)
+    assert cs.rival_offset(con, 5.0) == (10.0, -4.0)
     only_here = {"votes": votes[:1], "tol_m": 10.0}
-    assert cs._rival_offset(only_here, 5.0) is None
+    assert cs.rival_offset(only_here, 5.0) is None
 
 
 # ------------------------------------------------------------------------------ pack on disk

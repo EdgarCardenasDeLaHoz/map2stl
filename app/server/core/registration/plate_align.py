@@ -53,7 +53,7 @@ def list_plates() -> list[dict]:
 
 def plate_detail(slug: str) -> dict:
     """Everything the page needs to draw one plate: shapes, window, the auto result, the saved placement."""
-    meta = align_edit._meta(slug)
+    meta = align_edit.load_meta(slug)
     folder = data_dir() / slug
     return {
         "slug": slug,

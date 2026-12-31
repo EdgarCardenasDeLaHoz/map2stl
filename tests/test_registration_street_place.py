@@ -29,7 +29,7 @@ def _offline(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise AssertionError("network call in an offline test")
     monkeypatch.setattr(sp.osm_model, "elements", boom)
-    monkeypatch.setattr(sp.locate, "_overpass", boom)
+    monkeypatch.setattr(sp.locate, "overpass", boom)
     monkeypatch.setattr(sp.locate, "osm_water", boom)
     monkeypatch.setattr("geo2stl.osm.overpass_query", boom)
     monkeypatch.setattr("geo2stl.dem.fetch_opentopo_dem", boom)
@@ -707,7 +707,7 @@ def test_map_water_bridges_cuts_a_gap_at_every_deck(monkeypatch):
         if selector == sp.locate.SELECTORS["water"]:
             return []
         return [deck] if selector == sp.BRIDGE_SELECTORS[0] else []
-    monkeypatch.setattr(sp.locate, "_overpass", over)
+    monkeypatch.setattr(sp.locate, "overpass", over)
     out = sp.map_water_bridges(BBOX, grid)
     assert out.dtype == np.float32 and out[5, 20] == 1.0 and out[35, 20] == 1.0
     assert out[20, 15:25].max() == 0.0                   # the deck is dry across the river
@@ -732,11 +732,11 @@ def test_islands_are_the_inner_rings_of_water_relations(monkeypatch):
     rel = {"type": "relation", "members": [
         {"role": "outer", "geometry": outer}, {"role": "inner", "geometry": inner}]}
     way = {"type": "way", "geometry": outer}
-    monkeypatch.setattr(sp.locate, "_overpass", lambda sel, bbox, attempts=3: [rel, way])
+    monkeypatch.setattr(sp.locate, "overpass", lambda sel, bbox, attempts=3: [rel, way])
     isl = sp._islands(BBOX, 20)
     assert isl[10, 10] == 1.0 and isl[2, 2] == 0.0
     assert isl.sum() == pytest.approx(0.04 * 400, rel=0.5)
-    monkeypatch.setattr(sp.locate, "_overpass", lambda sel, bbox, attempts=3: [way])
+    monkeypatch.setattr(sp.locate, "overpass", lambda sel, bbox, attempts=3: [way])
     assert not sp._islands(BBOX, 20).any()
 
 

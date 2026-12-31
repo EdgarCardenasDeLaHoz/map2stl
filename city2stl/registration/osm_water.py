@@ -2,7 +2,7 @@
 
 Promoted 2026-09-27 from ``tools/align_tool/locate.py`` (its "OSM water" section),
 so the street placement (``city2stl.registration.street_place``) and the web app can
-import it; ``locate`` re-exports every name, so ``locate.osm_water`` / ``locate._overpass``
+import it; ``locate`` re-exports every name, so ``locate.osm_water`` / ``locate.overpass``
 still work for the other tools.  Rasters are square grids with row 0 = south.
 """
 
@@ -99,7 +99,7 @@ def osm_water(bbox_nsew, grid: int, verbose: bool = True,
     missing = []
 
     for key, selector in SELECTORS.items():
-        layer = _layer(key, selector, (N, S, E, W), grid, verbose, attempts)
+        layer = fetch_layer(key, selector, (N, S, E, W), grid, verbose, attempts)
         if layer is None:
             missing.append(key)
             continue
@@ -110,7 +110,7 @@ def osm_water(bbox_nsew, grid: int, verbose: bool = True,
             "missing": missing}
 
 
-def _layer(key: str, selector: str, bbox, grid: int, verbose: bool,
+def fetch_layer(key: str, selector: str, bbox, grid: int, verbose: bool,
            attempts: int = OVERPASS_ATTEMPTS,
            line_width_m: float | None = None) -> dict | None:
     """One water layer, from cache when possible, otherwise from Overpass.
@@ -121,28 +121,28 @@ def _layer(key: str, selector: str, bbox, grid: int, verbose: bool,
     every later run read back a Barcelona with no Mediterranean in it.  A layer
     that did not arrive is simply not cached, so the next run asks again.
     """
-    cached = _cache_load(key, bbox, grid)
+    cached = cache_load(key, bbox, grid)
     if cached is not None:
         return cached
 
     try:
-        elements = _overpass(selector, bbox, attempts)
+        elements = overpass(selector, bbox, attempts)
     except Exception as exc:
         if verbose:
             print(f"  osm {key} failed: {exc}", flush=True)
         return None
 
     if key == "coast":
-        layer = _coast_layer(elements, bbox, grid)
+        layer = coast_layer(elements, bbox, grid)
     else:
-        geoms = _geometries(elements, line_width_m)
-        mask = _rasterize(geoms, bbox, grid)
+        geoms = geometries(elements, line_width_m)
+        mask = rasterize(geoms, bbox, grid)
         layer = {"filled": mask, "outline": edges(mask)}
-    _cache_save(key, bbox, grid, layer)
+    cache_save(key, bbox, grid, layer)
     return layer
 
 
-def _coast_layer(elements: list[dict], bbox, grid: int) -> dict:
+def coast_layer(elements: list[dict], bbox, grid: int) -> dict:
     """Turn coastline ways into both a shoreline and a filled sea.
 
     OSM draws the coastline as an open line, so on its own it gives an outline
@@ -182,7 +182,7 @@ def _coast_layer(elements: list[dict], bbox, grid: int) -> dict:
     for pts in lines:
         px = [to_px(p["lon"], p["lat"]) for p in pts]
         for (x0, y0), (x1, y1) in zip(px, px[1:], strict=False):
-            _draw_line(barrier, x0, y0, x1, y1)
+            draw_line(barrier, x0, y0, x1, y1)
             dx, dy = x1 - x0, y1 - y0
             n = math.hypot(dx, dy)
             if n < 1e-9:
@@ -222,14 +222,14 @@ def _coast_layer(elements: list[dict], bbox, grid: int) -> dict:
             "outline": np.flipud(np.maximum(shore, edges(sea)))}
 
 
-def _draw_line(img: np.ndarray, x0: float, y0: float, x1: float, y1: float) -> None:
+def draw_line(img: np.ndarray, x0: float, y0: float, x1: float, y1: float) -> None:
     """Burn a one-pixel line into `img`, clipped to its bounds by cv2."""
     import cv2
     cv2.line(img, (int(round(x0)), int(round(y0))), (int(round(x1)), int(round(y1))),
              1, 1)
 
 
-def _tag_width_m(tags: dict) -> float | None:
+def tag_width_m(tags: dict) -> float | None:
     """The width a way claims for itself, in metres, or None if it claims none.
 
     Values are written loosely -- "2", "2 m", "1.5m" -- so the leading number is taken and the
@@ -249,7 +249,7 @@ def _tag_width_m(tags: dict) -> float | None:
     return None
 
 
-def _geometries(elements: list[dict], line_width_m: float | None = None) -> list:
+def geometries(elements: list[dict], line_width_m: float | None = None) -> list:
     """Turn Overpass elements into shapely geometries in lon/lat degrees.
 
     With no `line_width_m` the features are areal, and a way whose first and last points
@@ -289,7 +289,7 @@ def _geometries(elements: list[dict], line_width_m: float | None = None) -> list
             return
         try:
             if line_width_m is not None:
-                width = (_tag_width_m(tags)
+                width = (tag_width_m(tags)
                          or BARRIER_WIDTH_M.get(tags.get("barrier", ""))
                          or line_width_m)
                 geom = LineString(coords).buffer(width / 2.0 / M_PER_DEG_LAT)
@@ -336,7 +336,7 @@ def _geometries(elements: list[dict], line_width_m: float | None = None) -> list
     return out
 
 
-def _rasterize(geoms: list, bbox, grid: int) -> np.ndarray:
+def rasterize(geoms: list, bbox, grid: int) -> np.ndarray:
     """Burn geometries into a square grid with row 0 = south.
 
     North-up is what `numpy2stl.raster.burn_polygons` produces and row 0 = south
@@ -351,7 +351,7 @@ def _rasterize(geoms: list, bbox, grid: int) -> np.ndarray:
     return np.flipud(arr).copy()
 
 
-def _overpass(selector: str, bbox, attempts: int = OVERPASS_ATTEMPTS) -> list[dict]:
+def overpass(selector: str, bbox, attempts: int = OVERPASS_ATTEMPTS) -> list[dict]:
     """POST one Overpass query and return its elements, trying each mirror.
 
     `out geom` inlines each way's coordinates and each relation member's, which
@@ -380,7 +380,7 @@ def _overpass(selector: str, bbox, attempts: int = OVERPASS_ATTEMPTS) -> list[di
         user_agent=OVERPASS_USER_AGENT)
 
 
-def _overpass_wait() -> None:
+def overpass_wait() -> None:
     """Hold back until `OVERPASS_MIN_GAP_S` has passed since the last request.
 
     The public endpoint hands out a small number of concurrent slots per client
@@ -391,13 +391,13 @@ def _overpass_wait() -> None:
     _osm.overpass_wait(OVERPASS_MIN_GAP_S)
 
 
-def _cache_path(key: str, bbox, grid: int) -> Path:
+def cache_path(key: str, bbox, grid: int) -> Path:
     N, S, E, W = bbox
     return OSM_CACHE / f"{N:.5f}_{S:.5f}_{E:.5f}_{W:.5f}_{grid}_{key}.npz"
 
 
-def _cache_load(key: str, bbox, grid: int) -> dict | None:
-    path = _cache_path(key, bbox, grid)
+def cache_load(key: str, bbox, grid: int) -> dict | None:
+    path = cache_path(key, bbox, grid)
     if not path.exists():
         return None
     try:
@@ -408,8 +408,8 @@ def _cache_load(key: str, bbox, grid: int) -> dict | None:
         return None
 
 
-def _cache_save(key: str, bbox, grid: int, layer: dict) -> None:
-    path = _cache_path(key, bbox, grid)
+def cache_save(key: str, bbox, grid: int, layer: dict) -> None:
+    path = cache_path(key, bbox, grid)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, filled=layer["filled"].astype(np.uint8),

@@ -7,7 +7,7 @@ No HTTP, cache, or server dependencies.
 Server callers (``app.server.core.city.city_data`` and the city routers) import this module directly.
 
 ``height_from_tags`` is the one rule for OSM tag heights (``height`` with
-units, else ``building:levels`` x 3.2 m plus the roof); ``_fill_heights``
+units, else ``building:levels`` x 3.2 m plus the roof); ``fill_heights``
 applies it to a GeoDataFrame with clip bounds and a ``height_source`` column
 so downstream code can identify default-height buildings. Untagged ruins and
 fortress enclosures default to 3 m, not 10 m, and a ruin's levels tag is
@@ -205,7 +205,7 @@ def apply_low_default_heights(fc: dict) -> tuple[dict, int]:
     ``(fc, n_changed)``.
 
     For payloads cached before the rule (their features went through
-    ``_fill_heights`` with the flat 10 m and counted a ruin's levels). Uses
+    ``fill_heights`` with the flat 10 m and counted a ruin's levels). Uses
     whatever tags the features carry: ``"default"`` ruins / enclosures drop to
     3 m and keep that source; ``"osm_levels"`` ruins drop to 3 m and become
     ``"default"``, so height providers may still fill both. Never raises a height
@@ -234,7 +234,7 @@ def apply_low_default_heights(fc: dict) -> tuple[dict, int]:
     return ({**fc, "features": out}, n) if n else (fc, 0)
 
 
-#: Clip bounds ``city2stl.fetch`` passes to ``_fill_heights`` for buildings.
+#: Clip bounds ``city2stl.fetch`` passes to ``fill_heights`` for buildings.
 _BUILDING_LO_M, _BUILDING_HI_M = 3.0, 300.0
 
 
@@ -247,7 +247,7 @@ def apply_levels_heights(fc: dict) -> tuple[dict, int]:
     ``roof:levels`` tag). On Granada that left 22,992 of 23,538 floor-count
     buildings exactly 3.2 m too tall. Uses the tags the features carry
     (``building:levels``, ``roof:levels``, ``roof:shape`` and ``building:min_level``
-    survive the dissolve), clipped and rounded as ``_fill_heights`` does.
+    survive the dissolve), clipped and rounded as ``fill_heights`` does.
     Idempotent; returns a new collection when anything changed and never mutates
     the input. Run it before :func:`apply_low_default_heights`, which turns
     levels-tagged ruins into ``"default"``.
@@ -419,7 +419,7 @@ def _reduce_buildings(gdf):
         return gdf
 
 
-def _fill_heights(
+def fill_heights(
     gdf,
     default_m: float,
     lo: float = 2.0,

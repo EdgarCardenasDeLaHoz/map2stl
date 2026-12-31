@@ -69,8 +69,8 @@ class HeightFetchRequest(BoundingBox):
 # Atlas, so `/api/height/sources` denied the existence of a provider that the
 # export path was already using.
 from city2stl.height.service import (  # noqa: E402
-    _select_providers,
     provider_infos,
+    select_providers,
 )
 
 # ── Endpoints ────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ async def height_fetch(req: HeightFetchRequest):
     dim = (req.height, req.width)
 
     # Select providers
-    providers, unknown = _select_providers(bbox, req.providers)
+    providers, unknown = select_providers(bbox, req.providers)
     if unknown:
         logger.warning(f"Unknown providers ignored: {unknown}")
 

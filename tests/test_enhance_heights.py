@@ -5,8 +5,8 @@ import pytest
 
 from city2stl.heights import (
     METRES_PER_LEVEL,
-    _fill_heights,
     enhance_buildings_with_raster,
+    fill_heights,
     height_from_tags,
 )
 
@@ -59,7 +59,7 @@ def _make_raster(h=100, w=100, fill=20.0, bbox=(-75.17, 39.94, -75.15, 39.96)):
 
 
 # ---------------------------------------------------------------------------
-# _fill_heights tests
+# fill_heights tests
 # ---------------------------------------------------------------------------
 
 class TestFillHeights:
@@ -71,7 +71,7 @@ class TestFillHeights:
             {"geometry": [box(0, 0, 1, 1), box(1, 0, 2, 1)]},
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0)
+        result = fill_heights(gdf, default_m=10.0)
         assert list(result["height_source"]) == ["default", "default"]
         assert list(result["height_m"]) == [10.0, 10.0]
 
@@ -83,7 +83,7 @@ class TestFillHeights:
             {"geometry": [box(0, 0, 1, 1)], "height": ["25.5 m"]},
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0)
+        result = fill_heights(gdf, default_m=10.0)
         assert result["height_source"].iloc[0] == "osm_tag"
         assert result["height_m"].iloc[0] == 25.5
 
@@ -95,7 +95,7 @@ class TestFillHeights:
             {"geometry": [box(0, 0, 1, 1)], "building:levels": [5]},
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0, levels_col="building:levels")
+        result = fill_heights(gdf, default_m=10.0, levels_col="building:levels")
         assert result["height_source"].iloc[0] == "osm_levels"
         # Five levels, no roof level: an untagged roof is flat.
         assert result["height_m"].iloc[0] == round(5 * METRES_PER_LEVEL, 1)
@@ -113,7 +113,7 @@ class TestFillHeights:
             {"geometry": [box(0, 0, 1, 1)], "building:levels": [None]},
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0, levels_col="building:levels")
+        result = fill_heights(gdf, default_m=10.0, levels_col="building:levels")
         assert result["height_source"].iloc[0] == "default"
         assert result["height_m"].iloc[0] == 10.0
 
@@ -129,7 +129,7 @@ class TestFillHeights:
             },
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0, levels_col="building:levels")
+        result = fill_heights(gdf, default_m=10.0, levels_col="building:levels")
         assert result["height_source"].iloc[0] == "osm_tag"
         assert result["height_m"].iloc[0] == 30.0
 
@@ -145,7 +145,7 @@ class TestFillHeights:
             },
             crs="EPSG:4326",
         )
-        result = _fill_heights(gdf, default_m=10.0, levels_col="building:levels")
+        result = fill_heights(gdf, default_m=10.0, levels_col="building:levels")
         sources = list(result["height_source"])
         assert sources[0] == "osm_tag"
         assert sources[1] == "osm_levels"
@@ -185,7 +185,7 @@ class TestHeightFromTags:
         gdf = gpd.GeoDataFrame(
             {"geometry": [box(0, 0, 1, 1), box(1, 0, 2, 1)], "building:levels": [5, 5],
              "roof:shape": ["flat", "gabled"]}, crs="EPSG:4326")
-        out = _fill_heights(gdf, default_m=10.0, levels_col="building:levels")
+        out = fill_heights(gdf, default_m=10.0, levels_col="building:levels")
         assert out["height_m"].tolist() == [16.0, 19.2]
 
     def test_roof_levels_used_when_present(self):

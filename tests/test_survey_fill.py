@@ -259,7 +259,7 @@ def test_enhance_city_data_measures_survey_before_rasters(monkeypatch):
             fetched.append(self.name)
             raise RuntimeError("not reached for measured buildings")
 
-    monkeypatch.setattr(service, "_select_providers", lambda bbox, requested=None: ([_Raster()], []))
+    monkeypatch.setattr(service, "select_providers", lambda bbox, requested=None: ([_Raster()], []))
     fc = {"type": "FeatureCollection", "features": [_feature(_cells(t, 10, 40, 10, 40), name="A")]}
     out = service.enhance_city_data({"buildings": fc}, *BBOX, dim=8)
 

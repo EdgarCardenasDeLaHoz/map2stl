@@ -623,10 +623,10 @@ def map_water_bridges(bbox, grid):
     wet = (water["filled"] > 0) & ~(_islands(bbox, grid) > 0)
     decks = np.zeros_like(wet)
     for sel in BRIDGE_SELECTORS:
-        elements = locate._overpass(sel, bbox)
-        geoms = locate._geometries(elements, line_width_m=BRIDGE_WIDTH_M)
+        elements = locate.overpass(sel, bbox)
+        geoms = locate.geometries(elements, line_width_m=BRIDGE_WIDTH_M)
         if geoms:
-            decks |= locate._rasterize(geoms, bbox, grid) > 0
+            decks |= locate.rasterize(geoms, bbox, grid) > 0
     out = (wet & ~decks).astype(np.float32)
     np.save(path, out)
     return out
@@ -635,13 +635,13 @@ def map_water_bridges(bbox, grid):
 def _islands(bbox, grid):
     """The inner rings of every water multipolygon: the islands a river flows round.
 
-    `locate._geometries` polygonizes all of a relation's members together, which paints the Ile
+    `locate.geometries` polygonizes all of a relation's members together, which paints the Ile
     de la Cite as river.  The plate has it as land, so here the inner rings are taken back out.
     """
     from shapely.geometry import LineString
     from shapely.ops import linemerge, polygonize
     geoms = []
-    for el in locate._overpass(locate.SELECTORS["water"], bbox):
+    for el in locate.overpass(locate.SELECTORS["water"], bbox):
         if el.get("type") != "relation":
             continue
         lines = [LineString([(q["lon"], q["lat"]) for q in m["geometry"]])
@@ -654,7 +654,7 @@ def _islands(bbox, grid):
                 pass
     if not geoms:
         return np.zeros((grid, grid), np.float32)
-    return locate._rasterize(geoms, bbox, grid)
+    return locate.rasterize(geoms, bbox, grid)
 
 
 TERRAIN_TILE_SIDE_M = 12000.0
