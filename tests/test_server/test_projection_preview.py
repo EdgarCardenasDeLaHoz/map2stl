@@ -24,11 +24,11 @@ def region(client):
     return "Mex"
 
 
-def _cache_dem(current="laea"):
+def _cache_dem(current="laea", maintain=None):
     d = region_defaults()
     key = dem_cache_key(BOX["north"], BOX["south"], BOX["east"], BOX["west"],
                         {**d["dem"], "projection": current,
-                         "maintain_dimensions": d["projection"]["maintain_dimensions"]})
+                         "maintain_dimensions": d["projection"]["maintain_dimensions"] if maintain is None else maintain})
     yy, xx = np.mgrid[0:120, 0:180]
     dem = (1500 * np.exp(-(((xx - 90) / 30) ** 2 + ((yy - 60) / 25) ** 2)) - 200).astype(np.float32)
     write_array_cache("dem", key, {"dem": dem}, {})
@@ -120,3 +120,28 @@ def test_renders_are_cached_in_memory(client, region, monkeypatch):
     for _ in range(2):
         assert client.get(URL, params={"region": region, "projection": "gall", "width": 100}).status_code == 200
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("maintain", [True, False])
+def test_saved_maintain_dimensions_reaches_shape_and_render(client, region, monkeypatch, maintain):
+    """The region's saved flag sizes the current projection and is passed to the render."""
+    from geo2stl.projections import projected_shape
+    r = client.put(f"/api/regions/{region}/settings",
+                   json={"projection": {"projection": "mercator", "maintain_dimensions": maintain}})
+    assert r.status_code == 200
+    _cache_dem("mercator", maintain)
+    seen = {}
+    real = pp.render_preview
+
+    def spy(*args, **kw):
+        seen["args"] = args
+        return real(*args, **kw)
+
+    import app.server.routers._terrain.projection_preview as route
+    monkeypatch.setattr(route, "render_preview", spy)
+    out = client.get(URL, params={"region": region, "projection": "mercator", "width": 120})
+    assert out.status_code == 200
+    d = region_defaults()
+    cols = projected_shape((34.0, 13.0, -84.0, -118.5), "mercator", d["dem"]["dim"], maintain)[1]
+    assert seen["args"][4] == pytest.approx(cols * d["export"]["mm_per_pixel"])
+    assert seen["args"][-1] is maintain

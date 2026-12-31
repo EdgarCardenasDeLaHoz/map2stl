@@ -1,6 +1,7 @@
 """Hydrology endpoints. Part of ``app.server.routers.terrain`` (split by endpoint group); the names are re-exported there."""
 
 import asyncio
+from typing import cast
 
 import numpy as np
 from fastapi import Depends, Query, Request
@@ -45,6 +46,12 @@ from geo2stl.hydrology import (
 from geo2stl.hydrology import order_depth_grid, union_water_surface, water_surface_mask
 from geo2stl.perf import perf_step
 from geo2stl.projections import (
+    ProjectionType,
+    shared_covers,
+    shared_source_dim,
+    shared_source_shape,
+)
+from geo2stl.projections import (
     fit_grid as _fit_grid,
 )
 from geo2stl.projections import (
@@ -53,7 +60,6 @@ from geo2stl.projections import (
 from geo2stl.projections import (
     projected_shape as _projected_shape,
 )
-from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 from geo2stl.projections import (
     source_dim as _source_dim,
 )
@@ -293,7 +299,7 @@ async def get_terrain_hydrology(
         None, description="HydroRIVERS depression scaling exponent"),
     width_factor: float | None = Query(
         None, description="HydroRIVERS line width multiplier (default 1.0; higher = thicker rivers)"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     clip_valid_region: bool | None = Query(
         None,
@@ -341,7 +347,7 @@ async def get_terrain_hydrology(
     width_factor = _parse_float(params, "width_factor", 1.0)
     width_factor = max(0.1, min(20.0, width_factor))
 
-    projection = params.get("projection", "none")
+    projection = cast(ProjectionType, params.get("projection", "none"))
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
 

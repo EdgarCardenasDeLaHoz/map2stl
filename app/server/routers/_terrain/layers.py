@@ -1,6 +1,7 @@
 """Water mask, ESA land cover, satellite and source-list endpoints. Part of ``app.server.routers.terrain`` (split by endpoint group); the names are re-exported there."""
 
 import math
+from typing import cast
 
 import numpy as np
 from fastapi import Depends, Query, Request
@@ -52,6 +53,7 @@ from geo2stl import opentopo as _opentopo
 from geo2stl.dem_registry import DEM_SOURCES
 from geo2stl.errors import Map2stlError
 from geo2stl.geo import BBox, bbox_size_m
+from geo2stl.projections import ProjectionType
 from geo2stl.projections import (
     project_grid as _project_grid,
 )
@@ -86,7 +88,7 @@ async def get_terrain_water_mask(
         None, description="Output grid resolution (pixels per side)"),
     dataset: str | None = Query(
         None, description="Water dataset: 'esa' or 'jrc'"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     clip_valid_region: bool | None = Query(
         None,
@@ -117,7 +119,7 @@ async def _terrain_water_mask_response(params, bbox: BboxQueryParams):
         water_dataset = params.get("dataset", "esa")
         if water_dataset not in ("esa", "jrc"):
             water_dataset = "esa"
-        projection = params.get("projection", "none")
+        projection = cast(ProjectionType, params.get("projection", "none"))
         clip_valid_region = _parse_bool(params, "clip_valid_region", True)
         maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
 
@@ -248,7 +250,7 @@ async def get_terrain_esa_land_cover(
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
     dim: int | None = Query(
         None, description="Output grid resolution (pixels per side)"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     clip_valid_region: bool | None = Query(
         None,
@@ -282,7 +284,7 @@ async def _terrain_esa_land_cover_response(params, bbox: BboxQueryParams):
     try:
         north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
         dim = _parse_int(params, "dim", 600)
-        projection = params.get("projection", "none")
+        projection = cast(ProjectionType, params.get("projection", "none"))
         clip_valid_region = _parse_bool(params, "clip_valid_region", True)
         maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
         refine = _parse_bool(params, "refine", True)
@@ -430,7 +432,7 @@ async def get_terrain_satellite(
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
     dim: int | None = Query(
         None, description="Output image resolution (pixels per side)"),
-    projection: str | None = Query(
+    projection: ProjectionType | None = Query(
         None, description="Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)"),
     clip_valid_region: bool | None = Query(
         None,
@@ -449,7 +451,7 @@ async def get_terrain_satellite(
     params = request.query_params
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
     dim = _parse_int(params, "dim", 600)
-    projection = params.get("projection", "none")
+    projection = cast(ProjectionType, params.get("projection", "none"))
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
 

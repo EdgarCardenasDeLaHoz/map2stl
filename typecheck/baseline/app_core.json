@@ -156,12 +156,6 @@
   "count": 1
  },
  {
-  "file": "app/server/core/dem/dem_cache.py",
-  "rule": "reportArgumentType",
-  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
-  "count": 1
- },
- {
   "file": "app/server/core/dem/dem_store.py",
   "rule": "reportOperatorIssue",
   "message": "Operator \">\" not supported for types \"float\" and \"int | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \">\" not supported for types \"float\" and \"None\"",

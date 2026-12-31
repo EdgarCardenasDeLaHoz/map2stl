@@ -101,10 +101,10 @@ async def get_terrain_projection_preview(
 
     nsew = (north, south, east, west)
     dim = int(dem_group["dim"])
-    current_cols = projected_shape(nsew, current, dim, False)[1]
+    current_cols = projected_shape(nsew, current, dim, maintain)[1]
     current_width_mm = current_cols * float(export_group["mm_per_pixel"])
     preview = await run_sync(render_preview, cached[0]["dem"], nsew, projection, current,
-                             current_width_mm, width, key)
+                             current_width_mm, width, key, maintain)
     return Response(content=preview.png, media_type="image/png", headers={
         "X-Scale-Error-Max": f"{preview.scale_error_max:.6f}",
         "X-Area-Error-Max": f"{preview.area_error_max:.6f}",

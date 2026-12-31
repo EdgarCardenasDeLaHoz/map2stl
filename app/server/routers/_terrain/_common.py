@@ -7,7 +7,12 @@ from fastapi import APIRouter
 
 from app.api_models.errors import Problem
 from geo2stl.geo import NSEW
-from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
+from geo2stl.projections import (
+    ProjectionType,
+    shared_covers,
+    shared_source_dim,
+    shared_source_shape,
+)
 from geo2stl.projections import (
     source_dim as _source_dim,
 )
@@ -28,7 +33,7 @@ _ERR = {"model": Problem}
 
 
 def _layer_source_dim(dim: int, bbox: NSEW,
-                      projection: str, maintain_dimensions: bool) -> int:
+                      projection: ProjectionType, maintain_dimensions: bool) -> int:
     """Sampling size for a layer that is fetched once per box (water, ESA).
 
     The shared source grid (``geo2stl.projections.shared_source_dim``) is fine

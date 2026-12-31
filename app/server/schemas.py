@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api_models.settings import ColormapInfo, DatasetInfo, ProjectionInfo  # noqa: F401  (re-export)
 from geo2stl.geo import BBox
+from geo2stl.projections import ProjectionType
 
 # ---------------------------------------------------------------------------
 # Shared base
@@ -224,7 +225,7 @@ class CityRasterRequest(BaseModel):
         description="Id of the city fetch task whose result holds the features "
                     "(buildings/roads/waterways). Replaces the three collections above; "
                     "409 when the task is unknown or expired.")
-    projection: str = Field(
+    projection: ProjectionType = Field(
         "none", description="Map projection to apply after rasterisation ('none', 'cosine', 'mercator', etc.)")
     clip_valid_region: bool = Field(
         True,
@@ -302,7 +303,7 @@ class MergeRequest(BaseModel):
     bbox: dict[str, float]
     dim: int = Field(600, ge=50, le=2000)
     layers: list[MergeLayerSpec]
-    projection: str = "none"
+    projection: ProjectionType = "none"
     clip_valid_region: bool = True
     maintain_dimensions: bool = False
 

@@ -1145,6 +1145,19 @@
           "projection": {
             "default": "none",
             "description": "Map projection to apply after rasterisation ('none', 'cosine', 'mercator', etc.)",
+            "enum": [
+              "none",
+              "cosine",
+              "mercator",
+              "equidistant",
+              "lambert",
+              "equal_area",
+              "sinusoidal",
+              "miller",
+              "gall",
+              "laea",
+              "lcc"
+            ],
             "title": "Projection",
             "type": "string"
           },
@@ -1632,6 +1645,19 @@
           },
           "projection": {
             "default": "none",
+            "enum": [
+              "none",
+              "cosine",
+              "mercator",
+              "equidistant",
+              "lambert",
+              "equal_area",
+              "sinusoidal",
+              "miller",
+              "gall",
+              "laea",
+              "lcc"
+            ],
             "title": "Projection",
             "type": "string"
           },
@@ -3796,6 +3822,19 @@
           "projection": {
             "default": "none",
             "description": "Map projection: 'none', 'cosine', 'mercator', 'equidistant', 'lambert', 'sinusoidal', 'miller', 'gall', 'laea' (Lambert azimuthal equal-area), 'lcc' (Lambert conformal conic)",
+            "enum": [
+              "none",
+              "cosine",
+              "mercator",
+              "equidistant",
+              "lambert",
+              "equal_area",
+              "sinusoidal",
+              "miller",
+              "gall",
+              "laea",
+              "lcc"
+            ],
             "title": "Projection",
             "type": "string"
           },
@@ -4749,6 +4788,19 @@
           },
           "projection": {
             "default": "none",
+            "enum": [
+              "none",
+              "cosine",
+              "mercator",
+              "equidistant",
+              "lambert",
+              "equal_area",
+              "sinusoidal",
+              "miller",
+              "gall",
+              "laea",
+              "lcc"
+            ],
             "title": "Projection",
             "type": "string"
           }
@@ -17645,6 +17697,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -17934,6 +17999,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -18239,6 +18317,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -18632,6 +18723,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -19226,6 +19330,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -19540,6 +19657,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
@@ -19757,6 +19887,19 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "none",
+                    "cosine",
+                    "mercator",
+                    "equidistant",
+                    "lambert",
+                    "equal_area",
+                    "sinusoidal",
+                    "miller",
+                    "gall",
+                    "laea",
+                    "lcc"
+                  ],
                   "type": "string"
                 },
                 {
