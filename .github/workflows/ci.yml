@@ -115,3 +115,15 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -m pytest tests/e2e -o addopts="" -q -p no:cacheprovider --ignore=tests/e2e/test_visual.py --junitxml=e2e-report.xml
+
+      - name: Annotate e2e failures
+        if: failure()
+        working-directory: map2stl
+        shell: python
+        run: |
+          import pathlib, xml.etree.ElementTree as ET
+          for p in pathlib.Path(".").rglob("e2e-report.xml"):
+              for case in ET.parse(p).iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      msg = " ".join((bad.get("message") or "").split())[:900]
+                      print(f"::error title={case.get('classname')}.{case.get('name')}::{msg}")
