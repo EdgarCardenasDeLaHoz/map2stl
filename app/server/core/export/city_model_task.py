@@ -187,7 +187,7 @@ def osm_bbox_for_cut(p: ExportContext, names: list[str], tol: float, min_area: f
     try:
         got, status = lookup_city_layers(b["north"], b["south"], b["east"], b["west"],
                                          names, tol, min_area)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: advisory lookup; the region-wide layers are the correct, wider fallback
         logger.warning("Cut cache lookup failed, using the region's layers: %s", exc)
         return p.region_bbox
     ok = status in ("exact", "derived") and all(n in got for n in names)
@@ -263,7 +263,7 @@ def wants_ski_trails(data: dict, bbox: dict, dem_values) -> bool:
             trails = _trails(bbox)
     except CityAreaTooLarge:
         return False
-    except Exception as exc:   # an Overpass failure must not fail the build  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:   # an Overpass failure must not fail the build  # noqa: BLE001 reason: advisory check; an Overpass outage must not fail the build
         logger.warning("Ski-run check skipped: %s", exc)
         return False
     if isinstance(kinds, dict) and trails:
@@ -379,8 +379,10 @@ def run_city_model(data: dict, task: ExportTask) -> None:
                 # The Trails Display switches (Ski / Hiking / Area fill) pick what is built.
                 layers["trails"] = {**layers["trails"], "features": filter_trail_kinds(
                     layers["trails"]["features"], kinds)}
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            logger.warning("Trails skipped: %s", exc)
+        except Exception as exc:  # noqa: BLE001 reason: job boundary; the failure is reported through task.fail
+            logger.warning("Trails failed: %s", exc)
+            task.fail(f"Trails: {exc}")
+            return
         # Where the town is, for filter_trails, even with buildings / roads not built.
         trail_context = {n: osm[n] for n in ("buildings", "roads") if isinstance(osm.get(n), dict)}
 

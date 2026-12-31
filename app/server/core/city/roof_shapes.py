@@ -209,7 +209,7 @@ def _classify_buildings(fc: dict, bbox: NSEW, progress=None) -> tuple[dict | Non
                 f = feats[i]
                 out[i] = {**f, "properties": {**(f.get("properties") or {}), "roof:shape": shape,
                                               "roof_source": source, "roof_confidence": conf}}
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional classifier; the skip and its cause are reported in stats["reason"]
         logger.warning("Roof classification skipped: %s", exc)
         stats["reason"] = f"error: {exc}"
         return None, stats

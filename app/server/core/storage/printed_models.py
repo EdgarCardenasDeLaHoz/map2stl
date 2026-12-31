@@ -448,7 +448,7 @@ def _record(path: Path, kind: str, st, match: str | None = None) -> dict:
                 _cache[key] = read_stl_size(path)
             else:
                 _cache[key] = None
-        except Exception as exc:  # a damaged file must not stop the scan  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # a damaged file must not stop the scan  # noqa: BLE001 reason: a damaged file must not stop the scan; size_mm None marks it, logged
             logger.warning("printed_models: %s unreadable: %s", path.name, exc)
             _cache[key] = None
     rec = {"name": path.name, "kind": kind, "mtime": int(st.st_mtime), "size_mm": _cache[key]}

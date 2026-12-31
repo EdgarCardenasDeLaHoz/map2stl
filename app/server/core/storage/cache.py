@@ -120,12 +120,12 @@ def write_array_cache(namespace: str, key: str,
         _gc.atomic_write(json_path, lambda f: f.write(json.dumps(meta).encode()))
         logger.debug(f"Array cache written: {namespace}/{key} "
                      f"({npz_path.stat().st_size // 1024} KB)")
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: best-effort cache write; a failed write is cleaned up and logged, the caller keeps its data
         logger.warning(f"write_array_cache failed ({namespace}/{key}): {e}")
         for p in (npz_path, json_path):
             try:
                 p.unlink(missing_ok=True)
-            except Exception:
+            except OSError:
                 logger.debug('Could not delete cache file', exc_info=True)
 
 

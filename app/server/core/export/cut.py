@@ -146,7 +146,7 @@ def _projected_range(height: int, width: int, region: dict, cut: Cut,
                                categorical=False,
                                maintain_dimensions=norm["maintain_dimensions"],
                                target_dim=max(height, width))
-        except Exception as exc:   # an exotic projection must not fail the export  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:   # an exotic projection must not fail the export  # noqa: BLE001 reason: advisory probe; None makes the caller fall back to the uncropped region
             logger.warning("Cut probe through %s failed: %s", dem_settings.get("projection"), exc)
             return None
         if out.shape != (height, width):
