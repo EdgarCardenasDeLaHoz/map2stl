@@ -5,6 +5,14 @@ import socket
 import pytest
 
 
+@pytest.fixture
+def _expect_blocked():
+    """These tests block on purpose: reset the per-test count that conftest turns into a warning."""
+    yield
+    socket.socket.connect.__globals__["_NET"]["blocked"] = 0
+
+
+@pytest.mark.usefixtures("_expect_blocked")
 def test_outbound_connection_is_blocked():
     # Matched by message: pytest imports conftest as its own module, so the
     # NetworkBlocked class there is not tests.conftest.NetworkBlocked.
@@ -12,6 +20,7 @@ def test_outbound_connection_is_blocked():
         s.connect(("93.184.216.34", 80))
 
 
+@pytest.mark.usefixtures("_expect_blocked")
 def test_requests_get_is_blocked():
     import requests
 

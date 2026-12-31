@@ -8,6 +8,7 @@ clipped locally - instead of going to Overpass.
 import math
 from unittest.mock import patch
 
+import pytest
 import shapely
 from shapely.geometry import shape
 
@@ -49,9 +50,19 @@ def _seed(payload, tol, min_area, bbox=BBOX, params=True):
     return key
 
 
+@pytest.fixture(autouse=True)
+def _no_roof_imagery_fetch():
+    """The roof pass would prefetch satellite tiles (``roof_tiles.prefetch_bbox``) on a cache read."""
+    with patch("app.server.core.city.city_data._classify_buildings",
+               side_effect=lambda fc, bbox, progress=None: (None, {"mode": "auto", "total": 0})):
+        yield
+
+
 def _get(tol, min_area, bbox=BBOX, layers=("buildings", "roads", "waterways"), fetched=None):
+    # enhance_city_data would fetch height/footprint providers over the network: stub it out.
     with patch("app.server.core.city.city_data.fetch_osm_data",
-               return_value=fetched or {}) as fetch:
+               return_value=fetched or {}) as fetch, \
+            patch("app.server.core.city.city_data.enhance_city_data", side_effect=lambda d, *a, **k: d):
         out = city_data.get_city_layers(bbox["north"], bbox["south"], bbox["east"], bbox["west"],
                                         list(layers), tol, min_area)
     return out, fetch

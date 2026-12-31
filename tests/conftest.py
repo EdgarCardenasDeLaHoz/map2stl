@@ -6,6 +6,7 @@ response without any Earth Engine or network calls.
 """
 import os
 import threading
+import warnings
 from pathlib import Path
 
 import pytest
@@ -140,7 +141,8 @@ def _proxy_addresses() -> set[tuple[str, int]]:
 
 #: State of the network guard. ``allowed`` is True only inside a test marked ``integration`` or
 #: ``requires_network``; ``current`` is the nodeid of the running test (None between tests).
-_NET = {"allowed": False, "current": None, "last": None, "proxies": set()}
+_NET = {"allowed": False, "current": None, "last": None, "proxies": set(), "blocked": 0}
+
 
 
 def _check_address(sock, address):
@@ -152,6 +154,7 @@ def _check_address(sock, address):
         host, port = address[0], address[1]
         local = host in ("127.0.0.1", "::1", "localhost")
         if not local or (host, port) in _NET["proxies"]:
+            _NET["blocked"] += 1
             where = (_NET["current"] or f"outside any test (after {_NET['last']})")
             raise NetworkBlocked(
                 f"network access to {host}:{port} in {where} (thread {threading.current_thread().name}); "
@@ -203,10 +206,14 @@ def _block_network(request, _network_guard_session):
                   or request.node.get_closest_marker("requires_network"))
     proxy_vars = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY")
     saved_env = {} if marked else {v: os.environ.pop(v) for v in proxy_vars if v in os.environ}
-    _NET["allowed"], _NET["current"] = marked, request.node.nodeid
+    _NET["allowed"], _NET["current"], _NET["blocked"] = marked, request.node.nodeid, 0
     try:
         yield
     finally:
+        if _NET["blocked"]:
+            # A warning, not a failure: it shows in the summary, also under xdist.
+            warnings.warn(f"{_NET['blocked']} blocked network connects in {request.node.nodeid}: "
+                          "stub the fetch", stacklevel=1)
         _NET["allowed"], _NET["current"], _NET["last"] = False, None, request.node.nodeid
         os.environ.update(saved_env)
 
@@ -378,3 +385,4 @@ def _isolate_panorama_reports(request, tmp_path_factory, monkeypatch):
     photos = tmp_path_factory.mktemp("photo_heights")
     monkeypatch.setenv("MAP2STL_SKYLINE_REPORTS", str(reports))
     monkeypatch.setenv("MAP2STL_PHOTO_ANNOTATIONS_DIR", str(photos))
+

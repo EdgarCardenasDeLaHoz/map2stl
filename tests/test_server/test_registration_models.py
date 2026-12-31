@@ -7,6 +7,7 @@ import time
 from test_registration_panel import pack_dir, write_pack  # noqa: F401  (pack_dir is a fixture)
 
 from app.api_models import registration as m
+from app.server.core.registration import plate_registration
 
 
 def test_pack_and_match_payloads(client, pack_dir):  # noqa: F811
@@ -18,7 +19,9 @@ def test_pack_and_match_payloads(client, pack_dir):  # noqa: F811
     assert not m.RegistrationMatch.model_validate(match).model_extra
 
 
-def test_task_and_references_payloads(client, pack_dir):  # noqa: F811
+def test_task_and_references_payloads(client, pack_dir, monkeypatch):  # noqa: F811
+    # A real placement fetches terrain in a background thread that can outlive the test.
+    monkeypatch.setattr(plate_registration, "run_plate_registration", lambda slug, **kw: {"slug": slug})
     write_pack(pack_dir)
     task = client.post("/api/registration/plate/start", json={"slug": "testcity_spain"}).json()
     assert not m.PlateRegistrationTask.model_validate(task).model_extra
