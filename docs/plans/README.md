@@ -21,9 +21,7 @@ _Last updated: 2026-12-31._ The one place for "what's next".
 | [F-ARCH2](active/F-ARCH2-execution-order.md) | approved 2026-12-30; batches 0–11b done (2026-12-31) | batch 12 (docs pass, IMPORTS 8), then 13 (UXREVIEW phases 1–2) |
 | [F-SKYLINEPKG](active/F-SKYLINEPKG-skyline-own-package.md) | steps 1–4, 6 done (batch 7) | step 5: move `city2stl/skyline/runs/` to `skyline/runs/` on each PC (user) |
 | [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | phase 0 done (batch 1) | phases 1–2 in batch 13 (Extrude settings review); phase 3 by the user |
-| [F-CACHEREG](active/F-CACHEREG-one-cache-registry.md) | approved 2026-12-30 (TTLs and region clear as proposed) | `geo2stl/cache_registry.py`, batch 14 |
 | [F-TASKS](active/F-TASKS-small-task-cleanups.md) | approved 2026-12-30 | batch 14 |
-| [F-PREVIEWREUSE](active/F-PREVIEWREUSE-export-reuses-preview.md) | approved 2026-12-30; step 4 needs a user yes after step 2's numbers | timing script, batch 15 |
 | [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) | approved 2026-12-30 (reverses F-FE1 "not pursued"; component-test devDependencies approved) | guard, conventions, happy-dom env; batch 19 |
 | [F-LOGGING](active/F-LOGGING-no-print.md) | approved 2026-12-30 | six library prints to logging, then ruff T201 |
 | [F-DEMSOURCES](active/F-DEMSOURCES-source-registry.md) | approved 2026-12-30 | `DemSource` protocol and registry, after F-SPLITFILES 13–14 and F-DEFAULTS |

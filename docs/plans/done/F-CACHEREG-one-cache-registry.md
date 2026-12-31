@@ -1,6 +1,6 @@
 # F-CACHEREG — One registry for every cache
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31._
 
 Scope: cache policy is scattered over `geo2stl/cache.py::NAMESPACE_TTL`, about 14 import-time `setdefault`/`register_ttl` calls, two lazy registrations and about 17 directories no policy knows about, so the prune, the region clear and the status route each see a different subset. This plan declares every cache once (owner, TTL, cap, prune rule, bbox-clear eligibility, description) and makes `prune_cache`, `prune_all_caches`, `clear_bbox_cache`, `GET /api/cache` and the F-CACHEPRUNE prune route read only that registry.
 
@@ -14,7 +14,7 @@ Inventory of 2026-12-30, working tree including the batch-2 `dem_store`/`cache.p
 - **Bug: region clear never deletes DEM entries.** `_entry_bbox` accepts only a dict bbox (`north/south/east/west`); `routers/_terrain/dem.py` writes `"bbox": [west, south, east, north]` (both `write_array_cache` calls), and `street_place.py` does the same for `align_terrain`, so those entries land in `skipped_no_bbox`.
 - **Bug: lazy TTLs are invisible to the startup prune.** `height/providers/_survey.py::cached_ndsm` (all `survey_*` namespaces) and `city2stl/registration/street_place.py::_TERRAIN_CACHE_NS` register on first fetch; a fresh process prunes before that, so they are never pruned. Import-time provider registrations are covered only if the provider module was imported before the prune.
 - Routes (`app/server/routers/cache.py`): `GET /api/cache` reports only the Earth Engine `.jbl` folder (`CACHE_DIRS`); `DELETE /api/cache` wipes it; `DELETE /api/cache/region` → `clear_bbox_cache`. `routers/diagnostics.py::diagnostics` reports the cache root size only. Client: no cache panel (removed 2026-09-30, `/api/cache/inventory` deleted 2026-10-05); `api.cache.clearRegion` behind `#clearRegionCacheBtn` (`modules/events/event-listeners-ui.js`). SDK `app/session/_terrain_session/_export.py` calls `GET`/`DELETE /api/cache`.
-- [F-CACHEPRUNE](../done/F-CACHEPRUNE-explicit-cleanup.md) adds `prune_all_caches(dry_run)` and `POST /api/cache/prune`; [F-DEMSTORE](../done/F-DEMSTORE-persistent-dem-handles.md) made `dem_handle` a 7-day, uncapped, not-bbox-clearable namespace; [F-DATADIR](F-DATADIR-portable-data-dir.md) plans a byte ceiling, a timer and the Settings cache panel.
+- [F-CACHEPRUNE](../done/F-CACHEPRUNE-explicit-cleanup.md) adds `prune_all_caches(dry_run)` and `POST /api/cache/prune`; [F-DEMSTORE](../done/F-DEMSTORE-persistent-dem-handles.md) made `dem_handle` a 7-day, uncapped, not-bbox-clearable namespace; [F-DATADIR](../active/F-DATADIR-portable-data-dir.md) plans a byte ceiling, a timer and the Settings cache panel.
 
 **Every cache found** (dirs under `CACHE_ROOT` unless marked; cap 200 unless stated; "pac" = pruned by `prune_all_caches`)
 

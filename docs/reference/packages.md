@@ -245,8 +245,8 @@ Brief map; detail in [numpy2stl README](../../../numpy2stl/README.md).
   - Namespaces in `NAMESPACE_TTL`: `dem`, `water`, `satellite`, `osm`, `composite`,
     `opentopo`, `hydrology`, `trails`, `trails_osm`, `geocode`, `landmarks`, and the four
     city-model namespaces below.
-  - Registered elsewhere: each height provider registers its own through
-    `city2stl/height/providers/_cache.py::register_ttl` (`ndsm`, `lidar_3dep`, `copernicus_bh`,
+  - Every namespace is declared in `geo2stl/cache_registry.py::CACHES` ([caches.md](caches.md));
+    a provider's namespace is checked by `assert_declared` (`ndsm`, `lidar_3dep`, `copernicus_bh`,
     `open_buildings`, `gba`, `ghsl`, `wsf3d`, `google3d`; `shadow_height` removed 2026-10-28); the app writes
     `esa_lc` (terrain router); Earth Engine joblib files go to `ee/`
     (`geo2stl/sat2stl.py::CACHE_DIR`, `app/server/config.py::EE_CACHE_DIR`);

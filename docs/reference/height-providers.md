@@ -27,8 +27,8 @@ is what it is → [building-heights.md](../decisions/building-heights.md),
   (`city2stl/heights.py::height_from_tags`).
 - **App side** — `app/server/routers/height.py::height_fetch` runs the selected providers in the
   executor, merges and projects (no per-request result cache). Provider
-  rasters cache through `city2stl/height/providers/_cache.py::register_ttl` (see
-  [packages.md](packages.md#caches)).
+  rasters cache through `city2stl/height/providers/_cache.py` under namespaces declared in
+  `geo2stl/cache_registry.py::CACHES` (see [caches.md](caches.md)).
 
 ## Raster providers (in `REGISTRY`)
 

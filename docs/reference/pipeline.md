@@ -144,6 +144,21 @@ browser: ───────────────> GET  /api/export/downloa
   (`city2stl/landmarks.py::resolve_overrides`).
 - Cached per layer and for the terrain TIN in `city2stl/model_cache.py`.
 
+#### What is cached between preview and export
+
+| Stage | Cached? | Key |
+|---|---|---|
+| DEM fetch, composite grid | yes | `dem_handle` / `dem` / `composite` namespaces ([caches.md](caches.md)) |
+| `terrain_stage` (raster) | **no** (F-PREVIEWREUSE step 3 dropped: about 0.1 s, 6 % of a first export) | none |
+| Preview mesh (`_preview_mesh`) | no (strided, different solid) | none |
+| Full terrain solid (`terrain_solid`) | yes, `city_terrain` | `model_cache.terrain_key`: heightfield bytes, tolerance, `mm_per_px` |
+
+After a plain preview (not `vector_rivers`), `app/server/core/export/terrain_warmup.py` builds the
+terrain solid in one background worker (newest request wins; starting an export drops a pending
+one). An export that starts while that build runs waits for it (`model_cache.wait_for`), so the
+solid is meshed once. Off under pytest unless `terrain_warmup.ENABLED` is set. Timing:
+`scripts/perf/export_reuse_timing.py`.
+
 ### 8. Outputs
 
 | Format | Path | Result |

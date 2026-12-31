@@ -1,6 +1,6 @@
 # F-PREVIEWREUSE — Export reuses the terrain stage the preview built
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user); step 4 (background warm-up) still needs a separate user yes once step 2's timing numbers are in._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31._
 
 Scope: `POST /api/export/start` re-runs the raster terrain stage and meshes the terrain from scratch even when `POST /api/export/preview` has just run the same stage for the same request. This plan measures what that costs first, then (only if the numbers justify it) caches the shared stage under a key both paths compute identically.
 
