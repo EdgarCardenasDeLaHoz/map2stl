@@ -122,7 +122,7 @@ def infill_idw(
                 known_coords, known_vals.astype(np.float64),
                 query_coords, method="linear"
             ).astype(np.float32)
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except (ValueError, RuntimeError):   # degenerate triangulation (QhullError is a RuntimeError)
             filled_linear = None
 
     if filled_linear is None:

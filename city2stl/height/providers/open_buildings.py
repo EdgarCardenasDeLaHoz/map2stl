@@ -31,6 +31,7 @@ import functools
 import logging
 
 import numpy as np
+from shapely.errors import ShapelyError
 
 from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import net
@@ -82,7 +83,7 @@ def _latest_overture_release() -> str:
     """Resolve the latest Overture release from STAC; the stable fallback is not cached."""
     try:
         return _fetch_latest_overture_release()
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: advisory lookup; the pinned default release is used, logged
         logger.debug("Overture STAC latest release lookup failed: %s", exc)
         return _DEFAULT_RELEASE
 
@@ -206,7 +207,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
                     continue
                 try:
                     geom = shapely_wkb.loads(bytes(geom_bytes))
-                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+                except ShapelyError:   # one corrupt geometry
                     continue
 
                 gx0, gy0, gx1, gy1 = geom.bounds
@@ -225,7 +226,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
             return None
         return grid
 
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional provider; None makes the service try the next one, logged
         logger.warning("Overture S3 fetch failed: %s", exc)
         return None
 

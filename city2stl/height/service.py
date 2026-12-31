@@ -28,6 +28,7 @@ import numpy as np
 
 from city2stl.height import BUILDING_RESOLUTION_LIMIT_M, merge_height_rasters
 from city2stl.height.providers import lidar_3dep_copc
+from city2stl.height.providers._survey import BAD_GEOMETRY
 from city2stl.height.providers.copernicus import CopernicusProvider
 from city2stl.height.providers.gba import GBAProvider
 from city2stl.height.providers.ghsl import GHSLProvider
@@ -175,7 +176,7 @@ def enhance_city_data(payload: dict[str, Any], north: float, south: float, east:
             continue
         try:
             result = provider.fetch_heights(bbox, (dim, dim))
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: provider fallthrough; logged, the next provider is tried
             logger.warning("City height enhancement provider '%s' failed: %s", provider.name, exc)
             continue
         if result.raster.size == 0:
@@ -263,11 +264,11 @@ def _enhance_from_lidar(features: list[dict], bbox: tuple) -> dict | None:
             continue
         try:
             polygons[i] = shape(geom)
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except BAD_GEOMETRY:
             continue
     try:
         heights, stats = lidar_3dep_copc.footprint_heights(polygons, bbox)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional measurement; None leaves the heights as they were, logged
         logger.warning("3DEP lidar height measurement failed: %s", exc)
         return None
     for i, h in heights.items():
@@ -288,7 +289,7 @@ def _enhance_from_survey(payload: dict, bbox: tuple) -> dict | None:
 
     try:
         fc, stats = fill_default_heights(payload["buildings"], bbox)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional survey fill; never raises by contract, leaves buildings on default, logged
         logger.warning("Survey height fill failed: %s", exc)
         return None
     payload["buildings"] = fc

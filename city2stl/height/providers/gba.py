@@ -84,6 +84,7 @@ import logging
 import math
 
 import numpy as np
+from shapely.errors import ShapelyError
 
 from city2stl.height import BBox, HeightResult, _resample
 
@@ -154,7 +155,7 @@ def _available_tiles() -> frozenset[str]:
     except ImportError as exc:
         logger.debug("pyarrow[s3] not installed - skipping GBA: %s", exc)
         return frozenset()
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional provider; no tiles means no GBA heights, logged, retried on the next call
         logger.warning("GBA tile listing failed (will retry next call): %s", exc)
         return frozenset()
 
@@ -246,7 +247,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
                     continue
                 try:
                     geom = shapely_wkb.loads(bytes(geom_bytes))
-                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+                except ShapelyError:   # one corrupt geometry
                     continue
                 if geom.is_empty:
                     continue
@@ -264,7 +265,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
             return None
         return grid
 
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional provider; None makes the service try the next one, logged
         logger.warning("GBA parquet fetch failed: %s", exc)
         return None
 

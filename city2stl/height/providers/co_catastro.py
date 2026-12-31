@@ -57,6 +57,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from shapely.errors import ShapelyError
 
 from geo2stl import net
 from geo2stl.geo import M_PER_DEG_SPHERE, NSEW
@@ -608,7 +609,7 @@ def match_footprints(footprints: dict, layer: CadastreLayer | None = None,
             b = transform(to_m, layer.geometry[ci])
             try:
                 inter = a.intersection(b).area
-            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except ShapelyError:   # one invalid footprint pair
                 continue
             if inter > best_inter:
                 best, best_inter = ci, inter
@@ -623,7 +624,7 @@ def match_footprints(footprints: dict, layer: CadastreLayer | None = None,
         try:
             u = unary_union([b for _, b in parts])
             iou_union = a.intersection(u).area / max(a.union(u).area, 1e-9)
-        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except ShapelyError:
             iou_union = 0.0
         iou = max(iou_best, iou_union)
         valid = [(layer.floors[ci], ci) for ci, _ in parts if np.isfinite(layer.floors[ci])]

@@ -38,6 +38,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urljoin, urlparse
 
 import numpy as np
+import requests
 
 from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import google_usage, net
@@ -121,7 +122,7 @@ def get_api_key() -> str | None:
                 key = json.loads(cfg_path.read_text()).get("google_maps_api_key")
                 if key:
                     return key
-        except Exception:
+        except (OSError, ValueError, AttributeError):   # unreadable / malformed config.json
             logger.debug("Could not read %s", cfg_path, exc_info=True)
     return None
 
@@ -283,7 +284,7 @@ def _fetch_subtilesets(urls: list[str]) -> list[tuple[dict, str]]:
             resp = sess.get(url, timeout=_REQUEST_TIMEOUT)
             resp.raise_for_status()
             root = resp.json().get("root")
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except (requests.RequestException, ValueError) as exc:
             logger.debug("Failed to fetch sub-tileset %s: %s", url, exc)
             return None
         return (root, url) if root else None
@@ -412,7 +413,7 @@ def _surface_points(mesh, target_spacing_m: float) -> np.ndarray:
 
     try:
         area = float(mesh.area)
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: advisory area; the vertices alone are still usable
         return v
     if not np.isfinite(area) or area <= 0:
         return v
@@ -424,7 +425,7 @@ def _surface_points(mesh, target_spacing_m: float) -> np.ndarray:
     try:
         from trimesh.sample import sample_surface
         pts, _ = sample_surface(mesh, n)
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: advisory densification; falls back to the vertices, logged
         logger.debug("Surface sampling failed, using vertices: %s", exc)
         return v
     return np.vstack([v, np.asarray(pts, dtype=np.float64)])
@@ -709,7 +710,7 @@ class Google3DProvider:
             r = session.get(root_url, timeout=_REQUEST_TIMEOUT)
             r.raise_for_status()
             tileset = r.json()
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: optional provider; an empty result makes the service try the next one, logged
             logger.warning("Google 3D Tiles: failed to fetch root: %s", exc)
             return _empty_result(dim)
 
@@ -745,7 +746,7 @@ class Google3DProvider:
                     file_type="glb",
                     process=False,
                 )
-            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as exc:  # noqa: BLE001 reason: one failed tile is counted in n_failed and reported
                 logger.debug("Failed to load tile: %s", exc)
                 with fail_lock:
                     n_failed[0] += 1

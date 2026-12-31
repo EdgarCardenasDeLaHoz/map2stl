@@ -83,7 +83,7 @@ def available() -> bool:
     try:
         import laspy
         return bool(laspy.LazBackend.detect_available())
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except (ImportError, AttributeError):   # laspy missing or without LazBackend
         return False
 
 
@@ -246,7 +246,7 @@ def footprint_heights(polygons: dict[int, object], bbox) -> tuple[dict[int, floa
         for (item, _polys), fut in zip(jobs, futures, strict=True):
             try:
                 per_building, n_points = fut.result()
-            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as exc:  # noqa: BLE001 reason: one failed tile is counted in stats["tiles_failed"] and logged
                 stats["tiles_failed"] += 1
                 logger.warning("3DEP lidar tile %s failed: %s", item.get("id"), exc)
                 continue
