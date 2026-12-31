@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useRegionsStore, setRegionsApi } from '../../app/client/static/js/vue/stores/regions.ts';
-import { selectCoordinate } from '../../app/client/static/js/modules/regions/regions.js';
+import { selectCoordinate } from '../../app/client/static/js/vue/composables/useRegionSelection.ts';
 import { useAppStore } from '../../app/client/static/js/vue/stores/app.ts';
 
-vi.mock('../../app/client/static/js/modules/regions/regions.js', () => ({ selectCoordinate: vi.fn() }));
+vi.mock('../../app/client/static/js/vue/composables/useRegionSelection.ts', () => ({ selectCoordinate: vi.fn() }));
 vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', () => ({ showToast: vi.fn() }));
 
 const R = (name, lat, lon, extra = {}) => ({ name, north: lat + 1, south: lat - 1, east: lon + 1, west: lon - 1, ...extra });

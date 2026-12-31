@@ -20,7 +20,7 @@
  * Every change is announced as a `map2stl:new-region` event on window, detail
  * {phase, place, box, sizeText}; NewRegionCard.vue renders it.
  */
-import { formatBboxDims, bboxSizeKm, placeBox } from '../regions/region-geometry.js';
+import { formatBboxDims, bboxSizeKm, placeBox } from '../../vue/lib/regions/region-geometry';
 import { bedFitMm } from '../export/print-scale.js';
 import { bedAspect, readBedPreference } from './bed-preference.js';
 import { EV, events } from '../core/events.js';

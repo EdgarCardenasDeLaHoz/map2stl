@@ -23,7 +23,7 @@ import { _setExportButtonsEnabled } from './modules/export/export-handlers.js';
 import { applyCurveSettings } from './modules/ui/curve-editor.js';
 import { switchView, setupDemSubtabs } from './modules/ui/view-management.js';
 import { setupEventListeners } from './modules/events/event-listeners.js';
-import { openRegionFromLocation } from './modules/regions/region-links.js';
+import { openRegionFromLocation } from './vue/lib/regions/region-links';
 import { loadCoordinates } from './modules/core/vue-bridge.js';
 
 // Map & globe instances (set once during init by vue/explore/leafletMap.ts)

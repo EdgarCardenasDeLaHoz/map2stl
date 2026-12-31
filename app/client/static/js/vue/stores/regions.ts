@@ -6,24 +6,24 @@
  * The region objects themselves live in `useAppStore().coordinatesData` (and the selection in
  * `selectedRegion`), because Edit and Extrude read those through `window.appState`; this store
  * is the one place that writes them (F-UNIFY Phase 6). Selecting still goes through
- * `window.selectCoordinate(index)` (modules/regions/regions.js), which loads the region's
+ * `selectCoordinate(index)` (composables/useRegionSelection.ts), which loads the region's
  * settings and fires REGION_SELECTED.
  */
 import { defineStore } from 'pinia';
 import { useAppStore } from './app';
-import type { Region } from './types';
+import type { PrintedModels, Region } from './types';
 import {
     buildListModel, categoryMenu, continentOptions, continentPool, resolveContinent,
     type IsPrinted, type ListModel, type Scope, type ViewBox,
 } from '../explore/regionList';
-import { selectViewportRegions } from '../../modules/regions/viewport-regions.js';
+import { selectViewportRegions } from '../lib/regions/viewport-regions';
+import { printedEntry } from '../lib/regions/printed-models';
 import {
     noteFor, planNotesMigration, readLocalNotes, renameLocalNote, writeLocalNote,
 } from '../explore/notesMigration';
 import { api as apiClient } from '../../modules/core/api.js';
 import { showToast } from '../../modules/core/ui-helpers.js';
-import { goToEdit } from '../../modules/regions/regions.js';
-import { selectCoordinate } from '../../modules/regions/regions.js';
+import { goToEdit, selectCoordinate } from '../composables/useRegionSelection';
 import { setSelectedRegion } from '../../modules/core/app-accessors.js';
 
 type ApiResult<T = any> = Promise<{ data: T; error: string | null }>;
@@ -45,6 +45,11 @@ function api(): RegionsApi {
 function toast(msg: string, type = 'info'): void {
     showToast(msg, type);
 }
+
+// One module graph, so the printed-report request state exists once.
+const _printed: { timer: ReturnType<typeof setTimeout> | null; promise: Promise<void> | null } =
+    { timer: null, promise: null };
+const PRINTED_POLL_MS = 3000;
 
 export type SelectFn = (index: number, opts?: Record<string, unknown>) => Promise<void> | void;
 
@@ -85,12 +90,10 @@ export const useRegionsStore = defineStore('regions', {
         continents(): string[] {
             return continentOptions(this.regions);
         },
-        /** Whether a region has a printed file (GET /api/regions/printed, printed-models.js). */
+        /** Whether a region has a printed file (GET /api/regions/printed, loadPrinted). */
         isPrinted(): IsPrinted {
-            // Same lookup as printed-models.js::printedEntry; that module is not imported here
-            // because it starts polling the server when loaded.
             const data = useAppStore().printedModels;
-            return (name: string) => !!(name && data?.regions?.[name]);
+            return (name: string) => !!printedEntry(name, data);
         },
         /** The category menu with live counts. */
         categories(): Array<{ value: string; label: string; count: number }> {
@@ -145,6 +148,41 @@ export const useRegionsStore = defineStore('regions', {
                 console.error('Error loading regions:', e);
             } finally {
                 this.loading = false;
+            }
+        },
+
+        /**
+         * Fetch the printed-model report into `appState.printedModels`. Concurrent and later
+         * callers share one request (memoised); pass {force: true}, or call invalidatePrinted(),
+         * when the printed state may have changed. Polls every 3 s while the server is scanning.
+         */
+        loadPrinted({ force = false }: { force?: boolean } = {}): Promise<void> {
+            if (force) this.invalidatePrinted();
+            if (!_printed.promise) _printed.promise = this._fetchPrinted();
+            return _printed.promise;
+        },
+
+        /** Forget the loaded report so the next loadPrinted() asks the server again. */
+        invalidatePrinted(): void {
+            if (_printed.timer) clearTimeout(_printed.timer);
+            _printed.promise = null;
+        },
+
+        async _fetchPrinted(): Promise<void> {
+            try {
+                const res = await fetch('/api/regions/printed');
+                if (res.ok) {
+                    const data = (await res.json()) as PrintedModels;
+                    useAppStore().printedModels = data;
+                    if (data.status === 'scanning') {
+                        _printed.timer = setTimeout(() => void this.loadPrinted({ force: true }), PRINTED_POLL_MS);
+                    }
+                } else {
+                    _printed.promise = null;
+                }
+            } catch {
+                // Offline or server restarting: the flag is optional, leave it off.
+                _printed.promise = null;
             }
         },
 

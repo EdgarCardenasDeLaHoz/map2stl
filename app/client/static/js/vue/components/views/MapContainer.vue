@@ -44,7 +44,7 @@ import NewRegionCard from './NewRegionCard.vue';
 import ExploreMap from '../../explore/ExploreMap.vue';
 import MapMenu from '../../explore/MapMenu.vue';
 import { globeOpen } from '../../explore/globeState';
-import { formatBboxDims } from '../../../modules/regions/region-geometry.js';
+import { formatBboxDims } from '../../lib/regions/region-geometry';
 import { loadSelectedRegionDem } from '../../../modules/ui/view-management.js';
 import { openRegionEditor, setGlobeOpen } from '../../../modules/core/vue-bridge.js';
 

@@ -13,7 +13,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
     None), `lcc` is `equidistant`.
   - A region without saved settings whose longest ground side is at least
     `LARGE_PROJECTION_REGION_KM` (1000, `dem/projection-default.js`) starts on `laea`; smaller ones
-    stay on `cosine`. Applied in `regions/regions.js::selectCoordinate` when no settings were
+    stay on `cosine`. Applied in `vue/composables/useRegionSelection.ts::selectCoordinate` when no settings were
     saved. A saved projection always wins, and so does one the user picked this session.
   - `terrain_session._VALID_PROJECTIONS` also lists `miller` and `gall`, which it had omitted.
 - **Why:** sinusoidal shears Spain about 12 degrees on a Europe map. On the Europa box (68.7 N to

@@ -12,7 +12,7 @@
  * decodeRecipeHeader, sidecarName, bboxEqual, mergeRecipeCuts, and the cutsWith* updaters.
  * Stateful: getCuts, setCuts, withCut (read window.appState and the registerCutHooks callbacks).
  */
-import { bboxSizeKm } from '../regions/region-geometry.js';
+import { bboxSizeKm } from '../../vue/lib/regions/region-geometry';
 import { cutHooks } from './cut-hooks.js';
 import { formatGroundLength } from './print-scale.js';
 import { getProjectionParams } from '../core/ui-helpers.js';

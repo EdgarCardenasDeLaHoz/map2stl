@@ -1,5 +1,5 @@
 /**
- * modules/regions/region-links.js
+ * vue/lib/regions/region-links.ts
  * ===============================
  * Shortcut links to a saved region: `/#region=Granada&tab=edit` opens Granada on the
  * Edit tab. The address bar follows the selected region and the open tab, so the link
@@ -19,21 +19,19 @@
  */
 
 /** Link tab name → `switchView` view name. */
-import { EV, events } from '../core/events.js';
-import { showToast } from '../core/ui-helpers.js';
-import { goToEdit } from './regions.js';
-import { selectCoordinate } from './regions.js';
-import { switchView } from '../ui/view-management.js';
-export const TAB_VIEWS = { explore: 'map', globe: 'globe', edit: 'dem', extrude: 'model' };
-const VIEW_TABS = Object.fromEntries(Object.entries(TAB_VIEWS).map(([t, v]) => [v, t]));
+import { EV, events } from '../../../modules/core/events.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
+import { goToEdit, selectCoordinate } from '../../composables/useRegionSelection';
+import { switchView } from '../../../modules/ui/view-management.js';
+export const TAB_VIEWS: Record<string, string> = { explore: 'map', globe: 'globe', edit: 'dem', extrude: 'model' };
+const VIEW_TABS: Record<string, string> = Object.fromEntries(Object.entries(TAB_VIEWS).map(([t, v]) => [v, t]));
 
 /**
  * Read a location hash such as `#region=Miami%2C%20FL&tab=edit`.
- * @param {string} hash
- * @returns {{region: string, tab: string} | null} null when the hash names no region;
+ * @returns null when the hash names no region;
  *   an unknown tab falls back to `explore`.
  */
-export function parseRegionHash(hash) {
+export function parseRegionHash(hash: string | null | undefined): { region: string; tab: string } | null {
     const params = new URLSearchParams(String(hash || '').replace(/^#/, ''));
     const region = (params.get('region') || '').trim();
     if (!region) return null;
@@ -43,24 +41,18 @@ export function parseRegionHash(hash) {
 
 /**
  * Build the hash for a region and tab. Explore is the default and is left out.
- * @param {string} name
- * @param {string} [tab]
- * @returns {string}
  */
-export function regionHash(name, tab = 'explore') {
+export function regionHash(name: string, tab = 'explore'): string {
     const t = tab in TAB_VIEWS && tab !== 'explore' ? `&tab=${tab}` : '';
     return `#region=${encodeURIComponent(name)}${t}`;
 }
 
-const _loose = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const _loose = (s: unknown): string => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /**
  * Index of the region a link names, or -1.
- * @param {Array<{name: string}>} regions
- * @param {string} name
- * @returns {number}
  */
-export function findRegionIndex(regions, name) {
+export function findRegionIndex(regions: Array<{ name: string } | null | undefined>, name: string): number {
     const exact = regions.findIndex((r) => r?.name === name);
     if (exact >= 0) return exact;
     const key = _loose(name);
@@ -70,7 +62,7 @@ export function findRegionIndex(regions, name) {
 let _opening = false;
 
 /** Write the selected region and open tab into the address bar (no history entry). */
-function _syncHash() {
+function _syncHash(): void {
     if (_opening) return;
     const region = window.appState?.selectedRegion;
     if (!region?.name) return;
@@ -82,9 +74,9 @@ function _syncHash() {
 /**
  * Open the region and tab the address bar names. Leaves the page alone when the hash
  * names no region; shows a toast when the region does not exist.
- * @returns {Promise<boolean>} true when a region was opened
+ * @returns true when a region was opened
  */
-export async function openRegionFromLocation() {
+export async function openRegionFromLocation(): Promise<boolean> {
     const link = parseRegionHash(location.hash);
     if (!link) return false;
     const regions = window.appState?.coordinatesData || [];

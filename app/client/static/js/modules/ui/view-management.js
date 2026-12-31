@@ -5,7 +5,7 @@ import { showToast } from '../core/ui-helpers.js';
 import { api } from '../core/api.js';
 import { setBboxInputValues } from '../map/bbox-panel.js';
 import { updateCompareCanvases } from '../map/compare-view.js';
-import { selectCoordinate } from '../regions/regions.js';
+import { selectCoordinate } from '../../vue/composables/useRegionSelection';
 import { loadDEM } from '../dem/dem-main.js';
 import { getBoundingBox, getMap } from '../core/app-accessors.js';
 import { loadCoordinates, toggleCityBuildingsPanel, isCityBuildingsPanelCollapsed, setRegionEditorOpen, initGlobe } from '../core/vue-bridge.js';

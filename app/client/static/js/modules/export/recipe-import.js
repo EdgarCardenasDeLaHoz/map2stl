@@ -10,7 +10,7 @@
 import { bboxEqual, formatKmDims, formatMm, mergeRecipeCuts, setCuts } from './cut-state.js';
 import { formatGroundLength } from './print-scale.js';
 import { api } from '../core/api.js';
-import { selectCoordinate } from '../regions/regions.js';
+import { selectCoordinate } from '../../vue/composables/useRegionSelection';
 import { applyAllSettings, scheduleSettingsAutoSave } from '../ui/presets.js';
 import { loadCoordinates } from '../core/vue-bridge.js';
 

@@ -1,4 +1,4 @@
-import { REGION_ACCENT } from '../regions/region-geometry.js';
+import { REGION_ACCENT } from '../../vue/lib/regions/region-geometry';
 import { EV, events } from '../core/events.js';
 import { loadSatelliteImage } from '../dem/dem-main.js';
 import { drawGridlinesOverlay } from '../dem/dem-gridlines.js';

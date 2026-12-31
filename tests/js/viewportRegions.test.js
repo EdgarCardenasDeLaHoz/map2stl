@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { selectViewportRegions, VIEWPORT_REGION_LIMIT }
-    from '../../app/client/static/js/modules/regions/viewport-regions.js';
+    from '../../app/client/static/js/vue/lib/regions/viewport-regions';
 
 /** A square box of `size` degrees centred on (lat, lon). */
 const box = (name, lat, lon, size) => ({

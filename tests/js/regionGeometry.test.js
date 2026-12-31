@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     bboxSizeKm, formatBboxSize, parseBbox, regionBoxStyle, regionHaloStyle, regionColor, regionDrawOrder, REGION_PALETTE, formatBboxDims, boxAround, placeBox, POINT_PLACE_KM,
-} from '../../app/client/static/js/modules/regions/region-geometry.js';
+} from '../../app/client/static/js/vue/lib/regions/region-geometry';
 
 describe('bboxSizeKm', () => {
     it('measures a 1° box on the equator as ~111 × ~111 km', () => {

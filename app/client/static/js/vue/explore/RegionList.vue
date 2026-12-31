@@ -89,9 +89,9 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
 
 function startDraw() { newRegion.startDraw(); }
-import { formatBboxDims, regionColor } from '../../modules/regions/region-geometry.js';
+import { formatBboxDims, regionColor } from '../lib/regions/region-geometry';
 import { metaLine, regionTags } from './regionList';
-import { printedEntry, printedTitle } from '../../modules/regions/printed-models.js';
+import { printedEntry, printedTitle } from '../lib/regions/printed-models';
 import { useAppStore } from '../stores/app';
 import { newRegion } from '../../modules/map/new-region.js';
 

@@ -50,7 +50,7 @@ browser: ───────────────> GET  /api/export/downloa
 
 | Step | Anchor |
 |---|---|
-| Region selected; layer caches flushed | `app/client/static/js/modules/regions/regions.js::selectCoordinate` |
+| Region selected; layer caches flushed | `app/client/static/js/modules/vue/composables/useRegionSelection.ts::selectCoordinate` |
 | Defaults + saved settings fetched and deep-merged | `app/client/static/js/modules/ui/presets.js::loadAndApplyRegionSettings` |
 | Merged settings applied to the controls | `app/client/static/js/modules/ui/presets.js::applyAllSettings` |
 | Region rows / settings blob on the server | `app/server/routers/regions.py` (`/api/regions`, `/api/regions/{name}/settings`) |

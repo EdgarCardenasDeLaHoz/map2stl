@@ -5,7 +5,7 @@
  * never reads them (scripts/check-window-reads.mjs fails if it does). A name stays here only while
  * a test or script uses it: one comment per name says which.
  */
-import { selectCoordinate } from '../regions/regions.js';
+import { selectCoordinate } from '../../vue/composables/useRegionSelection';
 import { _updateCitiesLoadButton } from '../layers/city-render.js';
 import { loadWaterMask, renderCombinedView } from '../layers/water-mask.js';
 import { CITY_MAX_DIAG_KM } from './constants.js';

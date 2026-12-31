@@ -35,7 +35,7 @@ export const useAppStore = defineStore('app', {
         // ── Region ────────────────────────────────────────────────────────────
         selectedRegion: null as Region | null,
         coordinatesData: [] as Region[],
-        // GET /api/regions/printed (modules/regions/printed-models.js); null until loaded.
+        // GET /api/regions/printed (vue/lib/regions/printed-models.ts); null until loaded.
         printedModels: null as PrintedModels | null,
 
         // ── DEM & layers ──────────────────────────────────────────────────────
