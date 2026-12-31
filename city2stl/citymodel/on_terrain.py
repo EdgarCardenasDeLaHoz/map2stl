@@ -42,6 +42,7 @@ from city2stl.citymodel.trails import filter_trails
 from city2stl.heights import is_low_default_footprint, min_height_from_tags
 from city2stl.landmarks import REPLACE_OVERLAP, LandmarkPlan
 from geo2stl.geo import bbox_diagonal_km
+from geo2stl.perf import perf_step
 
 logger = logging.getLogger(__name__)
 
@@ -441,7 +442,8 @@ def build_on_terrain(
 
     _step(0.05 + 0.85 * done_steps / n_steps, "Assembling the model...")
     t0 = time.perf_counter()
-    merged, parts = assemble_model(ground_m, adds, cuts)
+    with perf_step("assemble", layers=len(adds)):
+        merged, parts = assemble_model(ground_m, adds, cuts)
     timings["assemble"] = round(time.perf_counter() - t0, 2)
     t0 = time.perf_counter()
     if simplify:

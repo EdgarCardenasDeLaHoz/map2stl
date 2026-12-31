@@ -23,6 +23,7 @@ from city2stl.citymodel.scale import (
     Mesh,
     ModelScale,
 )
+from geo2stl.perf import perf_step
 
 
 @dataclass
@@ -181,14 +182,16 @@ def terrain_solid(terrain: Terrain, max_error: float = TERRAIN_MAX_ERROR_MM,
     the heightfield's bytes, ``max_error`` and ``mm_per_px`` (city2stl.model_cache).
     """
 
-    key = model_cache.terrain_key(terrain.z, max_error, terrain.scale.mm_per_px)
-    hit = model_cache.read_mesh(model_cache.NS_TERRAIN, key) if cache else None
-    if hit is not None:
-        v, f, _ = hit
-    else:
-        v, f = tin_solid(terrain.z, max_error, mm_per_px=terrain.scale.mm_per_px)
-        if cache:
-            model_cache.write_mesh(model_cache.NS_TERRAIN, key, v, f)
+    with perf_step("terrain_solid", shape=terrain.z.shape, cache=cache) as info:
+        key = model_cache.terrain_key(terrain.z, max_error, terrain.scale.mm_per_px)
+        hit = model_cache.read_mesh(model_cache.NS_TERRAIN, key) if cache else None
+        if hit is not None:
+            v, f, _ = hit
+            info["cache"] = "hit"
+        else:
+            v, f = tin_solid(terrain.z, max_error, mm_per_px=terrain.scale.mm_per_px)
+            if cache:
+                model_cache.write_mesh(model_cache.NS_TERRAIN, key, v, f)
     terrain.tin_xy = v[: len(v) // 2, :2]
     return v, f
 

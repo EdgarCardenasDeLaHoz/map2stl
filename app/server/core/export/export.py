@@ -45,6 +45,7 @@ from city2stl.city_model import (
     terrain_tolerance,
     welded_watertight,
 )
+from geo2stl.perf import perf_step
 from geo2stl.water_layers import (
     RIVER_FETCH,
     min_carve_depth_m,
@@ -135,6 +136,11 @@ class TerrainField:
 
 
 def terrain_stage(p: ExportContext, data: dict, vector_rivers: bool = False) -> TerrainField:
+    with perf_step("terrain_stage", vector_rivers=vector_rivers, shape=(p.height, p.width)):
+        return _terrain_stage(p, data, vector_rivers)
+
+
+def _terrain_stage(p: ExportContext, data: dict, vector_rivers: bool = False) -> TerrainField:
     """Stage 1 of every mesh export: the request's DEM as a heightfield in mm.
 
     Raster terrain modifiers only (composite / edited values are already in
@@ -702,7 +708,8 @@ def generate_mesh_preview(data: dict):
     # the exported file actually has. This defaulted to a bare top surface,
     # so the viewer rendered an open shell with nothing underneath it.
     solid = bool(data.get("solid", True))
-    vertices, faces, info = _preview_mesh(im, field.scale, solid)
+    with perf_step("preview_mesh", shape=im.shape, solid=solid):
+        vertices, faces, info = _preview_mesh(im, field.scale, solid)
     info["seconds"] = round(time.perf_counter() - t0, 2)
     logger.info("Preview mesh: %d vertices, %d faces (%s)", len(vertices), len(faces), info)
 

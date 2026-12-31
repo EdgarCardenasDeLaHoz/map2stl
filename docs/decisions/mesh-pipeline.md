@@ -2,6 +2,22 @@
 
 How a DEM plus vector layers becomes one printable solid: the two-stage pipeline, the city model's scale rules, export formats, build speed and caches. Related: [architecture.md](architecture.md), [terrain-dem.md](terrain-dem.md).
 
+### 2026-12-31 — Export does not cache the terrain stage; the terrain solid is warmed after a preview
+- **Decision:** F-PREVIEWREUSE step 3 (cache `terrain_stage` by array digest) is dropped. Step 4 goes ahead: after a plain preview, the full terrain solid is built in a single-slot background task so the export finds it in `city_terrain`.
+- **Why:** `scripts/perf/export_reuse_timing.py`, offline, test-mode DEM, STL, median of 3:
+
+  | Grid | Run | terrain_stage | terrain_solid | export wall | stage share |
+  |---|---|---|---|---|---|
+  | 600 (default) | cold | 0.049 s | 0.319 s | 0.810 s | 6.0 % |
+  | 600 | warm | 0.037 s | 0.013 s (hit) | 0.151 s | 24.4 % |
+  | 1000 | cold | 0.118 s | 0.839 s | 2.153 s | 5.5 % |
+  | 1000 | warm | 0.099 s | 0.028 s (hit) | 0.298 s | 33.2 % |
+
+  The bar was 0.5 s or 10 % on a typical region. A first export spends 5–6 % (about 0.1 s) in the stage the preview already ran, so caching it saves too little for a 9 MB cache entry per region. The terrain solid is 39 % of a first export at grid 1000; building it while the user looks at the preview takes that off the export. Grid size, not the elevation values, drives both costs, so the test-mode DEM stands in for a real region.
+- **Rejected:** caching the terrain stage (step 3).
+- **Supersedes / superseded by:** —
+- **Source:** F-PREVIEWREUSE step 2; the user pre-approved step 4 on 2026-12-31.
+
 ### 2026-12-23 — The city raster request names the city task, not the geometry
 - **Decision:** `POST /api/cities/raster` takes `city_task_id` (`app/server/schemas.py::CityRasterRequest`); the server reads buildings/roads/waterways from `app/server/core/city/city_fetch_tasks.py::get_task(id).result` (`app/server/routers/cities.py::_task_raster_inputs`, which merges tower/church/fortification polygons into the buildings as `city-overlay.js::loadCityData` does). The client sends `appState.osmCityTaskId` (set when the fetch lands, cleared with the overlay) and retries once with the full features if the call fails (task expired: 409). The raster cache key now includes a digest of the features rasterised (`_features_digest`: geometry, `height_m`, `road_width_m`; memoised on the task).
 - **Why:** measured on Granada Alhambra: the body was 19.4 MB (24,005 buildings); parsing it on the event loop while city jobs held the GIL made the call take 6-21 s live. Cold route 4.1 s -> 3.5 s with no parse (0.58 s) and cached 0.16 s -> 0.08 s. The old key held bbox, dim and scales only, so edited heights or a new fetch for the same bbox served a stale raster.
