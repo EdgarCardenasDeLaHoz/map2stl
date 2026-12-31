@@ -22,6 +22,7 @@
     "eslint-config-prettier": "^9.1.2",
     "eslint-plugin-vue": "^9.0.0",
     "happy-dom": "^21.0.4",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.0.0",
     "pyright": "1.1.414",
     "typescript": "^6.0.3",
@@ -33,5 +34,10 @@
     "@vitejs/plugin-vue": "^6.0.5",
     "pinia": "^3.0.4",
     "vue": "^3.5.32"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }
