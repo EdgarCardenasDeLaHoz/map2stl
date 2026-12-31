@@ -157,7 +157,7 @@ Open skyline work is listed once, in the
 | ML-1 | Height provider wiring (`city2stl/height/` registry, `/api/height/*`). From `todos/`. | done |
 | ML-2 | Tall-building accuracy gap of the CNN height model. Superseded: no CNN is wired at runtime; tall buildings come from Google 3D Tiles / Overture (see [issues.md](issues.md) §0c). From `todos/`. | superseded |
 | ML-3 | Remove legacy RoofNet-era training code: `tools/ml/` (the four live `eval_*.py` scripts moved to `tools/eval/`), `city2stl/roof_nets.py` and the roof classifier's CNN tier. `city2stl/height/predict.py` / `train.py` stay while the SDK still imports them. Why: [decisions/ml-height.md](decisions/ml-height.md). | reversed (user 2026-10-05: keep the training code; only the eval scripts' move to `tools/eval/` stays) |
-| TEST-1 | Tests for export and cities endpoints (`tests/test_export.py`, `test_cities.py`, `test_puzzle_export.py`). From `todos/`. | done |
+| TEST-1 | Tests for export and cities endpoints (`tests/test_server/test_export.py`, `test_cities.py`, `test_puzzle_export.py`). From `todos/`. | done |
 | F-UX2 | Text labels on floating map buttons | done |
 | F-UX3 | Clarify sidebar 3-state toggle | done |
 | F-REG1 | Region list pagination (20-per-page, search filter) | done |

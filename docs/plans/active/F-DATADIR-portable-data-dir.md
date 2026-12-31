@@ -115,7 +115,7 @@ for as long as it is used, and does it inside a synced folder.
    unused key), tighten `opentopo` to a byte budget rather than a file count, and give
    `prune_cache` a sweep for the loose top-level digests. Add a total-bytes ceiling
    (`MAP2STL_CACHE_MAX_BYTES`, default around 8 GB) enforced least-recently-used across namespaces,
-   and run the prune on a timer, not only at startup. Give `output/` a policy too: exports older
+   and run the prune on a timer, not only at startup (the timer obeys `MAP2STL_CACHE_PRUNE`, as the startup prune does since F-CACHEPRUNE). Give `output/` a policy too: exports older
    than a configurable age are removed, and the deterministic `output/<name>_puzzle.zip` becomes a
    per-request temporary file, as the rest of `app/server/core/export/export.py` already does with
    `NamedTemporaryFile`.

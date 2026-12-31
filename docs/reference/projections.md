@@ -118,7 +118,7 @@ pixels outside the bbox are fill. `lcc` uses standard parallels at south + span/
 and is `equidistant` when the bbox straddles the equator or the parallels coincide
 (`lcc_parameters` is None). Code: `geo2stl/proj/conic.py::_ConicAzimuthalModel`; the browser
 mirror is `graticule.js::conicAzimuthalModel`. Regions of 1000 km or more start on `laea`
-(`dem/projection-default.js`). Tests: `tests/test_projections_conic_azimuthal.py`.
+(`dem/projection-default.js`). Tests: `tests/test_geo2stl/test_projections_conic_azimuthal.py`.
 
 ### `sinusoidal` — Sinusoidal (Sanson-Flamsteed)
 
@@ -208,7 +208,7 @@ Cylindrical: x = s·λ, y = f(φ), sampled by `geo2stl/proj/cylindrical.py::_pro
 - Gall: s = 1/√2, y = (1 + √2/2)·tan(φ/2) (`_X_SCALE`; was s = 1 until 2026-10-02).
 
 Small-box shapes of every projection are checked against these formulas in
-`tests/test_projection_shapes.py`.
+`tests/test_geo2stl/test_projection_shapes.py`.
 
 ### Data source coordinate systems
 

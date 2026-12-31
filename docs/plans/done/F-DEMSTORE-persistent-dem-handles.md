@@ -1,6 +1,6 @@
 # F-DEMSTORE — DEM handles that survive a restart
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 2, steps 1-6; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: persist each `dem_id` handle in the disk array cache (`.npz` plus `.json` sidecar under
 `MAP2STL_CACHE`, a new TTL namespace), so an export by `dem_id` works after a restart or on
@@ -112,7 +112,7 @@ not used (user decision 2026-12-30).
    `tests/conftest.py` (the `CACHE_ROOT` redirect covers the new namespace).
    Files: `tests/test_geo2stl/test_dem_store.py`, `tests/conftest.py`, a test in the export API tests.
    Steps 1–5 run in one agent, in order. Batch order:
-   [F-ARCH2-execution-order](F-ARCH2-execution-order.md); tests run with
+   [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md); tests run with
    `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root.
 6. **Docs.** Update `docs/decisions/terrain-dem.md` (record the decision and TTL),
    `docs/reference/pipeline.md`, `overview.md`, `packages.md`, `docs/index/mesh-pipeline.md`,

@@ -1,6 +1,6 @@
 # F-GLOBALS — Wire the browser client with imports, not `window.X =`
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 10, steps 1-14; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: replace the `window.X =` assignments that wire `app/client/static/js/` together with ES
 imports or `appState` keys, one module folder per step, and add a lint rule so new ones cannot
@@ -54,9 +54,9 @@ Counts from `grep -E 'window\.[A-Za-z_$][A-Za-z0-9_$]*\s*=[^=]'` on 2026-12-30, 
 Each step is one agent, and steps 3–14 run one at a time (a folder step edits importers, Vue
 files, tests and the allowlist across folders, so no two are disjoint). Every step ends with
 `npx vitest run`, `npm run build`, `npm run lint`. The whole plan runs after all F-SPLITFILES JS
-steps (1–8), after F-DEFAULTS step 8, and after the [F-UXREVIEW](F-UXREVIEW-design-review-methods.md)
+steps (1–8), after F-DEFAULTS step 8, and after the [F-UXREVIEW](../active/F-UXREVIEW-design-review-methods.md)
 phase 0 baselines exist; the main thread runs `tests/e2e` after each step
-(see [F-ARCH2-execution-order](F-ARCH2-execution-order.md)).
+(see [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md)).
 
 1. **One module graph (decided: one bundle entry).** `index.html` loads only `vue-main.js`
    (the Vite bundle). `vue/main-vue.ts` loads the legacy code with

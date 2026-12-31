@@ -6,7 +6,7 @@ Scope: `POST /api/export/start` re-runs the raster terrain stage and meshes the 
 
 ## Evidence
 
-Traced 2026-12-30 on the working tree (batch-2 changes included). Line numbers drift; resolve by symbol. Paths are pre-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) / pre-[F-SPLITFILES](F-SPLITFILES-giant-modules.md); after them `app/server/core/export/export.py` is `app/server/core/export/export/export.py` (this plan runs after CORESPLIT and cites the new path below) and `terrain_solid`/`tin_solid` live in `city2stl/citymodel/terrain.py`.
+Traced 2026-12-30 on the working tree (batch-2 changes included). Line numbers drift; resolve by symbol. Paths are pre-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md) / pre-[F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md); after them `app/server/core/export/export.py` is `app/server/core/export/export/export.py` (this plan runs after CORESPLIT and cites the new path below) and `terrain_solid`/`tin_solid` live in `city2stl/citymodel/terrain.py`.
 
 **Verdict: no reuse of anything the preview computes.** Only upstream disk caches are shared.
 
@@ -29,11 +29,11 @@ Traced 2026-12-30 on the working tree (batch-2 changes included). Line numbers d
 
 1. **The `terrain_stage` output** (`TerrainField`: `z_mm`, `scale`, `water`, `river_ref_m`) when `vector_rivers` is off: same function, same inputs.
 2. **The full-resolution terrain solid** (`city_terrain`), only by doing extra work after the preview (a background warm-up). That spends CPU on every preview whether or not the user exports, so it is a user decision (below), not a default.
-3. **The projected grid** for requests without `dem_id`: [F-DEMSTORE](F-DEMSTORE-persistent-dem-handles.md) makes `dem_id` survive restarts, so most requests skip this already; not worth a cache.
+3. **The projected grid** for requests without `dem_id`: [F-DEMSTORE](../done/F-DEMSTORE-persistent-dem-handles.md) makes `dem_id` survive restarts, so most requests skip this already; not worth a cache.
 
 ## Steps
 
-One agent per step; steps run in order. Tests always as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root. This plan runs after [F-CORESPLIT](F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](F-SPLITFILES-giant-modules.md) and [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md), so paths below are final: `app/server/core/export/export/export.py`, `city2stl/citymodel/terrain.py`, tests in `tests/test_server/` and `tests/test_city2stl/`.
+One agent per step; steps run in order. Tests always as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root. This plan runs after [F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) and [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md), so paths below are final: `app/server/core/export/export/export.py`, `city2stl/citymodel/terrain.py`, tests in `tests/test_server/` and `tests/test_city2stl/`.
 
 | # | Step | Files touched |
 |---|---|---|

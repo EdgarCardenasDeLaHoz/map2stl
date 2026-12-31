@@ -42,7 +42,7 @@ Locator for the city2stl library: city model layers, OSM fetch and city data, bu
 - Overpass health probe (osmnx user agent; overpass-api.de 406s python-requests), pacing, raw QL: `map2stl/geo2stl/osm.py::healthy_overpass_endpoints` (`overpass_wait`, `overpass_backoff`, `overpass_query`)
 - osmnx host pin on an address that connects (IPv6 or IPv4; osmnx pins IPv4 only): `map2stl/geo2stl/osm.py::install_dns_pin` (`pin_overpass_host`, `reachable_address`, `_pinned_getaddrinfo`), installed by `use_overpass_endpoint`
 - One-shot osmnx callers (osm_raster, align tool `tune_osmnx`, ML/eval scripts) take the first healthy mirror: `map2stl/geo2stl/osm.py::configure_osmnx`; raw QL callers (`city2stl/registration/osm_water.py::overpass`, `osm_model`, `skyline/benchmark.py::osm_start_dates`, `geo2stl/landmarks.py`) use `overpass_query` and the one mirror list `OVERPASS_INTERPRETER_URLS` — [why](../decisions/architecture.md)
-- City raster for the composite (buildings max + holes, roads, waterways, walls): `map2stl/app/server/routers/composite.py::_rasterize_city` (`_rasterize_buildings`); library version `map2stl/city2stl/rasterize.py::rasterize_city_data`
+- City raster for the composite (buildings max + holes, roads, waterways, walls): `map2stl/app/server/core/dem/composite.py::_rasterize_city` (`_rasterize_buildings`); library version `map2stl/city2stl/rasterize.py::rasterize_city_data`
 
 ### city2stl — building heights
 

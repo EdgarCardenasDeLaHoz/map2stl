@@ -1,6 +1,6 @@
 # F-CACHEPRUNE — Cache cleanup only when asked
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 3, steps 2-6; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: every server start deletes cache entries, so any tool, test harness or SDK script that starts the app against the real cache deletes data (a perf-audit run deleted 43 files). This plan makes the startup prune opt-in, turned on only by the user's own launcher, and adds an explicit prune route with a dry run.
 
@@ -41,7 +41,7 @@ Why this one:
 | 5 | `scripts/start.ps1` sets `$env:MAP2STL_CACHE_PRUNE = '1'` before starting uvicorn | `scripts/start.ps1` |
 | 6 | Docs: replace the `MAP2STL_NO_CACHE_MAINTENANCE` line in `docs/index/mesh-pipeline.md`, add both switches and the route to the cache reference page and `docs/INDEX.md`; note in F-DATADIR that its timer obeys `MAP2STL_CACHE_PRUNE` | `docs/index/mesh-pipeline.md`, `docs/INDEX.md`, cache reference page under `docs/reference/`, `docs/plans/active/F-DATADIR-portable-data-dir.md` |
 
-Steps 2–5 run in one agent in order (step 4 needs 3). Batch order: [F-ARCH2-execution-order](F-ARCH2-execution-order.md); tests run with `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root. A Settings button ("Clean up cache", dry-run preview then confirm) is left to F-DATADIR's cache panel, which already plans to show the per-namespace split; it calls the step 4 route.
+Steps 2–5 run in one agent in order (step 4 needs 3). Batch order: [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md); tests run with `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root. A Settings button ("Clean up cache", dry-run preview then confirm) is left to F-DATADIR's cache panel, which already plans to show the per-namespace split; it calls the step 4 route.
 
 ## Tests
 

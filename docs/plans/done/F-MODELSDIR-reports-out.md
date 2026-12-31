@@ -1,6 +1,6 @@
 # F-MODELSDIR — Keep models/ for model files only
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 0; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: move the two Phase G PDF reports out of `models/` into `docs/history/ml-height/phase-g/`
 beside the Phase G write-ups, and fix the links. `models/` then holds only what code loads or
@@ -32,7 +32,7 @@ writes: `roof_shape_gbm.joblib`, `scoreboard.json` and its `README.md`.
 ## Tests
 
 - `grep -rn "models/PHASE_G_"` returns nothing; the doc link check passes.
-- No code change; `tests/test_roof*` unaffected (sanity run only). Run it as `~/.venvs/map2stl/Scripts/python -m pytest tests/test_roof* ...` from the worktree root, never bare `pytest`. Batch order: [F-ARCH2-execution-order](F-ARCH2-execution-order.md).
+- No code change; `tests/test_roof*` unaffected (sanity run only). Run it as `~/.venvs/map2stl/Scripts/python -m pytest tests/test_roof* ...` from the worktree root, never bare `pytest`. Batch order: [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md).
 
 ## Risks
 

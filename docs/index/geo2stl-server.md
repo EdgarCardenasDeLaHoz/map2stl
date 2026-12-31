@@ -47,6 +47,7 @@ Locator for geo2stl (DEM, imagery, projections, water, trails) and the server-si
 ### Regions, settings, DEM request (server side)
 
 - Saved regions and settings blob: `map2stl/app/server/routers/regions.py` (`list_regions`, `get_region_settings`, `save_region_settings_route`); schema `map2stl/app/server/core/storage/db.py::init_db`; region tags and ski detection `map2stl/app/server/core/storage/region_tags.py::start_detect_ski` (`_run`, `_cached_has_ski`, `_count_pistes`, `resolve_tags`, `SKI_DETECT_MAX_DIAGONAL_KM`, `SKI_MIN_PISTES`; column migration `db.py::_migrate_regions`; tests `tests/test_server/test_region_tags.py`)
+- The one home of every setting default (server owns it; the route, DEM cache key, export fallbacks, SDK `default_settings()` and the browser's `appState.defaults` all read it): `map2stl/app/defaults.py::region_defaults` (`REGION_DEFAULTS`)
 - Default settings (`dem_source` from `default_dem_source`): `map2stl/app/server/routers/settings.py::get_default_settings`
 - DEM route (returns `dem_id`, `source_resolution`, empty-DEM warning): `map2stl/app/server/routers/_terrain/dem.py::get_terrain_dem` (`routers/_terrain/_common.py::_dem_empty_warning`)
 - Server settings, cache paths, limits: `map2stl/app/server/config.py` (`EE_CACHE_DIR` under `geo2stl.cache.CACHE_ROOT`, `CACHE_DIRS`, `CACHE_MAX_FILES`)

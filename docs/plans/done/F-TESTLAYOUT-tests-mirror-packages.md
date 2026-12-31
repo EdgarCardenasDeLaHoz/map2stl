@@ -1,6 +1,6 @@
 # F-TESTLAYOUT — Test folders that mirror the packages
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 11, steps 0-4; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: move the 215 test modules that sit flat in `tests/` into one folder per package
 (`test_geo2stl`, `test_city2stl`, `test_skyline`, `test_photo_label`, `test_server`,
@@ -85,7 +85,7 @@ few paths computed from `__file__`, and the doc and config pointers move.
 
 ## Steps
 
-Runs last of the code plans, as one agent (see [F-ARCH2-execution-order](F-ARCH2-execution-order.md)). Test commands: `~/.venvs/map2stl/Scripts/python -m pytest ...` from the worktree root.
+Runs last of the code plans, as one agent (see [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md)). Test commands: `~/.venvs/map2stl/Scripts/python -m pytest ...` from the worktree root.
 
 0. **Guard.** Add `tests/test_layout.py`: fails on a duplicate test basename anywhere under
    `tests/`, on any `tests/` subfolder named like a top-level importable name (`geo2stl`, `city2stl`,
@@ -95,11 +95,11 @@ Runs last of the code plans, as one agent (see [F-ARCH2-execution-order](F-ARCH2
    fails on a flat file missing from it): `test_layout.py`, `test_network_guard.py`,
    `test_source_quality.py`, and the repo-wide guards other plans create: `test_import_rules.py`
    ([F-IMPORTS](F-IMPORTS-import-structure.md)), `test_bbox_conventions.py`
-   ([F-BBOX](F-BBOX-one-bbox-type.md) 9), `test_audit_broad_except.py`
-   ([F-ERRORS](F-ERRORS-explicit-errors.md) 1), `test_settings_guard.py` and `test_settings_doc.py`
-   ([F-CONFIG](F-CONFIG-one-settings-module.md) 9–10), `test_core_layout.py`
+   ([F-BBOX](../active/F-BBOX-one-bbox-type.md) 9), `test_audit_broad_except.py`
+   ([F-ERRORS](../active/F-ERRORS-explicit-errors.md) 1), `test_settings_guard.py` and `test_settings_doc.py`
+   ([F-CONFIG](../active/F-CONFIG-one-settings-module.md) 9–10), `test_core_layout.py`
    ([F-CORESPLIT](F-CORESPLIT-core-subpackages.md)), `test_cache_table_doc.py`
-   ([F-CACHEREG](F-CACHEREG-one-cache-registry.md) 6). A plan that later adds another flat guard
+   ([F-CACHEREG](../active/F-CACHEREG-one-cache-registry.md) 6). A plan that later adds another flat guard
    adds its name to this tuple in the same commit. Tests of `scripts/` tooling that are not
    repo-wide guards (e.g. `test_pyright_baseline.py`) go in `tests/test_tools/`; there is no
    `tests/test_scripts/`.

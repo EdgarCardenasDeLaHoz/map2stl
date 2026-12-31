@@ -6,7 +6,7 @@ Scope: 25 `MAP2STL_*` environment variables (plus 3 `STRM2STL_*` aliases and ~20
 
 ## Evidence
 
-Counted 2026-12-30 (`grep -rn "environ|getenv"` over `app geo2stl city2stl`, tests and `skyline` excluded). Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) and [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md). "Import" = read once at module import; "call" = read on every call.
+Counted 2026-12-30 (`grep -rn "environ|getenv"` over `app geo2stl city2stl`, tests and `skyline` excluded). Paths are post-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md) and [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md). "Import" = read once at module import; "call" = read on every call.
 
 | Variable | Read in (`path::symbol`) | When | Owner |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Counted 2026-12-30 (`grep -rn "environ|getenv"` over `app geo2stl city2stl`, tes
 | `MAP2STL_CACHE_PRUNE`, `MAP2STL_NO_CACHE_MAINTENANCE` | `app/server/server.py` startup function (~73, ~91) | call (read each time the startup function runs, not at import) | app |
 | `MAP2STL_TRUTH_WORKERS` | `skyline/config.py` env table | call | skyline (out of scope, listed only) |
 
-`MAP2STL_DIR` / `MAP2STL_ROOT` hits are Python constants, not variables. Third-party names read in the same packages: `STRM_H5_ROOT` (`app/server/config.py`, `geo2stl/dem_h5.py::_H5_SRTM_ROOT` after [F-SPLITFILES](F-SPLITFILES-giant-modules.md) 14 (`geo2stl/dem.py` today), `city2stl/registration/align_paths.py`), `OPENTOPO_API_KEY` (`geo2stl/opentopo.py`), `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_SIGN_SECRET`, `GOOGLE_STREETVIEW_API_KEY`, `FLICKR_API_KEY`, `EARTHENGINE_TOKEN`, `GOOGLE_APPLICATION_CREDENTIALS`, `MAPS_ROOT`, `ALIGN_DATA_DIR`, `GEOPOSE_*`, `CURA_ENGINE_SEARCH_PATH`, `CITY2STL_OB25D_DIR`, thread-count vars written by `city2stl/resources.py`.
+`MAP2STL_DIR` / `MAP2STL_ROOT` hits are Python constants, not variables. Third-party names read in the same packages: `STRM_H5_ROOT` (`app/server/config.py`, `geo2stl/dem_h5.py::_H5_SRTM_ROOT` after [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) 14 (`geo2stl/dem.py` today), `city2stl/registration/align_paths.py`), `OPENTOPO_API_KEY` (`geo2stl/opentopo.py`), `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_SIGN_SECRET`, `GOOGLE_STREETVIEW_API_KEY`, `FLICKR_API_KEY`, `EARTHENGINE_TOKEN`, `GOOGLE_APPLICATION_CREDENTIALS`, `MAPS_ROOT`, `ALIGN_DATA_DIR`, `GEOPOSE_*`, `CURA_ENGINE_SEARCH_PATH`, `CITY2STL_OB25D_DIR`, thread-count vars written by `city2stl/resources.py`.
 
 - **Truthiness differs per reader:** `== "1"`, `not in ("0","false","off","no")`, `in {"1","true","yes","on"}`, `.lower() == "off"`, `.strip() in ("", "0")`.
 - **Tests:** 19 test files `monkeypatch.setenv("MAP2STL_…")`; `tests/conftest.py` sets `MAP2STL_TEST_MODE` and `MAP2STL_SKIP_RESOURCE_WAIT` in `os.environ` at import, and a fixture sets the Google-usage, skyline-reports and photo-annotation paths.
@@ -49,7 +49,7 @@ Counted 2026-12-30 (`grep -rn "environ|getenv"` over `app geo2stl city2stl`, tes
 
 ## Steps
 
-One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in the [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md) folders.
+One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in the [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md) folders.
 
 | # | Step | Files touched |
 |---|---|---|
@@ -57,12 +57,12 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 | 1 | **Library registry.** `geo2stl/settings.py`: `Var`, `LIBRARY_VARS`, `LibrarySettings`, `current()`, `override(**fields)` context manager. Test each parser against today's reader on a truth table (`"1"`, `"true"`, `"off"`, `""`, unset) | `geo2stl/settings.py` (new), `tests/test_geo2stl/test_settings.py` (new) |
 | 2 | **App registry.** `app/server/settings.py`: `APP_VARS`, `AppSettings(library=…)`, `current()`. `app/server/config.py` constants (`TEST_MODE`, `MICROPOLITAN_STL_DIR`, `H5_SRTM_ROOT`) read from it, same names exported | `app/server/settings.py` (new), `app/server/config.py`, `tests/test_server/test_app_settings.py` (new) |
 | 3 | **Test fixture.** `tests/conftest.py::settings_override` (wraps `override`, both registries); conftest's own `os.environ[...]` writes stay (subprocesses read them) | `tests/conftest.py` |
-| 4 | **geo2stl readers:** `cache.py`, `net.py`, `google_usage.py`, `sat2stl.py`, `dem_h5.py::_H5_SRTM_ROOT` (the module [F-SPLITFILES](F-SPLITFILES-giant-modules.md) step 14 creates; runs after it) | those modules, their tests |
+| 4 | **geo2stl readers:** `cache.py`, `net.py`, `google_usage.py`, `sat2stl.py`, `dem_h5.py::_H5_SRTM_ROOT` (the module [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) step 14 creates; runs after it) | those modules, their tests |
 | 5 | **city2stl readers:** `model_cache.py`, `resources.py`, `panorama_heights.py`, `registration/align_paths.py` (`STRM_H5_ROOT` only) | those modules, their tests |
 | 6 | **app core readers:** `storage/db.py`, `storage/printed_models.py`, `export/slicer.py`, `city/benchmark_scores.py`, `registration/photo_solve.py`, `registration/mesh_import.py` | those modules, their tests |
 | 7 | **app routers + startup:** `routers/reports.py`, `routers/usage.py`, `routers/print.py`, `server.py` (prune / maintenance / test-mode; the prune and maintenance variables are call-time reads in the startup function and stay so) | those modules, their tests |
 | 8 | **Tests migrate** from `monkeypatch.setenv("MAP2STL_…")` (+ `importlib.reload`) to `settings_override`, 19 files in two agents (server / library). **Own batches** (see [F-ARCH2](F-ARCH2-execution-order.md): 8a server tests, 8b library tests), separate from steps 9–10, because it edits 19 test files across folders | those test files |
-| 9 | **Guard.** Test fails on any new `os.environ`/`getenv` of a `MAP2STL_`/`STRM2STL_` name outside the two settings modules (`skyline/` excepted). Flat repo-wide guard: on [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list | `tests/test_settings_guard.py` (new) |
+| 9 | **Guard.** Test fails on any new `os.environ`/`getenv` of a `MAP2STL_`/`STRM2STL_` name outside the two settings modules (`skyline/` excepted). Flat repo-wide guard: on [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list | `tests/test_settings_guard.py` (new) |
 | 10 | **Generated reference.** `scripts/gen_settings_doc.py` renders both registries (name, aliases, default, parse, owner, meaning; plus the third-party table) to `docs/reference/environment.md`; a test fails if the file is stale. `docs/INDEX.md` row; F-DATADIR step 3 note. `test_settings_doc.py` is a flat doc-freshness guard on the same root allow-list | `scripts/gen_settings_doc.py` (new), `docs/reference/environment.md` (new), `tests/test_settings_doc.py` (new), `docs/INDEX.md`, `docs/plans/active/F-DATADIR-portable-data-dir.md` |
 
 ## Tests

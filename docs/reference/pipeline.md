@@ -73,8 +73,9 @@ browser: ───────────────> GET  /api/export/downloa
   [terrain-dem](../decisions/terrain-dem.md).
 - `dem_id` names the exact grid the user saw (after projection and clipping); nothing is
   re-derived at export time.
-- Handles live in memory, spill to disk, expire after an hour and do not survive a restart;
-  an unknown id → `DemGone` → HTTP 410 "reload the DEM".
+- Handles are written through to the `dem_handle` cache namespace (7-day TTL, exempt from the entry
+  cap) and read back after a restart; only the last few stay in memory. An id with no file →
+  `DemGone` → HTTP 410 "reload the DEM".
 - Why a handle and one key definition: two hand-built key copies drifted and gave "Missing DEM
   data" — [terrain-dem](../decisions/terrain-dem.md). **Never copy the key.**
 - Water mask, satellite, land cover, hydrology and trails are fetched for the preview only; they
@@ -175,8 +176,8 @@ browser: ───────────────> GET  /api/export/downloa
 
 ## Testing
 
-- Unit / integration: `tests/test_export.py`, `tests/test_preflight.py`,
-  `tests/test_puzzle_export.py`, `tests/test_city_model.py`, `tests/test_dem_store.py`,
-  `tests/test_region_settings.py`, `tests/test_terrain.py`, `tests/test_session_e2e.py`.
+- Unit / integration: `tests/test_server/test_export.py`, `tests/test_server/test_preflight.py`,
+  `tests/test_server/test_puzzle_export.py`, `tests/test_server/test_city_model.py`, `tests/test_geo2stl/test_dem_store.py`,
+  `tests/test_server/test_region_settings.py`, `tests/test_server/test_terrain.py`, `tests/test_session/test_session_e2e.py`.
 - Browser end-to-end: `tests/e2e/` — uvicorn on a free port, Playwright, a strict console-error
   gate and a per-session temp cache dir (`tests/e2e/conftest.py::live_server_url`).

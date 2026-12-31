@@ -2,6 +2,8 @@
 
 _Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
 
+_Progress 2026-12-31: steps 1-4 and 6 done (batch 7); step 5 (move the untracked `city2stl/skyline/runs/` to `skyline/runs/` on each PC) is a user step in the OneDrive checkout._
+
 Scope: move `city2stl/skyline/` (167 tracked files) to a top-level package `skyline/` beside
 `city2stl/`, in one atomic commit that rewrites every importer. The pipeline's behaviour,
 outputs and on-disk run layout stay the same; only the import path and the code's location move.

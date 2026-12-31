@@ -6,7 +6,7 @@ Scope: a bounding box travels as four positional arguments, as a `{"north", ...}
 
 ## Evidence
 
-Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](F-SPLITFILES-giant-modules.md) and [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md); resolve by symbol.
+Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are post-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) and [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md); resolve by symbol.
 
 | Form | Sites | Examples |
 |---|---|---|
@@ -30,7 +30,7 @@ Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are 
 
 ## Steps
 
-One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in `tests/test_geo2stl/` / `tests/test_server/` ([F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)).
+One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in `tests/test_geo2stl/` / `tests/test_server/` ([F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)).
 
 | # | Step | Files touched |
 |---|---|---|
@@ -42,7 +42,7 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 | 6 | **Library WSEN sites.** `geo2stl/hydrology.py` (two functions) and `geo2stl/borders.py` annotate `WSEN`; `routers/composite.py` `bounds` → `WSEN`; `geo2stl/projections.py` tuple annotations → `NSEW` (no runtime change, hot path). `geo2stl/dem.py::make_dem_payload` keeps its args | `geo2stl/hydrology.py`, `geo2stl/borders.py`, `geo2stl/projections.py` (+ split modules), `app/server/routers/composite.py` |
 | 7 | **Wire WSEN.** `routers/_terrain/dem.py` and `_terrain/layers.py` build `"bbox"` with `bbox.as_wsen()`; JSON unchanged | those two routers, their route tests |
 | 8 | **Skyline class.** `skyline/region_types.py::RegionBBox` gets `.bbox -> BBox`; no field change (skyline pickles/JSON keep NSEW keys) | `skyline/region_types.py`, one skyline test |
-| 9 | **Guard.** Test greps `app geo2stl city2stl` for `tuple[float, float, float, float]` used as a bbox annotation without `NSEW`/`WSEN`; baseline 0 after steps 4–6 | `tests/test_bbox_conventions.py` (new; flat guard in `tests/`, listed in [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list) |
+| 9 | **Guard.** Test greps `app geo2stl city2stl` for `tuple[float, float, float, float]` used as a bbox annotation without `NSEW`/`WSEN`; baseline 0 after steps 4–6 | `tests/test_bbox_conventions.py` (new; flat guard in `tests/`, listed in [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list) |
 | 10 | **Docs.** Bounding-box section in `docs/reference/overview.md` (orders, `BBox`, cache-key rule); `docs/INDEX.md` locator row | `docs/reference/overview.md`, `docs/INDEX.md` |
 
 Client: after F-APICONTRACT step 7, `stores/types.ts::BBox` is the generated `BoundingBox` schema type; no separate step.

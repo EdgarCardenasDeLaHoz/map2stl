@@ -6,7 +6,7 @@ Scope: 54 `print(` calls sit in `geo2stl`, `city2stl` and `app` (outside `skylin
 
 ## Evidence
 
-Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app`, excluding `skyline/` and `photo_label/` (moving to their own packages under [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](F-PHOTOLABEL-out-of-city2stl.md), out of scope) and tests. `geo2stl` has none. Paths are pre-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md): `app/server/core/city/height/train.py` becomes `app/server/core/city/height/train.py`. **Symbol names are post-[F-IMPORTS](F-IMPORTS-import-structure.md) 2a**, which renames private helpers that `align_edit`, `consensus` and `osm_water` export (`osm_water._layer` is `layer`); this plan runs after it, so resolve by the new names or by the file. Line numbers drift; resolve by symbol.
+Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app`, excluding `skyline/` and `photo_label/` (moving to their own packages under [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](../done/F-PHOTOLABEL-out-of-city2stl.md), out of scope) and tests. `geo2stl` has none. Paths are pre-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md): `app/server/core/city/height/train.py` becomes `app/server/core/city/height/train.py`. **Symbol names are post-[F-IMPORTS](../done/F-IMPORTS-import-structure.md) 2a**, which renames private helpers that `align_edit`, `consensus` and `osm_water` export (`osm_water._layer` is `layer`); this plan runs after it, so resolve by the new names or by the file. Line numbers drift; resolve by symbol.
 
 **Stay (CLI output to stdout, 44 calls)**
 
@@ -25,7 +25,7 @@ Counted 2026-12-30 with `grep -rn "\bprint(" --include=*.py geo2stl city2stl app
 | `city2stl/registration/street_place.py::_terrain_tile` | 1 | `logger.warning` (COP30 unavailable, falling back to SRTM) |
 | `city2stl/registration/align_edit.py::api_refetch` | 2 | `logger.warning` (water mask / satellite refetch failed) |
 | `city2stl/registration/consensus.py::record_verdict` | 1 | `logger.warning` (cannot read `align_data.js`) |
-| `city2stl/registration/osm_water.py::layer` (renamed from `_layer` by [F-IMPORTS](F-IMPORTS-import-structure.md) 2a, which runs first) | 1 | `logger.info` when `verbose` (keep the flag; it now gates the level, `debug` otherwise) |
+| `city2stl/registration/osm_water.py::fetch_layer` (renamed from `_layer` by [F-IMPORTS](../done/F-IMPORTS-import-structure.md) 2a, which runs first) | 1 | `logger.info` when `verbose` (keep the flag; it now gates the level, `debug` otherwise) |
 
 **SDK display methods (notebook output by design, 6 calls)**
 

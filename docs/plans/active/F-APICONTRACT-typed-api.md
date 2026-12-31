@@ -6,7 +6,7 @@ Scope: 148 of 153 operations declare no response schema (139 paths, 43 schemas, 
 
 ## Evidence
 
-Counted 2026-12-30. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) and post-[F-DEFAULTS](F-DEFAULTS-server-owned-settings.md); resolve by symbol, line numbers drift.
+Counted 2026-12-30. Paths are post-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md) and post-[F-DEFAULTS](../done/F-DEFAULTS-server-owned-settings.md); resolve by symbol, line numbers drift.
 
 - **Spec gaps (measured):** 152 operations document only 200/422; two error shapes coexist (`{"error": msg}` from `core/responses.py::error_response`, 55 calls, vs `{"detail": ...}` from 36 `raise HTTPException` and every 422); 3 duplicate operation IDs (`/api/terrain/dem`, `/water-mask`, `/esa-land-cover`: one handler on GET and POST via `api_route`, 14 query params each; `/api/terrain/hydrology` also 14); 47 untagged operations (photo 18, plate 8, benchmark 5, skyline 5, usage 4, jobs 2, page routes); 49 without a description; path params `task_id` 15 vs `job_id` 2, and `r` 12 / `region` 3 / `name` 7 for the same thing; `info.version` fixed at "1.0.0"; no security scheme. `routers/auth.py` manages external-service credentials (OpenTopography key, Earth Engine OAuth, tile store), not access to the API itself.
 - **Routes:** 145 `@router.(get|post|put|delete|patch|api_route)` in `app/server/routers`. Only `routers/height.py::sources` has `response_model=` (`::HeightSourcesResponse`, defined in the router). 16 `BaseModel` classes live in routers.
@@ -29,7 +29,7 @@ Counted 2026-12-30. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md
 
 ## Steps
 
-One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; client steps also `npx vitest run`, `npm run build`, `npm run lint`. New tests go in the [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md) mirrored folder (`tests/test_server/...` per that plan's table).
+One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; client steps also `npx vitest run`, `npm run build`, `npm run lint`. New tests go in the [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md) mirrored folder (`tests/test_server/...` per that plan's table).
 
 | # | Step | Files touched |
 |---|---|---|
@@ -59,7 +59,7 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 
 - **`response_model` filters fields and re-serialises.** Mitigated by `extra="allow"`, `response_model_exclude_unset=True`, `int | float` numbers and the byte-identical route test; never tighten without the test. NaN becomes `null`: a route that can emit NaN keeps returning `JSONResponse` and the model only goes in `responses=`.
 - **Serialisation cost on large payloads** (`/api/terrain/dem` returns base64 grids). Measure one DEM request before and after step 5; if slower than 5 %, return the dict through `JSONResponse` and keep the model only in `responses=` for the schema.
-- **`app/api_models` is a new layer.** [F-IMPORTS](F-IMPORTS-import-structure.md) contracts need a row: `app.api_models` may import only `pydantic` and stdlib; `app.session` and `app.server` may import it.
+- **`app/api_models` is a new layer.** [F-IMPORTS](../done/F-IMPORTS-import-structure.md) contracts need a row: `app.api_models` may import only `pydantic` and stdlib; `app.session` and `app.server` may import it.
 - **Snapshot churn** from unrelated route edits during other batches: the failure message prints the one-line regenerate command.
 - Step 0 changes the lockfile on the `arch-improvements` branch; each PC pulls and runs `npm install` (user step).
 

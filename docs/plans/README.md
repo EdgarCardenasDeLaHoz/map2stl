@@ -1,6 +1,6 @@
 # Roadmap — map2stl
 
-_Last updated: 2026-12-30._ The one place for "what's next".
+_Last updated: 2026-12-31._ The one place for "what's next".
 
 - One line per open item, grouped by area; the plan link holds the detail.
 - Bugs and debt live in [../issues.md](../issues.md); unreviewed ideas in [../proposals.md](../proposals.md).
@@ -18,21 +18,9 @@ _Last updated: 2026-12-30._ The one place for "what's next".
 
 | Plan | State | Next step |
 |---|---|---|
-| [F-ARCH2](active/F-ARCH2-execution-order.md) | approved 2026-12-30; batch order for the plans below | batch 0 |
-| [F-FETCHLAYER](active/F-FETCHLAYER-shared-downloads.md) | approved 2026-12-30 | nDSM reuses the Copernicus reader, then `geo2stl/net.py` |
-| [F-DEFAULTS](active/F-DEFAULTS-server-owned-settings.md) | approved 2026-12-30 (server values win) | `app/defaults.py` |
-| [F-CACHEPRUNE](active/F-CACHEPRUNE-explicit-cleanup.md) | approved 2026-12-30 | opt-in startup prune |
-| [F-DEMSTORE](active/F-DEMSTORE-persistent-dem-handles.md) | approved 2026-12-30 (disk cache) | write-through handle store |
-| [F-CORESPLIT](active/F-CORESPLIT-core-subpackages.md) | approved 2026-12-30 | layout guard, then `registration/` |
-| [F-SKYLINEPKG](active/F-SKYLINEPKG-skyline-own-package.md) | approved 2026-12-30 (move allowed) | path fixes, then one atomic move |
-| [F-PHOTOLABEL](active/F-PHOTOLABEL-out-of-city2stl.md) | approved 2026-12-30 | right after F-SKYLINEPKG |
-| [F-SPLITFILES](active/F-SPLITFILES-giant-modules.md) | approved 2026-12-30 | after F-UXREVIEW phase 0 |
-| [F-GLOBALS](active/F-GLOBALS-client-module-wiring.md) | approved 2026-12-30 (one bundle entry) | after F-SPLITFILES JS steps |
-| [F-TESTLAYOUT](active/F-TESTLAYOUT-tests-mirror-packages.md) | approved 2026-12-30 | after the package moves |
-| [F-DEPS](active/F-DEPS-one-dependency-list.md) | approved 2026-12-30 | batch 0 |
-| [F-MODELSDIR](active/F-MODELSDIR-reports-out.md) | approved 2026-12-30 | batch 0 |
-| [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | approved 2026-12-30 | phase 0 guards before client refactors; Extrude settings review |
-| [F-IMPORTS](active/F-IMPORTS-import-structure.md) | approved 2026-12-30 | import-linter install (user), batch 9a |
+| [F-ARCH2](active/F-ARCH2-execution-order.md) | approved 2026-12-30; batches 0–11b done (2026-12-31) | batch 12 (docs pass, IMPORTS 8), then 13 (UXREVIEW phases 1–2) |
+| [F-SKYLINEPKG](active/F-SKYLINEPKG-skyline-own-package.md) | steps 1–4, 6 done (batch 7) | step 5: move `city2stl/skyline/runs/` to `skyline/runs/` on each PC (user) |
+| [F-UXREVIEW](active/F-UXREVIEW-design-review-methods.md) | phase 0 done (batch 1) | phases 1–2 in batch 13 (Extrude settings review); phase 3 by the user |
 | [F-CACHEREG](active/F-CACHEREG-one-cache-registry.md) | approved 2026-12-30 (TTLs and region clear as proposed) | `geo2stl/cache_registry.py`, batch 14 |
 | [F-TASKS](active/F-TASKS-small-task-cleanups.md) | approved 2026-12-30 | batch 14 |
 | [F-PREVIEWREUSE](active/F-PREVIEWREUSE-export-reuses-preview.md) | approved 2026-12-30; step 4 needs a user yes after step 2's numbers | timing script, batch 15 |
@@ -49,7 +37,7 @@ _Last updated: 2026-12-30._ The one place for "what's next".
 | [F-ARCH](active/F-ARCH-consolidation.md) | mostly done (steps 1–9, 12, 13, two-stage pipeline) | the leftover rows listed under Architecture below |
 | [F-CITYMODEL](active/F-CITYMODEL-vector-city-model.md) | mostly done (merged solid, 3MF, puzzle, build speed) | volume check and build spec (below) |
 | [F-COMPOSITE3](active/F-COMPOSITE3-server-side-composite.md) | pass 1 done | pass 2: land cover and the parity test |
-| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 1–6 now carried by [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) and [F-GLOBALS](active/F-GLOBALS-client-module-wiring.md) (user, 2026-12-30) | F-DEMID leftovers only |
+| [F-FE1 + F-DEMID](active/F-FE1-vue-consolidation.md) | DEM handles in use; step 7 (delete `v2/`) done; steps 1–6 now carried by [F-VUEMIGRATE](active/F-VUEMIGRATE-finish-vue-consolidation.md) and [F-GLOBALS](done/F-GLOBALS-client-module-wiring.md) (user, 2026-12-30) | F-DEMID leftovers only |
 | [F-LANDMARK](active/F-LANDMARK-roofs-and-building-parts.md) | §1–§6 done | check the result on the landmark set |
 | [F-USAGE](active/F-USAGE-local-usage-log.md) | in progress | usage log, then a flow report from real sessions |
 | [F-EDITPANEL](active/F-EDITPANEL-fetch-view-composite.md) | Edit right panel: selected layer only, Fetch / View / Composite / Canvas, one control per setting, resolution follows Detail | build to the approved mockup |

@@ -208,7 +208,12 @@ flowchart LR
     OSM shorthand `geo2stl/cache.py::osm_cache_key`.
   - TTL per namespace: `geo2stl/cache.py::NAMESPACE_TTL`. Root: `geo2stl/cache.py::CACHE_ROOT`
     (`map2stl/cache/` or `$MAP2STL_CACHE`).
-- **App-side:** `app/server/core/storage/cache.py::prune_all_caches` at startup; per-bbox clearing.
+- **App-side:** `app/server/core/storage/cache.py::prune_all_caches`; per-bbox clearing. Startup prune is
+  opt-in: it runs only with `MAP2STL_CACHE_PRUNE=1` (`scripts/start.ps1` sets it);
+  `MAP2STL_NO_CACHE_MAINTENANCE=1` skips all startup maintenance. `POST /api/cache/prune?dry_run=true`
+  (the default) returns what a prune would delete, per namespace and reason (`orphan`, `ttl`, `count_cap`).
+- **DEM handles:** `dem_id` grids persist in the `dem_handle` namespace (7-day TTL, not entry-capped, kept by
+  region clears), so an export by `dem_id` works after a restart.
 - **City model caches:** `city2stl/model_cache.py` — layer polygons, layer solids, terrain TIN,
   keyed by content digests plus `city2stl/model_cache.py::MODEL_CACHE_VERSION` (bump on any
   geometry change). Disabled with `MAP2STL_CITY_CACHE=0`.

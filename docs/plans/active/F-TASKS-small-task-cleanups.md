@@ -6,7 +6,7 @@ Scope: the ski-run detection task keeps its own `_TASKS` dict (no cleanup, no ca
 
 ## Evidence
 
-Traced 2026-12-30. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md) where it moves a file: `region_tags` goes to `app/server/core/storage/region_tags.py`; `jobs.py` stays at the core root.
+Traced 2026-12-30. Paths are post-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md) where it moves a file: `region_tags` goes to `app/server/core/storage/region_tags.py`; `jobs.py` stays at the core root.
 
 - **`app/server/core/jobs.py`**: daemon threads, no asyncio. `::Job` (dataclass: `task_id`, `params`, `status`, `progress` 0–100, `message`, `error`, `result`, `created`, `finished`, `updated`, `cancel_event`, RLock) with `update`, `finish`, `cancel`, `check_cancel`, `snapshot()` → `{task_id, status, progress, message, error, alive, elapsed_s, idle_s}`. `::JobRegistry(kind, ttl=300, on_sweep=None)`: `start(make, work, *, join_identical=None)`, `get`, `pop`, `add`, `cancel`, `sweep()` (only from `start`). `::find(task_id)` searches every registry.
 - **The one ad-hoc store:** `region_tags.py::_TASKS` + `_LOCK`. `::start_detect_ski` returns a running task's id or starts `threading.Thread(target=_run)`; status dict `{task_id, status: running/done/error, checked, total, found, skipped, message, error}`; no `progress`, no cancel, **never cleaned up**. Routes `routers/regions.py::detect_ski` (POST `/api/regions/detect-ski`) and `::detect_ski_status` (GET `/api/regions/detect-ski/status/{id}`, 404 unknown). Client `vue/components/layout/MainHeader.vue::pollDetectSki` (1500 ms). Tests `tests/test_server/test_region_tags.py` (polling helper, `test_detection`, `test_existing_ski_counts_without_query`, `test_status_shape_and_unknown`).
@@ -18,7 +18,7 @@ Traced 2026-12-30. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md)
 | `modules/export/export-handlers.js::_pollTask` | `/api/export/status/{id}` | 500 ms, stall watch `export-poll.js::createStallWatch` |
 | `modules/export/model-viewer.js::_runFullModel` | `/api/export/status/{id}` | 1000 ms |
 | `modules/layers/city-fetch.js::runCityFetch` | `/api/cities/status/{id}` | 750 ms |
-| `vue/components/views/model/PrintCards.vue` / `useSlice.ts` slice loop (post-[F-SPLITFILES](F-SPLITFILES-giant-modules.md) step 7; `ModelContainer.vue` today) | `/api/print/status/{id}` | 1000 ms |
+| `vue/components/views/model/PrintCards.vue` / `useSlice.ts` slice loop (post-[F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) step 7; `ModelContainer.vue` today) | `/api/print/status/{id}` | 1000 ms |
 | `MainHeader.vue::pollDetectSki` | `/api/regions/detect-ski/status/{id}` | 1500 ms |
 | `BenchmarkPage.vue::poll` | `/api/jobs/{id}` | 500 ms |
 | `HeightsPage.vue::poll` | `/api/skyline/runs/{id}` | 500 ms |
@@ -36,7 +36,7 @@ Traced 2026-12-30. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md)
 
 ## Steps
 
-One agent per step. Test paths are pre-[F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md); new tests go in the mirrored folder once it has landed. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; client steps also `npx vitest run`, `npm run build`, `npm run lint`.
+One agent per step. Test paths are pre-[F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md); new tests go in the mirrored folder once it has landed. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; client steps also `npx vitest run`, `npm run build`, `npm run lint`.
 
 | # | Step | Files touched |
 |---|---|---|
@@ -45,7 +45,7 @@ One agent per step. Test paths are pre-[F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-
 | 3 | **SSE route.** `GET /api/jobs/{id}/events`: async generator that awaits `wait_change` in `run_in_threadpool` (timeout 15 s → `: keepalive` comment), sends `event: status` with `job.snapshot()` (the subclasses `export_tasks`, `print`, `skyline_runs` already override `snapshot`) plus, via a per-kind `status_body(kind, job)` table, the extra fields the routers add today: export `get_task_status` (`export_tasks.py`, used by `routers/export.py`), `routers/benchmark.py` and `routers/skyline.py` (`task_id`, skyline also `result`), `routers/photo.py` and `core/registration/plate_align.py` (`result` once done, the latter through `_finite`), `routers/jobs.py` (`kind`). Cities, registration and print return `task.snapshot()` unchanged, ends after a terminal state; 404 for unknown id; stops when the client disconnects (`request.is_disconnected()`). Headers `Cache-Control: no-cache`, `X-Accel-Buffering: no` | `app/server/routers/jobs.py`, `app/server/core/jobs.py` (helper `format_sse`), `tests/test_job_events.py` (new) |
 | 4 | **Client helper.** `modules/core/job-stream.js::watchJob(id, {onStatus, fallbackPoll})`: `EventSource('/api/jobs/'+id+'/events')`; falls back to `fallbackPoll()` on early error or no `EventSource`; returns a `close()`. Add `/events` to `usage-log.js` `POLLING`. Vitest with a fake `EventSource` | `app/client/static/js/modules/core/job-stream.js` (new), `modules/core/usage-log.js`, `tests/js/job-stream.test.js` (new) |
 | 5 | **Adopt in the Vue pages** (they are already components): `MainHeader.vue`, `BenchmarkPage.vue`, `HeightsPage.vue`, `PhotoSolvePage.vue::runJob`, `PlateAlignPage.vue` (both), and the slice loop, which after SPLITFILES 7 lives in `views/model/PrintCards.vue` + `useSlice.ts` (not `ModelContainer.vue`; this step runs after SPLITFILES, batch 9). Each keeps its loop as the fallback callback | those `.vue` files (`PrintCards.vue`, `useSlice.ts` for the slice loop), their vitest files |
-| 6 | **Adopt in legacy export and city fetch**: `export-handlers.js::_pollTask` (keep the stall watch on the stream too), `model-viewer.js::_runFullModel`, `city-fetch.js::runCityFetch`. Runs after [F-GLOBALS](F-GLOBALS-client-module-wiring.md) step 11 and [F-SPLITFILES](F-SPLITFILES-giant-modules.md) steps 1–4 (model-viewer split) so the edit lands in the final files | `modules/export/export-handlers.js`, `modules/export/viewer/*.js` (post-split), `modules/layers/city-fetch.js`, their vitest files |
+| 6 | **Adopt in legacy export and city fetch**: `export-handlers.js::_pollTask` (keep the stall watch on the stream too), `model-viewer.js::_runFullModel`, `city-fetch.js::runCityFetch`. Runs after [F-GLOBALS](../done/F-GLOBALS-client-module-wiring.md) step 11 and [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) steps 1–4 (model-viewer split) so the edit lands in the final files | `modules/export/export-handlers.js`, `modules/export/viewer/*.js` (post-split), `modules/layers/city-fetch.js`, their vitest files |
 | 7 | **Docs.** API page: registries, `/api/jobs/{id}/events`, fallback rule; frontend page: `watchJob`; `docs/INDEX.md` locator rows | `docs/reference/api.md`, `docs/reference/frontend-modules.md`, `docs/INDEX.md` |
 
 `PhotoSolvePage.vue::pollScreen` polls a resource, not a job; it stays polling.

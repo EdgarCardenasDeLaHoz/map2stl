@@ -1,6 +1,6 @@
 # F-SPLITFILES — Split the six largest files by concern
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batches 8-9, steps 1-16; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: split `model-viewer.js`, `ModelContainer.vue`, `city2stl/city_model.py`,
 `geo2stl/projections.py`, `geo2stl/dem.py` and `app/server/core/city/city_data.py` into modules by
@@ -37,7 +37,7 @@ Line counts and symbols from `grep '^def |^class |^function |^export '` on 2026-
   F-FETCHLAYER edits neither `dem.py` nor `projections.py` (its Earth Engine check lands in
   `sat2stl`), but shares `tests/test_geo2stl/test_copernicus_aws.py` and `tests/test_geo2stl/test_dem_sources.py` with
   its steps 1–7; the order across plans is in
-  [F-ARCH2-execution-order](F-ARCH2-execution-order.md). Steps 13 and 14 move
+  [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md). Steps 13 and 14 move
   `default_dem_source` / `regional_dem_source`, so they run after F-DEFAULTS and retarget its
   patches (`tests/test_server/test_dem_backend_fixes.py`, `tests/test_session/test_session_default_dem_source.py`).
   F-GLOBALS step 11 edits `model-viewer.js`'s window block; all JS steps here (1–8) run

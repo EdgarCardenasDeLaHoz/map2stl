@@ -174,6 +174,7 @@ Primary `TerrainSession` touchpoints:
 | GET | `/api/cache` | Cache statistics |
 | DELETE | `/api/cache` | Clear server cache |
 | DELETE | `/api/cache/region` | Clear cache for a specific region bbox |
+| POST | `/api/cache/prune` | Prune by policy; `dry_run=true` (default) only reports counts per namespace and reason |
 | GET | `/api/cache/check` | Check if specific bbox is cached |
 | GET | `/api/settings/projections` | Available projections (`none`, `cosine`, `mercator`, `equidistant`, `lambert`, `sinusoidal`, `miller`, `gall`, `laea`, `lcc`; `lcc` behaves as `equidistant` when the bbox straddles the equator) |
 | GET | `/api/settings/colormaps` | Available colormaps |

@@ -15,7 +15,7 @@ layer is an LRU of MEMORY_LIMIT grids; eviction just drops the array, because th
 disk copy is the source of truth. Handles expire with the namespace TTL
 (``geo2stl.cache.NAMESPACE_TTL['dem_handle']``, pruned at startup). An unknown,
 expired or unreadable id raises DemGone, which the server maps to 410 "reload
-the DEM". See docs/plans/active/F-DEMSTORE-persistent-dem-handles.md.
+the DEM". See docs/plans/done/F-DEMSTORE-persistent-dem-handles.md.
 """
 
 from __future__ import annotations

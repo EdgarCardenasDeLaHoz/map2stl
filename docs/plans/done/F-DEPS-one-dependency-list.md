@@ -1,6 +1,6 @@
 # F-DEPS — One dependency list in pyproject.toml
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 0; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: declare every third-party package map2stl imports in `pyproject.toml`
 (`[project].dependencies` plus optional extras), and turn `requirements*.txt` into a pinned

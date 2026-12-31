@@ -1,6 +1,8 @@
 # F-IMPORTS — Enforced import structure
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user); done 2026-12-31._
+
+_Progress 2026-12-31: steps 0, 0b, 1, 2a-2c, 3, 4, 5, 6, 7 done (batches 9a-11b); step 8 (the `# lazy:` guard) is next._
 
 Scope: enforce the package layering with `import-linter` in pre-push and CI, end cross-package
 imports of private names, classify and annotate the function-level first-party imports, and
@@ -114,7 +116,7 @@ worktree root, never bare `pytest`, with a timeout.
    owner, update importers (`app/server/routers/height.py`, `app/server/core/city/height/train.py`, `app/session/_terrain_session/_roof_ml.py`, `tools/**`), retarget test patches (`sp.locate._overpass` ->
    `city2stl.registration.osm_water.overpass`; aliases only for imported-not-patched names, see Decisions), drop the two re-export blocks in `tools/align_tool/{server,locate}.py`. Add
    `tests/test_import_rules.py::test_no_cross_package_private_imports` (AST walk; package =
-   top-level name; `ALLOWED` dict holding the numpy2stl sites and the 2b rows, shrink-only). The test is a repo-wide guard: flat in `tests/`, on [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list.
+   top-level name; `ALLOWED` dict holding the numpy2stl sites and the 2b rows, shrink-only). The test is a repo-wide guard: flat in `tests/`, on [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list.
    Files: the city2stl owner modules and their importers in the table, the tests that name them, `tests/test_import_rules.py`.
 2b. **Private names, skyline / photo_label owners.** Runs after 2a (sequential, same batch family, never in parallel: both edit `tests/test_import_rules.py` and `tools/photo_label/`). Rows `photo_label.{paths,screening,seeds,solve}`, `skyline.camera_solver`, `skyline.photo_view`, `skyline.{depth_estimation,_core.segmentation}`, `skyline.{region_data,streetview_io}`: rename at the owner, update importers (`photo_label/register.py`, `photo_label/depth.py`, `photo_label/screen.py`, `tools/photo_label/{server,terrain_solve}.py`, `app/server/core/city/skyline_runs.py`), retarget patches, empty its part of `ALLOWED`.
    Files: the skyline and photo_label owner modules and importers in the table, the tests that name them.

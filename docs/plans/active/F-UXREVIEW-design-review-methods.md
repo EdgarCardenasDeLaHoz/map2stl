@@ -2,6 +2,8 @@
 
 _Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
 
+_Progress 2026-12-31: phase 0 done (batch 1: visual baselines and axe-core); phases 1-2 run in batch 13, phase 3 is the user's._
+
 Applies established review methods the project has not used yet (heuristic evaluation, cognitive
 walkthrough, automated accessibility, visual regression, states inventory, usage funnels, usability
 testing with SUS) to the browser app, with a dedicated pass on Settings, starting with the Extrude
@@ -22,8 +24,8 @@ None of these runs continuously, and none measures whether a new user can finish
 
 ### Phase 0 — Guards before the client refactors (runs first)
 
-Must land before the client steps of [F-GLOBALS](F-GLOBALS-client-module-wiring.md) and
-[F-SPLITFILES](F-SPLITFILES-giant-modules.md), so those refactors are checked against it.
+Must land before the client steps of [F-GLOBALS](../done/F-GLOBALS-client-module-wiring.md) and
+[F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md), so those refactors are checked against it.
 
 1. **Visual regression**, in pytest-playwright (Python), not JS `toHaveScreenshot`. For each tab
    (Explore, Edit, Extrude) and each Settings page on the seeded e2e database (map tiles stubbed
@@ -63,7 +65,7 @@ and F-SPLITFILES requires the baselines to exist first.
 7. **Inventory.** Every setting in the Extrude phase, then Edit and the Settings pages: label, where
    it appears, default, unit, what it changes in the output, whether a beginner needs it, and
    duplicates (the same value set in two places). Cross-check with the server-owned defaults from
-   [F-DEFAULTS](F-DEFAULTS-server-owned-settings.md).
+   [F-DEFAULTS](../done/F-DEFAULTS-server-owned-settings.md).
 8. **Usage evidence.** From `output/usage/*.jsonl`: which settings are ever changed, which are
    changed and then reverted, and where sessions stop before export.
 9. **Regrouping proposal.** Group by the user's goal (size and fit on the bed, detail, base and

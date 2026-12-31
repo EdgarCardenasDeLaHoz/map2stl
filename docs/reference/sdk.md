@@ -61,7 +61,7 @@ sequenceDiagram
 - Happy path: `../../notebooks/API_Terrain.ipynb`
 - Per-method reference: `../../notebooks/Session_API_Reference.ipynb`
 - `run_all()` = `fetch_dem` → `show_dem` → `export_puzzle` → `verify`
-- End-to-end test: `tests/test_session_e2e.py`
+- End-to-end test: `tests/test_session/test_session_e2e.py`
 
 ## Method map
 

@@ -1,6 +1,6 @@
 # F-CORESPLIT — Group `app/server/core` into subpackages
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 6, steps 0-7; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: move the 35 flat modules of `app/server/core/` (plus `height/`) into five subpackages
 by subsystem, updating every importer, test and doc pointer in the same step. Behaviour, routes

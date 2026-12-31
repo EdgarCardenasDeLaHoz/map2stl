@@ -6,7 +6,7 @@ Scope: 338 broad `except Exception` handlers (no bare `except:` left) decide fai
 
 ## Evidence
 
-Counted 2026-12-30 over `app geo2stl city2stl tools`, excluding `tests`, `skyline`, `photo_label` (they move in [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](F-PHOTOLABEL-out-of-city2stl.md) and get their own pass later). Classified by a script reading the handler body (first 12 lines):
+Counted 2026-12-30 over `app geo2stl city2stl tools`, excluding `tests`, `skyline`, `photo_label` (they move in [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md) / [F-PHOTOLABEL](../done/F-PHOTOLABEL-out-of-city2stl.md) and get their own pass later). Classified by a script reading the handler body (first 12 lines):
 
 | Package | Total | log + default | silent return | pass / continue | silent other | log only | HTTP error | converts | re-raises |
 |---|---|---|---|---|---|---|---|---|---|
@@ -36,11 +36,11 @@ Counted 2026-12-30 over `app geo2stl city2stl tools`, excluding `tests`, `skylin
 
 ## Steps
 
-One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in the [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md) folders. Coordinate with F-LOGGING (written in parallel): a "log + default" site that stays keeps its log call in whatever form F-LOGGING sets.
+One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in the [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md) folders. Coordinate with F-LOGGING (written in parallel): a "log + default" site that stays keeps its log call in whatever form F-LOGGING sets.
 
 | # | Step | Files touched |
 |---|---|---|
-| 1 | **Inventory script.** `scripts/audit_broad_except.py` classifies every handler as in the table and writes `docs/reference/broad-excepts.md` (per package counts, per site `path::function` + class). Test runs it on a fixture file. The test is a repo-wide script guard, so it stays flat in `tests/` and is on [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list | `scripts/audit_broad_except.py` (new), `docs/reference/broad-excepts.md` (new), `tests/test_audit_broad_except.py` (new) |
+| 1 | **Inventory script.** `scripts/audit_broad_except.py` classifies every handler as in the table and writes `docs/reference/broad-excepts.md` (per package counts, per site `path::function` + class). Test runs it on a fixture file. The test is a repo-wide script guard, so it stays flat in `tests/` and is on [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list | `scripts/audit_broad_except.py` (new), `docs/reference/broad-excepts.md` (new), `tests/test_audit_broad_except.py` (new) |
 | 2 | **Hierarchy.** `geo2stl/errors.py` with the kinds above; re-parent the 10 `geo2stl` classes, each with `http_status` written on the class. Test: each class is still an instance of its old base and of `Map2stlError`, and `cls.http_status` equals the expected code per class (a table) | `geo2stl/errors.py` (new), the 8 `geo2stl` modules listed, `tests/test_geo2stl/test_errors.py` (new) |
 | 3 | **Re-parent** the 6 `city2stl` and 11 `app/server/core` classes, `http_status` explicit on each (`UploadTooLarge` 413 even though its parent is 400); `JobCancelled` becomes a `CancelledByUser`. `test_errors.py` asserts the status per class | those modules, `test_errors.py` |
 | 4 | **Handler.** `app/server/core/errors.py::install_error_handlers(app)` for `Map2stlError` (and `JobCancelled` → 499); `server.py` calls it and drops `_dem_gone`. Body `{"error", "detail", "code"}`, `error` and `detail` the same message (one release, see Decisions). Test: one route per status through `TestClient`; the `DemGone` 410 test asserts the **new** body (`error`, `detail`, `code == "DemGone"`), not the old `{"error"}`-only one. Outside `tests/e2e`, no test asserts on `detail` today (grep 2026-12-30), so no existing assertion needs retargeting | `app/server/core/errors.py` (new), `app/server/server.py`, `tests/test_server/test_error_handlers.py` (new) |

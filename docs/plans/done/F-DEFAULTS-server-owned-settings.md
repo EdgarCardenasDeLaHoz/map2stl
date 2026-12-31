@@ -1,6 +1,6 @@
 # F-DEFAULTS — Setting defaults owned by the server
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batches 4-5, steps 2-9; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: region setting defaults (DEM, projection, view, water, export, split, city, hydrology) are written out in at least four places that have already drifted apart, so the same region starts differently in the browser, the SDK and a bare API call. This plan moves them into one server module served by `GET /api/settings/default`, makes the SDK and the browser read it, and leaves the request parsers to fill gaps from the same module.
 
@@ -60,7 +60,7 @@ The logic lives once, in `geo2stl/dem.py::default_dem_source` (with `::regional_
 | 8 | Browser: store the defaults payload in `appState.defaults`; `collectAllSettings` and `selectedDemSource` fall back to it; remove literal fallbacks | `app/client/static/js/modules/ui/presets.js`, `app/client/static/js/modules/dem/dem-source.js`, `app/client/static/js/modules/dem/dem-main.js`; build the frontend |
 | 9 | Docs: one line in the settings reference and `docs/INDEX.md` pointing at `app/defaults.py` | `docs/reference/` settings page, `docs/INDEX.md` |
 
-Steps 2–7 run sequentially in one agent (step 4 before step 7, both touch `tests/test_server/test_dem_backend_fixes.py`). Step 8 (client) runs in its own later batch, before F-GLOBALS, and needs the frontend build plus e2e. F-SPLITFILES step 13 moves `default_dem_source` / `regional_dem_source`; it runs after this plan and retargets the patches. `app/defaults.py` is on F-CORESPLIT's allowed root list. Batch order: [F-ARCH2-execution-order](F-ARCH2-execution-order.md); tests run with `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root.
+Steps 2–7 run sequentially in one agent (step 4 before step 7, both touch `tests/test_server/test_dem_backend_fixes.py`). Step 8 (client) runs in its own later batch, before F-GLOBALS, and needs the frontend build plus e2e. F-SPLITFILES step 13 moves `default_dem_source` / `regional_dem_source`; it runs after this plan and retargets the patches. `app/defaults.py` is on F-CORESPLIT's allowed root list. Batch order: [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md); tests run with `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root.
 
 ## Tests
 

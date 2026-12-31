@@ -103,7 +103,7 @@ tag (14 726 gabled against 6232 hipped).
   returns `None`, which is a normal state: the cascade still runs.
 - `map2stl/city2stl/roof_features.py` — the 52 columns. **Reordering or
   renaming anything in `FEATURES` invalidates the checkpoint**, which will keep
-  returning plausible probabilities off the wrong columns. `tests/test_roof_model.py`
+  returning plausible probabilities off the wrong columns. `tests/test_city2stl/test_roof_model.py`
   is the only place that catches it.
 - `map2stl/city2stl/roof_tiles.py` — per-building zoom-18 crops (0.4 to
   0.6 m per pixel), cached under `map2stl/cache/roof_tiles/`. This is the fix

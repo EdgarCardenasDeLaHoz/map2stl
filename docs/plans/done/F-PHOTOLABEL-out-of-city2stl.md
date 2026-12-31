@@ -1,6 +1,6 @@
 # F-PHOTOLABEL — Move photo_label out of city2stl
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batch 7, steps 1-5; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: move the photo-labelling library `city2stl/photo_label/` (19 files, ~4.8k lines) to a
 top-level package `photo_label/`, so `city2stl` keeps only code on the export path; the
@@ -112,7 +112,7 @@ Photo solve page do not change.
   skyline run recomputes cached stages once.
 - **`tests/` layout:** F-TESTLAYOUT places these tests in `tests/test_photo_label/`; run it after.
 - **Reinstall per PC.** `pyproject.toml` lists packages statically (`MAPPING` of the editable finder), so after merge each venv on each PC needs `pip install -e .` once in the OneDrive checkout (user step). In a worktree, `photo_label` imports from the working directory when tests run as `~/.venvs/map2stl/Scripts/python -m pytest` from the root; do not reinstall the shared venv from a worktree.
-- **Order.** Runs immediately after F-SKYLINEPKG in the same batch, never in parallel ([F-ARCH2-execution-order](F-ARCH2-execution-order.md)). `reload editable` in step 3 is the user step above, not run by the agent.
+- **Order.** Runs immediately after F-SKYLINEPKG in the same batch, never in parallel ([F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md)). `reload editable` in step 3 is the user step above, not run by the agent.
 
 ## Acceptance
 

@@ -262,3 +262,8 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   to "run a battery of tests to confirm all workflow paths and assumptions, and improve".
 - **Rejected:** treating 403 as sea (S3 answers 404 for a missing public object; 403 is throttling or auth and must not be
   cached as flat ground).
+
+## 2026-12-31 — DEM handles persist; cache cleanup runs only when asked
+- **Decision:** `app/server/core/dem/dem_store.py::DemStore` writes each `dem_id` grid, bbox and metadata through to the `dem_handle` cache namespace (7-day TTL, not subject to the per-namespace entry cap, skipped by `clear_bbox_cache`) and reads it back after a restart; the spill folder and `purge_spill_dir` are gone. Startup pruning runs only with `MAP2STL_CACHE_PRUNE=1`; `POST /api/cache/prune` defaults to a dry run.
+- **Why:** the old spill purge deleted a second server's live handles, and an export after a restart lost its bbox (HTTP 410). One implicit startup deletion was the cause of both. Plans: F-DEMSTORE, F-CACHEPRUNE.
+- **Rejected:** a second store beside the cache (two TTL policies, two clear paths).

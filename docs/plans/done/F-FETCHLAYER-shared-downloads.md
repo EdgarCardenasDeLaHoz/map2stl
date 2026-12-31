@@ -1,6 +1,6 @@
 # F-FETCHLAYER — Shared downloads and one HTTP layer
 
-_Proposed 2026-12-30 from the architecture review. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the architecture review. Status: done 2026-12-31 (batches 0-8, steps 1-35; batch order in [F-ARCH2](../active/F-ARCH2-execution-order.md)).
 
 Scope: make the city nDSM provider read Copernicus DEM through `geo2stl.copernicus_aws` instead of its own tile downloader, and route the external HTTP calls of `geo2stl/`, `city2stl/` and `app/` (not `app/session/`) through one module with per-host timeouts, retries, rate limits, budgets and an offline switch. Library-driven network access (GDAL, osmnx, Earth Engine, PDAL, laspy, s3fs) only gets the offline and budget checks. Earth Engine calls made after `initialize_earth_engine` bypass the offline check (the one check sits in the initialiser), so offline mode does not cover them.
 
@@ -66,7 +66,7 @@ New module `geo2stl/net.py` (not `http.py`: a script run from `geo2stl/` would s
 
 ## Steps
 
-Each step is one agent's work. Files listed per step; steps on disjoint files can run in parallel (at most two at once). Batch order across all plans: [F-ARCH2-execution-order](F-ARCH2-execution-order.md). Test commands: `~/.venvs/map2stl/Scripts/python -m pytest ...` from the worktree root, never bare `pytest`.
+Each step is one agent's work. Files listed per step; steps on disjoint files can run in parallel (at most two at once). Batch order across all plans: [F-ARCH2-execution-order](../active/F-ARCH2-execution-order.md). Test commands: `~/.venvs/map2stl/Scripts/python -m pytest ...` from the worktree root, never bare `pytest`.
 
 | # | Step | Files touched |
 |---|---|---|
