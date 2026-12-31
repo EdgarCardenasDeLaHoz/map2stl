@@ -94,7 +94,7 @@ class _ExportMixin:
             flags = "watertight" if r["watertight"] else "HOLES"
             flags += "" if r["winding_consistent"] else " WINDING!"
             flags += "" if abs(r["z_min"]) < 1e-3 else f" FLOAT(z_min={r['z_min']})"
-            print(f"  {r['name']:<40} f={r['faces']:>7}  vol={r['volume_mm3']:>10}  {flags}")
+            print(f"  {r['name']:<40} f={r['faces']:>7}  vol={r['volume_mm3']:>10}  {flags}")  # noqa: T201 - the table is verify()'s display
         return rows
 
     def cache_status(self) -> dict:

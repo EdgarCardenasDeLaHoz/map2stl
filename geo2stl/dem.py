@@ -33,7 +33,7 @@ import cv2 as _cv2
 import numpy as np
 from skimage import filters as _ski_filters
 
-from geo2stl import copernicus_aws, idee_mdt
+from geo2stl import copernicus_aws
 from geo2stl.dem_h5 import (  # noqa: F401 (re-exports)
     _FALLBACK_FAILED,
     _FALLBACK_RETRY_S,
@@ -56,6 +56,7 @@ from geo2stl.dem_payload import (  # noqa: F401 (re-exports)
     make_dem_payload,
     process_region,
 )
+from geo2stl.dem_registry import DEM_SOURCES, get_dem_source
 from geo2stl.dem_sources import (  # noqa: F401 (re-exports)
     _LAYER_SOURCES,
     DEFAULT_MODEL_HEIGHT_MM,
@@ -109,12 +110,11 @@ def fetch_layer_data(
     Fetch a 2-D float64 numpy array for one merge layer.
 
     Built-in sources:
-      "local"     - local SRTM elevation tiles (metres)
-      "h5_local"  - the local HDF5 SRTM store, falling back to SRTMGL3
       "water_esa" - ESA WorldCover water mask (0/1 float)
-      Any key in OPENTOPO_DATASETS - OpenTopography elevation (metres)
-      "IDEE_MDT"  - Spain's lidar ground model, 5 m (geo2stl.idee_mdt; Spain only)
-      "COP_AWS"   - Copernicus DEM 30/90 m from AWS Open Data, no key (geo2stl.copernicus_aws)
+      Any id in ``geo2stl.dem_registry.DEM_SOURCES`` - elevation in metres: "local" (tile
+      store), "h5_local" (HDF5 SRTM, falling back to SRTMGL3), an OpenTopography key,
+      "IDEE_MDT" (Spain's lidar ground model, 5 m), "COP_AWS" (Copernicus DEM, no key).
+      Any other id raises ``UnknownDemSource``.
 
     Anything registered through register_layer_source resolves first, so
     the server can supply layers this library cannot reach on its own -
@@ -134,33 +134,10 @@ def fetch_layer_data(
 
     if source == "water_esa":
         return fetch_esa_water_layer(north, south, east, west, dim)
-    elif source == "h5_local":
-        try:
-            return _fetch_h5_with_fallback(north, south, east, west, dim,
-                                           api_key=api_key, notes=notes)
-        except FileNotFoundError as exc:
-            logger.warning(
-                "h5_local DEM unavailable (%s); falling back to SRTMGL3 via OpenTopography", exc
-            )
-            return fetch_opentopo_dem(north, south, east, west,
-                                      demtype="SRTMGL3",
-                                      api_key=api_key,
-                                      dim=dim)
-    elif source == idee_mdt.SOURCE_ID:
-        return idee_mdt.fetch_idee_mdt(north, south, east, west, dim)
-    elif source == copernicus_aws.SOURCE_ID:
-        return _fetch_copernicus_aws(north, south, east, west, dim, api_key=api_key,
-                                     notes=notes)
-    elif source in OPENTOPO_DATASETS:
-        return fetch_opentopo_dem(north, south, east, west,
-                                  demtype=source,
-                                  api_key=api_key,
-                                  dim=dim)
-    else:  # "local" or unknown â†’ local SRTM
-        # Explicitly no water subtraction: a merge layer is raw elevation (the
-        # composite carves water with its own layers), whatever fetch_local_dem's
-        # default.
-        return fetch_local_dem(north, south, east, west, dim, subtract_water=False)
+    # Every elevation source ("local", "h5_local", OpenTopography, IDEE_MDT, COP_AWS, ...) is
+    # one adapter in the registry; an unknown id raises UnknownDemSource.
+    return get_dem_source(source).fetch((north, south, east, west), dim,
+                                        api_key=api_key, notes=notes)
 
 
 def _copernicus_fallback_label() -> str:
@@ -249,10 +226,11 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
             return hit
         entry = _SHARED_BASE_LOCKS.setdefault(key, [threading.Lock(), 0])
         entry[1] += 1
-    on_disk = source in OPENTOPO_DATASETS or source == copernicus_aws.SOURCE_ID
-    if source == copernicus_aws.SOURCE_ID and copernicus_fallback_note(
-            north, south, east, west):
-        on_disk = False    # a coarser source's grid must not sit under the COP_AWS key
+    src = DEM_SOURCES.get(source)
+    on_disk = src is not None and src.shared_base
+    fallback_note = getattr(src, "fallback_note", None)
+    if on_disk and fallback_note is not None and fallback_note(bbox):
+        on_disk = False    # a coarser source's grid must not sit under the source's key
     try:
         with entry[0]:
             with _SHARED_BASE_GUARD:
@@ -522,10 +500,10 @@ def fetch_dem(
     the user (water only partly found) is appended to *notes* when given.
 
     Routing:
-      ``h5_local``, ``COP_AWS`` or an ``OPENTOPO_DATASETS`` key -> :func:`fetch_layer_data`
+      every registered source but ``local`` -> its adapter's ``fetch``
       (``h5_local`` falls back to OpenTopography SRTMGL3 when the store is missing);
-      ``local`` or unknown -> :func:`fetch_local_dem` (local SRTM tiles, with the
-      depth / water options). A local failure (usually no tile coverage) returns
+      ``local`` -> :func:`fetch_local_dem` (local SRTM tiles, with the depth / water
+      options); an unknown id raises ``UnknownDemSource``. A local failure (usually no tile coverage) returns
       a zero array with the bbox aspect, longer side *dim*; callers detect the
       flat result and warn.
 
@@ -564,15 +542,14 @@ def fetch_dem(
             notes.append(note)
         return im
 
-    if (source in OPENTOPO_DATASETS or source == copernicus_aws.SOURCE_ID) \
-            and shared_shape is not None:
+    src = get_dem_source(source)     # unknown ids raise (no silent fall back to local)
+    if src.shared_base and shared_shape is not None:
         shape = projected_shape(bbox_t, 'none', dim)
         if shared_covers(shared_shape, shape):
             base = shared_base_grid(source, north, south, east, west, int(shared_dim))
             return _finish(fit_grid(np.asarray(base, dtype=np.float32), shape))
-    if source in ("h5_local", idee_mdt.SOURCE_ID, copernicus_aws.SOURCE_ID, *OPENTOPO_DATASETS):
-        return _finish(fetch_layer_data(source, north, south, east, west, dim,
-                                        api_key=api_key, notes=notes))
+    if src.id != "local":
+        return _finish(src.fetch(bbox_t, dim, api_key=api_key, notes=notes))
 
     try:
         # Raw elevation at dim (no water, unit depth scale, no land step); the

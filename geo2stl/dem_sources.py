@@ -106,30 +106,30 @@ def regional_dem_source(north: float, south: float, east: float, west: float,
     would show in a *model_height_mm* print of the box's relief; else None. When the relief
     cannot be read, the regional model is used (never worse, only a download)."""
     height = float(model_height_mm or DEFAULT_MODEL_HEIGHT_MM)
-    for mod in sorted(REGIONAL_SOURCES, key=lambda m: m.RESOLUTION_M):
-        if not mod.covers_whole_box(north, south, east, west):
+    for src in sorted((s for s in DEM_SOURCES.values() if s.regional),
+                      key=lambda s: s.resolution_m):
+        if not src.covers_whole_box(north, south, east, west):
             continue
         try:
-            relief = mod.relief_m(north, south, east, west)
+            relief = src.relief_m(north, south, east, west)
         except Exception as exc:  # noqa: BLE001 - offline or refused: keep the better model
-            logger.warning("Relief of %s unknown (%s); using it anyway", mod.SOURCE_ID, exc)
-            return mod.SOURCE_ID
+            logger.warning("Relief of %s unknown (%s); using it anyway", src.id, exc)
+            return src.id
         if relief > 0 and GLOBAL_ERROR_M * height / relief < PRINT_LAYER_MM:
             return None
-        return mod.SOURCE_ID
+        return src.id
     return None
 
 
 def default_dem_source(api_key_configured: bool,
-                       h5_available: bool | None = None,
                        bbox=None, model_height_mm: float | None = None) -> str:
     """The DEM source a new region starts with: the best one available for its box.
 
     A regional lidar ground model that covers *bbox* (``(north, south, east, west)`` or a
     dict) comes first, where the global models' error would show in a *model_height_mm*
-    print (:func:`regional_dem_source`); then SRTM 30 m (``SRTMGL1``) whenever an OpenTopography key is
-    configured; without one, Copernicus DEM from AWS Open Data (``COP_AWS``: global, free, no
-    key, needs only the network). *h5_available* is kept for old callers and no longer read.
+    print (:func:`regional_dem_source`); then the usable global source with the lowest
+    ``default_rank``: SRTM 30 m (``SRTMGL1``) when an OpenTopography key is configured, else
+    Copernicus DEM from AWS Open Data (``COP_AWS``: global, free, no key, needs only the network).
     """
     if bbox is not None:
         if isinstance(bbox, dict):
@@ -137,8 +137,12 @@ def default_dem_source(api_key_configured: bool,
         regional = regional_dem_source(*bbox, model_height_mm=model_height_mm)
         if regional:
             return regional
-    if api_key_configured:
-        return "SRTMGL1"
+    ranked = sorted((s for s in DEM_SOURCES.values()
+                     if not s.regional and s.default_rank is not None),
+                    key=lambda s: s.default_rank)
+    for src in ranked:
+        if api_key_configured or not src.needs_key:
+            return src.id
     return copernicus_aws.SOURCE_ID
 
 

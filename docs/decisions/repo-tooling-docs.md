@@ -2,6 +2,13 @@
 
 Repo names and layout, venvs, test markers, agent scripts, where docs and plans live, and the align tool's pack lookup. Related: [architecture.md](architecture.md).
 
+### 2026-12-31 — Library and app code log; ruff T20 forbids print outside CLIs
+- **Decision:** `ruff.toml` selects `T20`; `T201` is ignored per file for tests, `tools/**`, `scripts/**`, registration scripts and CLI modules, and (until their own passes) `skyline/**` and `photo_label/**`. Four SDK display methods carry an inline `# noqa: T201`. Library diagnostics in `city2stl/registration` and `_regions.py` became `logger` calls; `height/train.py`'s `__main__` block became `main(argv=None)`.
+- **Why:** prints reached the server console with no level or logger name.
+- **Rejected:** a blanket ignore for library code.
+- **Supersedes / superseded by:** —
+- **Source:** F-LOGGING, approved 2026-12-30.
+
 ### 2026-12-31 — Browser suite runs in CI; up to three agents, each in its own worktree
 - **Decision:**
   - `.github/workflows/ci.yml` gains an `e2e` job (Windows, test-mode server) that runs `tests/e2e` except `test_visual.py`. Locally only the smoke tests run per batch; the full suite, with the pixel baselines, runs before a risky client push.

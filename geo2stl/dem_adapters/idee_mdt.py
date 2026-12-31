@@ -24,6 +24,12 @@ class IdeeMdtSource(BaseDemSource):
         whole = bbox is not None and _idee.covers_whole_box(*bbox)
         return Coverage("whole" if whole else "partial", tuple(_idee.EXTENTS))
 
+    def covers_whole_box(self, north, south, east, west) -> bool:
+        return _idee.covers_whole_box(north, south, east, west)
+
+    def relief_m(self, north, south, east, west) -> float:
+        return _idee.relief_m(north, south, east, west)
+
     def fetch(self, bbox, dim, *, api_key=None, notes=None):
         north, south, east, west = bbox
         return _idee.fetch_idee_mdt(north, south, east, west, dim)

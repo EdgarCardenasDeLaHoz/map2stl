@@ -164,16 +164,16 @@ PHILADELPHIA = (40.05, 40.0, -75.0, -75.05)
 
 
 def test_default_is_the_best_source_covering_the_box(borders):
-    assert dem.default_dem_source(True, False, bbox=GRANADA) == "IDEE_MDT"
-    assert dem.default_dem_source(False, False, bbox=GRANADA) == "IDEE_MDT"   # needs no key
-    assert dem.default_dem_source(True, False, bbox=dict(zip(("north", "south", "east", "west"),
+    assert dem.default_dem_source(True, bbox=GRANADA) == "IDEE_MDT"
+    assert dem.default_dem_source(False, bbox=GRANADA) == "IDEE_MDT"   # needs no key
+    assert dem.default_dem_source(True, bbox=dict(zip(("north", "south", "east", "west"),
                                                                GRANADA, strict=True))) == "IDEE_MDT"
     # Portugal, the Rock or another country's land in the box: the model reads 0 m there.
-    assert dem.default_dem_source(True, False, bbox=IBERIA) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=GIBRALTAR) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=PHILADELPHIA) == "SRTMGL1"
-    assert dem.default_dem_source(True, False) == "SRTMGL1"                     # no box
-    assert dem.default_dem_source(False, False, bbox=PHILADELPHIA) == "COP_AWS"
+    assert dem.default_dem_source(True, bbox=IBERIA) == "SRTMGL1"
+    assert dem.default_dem_source(True, bbox=GIBRALTAR) == "SRTMGL1"
+    assert dem.default_dem_source(True, bbox=PHILADELPHIA) == "SRTMGL1"
+    assert dem.default_dem_source(True) == "SRTMGL1"                     # no box
+    assert dem.default_dem_source(False, bbox=PHILADELPHIA) == "COP_AWS"
 
 
 def test_default_stays_global_without_borders(monkeypatch):
@@ -182,7 +182,7 @@ def test_default_stays_global_without_borders(monkeypatch):
     def broken(*a):
         raise OSError("offline")
     monkeypatch.setattr(b, "land_share_by_country", broken)
-    assert dem.default_dem_source(True, False, bbox=GRANADA) == "SRTMGL1"
+    assert dem.default_dem_source(True, bbox=GRANADA) == "SRTMGL1"
 
 
 def test_settings_default_takes_the_region_box(client, borders, monkeypatch):
@@ -200,17 +200,17 @@ SIERRA_NEVADA = (37.25, 36.9167, -2.75, -3.5833)     # 74 x 37 km
 
 def test_finer_ground_only_where_it_shows_in_the_print(borders):
     """9 m of global error is 0.12 mm on a 30 mm print of Sierra Nevada's 2221 m: under a layer."""
-    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA) == "SRTMGL1"
-    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA, model_height_mm=80) == "IDEE_MDT"
-    assert dem.default_dem_source(True, False, bbox=GRANADA) == "IDEE_MDT"      # 1.35 mm
-    assert dem.default_dem_source(True, False, bbox=GRANADA, model_height_mm=3) == "SRTMGL1"
+    assert dem.default_dem_source(True, bbox=SIERRA_NEVADA) == "SRTMGL1"
+    assert dem.default_dem_source(True, bbox=SIERRA_NEVADA, model_height_mm=80) == "IDEE_MDT"
+    assert dem.default_dem_source(True, bbox=GRANADA) == "IDEE_MDT"      # 1.35 mm
+    assert dem.default_dem_source(True, bbox=GRANADA, model_height_mm=3) == "SRTMGL1"
 
 
 def test_unknown_relief_keeps_the_regional_model(borders, monkeypatch):
     def offline(*a):
         raise RuntimeError("offline")
     monkeypatch.setattr(idee_mdt, "relief_m", offline)
-    assert dem.default_dem_source(True, False, bbox=SIERRA_NEVADA) == "IDEE_MDT"
+    assert dem.default_dem_source(True, bbox=SIERRA_NEVADA) == "IDEE_MDT"
 
 
 def test_relief_from_a_coarse_coverage(fake_wcs):
