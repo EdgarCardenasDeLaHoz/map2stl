@@ -12,6 +12,7 @@ import json
 import logging
 import sqlite3
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
@@ -222,7 +223,7 @@ async def detect_ski_status(task_id: str):
 
 
 @router.post("/api/regions", status_code=201, response_model=m.RegionSaved, responses={400: _ERR, 500: _ERR}, **_MODEL)
-async def create_region(region: RegionCreate):
+async def create_region(region: RegionCreate, response: Response):
     """Save a new geographic region."""
     try:
         _ensure_db()
@@ -261,6 +262,7 @@ async def create_region(region: RegionCreate):
         payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         if payload.get("parameters") is None:
             payload["parameters"] = model_to_dict(RegionParameters())
+        response.headers["Location"] = f"/api/regions/{quote(region.name, safe='')}"
         return payload
     except sqlite3.IntegrityError as e:
         return JSONResponse(content={"error": str(e)}, status_code=400)
@@ -393,7 +395,8 @@ async def save_region_notes(region: str, request: Request):
     return {"status": "saved", "name": region, "notes": notes}
 
 
-@router.delete("/api/regions/{region}", response_model=m.RegionDeleted, responses={404: _ERR, 500: _ERR}, **_MODEL)
+@router.delete("/api/regions/{region}", status_code=204, response_class=Response,
+               responses={404: _ERR, 500: _ERR})
 async def delete_region(region: str):
     """Delete a saved region by name. ON DELETE CASCADE removes its settings."""
     try:
@@ -403,7 +406,7 @@ async def delete_region(region: str):
             conn.commit()
             if cur.rowcount == 0:
                 return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
-        return {"status": "deleted", "name": region}
+        return Response(status_code=204)
     except _DB_ERRORS as e:
         logger.error(f"Error deleting region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
@@ -523,9 +526,10 @@ async def save_region_landmark(region: str, osm_id: str, request: Request):
     return {"status": "saved", "name": region, "osm_id": osm_id, "override": spec}
 
 
-@router.delete("/api/regions/{region}/landmarks/{osm_id:path}", response_model=m.LandmarkDeleted, responses={404: _ERR}, **_MODEL)
+@router.delete("/api/regions/{region}/landmarks/{osm_id:path}", status_code=204, response_class=Response,
+               responses={404: _ERR})
 async def delete_region_landmark(region: str, osm_id: str):
     """Remove one stored override (the building goes back to its OSM tags)."""
     if not delete_region_override(region, osm_id):
         return JSONResponse(content={"error": f"No override for {osm_id} in '{region}'"}, status_code=404)
-    return {"status": "deleted", "name": region, "osm_id": osm_id}
+    return Response(status_code=204)

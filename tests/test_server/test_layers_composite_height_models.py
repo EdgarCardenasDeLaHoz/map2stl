@@ -29,7 +29,7 @@ def test_mesh_upload_heightmap_register_delete_payloads(client, _box_stl_bytes):
              "ref_width": 100, "ref_height": 100, "mesh_width": w, "mesh_height": h}
     reg = client.post(f"/api/layers/mesh/{uid}/register", json=pairs).json()
     assert not lm.MeshRegistered.model_validate(reg).model_extra
-    assert not lm.MeshDeleted.model_validate(client.delete(f"/api/layers/mesh/{uid}").json()).model_extra
+    assert client.delete(f"/api/layers/mesh/{uid}").status_code == 204
 
 
 def test_mesh_library_without_a_folder_is_configured_false(client, monkeypatch):

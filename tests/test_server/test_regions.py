@@ -168,8 +168,7 @@ class TestDeleteRegion:
     def test_deletes_existing_region(self, client):
         client.post("/api/regions", json=_NEW_REGION)
         r = client.delete("/api/regions/NewRegion")
-        assert r.status_code == 200
-        assert r.json()["status"] == "deleted"
+        assert r.status_code == 204
 
     def test_deleted_region_gone_from_list(self, client):
         client.post("/api/regions", json=_NEW_REGION)
@@ -184,7 +183,7 @@ class TestDeleteRegion:
 
     def test_preloaded_region_can_be_deleted(self, client):
         r = client.delete("/api/regions/TestRegion")
-        assert r.status_code == 200
+        assert r.status_code == 204
 
 
 # ---------------------------------------------------------------------------

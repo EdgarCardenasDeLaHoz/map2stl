@@ -119,8 +119,23 @@ async def clear_region_cache(
     })
 
 
-@router.post("/api/cache/prune", responses={200: {"model": CachePruned}})
+async def _prune(dry_run: bool):
+    results = await asyncio.to_thread(prune_all_caches, dry_run)
+    return JSONResponse(content={"status": "success", "dry_run": dry_run,
+                                 "by_namespace": results})
+
+
+@router.post("/api/cache/prune", deprecated=True, responses={200: {"model": CachePruned}})
 async def prune_cache_endpoint(
+    dry_run: bool = Query(True, description="Report what would be deleted and delete "
+                                            "nothing (default). Pass false to delete."),
+):
+    """Deprecated: ``POST /api/cache/prunes``. Prune expired, orphaned and over-cap cache entries."""
+    return await _prune(dry_run)
+
+
+@router.post("/api/cache/prunes", responses={200: {"model": CachePruned}})
+async def create_cache_prune(
     dry_run: bool = Query(True, description="Report what would be deleted and delete "
                                             "nothing (default). Pass false to delete."),
 ):
@@ -130,7 +145,4 @@ async def prune_cache_endpoint(
     ``count_cap``) would remove and their ``bytes``. ``dry_run=false`` deletes and
     returns the files deleted per namespace.
     """
-
-    results = await asyncio.to_thread(prune_all_caches, dry_run)
-    return JSONResponse(content={"status": "success", "dry_run": dry_run,
-                                 "by_namespace": results})
+    return await _prune(dry_run)

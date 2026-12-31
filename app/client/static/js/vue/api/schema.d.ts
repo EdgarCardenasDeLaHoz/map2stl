@@ -280,13 +280,34 @@ export interface paths {
         put?: never;
         /**
          * Prune Cache Endpoint
+         * @deprecated
+         * @description Deprecated: ``POST /api/cache/prunes``. Prune expired, orphaned and over-cap cache entries.
+         */
+        post: operations["prune_cache_endpoint_api_cache_prune_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cache/prunes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Cache Prune
          * @description Prune expired, orphaned and over-cap cache entries, per namespace.
          *
          *     A dry run returns, per namespace, the files each reason (``orphan``, ``ttl``,
          *     ``count_cap``) would remove and their ``bytes``. ``dry_run=false`` deletes and
          *     returns the files deleted per namespace.
          */
-        post: operations["prune_cache_endpoint_api_cache_prune_post"];
+        post: operations["create_cache_prune_api_cache_prunes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -733,7 +754,8 @@ export interface paths {
         };
         /**
          * Export Download
-         * @description Download the result file of a completed export task.
+         * @deprecated
+         * @description Deprecated: ``GET /api/export/{task_id}/download``. Download the result file of a completed task.
          */
         get: operations["export_download_api_export_download__task_id__get"];
         put?: never;
@@ -773,8 +795,9 @@ export interface paths {
         };
         /**
          * Export Model Parts
-         * @description The finished city model's parts for the Extrude viewer (binary, see
-         *     ``numpy2stl.io.write_parts_file``); the task stays for the download.
+         * @deprecated
+         * @description Deprecated: ``GET /api/export/{task_id}/model-parts``. The finished city model's parts for the
+         *     Extrude viewer (binary, see ``numpy2stl.io.write_parts_file``); the task stays for the download.
          */
         get: operations["export_model_parts_api_export_model_parts__task_id__get"];
         put?: never;
@@ -814,8 +837,9 @@ export interface paths {
         };
         /**
          * Export Pieces
-         * @description The finished puzzle's pieces as one parts file (binary, see
-         *     ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
+         * @deprecated
+         * @description Deprecated: ``GET /api/export/{task_id}/pieces``. The finished puzzle's pieces as one parts file
+         *     (binary, see ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
          *     model frame. Fetch before the download, which drops the task.
          */
         get: operations["export_pieces_api_export_pieces__task_id__get"];
@@ -964,6 +988,28 @@ export interface paths {
          *     float32 mm, for the Edit tab's "Final height" layer.
          */
         post: operations["export_terrain_height_api_export_terrain_height_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/{task_id}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Task File
+         * @description A finished export task's file: ``download`` (the result; drops the task), ``pieces`` (the puzzle's
+         *     pieces as one parts file, fetch it before the download) or ``model-parts`` (the city model's parts
+         *     for the Extrude viewer; the task stays).
+         */
+        get: operations["export_task_file_api_export__task_id___file__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4334,6 +4380,12 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ExportFile
+         * @description The files a finished export task serves.
+         * @enum {string}
+         */
+        ExportFile: "download" | "pieces" | "model-parts";
         /** ExportSettings */
         ExportSettings: {
             /**
@@ -4897,20 +4949,6 @@ export interface components {
             photo: string;
         };
         /**
-         * LandmarkDeleted
-         * @description ``DELETE /api/regions/{region}/landmarks/{osm_id}``.
-         */
-        LandmarkDeleted: {
-            /** Name */
-            name: string;
-            /** Osm Id */
-            osm_id: string;
-            /** Status */
-            status: string;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * LandmarkList
          * @description ``GET /api/regions/{region}/landmarks``: stored overrides by OSM id.
          */
@@ -5171,13 +5209,6 @@ export interface components {
             scores?: unknown;
             /** Status */
             status: string;
-        } & {
-            [key: string]: unknown;
-        };
-        /** MeshDeleted */
-        MeshDeleted: {
-            /** Deleted */
-            deleted: string;
         } & {
             [key: string]: unknown;
         };
@@ -6150,18 +6181,6 @@ export interface components {
             split?: components["schemas"]["SplitSettings"];
             view?: components["schemas"]["ViewSettings"];
             water?: components["schemas"]["WaterSettings"];
-        } & {
-            [key: string]: unknown;
-        };
-        /**
-         * RegionDeleted
-         * @description ``DELETE /api/regions/{region}``.
-         */
-        RegionDeleted: {
-            /** Name */
-            name: string;
-            /** Status */
-            status: string;
         } & {
             [key: string]: unknown;
         };
@@ -7781,6 +7800,47 @@ export interface operations {
             };
         };
     };
+    create_cache_prune_api_cache_prunes_post: {
+        parameters: {
+            query?: {
+                /** @description Report what would be deleted and delete nothing (default). Pass false to delete. */
+                dry_run?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CachePruned"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     clear_region_cache_api_cache_region_delete: {
         parameters: {
             query: {
@@ -9220,6 +9280,57 @@ export interface operations {
             };
         };
     };
+    export_task_file_api_export__task_id___file__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                file: components["schemas"]["ExportFile"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     geocode_search_api_geocode_get: {
         parameters: {
             query: {
@@ -9950,7 +10061,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10008,13 +10119,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["MeshDeleted"];
-                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -12135,13 +12244,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["RegionDeleted"];
-                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -12324,13 +12431,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["LandmarkDeleted"];
-                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

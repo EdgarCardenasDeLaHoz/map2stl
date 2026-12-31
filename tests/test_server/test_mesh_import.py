@@ -163,7 +163,7 @@ class TestUploadRoute:
 
         r = client.post("/api/layers/mesh/upload",
                         files={"file": ("box.stl", _box_stl_bytes, "application/octet-stream")})
-        assert r.status_code == 200
+        assert r.status_code == 201
         upload_id = r.json()["upload_id"]
         assert r.json()["format"] == "stl"
 
@@ -190,7 +190,7 @@ class TestUploadRoute:
         assert rbody["rms_residual_px"] < 1.0
 
         r = client.delete(f"/api/layers/mesh/{upload_id}")
-        assert r.status_code == 200
+        assert r.status_code == 204
 
     def test_upload_rejects_bad_extension(self, client, tmp_data_dir, monkeypatch):
         r = client.post("/api/layers/mesh/upload",

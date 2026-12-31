@@ -672,7 +672,7 @@ export async function runSplitForView() {
         const st = await _pollTask(task_id, startedAt, abort.signal, (s, now) =>
             _emit('pieces-progress', { pct: s.progress, message: exportProgressText(s.message, now - startedAt) }));
         if (!st.pieces) throw new Error('The server built no pieces for these settings.');
-        const res = await fetch(`/api/export/pieces/${encodeURIComponent(task_id)}`, { signal: abort.signal });
+        const res = await fetch(`/api/export/${encodeURIComponent(task_id)}/pieces`, { signal: abort.signal });
         if (!res.ok) throw new Error(`Pieces HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();
         const pieces = showPieces(buffer, st.piece_info || null);
@@ -717,7 +717,7 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         // 3. Download the result
         pr.set(98, `Downloading ${format.toUpperCase()}...`);
         const dlResp = await fetch(
-            `/api/export/download/${encodeURIComponent(task_id)}`, { signal: abort.signal });
+            `/api/export/${encodeURIComponent(task_id)}/download`, { signal: abort.signal });
         if (!dlResp.ok) throw new Error('Download failed');
 
         _forgetSplitTask(task_id);      // the server deletes the task once it is downloaded

@@ -15,7 +15,7 @@ from test_landmarks import BBOX, BUILDINGS, CATHEDRAL, _fc
 def _upload_box(client, name="box.stl", size=(8.0, 4.0, 2.0)):
     data = trimesh.creation.box(size).export(file_type="stl")
     r = client.post("/api/layers/mesh/upload", files={"file": (name, data, "application/octet-stream")})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 201, r.text
     return r.json()["upload_id"]
 
 
@@ -53,7 +53,7 @@ class TestStorage:
         r = client.put(f"{base}/way/1", json={"kind": "mesh", "upload_id": "abc", "rotation_deg": 90})
         assert r.status_code == 200 and r.json()["override"]["kind"] == "mesh"
         assert client.get(base).json()["overrides"]["way/1"]["rotation_deg"] == 90
-        assert client.delete(f"{base}/way/1").status_code == 200
+        assert client.delete(f"{base}/way/1").status_code == 204
         assert client.delete(f"{base}/way/1").status_code == 404
         assert client.get(base).json()["overrides"] == {}
 
@@ -118,7 +118,7 @@ class TestPreview:
     def test_glb_upload_accepted(self, client):
         data = trimesh.creation.box((2, 2, 2)).export(file_type="glb")
         r = client.post("/api/layers/mesh/upload", files={"file": ("m.glb", data, "model/gltf-binary")})
-        assert r.status_code == 200 and r.json()["format"] == "glb"
+        assert r.status_code == 201 and r.json()["format"] == "glb"
 
 
 class TestCityTask:

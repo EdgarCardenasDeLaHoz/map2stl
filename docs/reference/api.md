@@ -1,6 +1,6 @@
 # Backend API Routes — map2stl
 
-_Last updated: 2026-09-28_
+_Last updated: 2026-12-31_
 
 - Routers: `app/server/routers/` — `auth`, `cache`, `cities`, `composite`, `diagnostics`, `export`, `geocode`, `guides`, `height`, `layers`, `regions`, `registration`, `reports`, `settings`, `terrain`, `usage`. Logic lives in `app/server/core/`.
 - Page routes (`app/server/server.py`): `GET /` (app), `GET /reports`, `GET /guides`, `GET /guides/{slug}`, `GET /static/{file_path}`.
@@ -21,10 +21,18 @@ Domain errors derive from `geo2stl/errors.py::Map2stlError`; one handler (`app/s
 | `UpstreamError` | 502 | a remote service failed | `OverpassUpstreamError`, `TrailsUpstreamError` |
 | `UnavailableError` | 503 | a capability is not available now | `NetworkDisabled`, `HydroRiversUnavailable`, `SlicerError` |
 
-- Body today: `{"error": msg, "detail": msg, "code": "<ClassName>"}`. `detail` repeats `error` for one release.
-- Routes that answer with `core/responses.py::error_response` still send `{"error": msg}` only.
-- [F-APICONTRACT](../plans/active/F-APICONTRACT-typed-api.md) step 10 moves every error to RFC 9457 `application/problem+json`.
+- Every 4xx/5xx is RFC 9457 problem details, `Content-Type: application/problem+json`: `{type, title, status, detail, instance, code}` (`type` is `/problems/<code-kebab>`, `about:blank` for a plain HTTP error; `code` is the domain class name or `HttpError`; `instance` is the request path). A 422 is `code: ValidationError` and adds `errors: [{loc, msg, type}]`. `error` repeats `detail` for one release; read `detail` first. Models: `app/api_models/errors.py` (`Problem`, `ValidationProblem`); the three handlers and `ProblemDetailsMiddleware` (which converts the routers' plain `{"error": ...}` returns and adds `instance`) are in `app/server/core/errors.py`.
 - A failed fetch or rasterization raises one of these instead of returning an empty result. A broad `except Exception` that stays carries `# noqa: BLE001 reason: ...`; the inventory is [broad-excepts.md](broad-excepts.md).
+
+## Contract
+
+- **Models** live in `app/api_models/` (Pydantic only, one module per route group; `app.session` imports them without the server). Request models stay in `app/server/schemas.py`. An import-linter contract keeps `api_models` to pydantic and the standard library.
+- **`extra="allow"`:** every response model keeps unknown fields; a group tightens to `forbid` only once a test shows the route emits nothing else. Numbers are `int | float` so `3` stays `3`. Routes whose payload is large or can hold NaN return `JSONResponse` and declare the model in `responses=`; the rest use `response_model` with `response_model_exclude_unset=True`.
+- **Snapshot:** `tests/fixtures/openapi.json` is `app.openapi()` normalised (`scripts/dump_openapi.py`, sorted keys, no `info.version`). `tests/test_server/test_openapi_snapshot.py` fails on any drift and prints the regenerate command. `info.version` is bumped on a breaking change.
+- **TypeScript:** `npm run gen:api` writes `app/client/static/js/vue/api/schema.d.ts` from the snapshot (`openapi-typescript`); `tests/js/api-schema.test.ts` fails if the committed file differs. Store types alias the generated schemas.
+- **SDK:** `_base.py::_check(model, payload)` validates a response and only warns on a mismatch (the contract tests turn the warning into an error); an error response raises `HTTPError` carrying `detail`.
+- **Auth:** the API has no access control and no security scheme (localhost desktop app); revisit with [F-CLOUD](../plans/active/F-CLOUD-hosted-multi-user.md).
+- **Methods:** reads are `GET` (a finished export task's files are `GET /api/export/{task_id}/{download|pieces|model-parts}`); creates answer 201 with `Location` (`POST /api/regions`, mesh upload); deletes answer 204 (region, landmark, mesh, job); state changes with no body take a noun path (`POST /api/cache/prunes`). The verb-segment routes still to rename are frozen in `tests/test_server/test_http_semantics.py::KNOWN_VERB_PATHS`; the list may only shrink. Old paths stay one release, marked `deprecated` in the schema.
 
 ## Region Routes (`app/server/routers/regions.py`)
 
@@ -354,11 +362,14 @@ Every long job runs on a `JobRegistry` (kinds: `export`, `city-fetch`, `print`, 
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/jobs/{id}` | `{kind, ...snapshot}`; 404 when no registry knows the id |
-| GET | `/api/jobs/{id}/events` | Server-sent events: one `status` event per change, carrying the same body the kind's own status route returns (`routers/jobs.py::status_body`); `: keepalive` comment every 15 s while idle; the stream ends after a terminal state; 404 for an unknown id |
-| POST | `/api/jobs/{id}/cancel` | Cancel a job of any kind |
+| GET | `/api/jobs/{id}` | `{kind, ...}` in the kind's own status body (result included); 404 when no registry knows the id |
+| GET | `/api/jobs/{id}/events` | Server-sent events: one `status` event per change, carrying the same body (`routers/jobs.py::status_body`); `: keepalive` comment every 15 s while idle; the stream ends after a terminal state; 404 for an unknown id |
+| DELETE | `/api/jobs/{id}` | Cancel a job of any kind; 204 |
+| POST | `/api/jobs/{id}/cancel` | Deprecated alias of the DELETE |
 
-Clients use `modules/core/job-stream.js::watchJob`, which opens the stream and falls back to polling the kind's status route (unchanged) when `EventSource` is missing or the stream fails before its first event. `/events` URLs are kept out of the usage log like `/status`.
+Every job start (`/api/export/start`, `/api/export/puzzle`, `/api/cities/start`, `/api/skyline/runs`, `/api/benchmark/score`, `/api/registration/plate/start`, plate refine and refetch, photo register and commons, `/api/regions/detect-ski`) answers **202 Accepted** with `Location: /api/jobs/{task_id}`. The per-area status and cancel routes (`/api/cities/status/{id}`, `/api/export/status/{id}`, `/api/registration/plate/status/{id}`, `/api/skyline/runs/{id}`, `/api/plate/jobs/{id}`, `/api/regions/detect-ski/status/{id}`, ...) are deprecated aliases for one release.
+
+Clients use `modules/core/job-stream.js::watchJob`, which opens the stream and falls back to polling `/api/jobs/{id}` when `EventSource` is missing or the stream fails before its first event. `/events` URLs are kept out of the usage log like `/status`.
 
 ## Mesh Import and Plate Registration (`app/server/routers/layers.py`, `app/server/routers/registration.py`)
 

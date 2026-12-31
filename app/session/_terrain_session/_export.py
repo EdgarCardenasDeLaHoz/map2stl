@@ -62,7 +62,7 @@ class _ExportMixin:
             time.sleep(1.0)
         if st["status"] != "complete":
             raise RuntimeError(f"Puzzle export failed: {st.get('message')}")
-        r = self._api_request_raw("get", f"/api/export/download/{task_id}", timeout=600)
+        r = self._api_request_raw("get", f"/api/export/{task_id}/download", timeout=600)
         r.raise_for_status()
         output_dir = _MAP2STL_DIR / "output"
         output_dir.mkdir(exist_ok=True)
@@ -275,7 +275,7 @@ class _ExportMixin:
             time.sleep(1.0)
         if st["status"] != "complete":
             raise RuntimeError(f"City model failed: {st.get('message')}")
-        r = self._api_request_raw("get", f"/api/export/download/{task_id}", timeout=600)
+        r = self._api_request_raw("get", f"/api/export/{task_id}/download", timeout=600)
         r.raise_for_status()
         logger.info(f"✓ City model built ({len(r.content):,} bytes zip)")
         return r.content
