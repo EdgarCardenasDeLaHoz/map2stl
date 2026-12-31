@@ -20,7 +20,7 @@ def test_openapi_matches_snapshot():
     saved = mod.FIXTURE.read_bytes().decode("utf-8")
     assert current == saved, (
         "OpenAPI schema changed. If deliberate, regenerate the fixture and the TS types: "
-        "python scripts/dump_openapi.py"
+        "python scripts/dump_openapi.py, then npm run gen:api"
     )
 
 

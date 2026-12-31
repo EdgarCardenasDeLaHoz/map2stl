@@ -5,7 +5,7 @@ Field order is the order the routes emit today (the group test compares raw resp
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -147,7 +147,7 @@ class PrintedRegion(ApiModel):
 class PrintedModels(ApiModel):
     """``GET /api/regions/printed``: printed model files matched to region names."""
 
-    status: str = Field(description="'scanning' while the first scan runs, then 'done'.")
+    status: Literal["scanning", "done"] = Field(description="'scanning' while the first scan runs, then 'done'.")
     regions: dict[str, PrintedRegion]
     unmatched: list[str]
 

@@ -12,3 +12,4 @@ cache/
 __pycache__/
 .egg-info/
 .vscode/
+schema.d.ts

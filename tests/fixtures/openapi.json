@@ -2999,6 +2999,10 @@
           },
           "status": {
             "description": "'scanning' while the first scan runs, then 'done'.",
+            "enum": [
+              "scanning",
+              "done"
+            ],
             "title": "Status",
             "type": "string"
           },

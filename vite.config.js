@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     root: resolve(__dirname, 'tests/js'),
-    include: ['**/*.test.js'],
+    include: ['**/*.test.{js,ts}'],
   },
 
   // Root is the static dir — Vite resolves imports from here.

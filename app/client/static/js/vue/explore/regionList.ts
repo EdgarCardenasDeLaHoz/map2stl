@@ -15,7 +15,7 @@ export interface ListRegion {
     south: number;
     east: number;
     west: number;
-    notes?: string;
+    notes?: string | null;
     /** Region tags (app/server/core/storage/region_tags.py): `ski`, `city`, user tags. */
     tags?: string[] | null;
     tags_auto?: string[] | null;
