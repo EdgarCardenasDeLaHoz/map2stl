@@ -15,7 +15,7 @@ from PIL import Image
 
 from skyline import camera_solver as cs
 
-SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
+SERVER = Path(__file__).resolve().parents[2] / "tools" / "photo_label" / "server.py"
 LAT0, LON0 = 37.17, -3.60
 KX = cs.M_PER_DEG_LAT * math.cos(math.radians(LAT0))
 

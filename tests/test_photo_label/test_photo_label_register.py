@@ -19,7 +19,7 @@ import pytest
 
 from skyline.photo_view import M_PER_DEG_LAT, PinholeCamera
 
-TOOLS = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "photo_label"
 from photo_label import register as reg  # noqa: E402
 
 LAT0, LON0 = 37.177, -3.592

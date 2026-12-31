@@ -113,7 +113,7 @@ confirm", camera unknown, Commons bulk run yes, CPU for the three photos (this P
 - `skyline/photo_view.py` (new), `skyline/_pano/roof_fit.py` (base height),
   `skyline/commons_photos.py` and `scripts/13_photo_profiles.py` (categories),
   `skyline/sites/granada.json`, `sites/annotations/granada_*.json`.
-- Tests: `tests/test_photo_view.py` (synthetic render with known heights round-trips).
+- Tests: `tests/test_skyline/test_photo_view.py` (synthetic render with known heights round-trips).
 
 ## Success criteria
 

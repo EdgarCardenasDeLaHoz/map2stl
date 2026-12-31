@@ -70,7 +70,7 @@ outputs and on-disk run layout stay the same; only the import path and the code'
 Runs after F-CORESPLIT (it moves `app/server/core/` files this plan rewrites). The F-PHOTOLABEL move follows immediately, in the same batch and never in parallel, because both rewrite `city2stl/photo_label/` imports. Batch order: [F-ARCH2-execution-order](F-ARCH2-execution-order.md).
 
 1. **Preflight (read-only).** Recheck branches; confirm `python -c "import skyline"` fails in
-   `~/.venvs/map2stl`; record the test baseline for `tests/test_skyline*.py` and the city2stl
+   `~/.venvs/map2stl`; record the test baseline for `tests/test_skyline/test_skyline*.py` and the city2stl
    tests that import skyline. Files: none.
 2. **Fix depth-sensitive paths in place,** before the move, so the move commit is purely
    mechanical: replace the fixed `parents[n]` in `region_data.py::REGIONS_DB` and the three
@@ -110,8 +110,8 @@ Runs after F-CORESPLIT (it moves `app/server/core/` files this plan rewrites). T
 
 ## Tests
 
-- After step 2: `tests/test_skyline*.py`, `tests/test_satellite_heights.py`,
-  `tests/test_panorama_heights.py`, `tests/test_reference_cities.py` at the old path.
+- After step 2: `tests/test_skyline/test_skyline*.py`, `tests/test_skyline/test_satellite_heights.py`,
+  `tests/test_city2stl/test_panorama_heights.py`, `tests/test_server/test_reference_cities.py` at the old path.
 - After step 3: the same set, the photo_label and height tests, `tests/test_benchmark*`
   (importlib path), and `python -c "import app.server.server"`; then the full suite once in
   the main thread.

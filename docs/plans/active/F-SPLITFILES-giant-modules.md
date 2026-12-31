@@ -16,7 +16,7 @@ Line counts and symbols from `grep '^def |^class |^function |^export '` on 2026-
 | `app/client/static/js/vue/components/views/ModelContainer.vue` | 1742 (template 724, script 852) | parent view | read as text by 3 vitest files |
 | `city2stl/city_model.py` | 2195 | 29 (19) | `cm.tin_solid`, `feature_polygons`, `build_layer`, `TILED_UNION_MIN` |
 | `geo2stl/projections.py` | 1503 | 34 (16) | `"geo2stl.projections.project_grid"`, `projections._sample_grid` |
-| `geo2stl/dem.py` | 1159 | 32 (13) | `fetch_opentopo_dem`, `fetch_layer_data`, `fetch_bbox_image`, `_H5_*`, `fetch_h5_dem`, `water_fraction_for_dem`, `fetch_local_dem`, `apply_water_and_depth`, `stitch_tiles_no_rasterio`, `_FALLBACK_FAILED` (6 files, incl. `tests/test_dem_sources.py`) |
+| `geo2stl/dem.py` | 1159 | 32 (13) | `fetch_opentopo_dem`, `fetch_layer_data`, `fetch_bbox_image`, `_H5_*`, `fetch_h5_dem`, `water_fraction_for_dem`, `fetch_local_dem`, `apply_water_and_depth`, `stitch_tiles_no_rasterio`, `_FALLBACK_FAILED` (6 files, incl. `tests/test_geo2stl/test_dem_sources.py`) |
 | `app/server/core/city/city_data.py` | 1081 | 30 (16) | `"…city_data.fetch_osm_data"` ×21, `enhance_city_data`, `with_survey_heights`, `lookup_city_layers`, `fill_layer_heights`, `read_osm_cache`, `with_roof_shapes`, `_candidates`, `with_low_default_heights` (10 files incl. `tests/conftest.py`) |
 
 - **All four Python modules are monkeypatched by tests, so each keeps its path as the public
@@ -35,11 +35,11 @@ Line counts and symbols from `grep '^def |^class |^function |^export '` on 2026-
   They must follow the code to its new file.
 - **Ordering.** F-CORESPLIT moves `city_data.py` to `app/server/core/city/`; split it after.
   F-FETCHLAYER edits neither `dem.py` nor `projections.py` (its Earth Engine check lands in
-  `sat2stl`), but shares `tests/test_copernicus_aws.py` and `tests/test_dem_sources.py` with
+  `sat2stl`), but shares `tests/test_geo2stl/test_copernicus_aws.py` and `tests/test_geo2stl/test_dem_sources.py` with
   its steps 1–7; the order across plans is in
   [F-ARCH2-execution-order](F-ARCH2-execution-order.md). Steps 13 and 14 move
   `default_dem_source` / `regional_dem_source`, so they run after F-DEFAULTS and retarget its
-  patches (`tests/test_dem_backend_fixes.py`, `tests/test_session_default_dem_source.py`).
+  patches (`tests/test_server/test_dem_backend_fixes.py`, `tests/test_session/test_session_default_dem_source.py`).
   F-GLOBALS step 11 edits `model-viewer.js`'s window block; all JS steps here (1–8) run
   before F-GLOBALS starts.
 - **JS steps need F-UXREVIEW phase 0 baselines first**; the main thread runs `tests/e2e` after.
@@ -95,7 +95,7 @@ One agent each. Python steps run `ruff check` and the listed tests as
    `LAYER_PRIORITY`, `is_downhill_piste`, `trail_kind`, `filter_trail_kinds`,
    `resolve_layers`), `terrain.py` (`Terrain`, `prepare_dem`, `terrain_tin`, `terrain_solid`,
    `terrain_tolerance`). Retarget `cm.tin_solid` (looked up by `terrain_solid`).
-   Tests: `tests/test_city_model.py`, `test_vector_rivers.py`.
+   Tests: `tests/test_server/test_city_model.py`, `test_vector_rivers.py`.
 10. `geometry.py` (466–1063: `_widths` … `assemble_parts`), `trails.py` (`filter_trails`),
     `meshops.py` (`_manifold` … `lossless_simplify`). Retarget `cm.feature_polygons` if its
     callers moved. Tests: as step 9.
@@ -143,7 +143,7 @@ enrichment `with_*` and `_memoised`, so the `fetch_osm_data`/`enhance_city_data`
     offline, so the move must not let it escape that patch. Callers in the new module reach
     `read_osm_cache` through the `cache` module attribute; `with_low_default_heights` (also
     string-patched) moves into `city_lookup.py` or a shared module both import; the conftest
-    patch and the `tests/test_survey_fill.py` patches (~lines 421–423) are retargeted to where
+    patch and the `tests/test_server/test_survey_fill.py` patches (~lines 421–423) are retargeted to where
     the callers now look the names up. Tests: `test_city_data_cache.py`,
     `test_city_data_memo.py`, `test_cities.py`, `test_city_fetch_tasks.py`.
 

@@ -18,7 +18,7 @@ def test_hydrorivers_and_natural_earth_follow_the_cache_root(tmp_path, monkeypat
 
 
 def test_no_module_builds_a_cache_path_from_its_own_location():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     offenders = []
     for sub in ("geo2stl", "app", "photo_label", "tools/photo_label"):
         for f in (root / sub).rglob("*.py"):

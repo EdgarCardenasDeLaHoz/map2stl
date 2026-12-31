@@ -166,7 +166,7 @@ Order keeps the app working after every step; each step is its own commit.
 
 - **Unit (vitest):** viewport scope (≤ 20, largest first, selected pinned), grouping, paging, search/filter, `bedAspect` box sizing, hash parse/format, store actions with a fake `api`.
 - **Component:** `RegionList` keyboard (Enter/Space/arrows), `RegionEditor` Back/Esc/refill, `RegionsMenu` toggles, `MapMenu` persistence.
-- **Python/API:** existing region endpoint tests stay green; one backend change: region notes (`regions.notes` column, `GET/PUT /api/regions/{name}/notes`, 9 tests in `tests/test_regions.py::TestRegionNotes`).
+- **Python/API:** existing region endpoint tests stay green; one backend change: region notes (`regions.notes` column, `GET/PUT /api/regions/{name}/notes`, 9 tests in `tests/test_server/test_regions.py::TestRegionNotes`).
 - **Capability check:** walk the 71 IDs above in the built app (Playwright, scratch DB, `MAP2STL_NO_CACHE_MAINTENANCE=1`); fail on any missing ID.
 - **Screenshot comparison:** capture the 10 mockup states from the build at 1300 x 820 (the same states and region as `current/`) and compare each with `claude/mockups/2026-11-02-explore-vue/png/` by eye and by a structural diff (layout boxes, not pixels, because the map tiles change).
 - **Layout audit:** run `claude/scripts/ui_layout_audit.js` (`mapLayoutAudit()`) in each state: nested scrollers, hidden-but-shown, off-screen. Must be clean.

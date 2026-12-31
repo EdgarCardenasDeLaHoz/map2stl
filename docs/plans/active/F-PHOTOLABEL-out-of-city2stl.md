@@ -71,7 +71,7 @@ Photo solve page do not change.
 
 1. **Preflight (read-only).** Confirm no `import auto_pose`/`tools.photo_label.auto_pose`
    caller; branch check (`git log arch-improvements..<branch> -- city2stl/photo_label`); test
-   baseline for the 17 photo-label tests and `tests/test_photo_solve_router.py`. Files: none.
+   baseline for the 17 photo-label tests and `tests/test_photo_label/test_photo_solve_router.py`. Files: none.
 2. **Fix paths in place.** Replace `parents[n]` in `paths.py`, `mask_heights.py`,
    `register_model.py` with the upward project-root search F-SKYLINEPKG step 2 exports;
    build `ANNOTATIONS`/`SKYLINE_REPORTS` from a skyline-root helper. Do the same for the

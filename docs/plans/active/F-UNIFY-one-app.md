@@ -89,7 +89,7 @@ and the registration tools feed building heights into the city model automatical
 - Part B done (2026-11-01, uncommitted on branch `p2b`):
   - Call-time cache paths: `streetview_io._sv_image_cache_dir()`, `satellite_image._cache_dir()`,
     `benchmark_geometry.benchmark_runs()`; callers and the tests that patched the old constants
-    follow. Test: `tests/test_skyline_local_dirs.py::test_cache_paths_follow_a_per_run_config`.
+    follow. Test: `tests/test_skyline/test_skyline_local_dirs.py::test_cache_paths_follow_a_per_run_config`.
   - One report shell: `skyline/report_render.py` (`page`, `THEME_CSS`, `body_h1_css`,
     `BREADCRUMB_CSS`, `kv_rows`, `esc`) used by `html_report*`, `benchmark_report`,
     `scripts/height_diagnostic_report.py`, `scripts/build_landing_page.py` and
@@ -288,7 +288,7 @@ the header, as pages in the same app shell, with the same header, region pill an
   - `routers/terrain.py` builds no buildings or city layers: nothing to wire.
   - `TerrainSession`: `settings["city"]["panorama_heights"]` (default "auto") is sent by `fetch_cities`, `composite_city_raster` and `export_city_model`. `rasterize_city` sends the client's buildings, so it needs none.
   - Legacy JS: no UI setting exists, so nothing is sent and the server default "auto" applies. The Vue Extrude card passes it later.
-  - Tests: `tests/test_panorama_heights.py` (mode passed through, "off" unchanged, a new report changes the keys).
+  - Tests: `tests/test_city2stl/test_panorama_heights.py` (mode passed through, "off" unchanged, a new report changes the keys).
 
 ## Phase 6: legacy JS → Vue (full restructure)
 

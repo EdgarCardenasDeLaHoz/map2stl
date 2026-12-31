@@ -89,7 +89,7 @@ committed on its own. Rewrite with a regex over `*.py`, `*.ipynb`, `*.md`, `Make
 2. **`dem/`.** `tile_store.py::CONFIG_PATH` uses `parents[3]`; after the move it needs `parents[4]`.
    Files: five modules; `app/server/server.py`; `app/server/routers/_terrain/*.py`,
    `routers/settings.py`; `core/export_params.py`, `core/cut.py`; `tests/conftest.py`
-   (`dem_store.STORE_DIR`); `tests/test_dem_store.py`, `test_frame.py`, `test_river_lines.py`
+   (`dem_store.STORE_DIR`); `tests/test_geo2stl/test_dem_store.py`, `test_frame.py`, `test_river_lines.py`
    and others found by grep; docs.
 3. **`city/`** including `height/` (`python -m app.server.core.city.height.train`). `height/train.py` default model path uses `parents[5]`; after the move it needs `parents[6]`.
    Files: six modules plus `height/`; routers (cities, skyline, benchmark, reports);

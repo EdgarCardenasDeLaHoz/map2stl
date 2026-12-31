@@ -131,7 +131,7 @@ def test_granada_matches_the_study_method_b():
     """The stored raster, scored per swapped label on lidar like ``before_after.csv``."""
     from pathlib import Path
 
-    study = Path(__file__).resolve().parents[1] / "output" / "detail_study"
+    study = Path(__file__).resolve().parents[2] / "output" / "detail_study"
     if not (study / "shared" / "alhambra_grids.npz").exists():
         pytest.skip("detail study outputs not present")
     h, t, meta, rule = lm.load_reference()

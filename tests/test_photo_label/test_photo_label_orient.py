@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-TOOLS = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "photo_label"
 SERVER = TOOLS / "server.py"
 from photo_label import orient  # noqa: E402
 

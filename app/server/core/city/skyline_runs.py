@@ -206,7 +206,7 @@ def map_payload(region_dir: str) -> dict | None:
 
 def _spin_params(heading, pitch, fov, size, *, pano_id, lat, lon) -> dict:
     """The params ``streetview_io._streetview_image`` caches an image under (key excluded).
-    ``tests/test_skyline_runs.py`` pins this to what that function really sends."""
+    ``tests/test_skyline/test_skyline_runs.py`` pins this to what that function really sends."""
     base = {"heading": heading, "pitch": pitch, "fov": fov, "size": size}
     if pano_id:
         return {**base, "pano": pano_id}

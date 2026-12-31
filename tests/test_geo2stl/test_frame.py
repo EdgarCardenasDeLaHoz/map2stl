@@ -18,7 +18,7 @@ EUROPE = (60.0, 35.0, 30.0, -10.0)          # north, south, east, west
 CITY = (48.90, 48.82, 2.42, 2.25)
 SOUTH = (-33.0, -45.0, -60.0, -75.0)
 BBOXES = {'europe': EUROPE, 'city': CITY, 'south': SOUTH}
-FIXTURE = Path(__file__).parent / 'fixtures' / 'frame_cases.json'
+FIXTURE = Path(__file__).parent.parent / 'fixtures' / 'frame_cases.json'
 
 
 def _grid(bbox, n=7):

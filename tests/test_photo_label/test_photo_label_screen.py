@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
+SERVER = Path(__file__).resolve().parents[2] / "tools" / "photo_label" / "server.py"
 
 
 @pytest.fixture()

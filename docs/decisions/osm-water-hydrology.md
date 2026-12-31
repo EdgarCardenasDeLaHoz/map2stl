@@ -14,14 +14,14 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
 - **Why:** the extracted and simplified shapefiles were 4.56 GB of a 5.05 GB cache and only existed to build the parquets. Eu full parquet 49.8 MB -> ~29 MB lean; a Granada bbox read 0.20 -> ~0.03 s once sorted into small row groups; Europe order 3+ 127k reaches -> ~31k merged lines (~1.5 MB). At 2.5 km pixels and up the merge is below the pixel.
 - **Rejected:** keeping the shapefiles as a build source (the zip is read in place instead). Option D, rebuilding the geometry from the original rather than the already reduced one, was not taken. Hosting merged lines at finer pixels (visible simplification). Side effect: at coarse pixels `order_counts` / `feature_count` in the hydrology payload count merged lines, not reaches.
 - **Supersedes / superseded by:** the shapefile and `_order3plus` parquet pipeline (`_ensure_region_shapefile`, `_simplify_and_cache_shapefile`, removed); the old `HydroRIVERS_v10_{r}.parquet` is read once as a build source and can then be deleted.
-- **Source:** `tests/test_hydrorivers_v2.py`.
+- **Source:** `tests/test_geo2stl/test_hydrorivers_v2.py`.
 
 ### 2026-10-17 — The river carve burns reaches in numpy, cell for cell what GEOS + GDAL burnt
 - **Decision:** `map2stl/geo2stl/water_layers.py::_carve_chunk` no longer sends buffers through GeoJSON to rasterio. All orders are filled in one vectorised pass by `map2stl/geo2stl/polygon_fill.py::burn_polygons_max`, which replicates GDAL's scanline rule (inverse geotransform term by term, row centres at `y + 0.5`, crossings at `floor(x + 0.5)`, bottom horizontal edges filled by ring orientation). Reaches that simplify to one segment (99.5 % on the Amazon) skip GEOS too: `burn_segment_buffers_max` builds the `quad_segs=2` buffer with GEOS's own arithmetic (`stadium_rings`). Buffers with a vertex within `FRAGILE_TOL_PX` (1e-7 px) of a row centre, or a crossing that close to a column boundary, go back to `shapely.buffer` (0.5 % of segments), as do multi-segment, near-zero-length and tiny-radius reaches. `RIVER_CARVE_VERSION` is unchanged because the grid is identical.
 - **Why:** Amazon (N 15 S -19 E -45 W -85, dim 800, all orders, 1.23M reaches). Rasterising through GeoJSON cost ~6.7 s per worker chunk, and `shapely.buffer` cost another ~6.4 s. One serial worker chunk (307k reaches) went from 19.0 s to 11.0 s. With 4 workers, `river_depth_by_order` took 30–48 s before and 23–24 s after on the same noisy machine. Snapping (`snap_reaches_to_valley`, ~5 s per chunk) is now the largest cost. The full grid (10 orders × 801 × 942) differs from the old one in 0 of 854,846 carved cells.
 - **Rejected:** keeping GeoJSON + GDAL, which made the fill 3× slower than the numpy pass for the same cells. Rejected bit-exact buffer vertices: `cos`/`sin` differ from GEOS's libm by 1 ulp on 7 of 305k reaches. That is harmless away from a cell boundary, which is why the fragile test exists rather than trusting the vertices everywhere.
 - **Supersedes / superseded by:** —
-- **Source:** `tests/test_polygon_fill.py` (against `numpy2stl.raster.burn_polygons` at three scales).
+- **Source:** `tests/test_geo2stl/test_polygon_fill.py` (against `numpy2stl.raster.burn_polygons` at three scales).
 
 ### 2026-10-17 — Rivers size defaults to Most; a saved choice wins, and All warns on a large region
 - **Decision:** the Rivers size control (`#hydroMinOrder`: Big only 5 / Most 3 / All 1) starts at
@@ -64,7 +64,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   what Auto will do.
 - **Supersedes / superseded by:** supersedes [2026-10-17 — Rivers stay a raster carve by
   default](#2026-10-17--rivers-stay-a-raster-carve-by-default-vector-river-solids-are-an-opt-in-for-reaches-deep-enough-to-print-superseded).
-- **Source:** session 2026-10-17; `tests/test_vector_rivers.py`; renders in
+- **Source:** session 2026-10-17; `tests/test_city2stl/test_vector_rivers.py`; renders in
   `output/vector_rivers_check/`.
 
 ### 2026-10-17 — Rivers stay a raster carve by default; vector river solids are an opt-in for reaches deep enough to print [superseded]
@@ -352,7 +352,7 @@ rasterisation, and rivers and lakes carved into the terrain. Related: [composite
   - A remark beside real elements stays a warning.
 - **Self-heal:** a cache entry (exact, raw or candidate) with buildings, roads AND waterways all empty over a box above 2 km diagonal is treated as a miss and refetched, with a warning (`city_data._is_poisoned_empty`).
   - Rejected: a TTL or version bump (drops good entries too); an error flag in old entries (none was ever written).
-- Errored layers were already never cached (`get_city_layers` writes only when no layer has `error`); `tests/test_overpass_remark.py` pins it.
+- Errored layers were already never cached (`get_city_layers` writes only when no layer has `error`); `tests/test_server/test_overpass_remark.py` pins it.
 
 ## OSM refresh, lagging mirrors and partial answers (2026-12-24)
 

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
+SERVER = Path(__file__).resolve().parents[2] / "tools" / "photo_label" / "server.py"
 
 LMS = [
     {"name": "La Popa", "aliases": ["popa", "cerro de la popa", "la popa"], "lat": 10.4202, "lon": -75.5258},

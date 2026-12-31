@@ -10,7 +10,7 @@ _Last updated: 2026-11-21_
   `city2stl/height/providers/gba.py`): keep them.
 
 ## `patch("geo2stl.projections.project_grid")` does not reach the terrain routers (found 2026-12-30, open)
-- **Symptom:** `app/server/routers/_terrain/{dem,hydrology,layers,vector}.py` import `project_grid as _project_grid` at module load, so a patch on `geo2stl.projections.project_grid` only reaches code that imports it at call time (`routers/cities.py::_project` does; the only such patch is `tests/test_cities.py` ~line 467, which therefore works). A future test patching it for a terrain route would silently patch nothing.
+- **Symptom:** `app/server/routers/_terrain/{dem,hydrology,layers,vector}.py` import `project_grid as _project_grid` at module load, so a patch on `geo2stl.projections.project_grid` only reaches code that imports it at call time (`routers/cities.py::_project` does; the only such patch is `tests/test_server/test_cities.py` ~line 467, which therefore works). A future test patching it for a terrain route would silently patch nothing.
 - **Fix:** patch the router's own `_project_grid` name, or import the function at call time. Found in F-SPLITFILES step 12; no test relies on it today.
 
 ## Align tool plate heightmap fills with its own pixel rule, untested (found 2026-10-28, open)
@@ -65,7 +65,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 
 - **Symptom:** every SegFormer user on the CPU-torch PC (2.4.1) got no labels; no message.
 - **Cause:** transformers 4.57 refuses `torch.load` of `pytorch_model.bin` on torch < 2.6, and the cached b3 snapshot with the config had only that file. `_ensure_segformer` swallowed the error.
-- **Fix:** `skyline/_core/segmentation.py::_load_segformer_model` loads with `use_safetensors=True`, else takes `model.safetensors` from any cached snapshot of the repo. `_ensure_segformer` now logs a warning with the exception (still returns False). Test: `tests/test_segformer_load.py`.
+- **Fix:** `skyline/_core/segmentation.py::_load_segformer_model` loads with `use_safetensors=True`, else takes `model.safetensors` from any cached snapshot of the repo. `_ensure_segformer` now logs a warning with the exception (still returns False). Test: `tests/test_skyline/test_segformer_load.py`.
 
 ## Fixed 2026-10-21: Granada height truth was built from a raster that suppresses buildings
 
@@ -98,7 +98,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 - **Cause:** the outlines have no holes, `_depinch` floored every cell at 1 m, and
   `LandmarkPlan.take` removed every feature at least 50% inside an outline.
 - **Fix:** `landmarks.py::ndsm_solid` cuts cells under `REFERENCE_OPEN_M`; `LandmarkPlan._kept_osm`
-  keeps taller OSM buildings. Tests: `tests/test_landmarks_reference.py::TestCourtyardsAndKeptOsm`.
+  keeps taller OSM buildings. Tests: `tests/test_server/test_landmarks_reference.py::TestCourtyardsAndKeptOsm`.
   Not yet measured on the real Granada data. Open: `building:part` features are still replaced.
   Follow-up: the plaza floor in the raster is about 3 m, so the Alcazaba unit carries `open_m: 5.0`
   in `alhambra_reference_rule.json` (per-unit cutoff, `REFERENCE_SOLID_VERSION` 3); not yet
@@ -115,7 +115,7 @@ tab: roof type, roof pitch, wall facing as a registration cue, and roof/wall spl
 - **Fix:** `_depinch` touches only polygons whose hole touches the outline or another hole, runs
   the buffer on the geometry without its precision grid, re-snaps, and keeps the original if the
   result is empty or under 99% of its area. `MODEL_CACHE_VERSION` 5 -> 6 rebuilds cached solids.
-  Tests: `tests/test_city_model.py::TestFeaturePolygonsHoles`.
+  Tests: `tests/test_server/test_city_model.py::TestFeaturePolygonsHoles`.
 - **Same fault in the flat-roof merge:** `merge_flat_roofs` opened the holes of merged groups the
   same way, so a merged block around a patio could print as nothing while its members counted as
   merged. It now calls `_depinch` too.
@@ -388,7 +388,7 @@ the rest below.
   is applied to footprints the study flagged.** Ids, names, centroids and label cell counts agree
   (Alcazaba `way/26935518` 4,100 m2 for 2,399 cells; Abencerrajes `way/196485671` 72 m2 for 48;
   Sultana `ref:266` from the towers layer 38 m2 for 22), pinned by
-  `tests/test_landmarks_reference.py::test_stored_rule_names_footprints_and_labels_agree`. They
+  `tests/test_server/test_landmarks_reference.py::test_stored_rule_names_footprints_and_labels_agree`. They
   carry `flag_lower` (lidar 0.1-0.3 m while OSM says 12-14 m) and were swapped because the
   Thingiverse model beats OSM there (3.2, 7.7, 10.5 m off lidar against 11.2, 12.8, 13.8 m).
   **Open:** why lidar reads ground under tall towers is unexplained (the mapping is not it);
@@ -399,7 +399,7 @@ the rest below.
   footprints, so panorama cannot touch them). `panorama_heights.KEEP_SOURCES` already kept
   `osm_tag`, `osm_levels`, `landmark`, `survey`, `lidar*`, but not `user_override`, so a height
   typed in the Buildings panel could be replaced by a panorama row. Now kept;
-  `tests/test_panorama_heights.py::test_precedence_through_the_export_merge_order` runs
+  `tests/test_city2stl/test_panorama_heights.py::test_precedence_through_the_export_merge_order` runs
   survey, user edit, tag and fallback through the real merge.
 - **Edit panel — fixed 2026-10-23:** Reset in Buildings & roads › Composite skipped the Trees row,
   and changing Roof shapes took effect only on the next buildings reload.

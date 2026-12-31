@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-INDEX = Path(__file__).resolve().parents[1] / "app" / "client" / "templates" / "index.html"
+INDEX = Path(__file__).resolve().parents[2] / "app" / "client" / "templates" / "index.html"
 
 
 def test_index_has_no_external_script_or_stylesheet_hosts():

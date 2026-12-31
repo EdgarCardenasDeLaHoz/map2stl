@@ -74,8 +74,8 @@ Two constraints follow:
 - Skyline: `skyline/floor_bands.py`, `footprint_detect.py`, `_pano/elevated.py`,
   `_pano/stage_cache.py`, `_pano/orchestrator.py`, `_core/height.py`, `region_pdf.py`.
 - New: `city2stl/height/satellite/`, `scripts/19_satellite_heights.py`.
-- Tests: `tests/test_floor_bands.py`, `tests/test_skyline_footprint_detect.py`,
-  `tests/test_skyline_elevated.py`.
+- Tests: `tests/test_skyline/test_floor_bands.py`, `tests/test_skyline/test_skyline_footprint_detect.py`,
+  `tests/test_skyline/test_skyline_elevated.py`.
 - Harness: `Code/claude/scripts/seed_experiment.py`.
 
 ## Success criteria

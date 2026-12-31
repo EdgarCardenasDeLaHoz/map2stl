@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-SERVER = Path(__file__).resolve().parents[1] / "tools" / "photo_label" / "server.py"
+SERVER = Path(__file__).resolve().parents[2] / "tools" / "photo_label" / "server.py"
 LAT, LON = 10.42, -75.55
 KX = 111_320.0 * math.cos(math.radians(LAT))
 

@@ -86,7 +86,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   - Matching every footprint to the cadastre on read: about 5 s per 1,000 footprints.
 - **Supersedes / superseded by:** amends 2026-10-08 (cadastre): a tower can now publish, but only
   when confirmed.
-- **Tests:** `tests/test_cadastre_towers.py`.
+- **Tests:** `tests/test_city2stl/test_cadastre_towers.py`.
 
 ### 2026-12-23 — The survey fill on read is memoised, and concurrent readers share one run
 - **Decision:** `app/server/core/city/city_data.py::with_survey_heights` keeps its last three results
@@ -108,7 +108,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Why:** the Granada diagnosis found the old control fed only the raster path while Extrude ignored it; the user asked for it fixed.
 - **Rejected:** hiding the control — the multiplier is useful; a second slider or a separate Extrude multiplier — two knobs for one idea.
 - **Supersedes / superseded by:** —
-- **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
+- **Source:** `tests/js/buildingScaleWiring.test.js`, `tests/test_server/test_city_model.py::TestBuild::test_buildings_height_scale_doubles_the_rise`
 
 ### 2026-11-17 — Photo mask heights match footprints to blobs; the depth stop is opt-in
 - **Decision:** `tools/photo_label/mask_heights.py::assign_blobs` (now `photo_label/mask_heights.py`) shifts each tower-class footprint
@@ -181,7 +181,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   refits on the lowest 15 % of residuals. The windows are tent-blended.
   - The keep share must stay under the window's ground share. At 30 %, roof cells got into a
     synthetic scene with 28 % ground and read -0.75 m on every slope.
-- **Synthetic check** (`tests/test_height/test_google_3d.py::test_plane_ground_holds_on_slopes`), mean
+- **Synthetic check** (`tests/test_city2stl/test_height/test_google_3d.py::test_plane_ground_holds_on_slopes`), mean
   roof error:
 
   | Slope | Old p5 | Plane |
@@ -288,7 +288,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   - Street View left in scores 51-102 m headline MAE per city (Miami 77 m unwithheld), against 6-20 m withheld.
 - **Rejected:** a per-city calibrated constant — the median untagged truth is 11.5-13.1 m whichever city is left out, so there is nothing to calibrate. Tagged rows in training — worse in the 0-30 m band (T38).
 - **Supersedes / superseded by:** — (T28 flag unchanged).
-- **Source:** `docs/research/ml-blind-2026-10-05/T38-results.md`; `tests/test_skyline_untagged_prior.py`.
+- **Source:** `docs/research/ml-blind-2026-10-05/T38-results.md`; `tests/test_skyline/test_skyline_untagged_prior.py`.
 
 ### 2026-10-21 — Cached floor-count heights are re-derived on read with the pitched-roof rule
 - **Decision:** `city2stl/heights.py::apply_levels_heights` re-runs `height_from_tags` on every `"osm_levels"` building of a cached payload (clip 3–300 m, as `fetch.py` does), first thing in `app/server/core/city/city_lookup.py::with_low_default_heights`, so every read path gets it. No OSM cache version bump and no refetch; the model cache follows by itself because its keys hash the features.
@@ -623,7 +623,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Supersedes / superseded by:** —. Review 2026-10-09 item 9; audit §8.3 item 9.
 - **Source:** scratch `survey_tags/` (`intervals_fit_weighted.log`, `equal_weight.py`,
   `tag_residuals.json`; copy in `Code/claude/scratch_backup_2026-10-10/survey_tags/`); tests
-  `tests/test_skyline_intervals.py`.
+  `tests/test_skyline/test_skyline_intervals.py`.
 
 ### 2026-10-10 — The cadastre floor count bounds a single image reading (plausibility band) in place of "2x the prior"
 - **Decision:**
@@ -699,8 +699,8 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   `tier_map_v16.py`; copy in `Code/claude/scratch_backup_2026-10-10/band16/`); tier map
   `runs/region_reports/Cartagena_v16_skyline_report/tiers_map.png` (Bocagrande's orange PH singles are
   back; the red edges are 1-2-floor plots on the mainland and Manga; cyan: tolerated).
-- **Tests:** `tests/test_skyline_cadastre_heights.py` (band values, PH band, outside / inside, never
-  publishes; PH ignored, tolerated within 2x the upper end), `tests/test_skyline_tiers.py` (`band_tolerated`).
+- **Tests:** `tests/test_skyline/test_skyline_cadastre_heights.py` (band values, PH band, outside / inside, never
+  publishes; PH ignored, tolerated within 2x the upper end), `tests/test_skyline/test_skyline_tiers.py` (`band_tolerated`).
 
 ### 2026-10-10 — sat_joint: lean and shadow fitted together with per-scene vectors from anchors; refused on its pre-registered marks
 - **Decision:**
@@ -759,8 +759,8 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
   second truth source for the footprints a profile cannot read.
 - **Source:** scratch `anchors/` (`notes.md`, `run_city.py`, `eval_joint.py`, `loco.py`, `cap_table.py`,
   `eval_towers.py`, outputs `*.txt`); copy in `Code/claude/scratch_backup_2026-10-10/anchors/`.
-- **Tests:** `tests/test_satellite_heights.py` (profiles, joint reading, kappas, confidence table),
-  `tests/test_skyline_tiers.py` (sat_joint support wired but off).
+- **Tests:** `tests/test_skyline/test_satellite_heights.py` (profiles, joint reading, kappas, confidence table),
+  `tests/test_skyline/test_skyline_tiers.py` (sat_joint support wired but off).
 
 ### 2026-10-10 — Cross-sphere triangulation of roof corners fails its Miami marks on yield LiDAR heights publish as tier `survey` (F-SKY26 2d), flagged where stale (rejected; code kept off)
 - **Removed 2026-10-28 (F-UNIFY step 7; in git history):** `_pano/triangulate.py`, its `elevated.py` hooks and test.
@@ -857,7 +857,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
     before anything is scored; a survey row without them is dropped, never scored on the survey.
     `10_benchmark.score_report` scores the headline, `tiers`, `bench` and the benchmark page on those
     rows; `survey_rows` scores survey rows against `tiles_m` only, stale ones counted apart
-    (`n_stale`). Tests: `tests/test_skyline_survey_publish.py`.
+    (`n_stale`). Tests: `tests/test_skyline/test_skyline_survey_publish.py`.
   - **Wording:** the reports said "N of M verified" while counting corroborated rows. Now "N survey,
     K corroborated of M" (HTML, PDF heights page, the app's reports pane); `n_verified` in the
     heights API keeps its name.
@@ -892,7 +892,7 @@ Scratch paths cited below (`bench/`, `tiers/`, `sat/`, `sat2/`, `own/`, `own2/`,
 - **Rejected:** rewriting old `heights.json` files (read-time mapping keeps them as the run wrote
   them); renaming `verified_pair` (cheap but churns the call sites for no reader gain).
 - **Historical entries** below keep the name they were written with.
-- **Source:** commit `c3a3fe9`; `tests/test_skyline_tiers.py::test_old_verified_2_reads_as_corroborated`.
+- **Source:** commit `c3a3fe9`; `tests/test_skyline/test_skyline_tiers.py::test_old_verified_2_reads_as_corroborated`.
 
 ### 2026-10-09 — Cartagena runs footprint ownership with the cadastre occluders
 - **Decision:**

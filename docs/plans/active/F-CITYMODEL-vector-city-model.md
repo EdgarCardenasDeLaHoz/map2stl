@@ -137,8 +137,8 @@ trails 40 s per build (Overpass) -> 0 s (cached).
 
 ### Done (2026-09-29)
 
-- Regression set: `tests/test_reference_cities.py` (`pytest -m slow`), baseline
-  `tests/reference_cities_baseline.json`, run log `output/regression/reference_cities.jsonl`.
+- Regression set: `tests/test_server/test_reference_cities.py` (`pytest -m slow`), baseline
+  `tests/test_server/reference_cities_baseline.json`, run log `output/regression/reference_cities.jsonl`.
   All three cities watertight; puzzles keep 99.64–99.71 % of the volume (success criterion met).
 - It found a `merge_flat_roofs` GEOS crash on Granada (fixed) and that test mode fakes the DEM.
 - Cold build: Cartagena 108 → 47 s, Granada 183 → 92 s, Breckenridge 150 → 58 s (tiled TIN,

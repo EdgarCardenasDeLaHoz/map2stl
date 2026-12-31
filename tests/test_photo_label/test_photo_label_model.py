@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-TOOL = Path(__file__).resolve().parents[1] / "tools" / "photo_label"
+TOOL = Path(__file__).resolve().parents[2] / "tools" / "photo_label"
 from photo_label import model_glb as mg  # noqa: E402
 
 LAT0, LON0 = 37.17, -3.60

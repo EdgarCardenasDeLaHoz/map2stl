@@ -11,7 +11,7 @@ Endpoint catalogue: [../reference/survey-sources.md](../reference/survey-sources
 - **Why:** the Breckenridge finished model (8.2 x 8.8 km, ~2 m canopy cells) sat at "Loading tree canopy" for over ten minutes: `scipy.interpolate.griddata` built a Delaunay triangulation over ~10M ground returns. The box needs 111 COPC tiles (~450M points); read one at a time at 10–25 s each it took 20+ minutes, and the app's preview and zip exports each read them at once. Eight tiles concurrently took 28 s (measured), about six minutes for the box. Ground is smooth at the scale of a canopy cell, so a coarse ground model loses nothing measurable (test: tilted plane plus a 12 m box, coarse and fine paths agree).
 - **Rejected:** thinning ground points at random before griddata — still one Delaunay over millions of points, and the density varies by flight line.
 - **Supersedes / superseded by:** —.
-- **Source:** `tests/test_survey_providers.py::test_grid_points_ndsm_coarse_ground_matches_fine`, `test_ept_resolution_limit_reads_full_density_only_for_fine_grids`.
+- **Source:** `tests/test_city2stl/test_survey_providers.py::test_grid_points_ndsm_coarse_ground_matches_fine`, `test_ept_resolution_limit_reads_full_density_only_for_fine_grids`.
 
 ### 2026-11-15 — Over Granada Cathedral, REDIAM's holes are in the source and CNIG's east half has a high ground model
 - **Decision:** both readers stay as they are. The cathedral's part heights

@@ -107,7 +107,7 @@ Phases 1 and 2, implemented 2026-10-14. Numbers are measured on this PC unless m
 | 3 | `routers/terrain.py`: water, ESA, hydrology and borders cache hits run through `run_sync` | see the load test below |
 | 6 | `geo2stl/hydrology.py::_burn_orders` (one pass, pixel-identical) | Granada-size burn 1.85 → 1.65 s |
 | 7 | `geo2stl/borders.py` (`_GEOJSON` memo, `_burn_lines`) | 0.10–0.19 → 0.04–0.10 s; 0.03–0.04 s on a memo hit |
-| 9 | `app/server/core/storage/cache.py::prune_cache` (pairs pruned together, `ORPHAN_GRACE_SECONDS`, `MAX_ENTRIES_PER_NAMESPACE`) | 39 tests in `tests/test_cache.py` |
+| 9 | `app/server/core/storage/cache.py::prune_cache` (pairs pruned together, `ORPHAN_GRACE_SECONDS`, `MAX_ENTRIES_PER_NAMESPACE`) | 39 tests in `tests/test_geo2stl/test_cache.py` |
 | 10 | `core/storage/cache.js::waterMaskCache.findEsa`, `water-mask.js::loadEsaLandCover` | no `esa-land-cover` request when the water mask for the same view is cached. The client key now includes `dim`, `maintain_dimensions` and `clip_valid_region` (a size change used to return the old grid) |
 | 11 | already in commit 8ea974e | — |
 | 4 | `routers/terrain.py::_layer_source_dim`, `hydrology.py::water_surface_mask` `fetch_dim` | one Earth Engine image per box. On Granada a fresh server's first water and ESA requests were cache misses at the new size and answered in 0.24 s from the cached finer image |

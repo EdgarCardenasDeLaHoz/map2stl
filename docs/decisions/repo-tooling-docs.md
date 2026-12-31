@@ -9,7 +9,7 @@ Repo names and layout, venvs, test markers, agent scripts, where docs and plans 
   (`city2stl/roof_tiles.py::CACHE`, still overridden by `MAP2STL_IMAGES`), height tiles
   (`app/session/terrain_session.py`) and the photo-label default OSM/DEM
   (`photo_label/regions.py`, `tools/photo_label/paths.py`). Guarded by
-  `tests/test_cache_root_everywhere.py`.
+  `tests/test_geo2stl/test_cache_root_everywhere.py`.
 - **Why:** these paths were built from the module's own location. A worktree of master pointed
   at the shared cache re-downloaded about 1.6 GB of HydroRIVERS into `<worktree>/cache` during a
   composite profile (727 s), and the move of `cache/` out of OneDrive would have done the same on

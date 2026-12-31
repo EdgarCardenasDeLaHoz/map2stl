@@ -310,7 +310,7 @@ Height accuracy is scored on surveyed truth, never on Cartagena (no open survey;
 ## Tests
 
 ```powershell
-& "$HOME\.venvs\map2stl\Scripts\python.exe" -m pytest tests/test_skyline*.py -q
+& "$HOME\.venvs\map2stl\Scripts\python.exe" -m pytest tests/test_skyline/test_skyline*.py -q
 ```
 
 - 40 files (~560 tests).

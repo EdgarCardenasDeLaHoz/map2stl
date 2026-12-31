@@ -53,7 +53,7 @@ steps use the post-move names, e.g. `skyline` becomes `skyline`).
   | `skyline.{region_data,streetview_io}` | `_load_site_seed_urls`, `_parse_streetview_url` | `app/server/core/city/skyline_runs.py` |
   | numpy2stl (4 modules) | `raster.burn::_as_geojson_pairs`, `raster.segment::_adaptive_residual_threshold`, `registration.align.metrics::_tolerant_iou`, `registration.align.transform::_decompose_matrix` | `geo2stl/hydrology.py`, `tools/align_tool/{export_align_data,locate_buildings}.py`, `city2stl/registration/align_edit.py` (2), `city2stl/registration/scripts/robustness_test.py` |
 
-  Tests name 31 of the 55 (`grep -rlw`); `tests/test_registration_street_place.py` patches
+  Tests name 31 of the 55 (`grep -rlw`); `tests/test_city2stl/test_registration_street_place.py` patches
   `locate._overpass` four times. numpy2stl's own tests use none of its four.
 - **Function-level first-party imports:** 761 in all; 452 outside skyline/photo_label:
   city2stl 131, `app/server/core` 104, routers 80, tools 64, geo2stl 49, `app/session` 21,
@@ -88,7 +88,7 @@ steps use the post-move names, e.g. `skyline` becomes `skyline`).
   `requirements.txt` (the constraints file after F-DEPS). Installing into the shared venv is a
   user-approved main-thread step, non-editable: `~/.venvs/map2stl/Scripts/python -m pip install
   -c requirements.txt import-linter`. Never `pip install -e` from a worktree.
-- **Private names:** rename to public at the owner; keep an alias `_old = new` **only for a name that a test or another module imports**, never for a name a test patches: an alias binds the same object under a second name, so `monkeypatch.setattr(m, "_old", fake)` would no longer affect callers of `new`. Patched names get their patches retargeted to the new public name at the owner (example: `tests/test_registration_street_place.py:32,708` patch `sp.locate._overpass`; they become `city2stl.registration.osm_water.overpass`). Re-export blocks in `tools/align_tool/{server,locate}.py` go: callers
+- **Private names:** rename to public at the owner; keep an alias `_old = new` **only for a name that a test or another module imports**, never for a name a test patches: an alias binds the same object under a second name, so `monkeypatch.setattr(m, "_old", fake)` would no longer affect callers of `new`. Patched names get their patches retargeted to the new public name at the owner (example: `tests/test_city2stl/test_registration_street_place.py:32,708` patch `sp.locate._overpass`; they become `city2stl.registration.osm_water.overpass`). Re-export blocks in `tools/align_tool/{server,locate}.py` go: callers
   import the owner, tests patch the owner. numpy2stl gets public names in its own repo first.
 - **Lazy imports:** hoist when the trial shows no cycle and no startup cost; otherwise keep with
   `# lazy: cycle <a>|startup <dep>|optional <dep>|patched <test>`. Hoisting `from m import f` to

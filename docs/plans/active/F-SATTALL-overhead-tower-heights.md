@@ -53,7 +53,7 @@ Status: steps 1–2 coded 2026-10-31; gate switched to `photo_mask` (see Decisio
 `city2stl/height/satellite/geopose.py` (new), `city2stl/height/satellite/measure.py`
 (`search_cap`, lean check), `city2stl/height/satellite/readings.py` (method `geopose`),
 `tools/photo_label/server.py` + `index.html` (overhead layer), `claude/scripts/score_overhead.py`
-(new), tests `tests/test_satellite_geopose.py` and additions to `tests/test_satellite_heights.py`,
+(new), tests `tests/test_skyline/test_satellite_geopose.py` and additions to `tests/test_skyline/test_satellite_heights.py`,
 `models/README.md` (weights), `docs/INDEX.md`. No edits to `skyline/`.
 
 ## Success criteria

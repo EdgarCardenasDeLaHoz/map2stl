@@ -73,7 +73,7 @@ class TestIsInUS:
 
         from shapely.geometry import shape
 
-        root = Path(os.environ.get("MAP2STL_CACHE") or Path(__file__).resolve().parents[2] / "cache")
+        root = Path(os.environ.get("MAP2STL_CACHE") or Path(__file__).resolve().parents[3] / "cache")
         path = root / "usgs_ept" / "resources.geojson"
         if not path.exists():
             pytest.skip("USGS EPT boundary index not cached")

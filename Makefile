@@ -17,7 +17,7 @@ serve:
 test:
 	$(PYTEST)
 
-## Run a specific test file or pattern (usage: make test-one T=tests/test_regions.py)
+## Run a specific test file or pattern (usage: make test-one T=tests/test_server/test_regions.py)
 test-one:
 	$(PYTEST) $(T) -v
 

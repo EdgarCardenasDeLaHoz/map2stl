@@ -129,7 +129,7 @@ Risk: OSM part ids change on edit; a missing id is reported, not silently skippe
 
 `city2stl/roofs.py` (new), `city2stl/city_model.py` (parts + overrides), `city2stl/fetch.py`
 (part fields), `city2stl/height/providers/*` (EU lidar), `app/server/routers/cities.py`
-(landmark list / override API), client Landmarks panel, `tests/test_roofs.py`.
+(landmark list / override API), client Landmarks panel, `tests/test_city2stl/test_roofs.py`.
 
 ## Success criteria
 

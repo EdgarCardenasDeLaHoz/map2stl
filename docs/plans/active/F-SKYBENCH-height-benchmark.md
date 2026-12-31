@@ -82,7 +82,7 @@ Cartagena stays a heading and registration smoke test, not an accuracy benchmark
 
 - New: `skyline/benchmark.py`, `skyline/scripts/10_benchmark.py`,
   `sites/la_defense.json`, `sites/madrid_cuatro_torres.json`, `sites/prague_pankrac.json`,
-  `tests/test_skyline_benchmark.py` (synthetic nDSM + footprints, no network).
+  `tests/test_skyline/test_skyline_benchmark.py` (synthetic nDSM + footprints, no network).
 - Edited: `seed_selection.py` (persisted proposals), `docs/STATUS.md`, skyline `README.md`
   (benchmark section, open items), `docs/INDEX.md`.
 

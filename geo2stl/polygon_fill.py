@@ -67,7 +67,7 @@ def burn_polygons_max(polys, values, layer, n_layers: int, shape: tuple[int, int
 
     MultiPolygons are burnt as their parts. Checked against rasterio on the
     Amazon's 1.2M HydroRIVERS buffers and on random polygons with vertices on
-    cell centres (``tests/test_polygon_fill.py``).
+    cell centres (``tests/test_geo2stl/test_polygon_fill.py``).
     """
     import shapely
 

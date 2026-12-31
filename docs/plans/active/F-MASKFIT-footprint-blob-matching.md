@@ -43,7 +43,7 @@ from the scorer.
 - `tools/photo_label/terrain_solve.py` (`project_buildings`, `measured_outline`)
 - `tools/photo_label/static/draw.js` (dashed outline drawing and its label)
 - `claude/scripts/run_mask_heights.py` (records the height mode)
-- `tests/test_photo_label_mask_heights.py`, `tests/test_photo_label_terrain_solve.py` (or the
+- `tests/test_photo_label/test_photo_label_mask_heights.py`, `tests/test_photo_label_terrain_solve.py` (or the
   existing test file for `project_buildings`)
 
 Not touched: `skyline/`, `runs/`, `sites/annotations`.

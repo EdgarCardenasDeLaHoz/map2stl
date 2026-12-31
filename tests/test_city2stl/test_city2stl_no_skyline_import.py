@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 _CODE = (
     "import sys, city2stl.panorama_heights, city2stl.cadastre_towers, city2stl.height.satellite.readings\n"

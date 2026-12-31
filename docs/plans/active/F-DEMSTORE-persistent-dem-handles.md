@@ -44,7 +44,7 @@ not used (user decision 2026-12-30).
   unknown on another today.
 - The client has no 410 handling (`app/client/static/js/modules/export/export-handlers.js`
   shows the generic error).
-- Tests: `tests/test_dem_store.py` (spill, TTL, sweep) and `tests/conftest.py`, which patches
+- Tests: `tests/test_geo2stl/test_dem_store.py` (spill, TTL, sweep) and `tests/conftest.py`, which patches
   `dem_store.STORE_DIR`.
 
 ## Design
@@ -87,7 +87,7 @@ not used (user decision 2026-12-30).
    `app/server/core/storage/cache.py::write_array_cache` (passes `level=None` to `_savez_fast` when
    false); add `"dem_handle"` to `geo2stl/cache.py::NAMESPACE_TTL`; exempt it from
    `MAX_ENTRIES_PER_NAMESPACE` in `prune_cache`, and skip it in `clear_bbox_cache`.
-   Files: `app/server/core/storage/cache.py`, `geo2stl/cache.py`, `tests/test_cache.py` (one test per
+   Files: `app/server/core/storage/cache.py`, `geo2stl/cache.py`, `tests/test_geo2stl/test_cache.py` (one test per
    flag value; handles survive the entry cap; handles survive `clear_bbox_cache`).
 2. **Persist in `DemStore`.** `put(grid, bbox, meta=None)` writes through; `get` reads
    through; replace spill with drop-on-evict; remove `STORE_DIR`, `purge_spill_dir`,
@@ -96,21 +96,21 @@ not used (user decision 2026-12-30).
    replace with a one-time `shutil.rmtree` of the old `dem_handles` folder if present, behind
    `MAP2STL_CACHE_PRUNE` like every other startup deletion, see F-CACHEPRUNE),
    `app/server/core/storage/cache.py::prune_all_caches` docstring,
-   `tests/test_startup_cache_maintenance.py` (the rmtree runs only with the switch).
+   `tests/test_server/test_startup_cache_maintenance.py` (the rmtree runs only with the switch).
 3. **Pass metadata from the route.** Both `dem_store.put` calls send the source, projection,
    clip, dim, maintain_dimensions and the `dem_cache_key` already computed in the handler.
    Files: `app/server/routers/_terrain/dem.py`.
 4. **Keep the bbox after a restart.** The `ExportContext` bbox lookup in
    `export_params.py` now succeeds via read-through; leave the `DemGone` branch but log it.
    Files: `app/server/core/export/export_params.py`.
-5. **Tests.** Rewrite `tests/test_dem_store.py`: put then get; restart simulation (new
+5. **Tests.** Rewrite `tests/test_geo2stl/test_dem_store.py`: put then get; restart simulation (new
    `DemStore()` instance, same cache root) returns an equal grid and bbox; stale sidecar
    (`_cached_at` old) raises `DemGone`; truncated `.npz` raises `DemGone`; LRU eviction then
    get reloads from disk; NaN survives. Add an API test: load a DEM in TEST_MODE, replace the
    module's `dem_store` with a fresh instance, export by `dem_id` only, expect 200 and the
    same shape; unknown id with no bbox still answers 410. Drop the `STORE_DIR` patch from
    `tests/conftest.py` (the `CACHE_ROOT` redirect covers the new namespace).
-   Files: `tests/test_dem_store.py`, `tests/conftest.py`, a test in the export API tests.
+   Files: `tests/test_geo2stl/test_dem_store.py`, `tests/conftest.py`, a test in the export API tests.
    Steps 1–5 run in one agent, in order. Batch order:
    [F-ARCH2-execution-order](F-ARCH2-execution-order.md); tests run with
    `~/.venvs/map2stl/Scripts/python -m pytest` from the worktree root.
@@ -120,8 +120,8 @@ not used (user decision 2026-12-30).
 
 ## Tests
 
-Step 1 and 5 test files (`tests/test_cache.py`, `tests/test_dem_store.py`), plus `tests/test_terrain_height_cache.py` and the city export tests
-that pass `dem_id` (`tests/test_city_model.py`, `test_city_preview_only.py`). Full suite and
+Step 1 and 5 test files (`tests/test_geo2stl/test_cache.py`, `tests/test_geo2stl/test_dem_store.py`), plus `tests/test_server/test_terrain_height_cache.py` and the city export tests
+that pass `dem_id` (`tests/test_server/test_city_model.py`, `test_city_preview_only.py`). Full suite and
 the e2e export test once at the end, in the main thread.
 
 ## Risks

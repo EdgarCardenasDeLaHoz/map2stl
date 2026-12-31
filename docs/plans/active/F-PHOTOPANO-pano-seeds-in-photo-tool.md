@@ -125,7 +125,7 @@ Approach:
 
 Target files: `skyline/pano_camera.py` (new), `terrain_solve.py`, `server.py`
 (`pano_seed`, listing, a `/api/seeds/compare` route), `index.html` (strip canvas, wide-photo
-layout), `register.py` callers only, tests `tests/test_photo_label_pano_camera.py`. No edits to
+layout), `register.py` callers only, tests `tests/test_photo_label/test_photo_label_pano_camera.py`. No edits to
 `skyline/`.
 
 Success: a strip opens in the tool with buildings projected on it lining up within ~1° of
@@ -141,7 +141,7 @@ is relative and needs per-photo fitting against the Google render (`api_depth_fi
 `tools/photo_label/pano_import.py` (new), `tools/photo_label/regions.json`,
 `tools/photo_label/server.py` (`pano_seed`, `_photo_files`, routes for views/mask/heights),
 `photo_label/screen.py`, `tools/photo_label/index.html`, tests
-`tests/test_photo_label_pano_import.py` and additions to `tests/test_photo_label_server.py`,
+`tests/test_photo_label_pano_import.py` and additions to `tests/test_photo_label/test_photo_label_server.py`,
 `docs/index/photo-label.md`.
 
 ## Success criteria

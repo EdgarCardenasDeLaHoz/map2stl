@@ -2,7 +2,7 @@
 
 _Approved 2026-10-18 (user: "On + wider line runs"). Status: implemented 2026-10-18, awaiting Breckenridge check (face count, visible runs)._
 
-Done: `city_model.py::PISTE_LINE_WIDTH_M` / `is_downhill_piste`; server default `city_model_task.py::wants_ski_trails` (cache first, fetch only at relief >= 300 m, explicit setting wins; no JS change). Tests: `tests/test_city_model.py::TestSkiRuns`. Decision: `docs/decisions/trails.md`.
+Done: `city_model.py::PISTE_LINE_WIDTH_M` / `is_downhill_piste`; server default `city_model_task.py::wants_ski_trails` (cache first, fetch only at relief >= 300 m, explicit setting wins; no JS change). Tests: `tests/test_server/test_city_model.py::TestSkiRuns`. Decision: `docs/decisions/trails.md`.
 
 ## Goal
 
@@ -39,7 +39,7 @@ the mountain.
 ## Target files
 
 `city2stl/city_model.py`, `app/server/core/export/city_model_task.py` (or the client request builder),
-`tests/test_city_model.py`, possibly `tests/js/cityDetail.test.js`.
+`tests/test_server/test_city_model.py`, possibly `tests/js/cityDetail.test.js`.
 
 ## Success criteria
 

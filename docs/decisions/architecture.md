@@ -46,7 +46,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - Splitting `city_model.py`, `routers/terrain.py`, `terrain_session.py`: out of scope for this phase.
   - Moving the numpy2stl registration report onto the shell now: numpy2stl belongs to Phase 3.
 - **Supersedes / superseded by:** none.
-- **Source:** F-UNIFY Phase 2 part B (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline_report_render.py`, `tests/test_skyline_local_dirs.py`.
+- **Source:** F-UNIFY Phase 2 part B (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline/test_skyline_report_render.py`, `tests/test_skyline/test_skyline_local_dirs.py`.
 
 ### 2026-11-01 — One camera-solve module and a photo_label package; the align tool keeps only its CLI-specific code
 - **Decision:**
@@ -77,7 +77,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - Moving `screen.py` and the screening jobs now: another session has uncommitted edits to `server.py` / `screen.py`.
   - Folding `solve_pnp` into `skyline_match`: it matches 3D points, not skylines.
 - **Supersedes / superseded by:** supersedes the "app loads `tools/photo_label/server.py`" note in the Phase 4 part 3 entry of `docs/index/photo-label.md`.
-- **Source:** F-UNIFY Phase 3 (`docs/plans/active/F-UNIFY-one-app.md`). Tests: `tests/test_photo_label_*.py`, `tests/test_skyline_camera_solver.py`, `tests/test_registration_*.py`.
+- **Source:** F-UNIFY Phase 3 (`docs/plans/active/F-UNIFY-one-app.md`). Tests: `tests/test_photo_label_*.py`, `tests/test_skyline/test_skyline_camera_solver.py`, `tests/test_registration_*.py`.
 
 ### 2026-10-31 — A skyline run is one library call with one SkylineConfig and a JSON report sidecar
 - **Decision:**
@@ -96,7 +96,7 @@ Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants 
   - A mutable global setter (`ownership.set_site_flags`): it leaks between concurrent jobs.
   - Keeping the stats only in the HTML: every reader has to re-parse it.
 - **Supersedes / superseded by:** supersedes `ownership.set_site_flags` and the `region_config` flag constants.
-- **Source:** F-UNIFY Phase 2 part A (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline_service.py`.
+- **Source:** F-UNIFY Phase 2 part A (`docs/plans/active/F-UNIFY-one-app.md`); `tests/test_skyline/test_skyline_service.py`.
 
 ### 2026-11-01 — The photo-label server is split into modules; job state lives on Config
 - **Decision:** `tools/photo_label/server.py` keeps only the HTTP handler, `make_server` and `main`,

@@ -39,7 +39,7 @@ Why now (2026-10-04):
 
 ## Target files
 
-- New: `skyline/commons_photos.py`, `tests/test_skyline_commons.py`.
+- New: `skyline/commons_photos.py`, `tests/test_skyline/test_skyline_commons.py`.
 - Edited: `benchmark.py` (relative metrics), `web_image_seed.py` (Commons pose when present),
   `_core/height.py` or a new `_core/camera_fit.py` (h, φ fit), `sites/miami.json` (opt-in flag),
   skyline README / STATUS, `docs/INDEX.md`.

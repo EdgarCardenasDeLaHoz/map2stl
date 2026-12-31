@@ -92,7 +92,7 @@ pipeline for building heights:
 - `city2stl/height/train.py::combined_loss` (L1 + Sobel gradient).
 - `app/server/core/city/height/train.py::collect_tiles`, fetches and tiles per city into
   `cache/height_tiles/<city>/<idx>.npz`, drops tiles that are >50 % NaN.
-- `map2stl/tests/test_height/test_train.py` — the test shape to copy.
+- `map2stl/tests/test_city2stl/test_height/test_train.py` — the test shape to copy.
 
 A segmentation trainer should reuse the `.npz` tile-cache layout and the dataset/collect split, and
 swap the regression head + loss for per-class cross-entropy.

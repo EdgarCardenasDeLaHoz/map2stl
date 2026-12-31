@@ -53,7 +53,7 @@ are measured on Granada, not chosen. Evaluation script: `tools/eval/eval_roof_im
 
 ## Tests
 
-`tests/test_roof_imagery.py` with synthetic RGB: ridge along and across, four-face hipped render,
+`tests/test_city2stl/test_roof_imagery.py` with synthetic RGB: ridge along and across, four-face hipped render,
 an inner patio and one touching the edge (not cut), lidar veto, a recovered 3 px shift, cache
 round trip, tagged values untouched, and a holed gabled footprint giving a manifold solid.
 

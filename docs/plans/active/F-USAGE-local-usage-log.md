@@ -30,7 +30,7 @@ the user backtracks or hits errors — so UI and pipeline work targets the real 
 ## Target files
 
 `app/client/static/js/modules/core/usage-log.js`, `app/client/static/js/main.js`,
-`app/server/routers/usage.py`, `app/server/server.py`, `tests/test_usage_router.py`,
+`app/server/routers/usage.py`, `app/server/server.py`, `tests/test_server/test_usage_router.py`,
 `Code/claude/scripts/usage_report.py`, docs (INDEX, api.md, frontend-modules.md).
 
 ## Success criteria

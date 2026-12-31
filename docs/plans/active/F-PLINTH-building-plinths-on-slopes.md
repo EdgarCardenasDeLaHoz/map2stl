@@ -66,7 +66,7 @@ the *highest* ground point, so every building on a slope prints too tall on its 
   `lo + height * z` within 0.05 mm, and the terrain inside each pad is flat within 0.05 mm.
 - Roads next to pads touch the pad surface (no gap over 0.05 mm between road slab and ground
   along pad edges), checked on the Albaicín.
-- The reference-city regression set (`tests/test_reference_cities.py::test_reference_city`)
+- The reference-city regression set (`tests/test_server/test_reference_cities.py::test_reference_city`)
   stays watertight; Cartagena (flat) changes by under 1 % in volume; cold build time grows by
   under 5 %.
 - At San Francisco scale (1 mm = 33 m) the drop under a single footprint is mostly below one
@@ -90,5 +90,5 @@ the *highest* ground point, so every building on a slope prints too tall on its 
 - [x] Heights from the pad: no change to `build_layer` / `_roofed` / `merge_flat_roofs` needed (lo == hi on the flattened terrain).
 - [x] Only where it shows: min one print layer, cap 3 mm; clusters take the lowest level (2026-12-23: replaced by one pad per building, see decisions/mesh-pipeline.md).
 - [x] Option: request field `level_ground` (default on) instead of `LayerStyle.seat`; Composite tab switch.
-- [x] `MODEL_CACHE_VERSION` 8; tests `tests/test_city_plinth.py`.
+- [x] `MODEL_CACHE_VERSION` 8; tests `tests/test_city2stl/test_city_plinth.py`.
 - [ ] Granada / Albaicin / reference-city measurements (needs cached data); new regression baseline.

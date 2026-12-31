@@ -99,7 +99,7 @@ browser's `(G-R)/(G+R+1)` greenness math.
 - `app/server/schemas.py` — `MergeLayerSpec.options`, `MergeRequest` projection
 - `app/client/static/js/modules/layers/composite-dem.js` — build the layer spec
 - `app/client/static/js/modules/export/export-handlers.js` — send it
-- `tests/test_composite_blend.py` (new) — arithmetic coverage
+- `tests/test_geo2stl/test_composite_blend.py` (new) — arithmetic coverage
 
 ## Success criteria
 
@@ -135,7 +135,7 @@ All five pass-1 items are in place.
 | Layer source registry | `geo2stl/dem.py:108-137`, used by `fetch_layer_data` |
 | The four OSM channels registered | `register_city_layer_sources`, `app/server/routers/composite.py` |
 | Projection per layer, and in the cache key | `compute_composite_dem`, `_composite_cache_key` |
-| Direct tests, outside TEST_MODE | `tests/test_composite_blend.py` (22 tests) |
+| Direct tests, outside TEST_MODE | `tests/test_geo2stl/test_composite_blend.py` (22 tests) |
 | Panel wired to the server | `buildCompositeLayerSpec` in `composite-dem.js`, consumed by `export-handlers.js` |
 
 Four things were decided during implementation rather than in the plan:

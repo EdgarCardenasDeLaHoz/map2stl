@@ -10,7 +10,7 @@ def test_t38_geometry_model_beats_constant_and_street_view(monkeypatch):
     from pathlib import Path
 
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
-    p = Path(__file__).resolve().parents[1] / "tools/ml/t38_untagged_prior.py"
+    p = Path(__file__).resolve().parents[2] / "tools/ml/t38_untagged_prior.py"
     spec = importlib.util.spec_from_file_location("t38", p)
     t38 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(t38)

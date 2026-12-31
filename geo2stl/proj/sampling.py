@@ -63,7 +63,7 @@ def _sample_grid(
     interpolated in turn (two gathers and a lerp per axis, float32), with no float64
     copy of the input and no meshgrid: ~4x faster at dim 2000 (F-SPEED #8).
 
-    Matches map_coordinates (tests/test_projections_remap.py):
+    Matches map_coordinates (tests/test_geo2stl/test_projections_remap.py):
 
     - order 0 takes index ``floor(x + 0.5)`` (ties round up): values are exact.
     - order 1 is bilinear over the cell ``(floor(x), floor(x) + 1)``. A NaN among the

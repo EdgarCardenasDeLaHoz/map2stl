@@ -29,7 +29,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - Row-affine preview shortcut for conic projections: a conic's rows are not affine in
     latitude, so `warpPixels` samples each pixel through the inverse.
 - **Supersedes / superseded by:** —
-- **Source:** `geo2stl/proj/conic.py::_ConicAzimuthalModel`, `tests/test_projections_conic_azimuthal.py`
+- **Source:** `geo2stl/proj/conic.py::_ConicAzimuthalModel`, `tests/test_geo2stl/test_projections_conic_azimuthal.py`
 
 ### 2026-10-17 — A projection switch paints its preview before other loaders run, and outlives a newer DEM load
 - **Decision:**
@@ -66,7 +66,7 @@ Raster orientation, map-projection order and area measurement. Related: [archite
   - Every projection samples through `geo2stl/proj/sampling.py::_sample_grid`: each axis is
     interpolated in turn in float32, because the row coordinate depends only on the output row
     for every projection here. Results match `ndimage.map_coordinates` (order 0 exact, order 1
-    within float32 rounding, identical NaN masks; `tests/test_projections_remap.py`).
+    within float32 rounding, identical NaN masks; `tests/test_geo2stl/test_projections_remap.py`).
   - `project_water_arrays` keeps the water mask at order 1 (F-SPEED #14 not done).
   - ESA land cover and the 0/1 water mask are sent as base64 uint8, with a
     `<name>_dtype: "uint8"` field (`app/server/core/validation.py::b64_encode_u8`; 255 = NaN).
@@ -105,18 +105,18 @@ Raster orientation, map-projection order and area measurement. Related: [archite
 - **Why:** user decision 2026-10-13. SanFranciso (dim 600, cosine, h5_local) came out 474 × 428:
   the raw grid was 600 on the longitude side and cosine then narrowed it by ~0.79, so a 1 mm/px
   print was 474 mm, not 600. After: 600 × 541 (sampled at 759 px). With `target_dim`, layers
-  sampled at any size land on the identical grid (`tests/test_projection_target_dim.py`).
+  sampled at any size land on the identical grid (`tests/test_server/test_projection_target_dim.py`).
 - **Rejected:** upsampling the projected grid back to `dim` — interpolates every cell twice;
   stretching only the narrowed axis back to `dim` — the composite once did this (Apply to DEM widened
   the model by 1/cos(lat)).
 - **Supersedes / superseded by:** refines [terrain-dem.md](terrain-dem.md) "Rasterize at the
   pre-projection size, project once" (the pre-projection size is now `source_shape`, larger than `dim`).
-- **Source:** `tests/test_projection_target_dim.py`.
+- **Source:** `tests/test_server/test_projection_target_dim.py`.
 
 ### 2026-10-02 — Gall is x = λ/√2 and sinusoidal fills its widest row; shapes are tested against textbook maths
 - **Decision:** `geo2stl/projections.py` Gall stereographic uses x = λ/√2 (`_X_SCALE`, passed to
   `_project_cylindrical_y`), and sinusoidal samples lon = centre + x·half_width·widest_cos/cos(lat), so
-  x ∈ [−1, 1] spans the box's widest row. `tests/test_projection_shapes.py` checks each projection's
+  x ∈ [−1, 1] spans the box's widest row. `tests/test_geo2stl/test_projection_shapes.py` checks each projection's
   small-box aspect against the textbook derivatives, independent of `expected_aspect_ratio`.
 - **Why:** a live sweep of every projection (user asked "are different projections working?") gave
   Granada (2 km, 37° N) Gall 423 × 320 px where the maths says ≈ 300, and sinusoidal 254 × 320 where it

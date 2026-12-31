@@ -23,7 +23,7 @@ Traced 2026-12-30 on the working tree (batch-2 changes included). Line numbers d
 - With `level_ground=True` (city export) `z` is the padded field from `level_pads`, so city and plain exports of the same region already key differently.
 - With `p.vector_rivers` the export's `z` differs from the preview's (lakes only vs raster rivers), so any key on `z` cannot match in that mode.
 - Timing hooks: `geo2stl/perf.py::perf_step` wraps composite, `river_carve`, `shared_base`, downloads; not `terrain_stage`, `_preview_mesh` or `build_on_terrain`. `build_on_terrain` reports `report["seconds"]` (terrain / assemble / simplify); the preview returns `info["seconds"]`.
-- Tests: `tests/test_city_model_reduce_cache.py` (model cache hit, version bump), `tests/test_export.py`, `tests/test_preflight.py`, `tests/e2e/test_export_pipeline.py` (preview then start). None checks preview-then-export reuse.
+- Tests: `tests/test_server/test_city_model_reduce_cache.py` (model cache hit, version bump), `tests/test_server/test_export.py`, `tests/test_server/test_preflight.py`, `tests/e2e/test_export_pipeline.py` (preview then start). None checks preview-then-export reuse.
 
 ## What can be shared
 
@@ -45,7 +45,7 @@ One agent per step; steps run in order. Tests always as `~/.venvs/map2stl/Script
 
 ## Tests
 
-- Step 1: the new perf lines carry `terrain_stage`, `preview_mesh`, `terrain_solid` step names; no output change (existing `tests/test_export.py` green).
+- Step 1: the new perf lines carry `terrain_stage`, `preview_mesh`, `terrain_solid` step names; no output change (existing `tests/test_server/test_export.py` green).
 - Step 3: same request twice → second `terrain_stage` is a cache hit (patch `_prepare_dem_array` and assert one call); any one changed input (exaggeration, base height, label text, contours, `vector_rivers`, one byte of `dem_values`, `carve_m` or `still_water`) → miss; a different `dem_id` with equal arrays → hit; cached and fresh `TerrainField` arrays equal bit for bit; corrupted entry → recompute, no error.
 - Step 3: preview then export start for the same body → export's `terrain_stage` is a hit (counter on `_prepare_dem_array`).
 - Step 4: preview then export → `city_terrain` hit in the export report; a second preview cancels a pending warm-up.

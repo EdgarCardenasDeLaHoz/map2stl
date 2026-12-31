@@ -16,7 +16,7 @@ One footprint gets at most one reading per method (``SatReading``):
 
 Readings under ``weights.MIN_CONF`` (0.15) are not made. The rules are those of the F-SKY26
 harness ``Code/claude/scripts/seed_experiment.py::load_sat`` (2026-10-07), which the satellite
-weights were scored with; ``tests/test_satellite_heights.py`` checks they match. Since
+weights were scored with; ``tests/test_skyline/test_satellite_heights.py`` checks they match. Since
 2026-10-08 :func:`calibrate` then corrects two confidences the measurement's peak shape gets
 wrong (LiDAR-checked; ``calibrate=False`` gives the 2026-10-07 readings):
 

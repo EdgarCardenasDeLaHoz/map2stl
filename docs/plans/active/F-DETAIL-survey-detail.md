@@ -72,7 +72,7 @@ documentation checklist in `map2stl/CLAUDE.md` and bumps the cache version it in
   body, `CityRequest` and the `/api/cities/start` task; stats `roof_shapes` beside
   `survey_fill` in the payload and `report.json`; `merge_layer_data` keeps classified roofs;
   quick view draws gable / hip (`city-quickview.js::roofKind`, `roofHeightM`). "Off" is
-  byte-identical (`tests/test_roof_shapes_server.py`). Classifier: the `roof_shape_gbm`
+  byte-identical (`tests/test_server/test_roof_shapes_server.py`). Classifier: the `roof_shape_gbm`
   checkpoint only (flat / gabled), its own zoom-18 tiles; `roof:height` stays the 30 % default.
   Results cached on disk per footprint (`city2stl/roof_cache.py`), batched predicts and a
   "Classifying roofs N of M" message: Granada cold 124 s, after a restart 3.4 s.

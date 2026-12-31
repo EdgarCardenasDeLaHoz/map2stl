@@ -10,7 +10,7 @@ def test_t37_tag_rule_and_models(monkeypatch):
     from pathlib import Path
 
     monkeypatch.setenv("OMP_NUM_THREADS", "1")
-    p = Path(__file__).resolve().parents[1] / "tools/ml/t37_photo_reading_errors.py"
+    p = Path(__file__).resolve().parents[2] / "tools/ml/t37_photo_reading_errors.py"
     spec = importlib.util.spec_from_file_location("t37", p)
     t37 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(t37)

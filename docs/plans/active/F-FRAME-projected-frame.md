@@ -92,14 +92,14 @@ Sonnet agents execute the phases, at most two at once, on disjoint files. Each p
 documentation checklist in `map2stl/CLAUDE.md`.
 
 ### P0. Baselines
-Add `tests/test_frame_baseline.py`, with golden sha256 values taken from the current code:
+Add `tests/test_geo2stl/test_frame_baseline.py`, with golden sha256 values taken from the current code:
 - the none-projection small-city STL;
 - the DEM payloads for none, cosine and mercator;
 - the shape of the laea DEM.
 
 ### P1. Python core
 - **Files:** new `geo2stl/frame.py`, model hooks in `geo2stl/projections.py`, new
-  `app/server/core/export/frame_params.py`, `tests/test_frame.py`, `tests/fixtures/frame_cases.json`.
+  `app/server/core/export/frame_params.py`, `tests/test_geo2stl/test_frame.py`, `tests/fixtures/frame_cases.json`.
 - **Acceptance:**
   - The forward/inverse round trip is under 1e-9 for every projection.
   - Cover equals today's extents.

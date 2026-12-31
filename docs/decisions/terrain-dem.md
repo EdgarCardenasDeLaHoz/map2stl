@@ -87,7 +87,7 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
   15″ and a continental stitch, too heavy for a fallback. Turning on the composite water carve:
   a separate feature the user did not ask for.
 - **Supersedes / superseded by:** —
-- **Source:** tests `tests/test_dem_water_subtraction.py`.
+- **Source:** tests `tests/test_server/test_dem_water_subtraction.py`.
 
 ### 2026-10-05 — Cosine is the default projection; the satellite image arrives on the DEM's grid
 - **Decision:** a region without a saved projection opens with cosine
@@ -105,8 +105,8 @@ DEM sources, the DEM cache key, availability, and how empty or uncovered DEMs ar
 - **Rejected:** changing the image for every caller: the deprecated shadow-height provider
   measures pixels on the ground-shaped image, so the default stays.
 - **Supersedes / superseded by:** —
-- **Source:** tests `tests/test_sat2stl_cache.py::test_satellite_tiles_degree_grid`,
-  `tests/test_region_settings.py::TestGetRegionSettings::test_defaults_use_cosine_projection`.
+- **Source:** tests `tests/test_geo2stl/test_sat2stl_cache.py::test_satellite_tiles_degree_grid`,
+  `tests/test_server/test_region_settings.py::TestGetRegionSettings::test_defaults_use_cosine_projection`.
 
 ### 2026-10-03 — A box over an OpenTopography dataset's area cap uses the next coarser dataset
 - **Decision:** `geo2stl/opentopo.py::dataset_for_area` picks the dataset that covers the box

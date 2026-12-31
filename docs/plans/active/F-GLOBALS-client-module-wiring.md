@@ -64,11 +64,11 @@ phase 0 baselines exist; the main thread runs `tests/e2e` after each step
    hoisted, so a static `import '../main.js'` would run the legacy code before the Vue app
    mounts. Remove the `main.js` script tag, delete `_shared` / `__printedModelsShared`, and check
    the Network tab shows one `/api/regions/printed`. The other option (preferring `dist/` in
-   `serve_static`) is rejected. Rewrite `tests/test_static_route.py::test_static_file_still_served`
+   `serve_static`) is rejected. Rewrite `tests/test_server/test_static_route.py::test_static_file_still_served`
    as needed (it requests `/static/js/main.js` and expects `main.js` in the first 200 bytes).
    Files: `vite.config.js`, `app/client/templates/index.html`, `vue/main-vue.ts`,
    `modules/regions/printed-models.js`, docs on the dev loop (`docs/` frontend page). Tests:
-   `tests/test_static_route.py`, `tests/e2e/test_smoke.py`.
+   `tests/test_server/test_static_route.py`, `tests/e2e/test_smoke.py`.
 2. **Lint guard, baseline mode.** `no-restricted-syntax` on
    `AssignmentExpression[left.type='MemberExpression'][left.object.name=/^(window|globalThis)$/]`
    (covers `=` and `||=` / `??=`; the selector must also match bracket writes such as

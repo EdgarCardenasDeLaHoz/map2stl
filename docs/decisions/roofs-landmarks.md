@@ -12,7 +12,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Why:** on the grid the buffer came back empty (still a Polygon), `_planes` got nothing and every non-convex roofed building fell back to one flat prism. Granada Alhambra replay (3,437 roofed buildings): pitched 1,870 -> 3,405. Time 22.8 s (bug, mostly flat work) -> 37.9 s (fix only, real roofs) -> 25.5 s with the two speed-ups. Convex pieces identical on 3,437/3,437; region areas equal the piece area (old shapely path was off by up to 1.7 on 1,847 of 6,108 pieces, new on 1).
 - **Rejected:** a coarser buffer distance (changes the overlap hair); a shapely-only speed-up (71,798 calls dominate).
 - **Follow-up (same day):** the off-grid buffer broke the merged model's watertightness (Granada: 'Merged model is not watertight', 961,118 faces). Each roof solid and each building's union were closed; the fault was between buildings: the buffer moved outline vertices ~1e-4 mm along the shared walls, off the `SNAP_MM` grid and below float32 resolution, so three buildings meeting at one corner (530.03, 372.15) left a sliver that welded into non-manifold edges. Unbuffered pieces stay watertight but union as separate shells (768 buildings), so the overlap is kept another way.
-- **Fix:** `city2stl/roofs.py::_grow_across_cuts` replaces the buffer: each piece gets one interior point `CUT_OVERLAP_MM` (0.01) beyond the middle of every cut, kept only if the piece stays convex and inside the outline; outline vertices never move. `MODEL_CACHE_VERSION` 10. Replay: pitched 3,411 of 3,437, all-building union watertight; regression `tests/test_roof_solids_grid.py::test_granada_corner_merges_watertight`.
+- **Fix:** `city2stl/roofs.py::_grow_across_cuts` replaces the buffer: each piece gets one interior point `CUT_OVERLAP_MM` (0.01) beyond the middle of every cut, kept only if the piece stays convex and inside the outline; outline vertices never move. `MODEL_CACHE_VERSION` 10. Replay: pitched 3,411 of 3,437, all-building union watertight; regression `tests/test_city2stl/test_roof_solids_grid.py::test_granada_corner_merges_watertight`.
 - **Supersedes / superseded by:** —
 
 ### 2026-11-17 — Granada Cathedral upper parts are set from photo rays after a pose correction
@@ -128,7 +128,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   `by_shape`, `reason`) sit beside `survey_fill` in the payload and in `report.json`.
   Applied on read, last results kept in memory per bbox and footprint set: no cache write, no
   `CITY_PIPELINE_VERSION` bump. `"off"` returns the payload untouched (classifier never imported),
-  proved byte-identical by `tests/test_roof_shapes_server.py`. `merge_layer_data` keeps the
+  proved byte-identical by `tests/test_server/test_roof_shapes_server.py`. `merge_layer_data` keeps the
   server's classified roof fields unless the client feature has its own `roof:shape`. The quick
   view (`city-quickview.js::buildingPrisms`) draws gabled (ridge on the long axis) and hipped /
   pyramidal (apex at the centroid, convex outlines) roofs, `roof:height` else 30 % of the height
@@ -163,7 +163,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
   must stay one flat top).
 - **Supersedes / superseded by:** —
 - **Source:** Granada cache `cache/osm/d30b834cb6bcc839289b3c717601da32`; tests
-  `tests/test_city_model.py::TestWallRings`.
+  `tests/test_server/test_city_model.py::TestWallRings`.
 
 ### 2026-10-14 — Named, historic and tower buildings are not merged into their neighbours
 - **Decision:** `city2stl/heights.py::_reduce_buildings` skips any building for which
@@ -179,7 +179,7 @@ per-building mesh/nDSM overrides, the Landmarks panel). Plan:
 - **Rejected:** merging only buildings of identical tags (still loses the osm_id of all but
   one); no merging at all (unnamed rows of terraced houses are the reason the merge exists).
 - **Supersedes / superseded by:** —
-- **Source:** tests `tests/test_enhance_heights.py::TestReduceBuildingsKeepsLandmarks`.
+- **Source:** tests `tests/test_city2stl/test_enhance_heights.py::TestReduceBuildingsKeepsLandmarks`.
 
 ### 2026-10-14 — A "height" landmark override rescales the OSM building to a known top height
 - **Decision:** override kind `"height"` (`{"kind": "height", "height_m", "source"?}`,

@@ -45,7 +45,7 @@ rationale: [composite-dem-design.md](../reference/composite-dem-design.md). Rela
   side factor to 2.5 (Norway-specific; a cell budget bounds any box).
 - **Supersedes / superseded by:** amends the shared-grid entry below (its 2 x dim cap).
 - **Source:** issues.md "Edit map: changing the projection changed nothing visible"; tests in
-  `tests/test_shared_grid_carve.py`, `tests/test_water_mask_sea.py`.
+  `tests/test_geo2stl/test_shared_grid_carve.py`, `tests/test_geo2stl/test_water_mask_sea.py`.
 
 ### 2026-10-14 — The base DEM and the river carve are computed once per box on a shared grid, not per projection
 - **Decision:** the composite and the rivers preview read a built-in base DEM once onto
@@ -69,7 +69,7 @@ rationale: [composite-dem-design.md](../reference/composite-dem-design.md). Rela
   ~8 s).
 - **Supersedes / superseded by:** —
 - **Source:** issues.md "Edit map: changing the projection changed nothing visible"; tests in
-  `tests/test_shared_grid_carve.py`.
+  `tests/test_geo2stl/test_shared_grid_carve.py`.
 
 ### 2026-09-06 — Both engines keep compositing and the export falls back to the browser's values
 - **Decision:** the browser keeps the live preview; the server composites at Apply and Export. An

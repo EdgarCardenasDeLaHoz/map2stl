@@ -1,7 +1,7 @@
 // Geometry: the camera maths shared with the tests (the pinhole-math block), metre offsets, the pair-name lookup.
 import { st } from "./state.js";
 // <pinhole-math>
-// Camera maths shared by the page and tests/test_photo_label_register.py (run under node).
+// Camera maths shared by the page and tests/test_photo_label/test_photo_label_register.py (run under node).
 // pinholeProject == skyline.photo_view.PinholeCamera.project_ll; cesiumView/cesiumBasis map
 // a PinholeCamera onto Cesium's heading/pitch/roll/fov and back, so a render matches the photo's pixels.
 

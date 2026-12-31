@@ -31,7 +31,7 @@ import trimesh
 
 pytestmark = [pytest.mark.slow, pytest.mark.integration]
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 BASELINE = Path(__file__).with_name("reference_cities_baseline.json")
 LOG = REPO / "output" / "regression" / "reference_cities.jsonl"
 CITIES = {

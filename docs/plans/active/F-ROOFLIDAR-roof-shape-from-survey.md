@@ -103,7 +103,7 @@ plan differs on each count, and is gated on a measurement before it ships:
 - `city2stl/roof_cache.py` (`VERSION` bump; survey provider + raster year in the key, or a separate
   table for survey rows)
 - `tools/eval/eval_roof_survey.py` (new): grouped-fold scoring on the labelled sets
-- Tests: `tests/test_roof_survey.py`, `tests/test_roof_shapes_server.py`
+- Tests: `tests/test_roof_survey.py`, `tests/test_server/test_roof_shapes_server.py`
 - Docs: `docs/reference/roof-shape-model.md` (survey section), `docs/INDEX.md`, decision entry in
   `docs/decisions/roofs-landmarks.md`
 

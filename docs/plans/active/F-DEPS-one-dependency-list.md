@@ -19,8 +19,8 @@ and how `setup-venv.ps1` and CI install them.
   pair, `cache-dependency-path: map2stl/requirements*.txt`). Also named in
   `.claude/hooks/session-start.sh`, `.githooks/pre-push` (comment), `readme.md`,
   `docs/issues.md`, `docs/reference/roof-shape-model.md`,
-  `docs/plans/active/F-DESKTOP-standalone-app.md`, and `tests/test_segformer_load.py`,
-  `tests/test_photo_label_screen.py`, `tests/test_height/test_infill.py` (skip messages).
+  `docs/plans/active/F-DESKTOP-standalone-app.md`, and `tests/test_skyline/test_segformer_load.py`,
+  `tests/test_photo_label/test_photo_label_screen.py`, `tests/test_city2stl/test_height/test_infill.py` (skip messages).
   F-SKYLINEPKG leaves the editable reinstall to the user on each PC; once this plan lands, that reinstall is `pip install -c requirements.txt -e ../numpy2stl -e ".[dev,ee,lidar,docs]"` (step 4). F-UXREVIEW phase 0 gets axe-core from npm (`package.json` devDependency), so it needs no Python dependency here.
 - **numpy2stl** (sibling repo, `src/` layout) has its own `pyproject.toml`: core `numpy`,
   `shapely`, `scipy`, `triangle`; extras `tools`, `boolean` (pymeshlab, manifold3d), `geo`
