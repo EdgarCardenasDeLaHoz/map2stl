@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import geo2stl.cache as _gc
+from app.server import settings as _settings
 from app.server.core.dem.dem_store import DemGone
 from app.server.core.storage.cache import prune_all_caches
 from app.server.routers.auth import router as _auth_router
@@ -50,7 +51,7 @@ from geo2stl.perf import perf_step
 # importing the app in tests neither writes server.log nor holds it open.
 log_file = str(Path(__file__).parent.parent.parent / "server.log")
 _log_handlers: list[logging.Handler] = [logging.StreamHandler()]  # console
-if os.environ.get("MAP2STL_TEST_MODE", "0") != "1":
+if not _settings.current().test_mode:
     _log_handlers.append(RotatingFileHandler(
         log_file, maxBytes=5*1024*1024, backupCount=3))  # file with rotation
 logging.basicConfig(
@@ -72,7 +73,7 @@ def _remove_old_dem_spill_dir() -> None:
     Handles now live in the ``dem_handle`` cache namespace; the old folder is dead
     weight. Like every startup deletion it runs only with ``MAP2STL_CACHE_PRUNE`` set.
     """
-    if os.environ.get("MAP2STL_CACHE_PRUNE", "").strip() in ("", "0"):
+    if (_settings.current().cache_prune or "").strip() in ("", "0"):
         return
     import shutil
 
@@ -89,10 +90,10 @@ async def _lifespan(app):
     loop = asyncio.get_running_loop()
     # Cache maintenance
     def _startup_cache_maintenance():
-        if os.environ.get("MAP2STL_NO_CACHE_MAINTENANCE", "").strip() not in ("", "0"):
+        if (_settings.current().no_cache_maintenance or "").strip() not in ("", "0"):
             logger.info("Startup cache maintenance skipped (MAP2STL_NO_CACHE_MAINTENANCE)")
             return
-        if os.environ.get("MAP2STL_CACHE_PRUNE", "").strip().lower() not in ("1", "true"):
+        if (_settings.current().cache_prune or "").strip().lower() not in ("1", "true"):
             logger.info("Startup cache prune skipped (set MAP2STL_CACHE_PRUNE=1 to enable)")
         else:
             logger.info("Startup cache prune enabled (MAP2STL_CACHE_PRUNE)")

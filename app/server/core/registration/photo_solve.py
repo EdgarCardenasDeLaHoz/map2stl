@@ -18,11 +18,11 @@ from __future__ import annotations
 import datetime
 import json
 import math
-import os
 import re
 import threading
 from pathlib import Path
 
+from app.server import settings as _settings
 from geo2stl import net
 from photo_label import footprints as _footprints
 from photo_label import paths as _paths
@@ -47,11 +47,11 @@ class UnknownRegion(LookupError):
 
 
 def annotations_dir() -> Path:
-    return Path(os.environ.get("MAP2STL_PHOTO_ANNOTATIONS_DIR") or _paths.ANNOTATIONS)
+    return _settings.current().library.photo_annotations_dir or Path(_paths.ANNOTATIONS)
 
 
 def regions_file() -> Path:
-    return Path(os.environ.get("MAP2STL_PHOTO_REGIONS_FILE") or _paths.REGIONS_FILE)
+    return _settings.current().photo_regions_file or Path(_paths.REGIONS_FILE)
 
 
 def regions():

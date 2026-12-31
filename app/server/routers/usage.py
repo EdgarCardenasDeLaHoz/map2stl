@@ -18,7 +18,6 @@ endpoint into a no-op.
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 from datetime import datetime
@@ -26,6 +25,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app.server import settings as _settings
 from geo2stl import google_usage, net
 
 router = APIRouter()
@@ -37,12 +37,12 @@ _lock = threading.Lock()
 
 
 def usage_dir() -> Path:
-    env = os.environ.get("MAP2STL_USAGE_DIR")
+    env = _settings.current().usage_dir
     return Path(env) if env else Path(__file__).resolve().parents[3] / "output" / "usage"
 
 
 def enabled() -> bool:
-    return os.environ.get("MAP2STL_USAGE_LOG", "1").strip().lower() not in ("0", "false", "off", "no")
+    return _settings.current().usage_log
 
 
 def _scrub(ev: dict) -> dict:

@@ -30,6 +30,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from app.server import settings as _settings
+
 #: Ender-3 V3 SE build volume (X, Y, Z in mm); the real value is read from the definition.
 BED_MM = (220.0, 220.0, 250.0)
 PLA_G_PER_CM3 = 1.24
@@ -100,7 +102,7 @@ class SlicerError(RuntimeError):
 
 
 def _candidate_dirs() -> list[Path]:
-    env = os.environ.get("MAP2STL_CURA_DIR")
+    env = _settings.current().cura_dir
     if env:
         return [Path(env)]
     found: list[Path] = []
