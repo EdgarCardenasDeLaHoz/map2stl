@@ -87,13 +87,15 @@ def test_no_cross_package_private_imports():
 
 
 HEAVY = ("torch", "osmnx", "ee", "geopandas", "sklearn", "matplotlib")
-SERVER_IMPORT_LIMIT_S = 20.0
+SERVER_IMPORT_LIMIT_S = 12.0  # CPU seconds; ~4.5 s measured 2026-12-31
 
 _PROBE = (
     "import json, sys, time\n"
-    "t = time.perf_counter()\n"
+    # CPU time, not wall time: on a loaded machine (a parallel suite, the pre-push run beside
+    # other jobs) the wall clock doubled and failed this guard though the import was unchanged.
+    "t = time.process_time()\n"
     "import app.server.server\n"
-    "dt = time.perf_counter() - t\n"
+    "dt = time.process_time() - t\n"
     f"heavy = {HEAVY!r}\n"
     "found = sorted(h for h in heavy if any(m == h or m.startswith(h + '.') for m in sys.modules))\n"
     "print(json.dumps({'seconds': dt, 'heavy': found}))\n"
