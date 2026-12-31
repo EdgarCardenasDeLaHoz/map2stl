@@ -27,7 +27,7 @@ def _kill_tree(proc) -> None:
         for child in parent.children(recursive=True):
             child.kill()
         parent.kill()
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception:  # noqa: BLE001 reason: best-effort process-tree kill during shutdown
         pass
 
 
@@ -103,7 +103,7 @@ class _LifecycleMixin:
             try:
                 requests.get(f"{self._base}/api/regions", timeout=1)
                 return True
-            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception:  # noqa: BLE001 reason: readiness poll; any failure means not ready yet
                 time.sleep(0.5)
         return False
 

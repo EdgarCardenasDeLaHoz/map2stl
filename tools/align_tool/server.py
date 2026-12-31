@@ -83,7 +83,7 @@ class AlignHandler(SimpleHTTPRequestHandler):
                 raise ValueError(f"request body too large ({length} bytes)")
             body = json.loads(self.rfile.read(length) or b"{}")
             self._json(200, route(body))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             traceback.print_exc()
             self._json(500, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
 

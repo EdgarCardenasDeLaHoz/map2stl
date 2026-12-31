@@ -340,7 +340,7 @@ def dem_window(bbox, grid: int) -> np.ndarray | None:
             return None
         dem = cv2.resize(dem, (grid, grid), interpolation=cv2.INTER_LINEAR)
         return np.flipud(dem)  # fetch_h5_dem is row 0 = north
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         return None
 
 

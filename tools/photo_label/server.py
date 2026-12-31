@@ -388,7 +388,7 @@ class LabelHandler(BaseHTTPRequestHandler):
             self._json(404, {"ok": False, "error": str(exc)})
         except Conflict as exc:
             self._json(409, {"ok": False, "error": str(exc)})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             tile = u.path.startswith("/tiles3d/")  # a tile traceback could carry the keyed URL
             if not tile:
                 traceback.print_exc()
@@ -439,7 +439,7 @@ class LabelHandler(BaseHTTPRequestHandler):
             self._json(400, {"ok": False, "error": f"missing field {exc}"})
         except (TypeError, ValueError) as exc:       # bad JSON, or a field of the wrong type / not a number
             self._json(400, {"ok": False, "error": f"bad request: {exc}"})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             traceback.print_exc()
             self._json(500, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
 

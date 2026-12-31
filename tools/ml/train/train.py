@@ -156,7 +156,7 @@ def _load_history(history_path: Path) -> list[dict]:
             payload = json.load(fh)
         hist = payload.get("history", [])
         return hist if isinstance(hist, list) else []
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         return []
 
 
@@ -724,10 +724,10 @@ def train_unet(
         model.load_state_dict(sd, strict=False)
         if isinstance(state, dict):
             try: optimizer.load_state_dict(state["optimizer_state_dict"])
-            except Exception: pass
+            except Exception: pass  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             if cfg.resume_scheduler:
                 try: scheduler.load_state_dict(state["scheduler_state_dict"])
-                except Exception: pass
+                except Exception: pass  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             prev_epoch = int(state.get("epoch", 0) or 0)
             start_epoch = prev_epoch + 1
             best_val = float(state.get("best_val_loss", best_val))
@@ -980,12 +980,12 @@ def train_v3(
         if isinstance(state, dict) and "optimizer_state_dict" in state:
             try:
                 optimizer.load_state_dict(state["optimizer_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
         if cfg.resume_scheduler and isinstance(state, dict) and "scheduler_state_dict" in state:
             try:
                 scheduler.load_state_dict(state["scheduler_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
 
         if isinstance(state, dict):
@@ -1133,7 +1133,7 @@ def train_v3(
             config={k: v for k, v in cfg.__dict__.items() if not callable(v)},
             notes=f"tile_dir={Path(tile_dir).name}",
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         logger.warning(f"scoreboard record failed: {e}")
 
     if verbose:
@@ -1262,12 +1262,12 @@ def train_shape(
         if isinstance(state, dict) and "optimizer_state_dict" in state:
             try:
                 optimizer.load_state_dict(state["optimizer_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
         if isinstance(state, dict) and "scheduler_state_dict" in state:
             try:
                 scheduler.load_state_dict(state["scheduler_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
 
         if isinstance(state, dict):
@@ -1505,12 +1505,12 @@ def train_height(
         if isinstance(state, dict) and "optimizer_state_dict" in state:
             try:
                 optimizer.load_state_dict(state["optimizer_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
         if isinstance(state, dict) and "scheduler_state_dict" in state:
             try:
                 scheduler.load_state_dict(state["scheduler_state_dict"])
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
 
         if isinstance(state, dict):

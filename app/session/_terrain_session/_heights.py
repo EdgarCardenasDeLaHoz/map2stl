@@ -93,6 +93,7 @@ class _HeightsMixin:
         }
 
         results: list[HeightResult] = []
+        failures: list[str] = []
         for name in providers:
             factory = _registry.get(name)
             if factory is None:
@@ -113,8 +114,9 @@ class _HeightsMixin:
                 pct = 100 * n_valid / total if total else 0
                 logger.info(f"✓ {n_valid}/{total} pixels ({pct:.0f}%)")
                 results.append(hr)
-            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as exc:  # noqa: BLE001 reason: one failing provider is skipped; if every provider fails below, the failures are raised
                 logger.warning(f"⚠️ {exc}")
+                failures.append(f"{name}: {exc}")
 
         if results:
             merged = merge_height_rasters(results, target_shape=dim)
@@ -124,6 +126,8 @@ class _HeightsMixin:
             logger.info(f"✓ Merged building heights: {n_valid}/{total} pixels "
                         f"({pct:.0f}%) from {len(results)} source(s)")
             self.building_heights = merged
+        elif failures:
+            raise RuntimeError("every building height provider failed: " + "; ".join(failures))
         else:
             logger.warning("⚠️  No building height data available")
             self.building_heights = None

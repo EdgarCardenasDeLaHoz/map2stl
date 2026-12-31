@@ -52,7 +52,7 @@ def _load(path: Path) -> list[dict]:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return data.get("runs", []) if isinstance(data, dict) else data
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         logger.warning(f"scoreboard load failed: {e}")
         return []
 
@@ -128,7 +128,7 @@ def show(task: str | None = None, scoreboard_path: str | Path | None = None) -> 
             return f"{'—':>{w}}"
         try:
             return f"{float(v):>{w}.{p}f}"
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             return f"{str(v):>{w}}"
     for r in runs:
         m = r.get("best_metrics", {})

@@ -402,7 +402,7 @@ class _FetchMixin:
             if r.status_code == 422:
                 try:
                     error_msg = r.json().get("error", r.text)
-                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+                except Exception:  # noqa: BLE001 reason: a non-JSON error body gets the fixed message
                     error_msg = "Bounding box too large"
                 logger.warning(f"⚠️  {error_msg}")
                 logger.info("   💡 Use a smaller region (≤10 km diagonal for best results)")
@@ -411,7 +411,7 @@ class _FetchMixin:
             elif r.status_code == 400:
                 try:
                     error_msg = r.json().get("error", r.text)
-                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+                except Exception:  # noqa: BLE001 reason: a non-JSON error body is reported as text
                     error_msg = r.text
                 logger.warning(f"⚠️  Invalid request: {error_msg}")
                 self.city_data = None
@@ -488,14 +488,9 @@ class _FetchMixin:
         }
 
         t0 = _time.perf_counter()
-        try:
-            resp = self._api_request(
-                "get", "/api/terrain/hydrology", params=params, timeout=600)
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
-            dt = _time.perf_counter() - t0
-            logger.warning(f"  Hydrology API request failed after {dt:.1f}s: {e}")
-            self.hydrology = None
-            return self
+        # A failed request raises: setting hydrology to None here read as "no rivers".
+        resp = self._api_request(
+            "get", "/api/terrain/hydrology", params=params, timeout=600)
         dt_api = _time.perf_counter() - t0
         logger.info(f"  API response in {dt_api:.1f}s")
 

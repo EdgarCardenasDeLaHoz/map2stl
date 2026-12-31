@@ -380,7 +380,7 @@ def main():
             config=vars(args),
             notes=f"tile_dir={tiles.name}; norm={HEIGHT_NORM_M}m; n_params={n_params}",
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         print(f"(scoreboard record failed: {e})")
 
 

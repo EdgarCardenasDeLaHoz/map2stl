@@ -529,7 +529,7 @@ def main(only: list[str] | None = None):
                           f"retrying", flush=True)
                     locate.tune_osmnx(force=True)
                     time.sleep(REGISTER_RETRY_S)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             traceback.print_exc()
             print(f"{name}: FAILED: {exc}", flush=True)
             continue
@@ -585,7 +585,7 @@ def main(only: list[str] | None = None):
                 if not water["missing"]:
                     break
                 print(f"{name}: osm water layers missing: {water['missing']}", flush=True)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 print(f"{name}: direct water fetch failed ({exc})", flush=True)
             # A missing coastline selector is not a thin result, it is a hole: for a
             # coastal plate the sea is most of the mask, and the fraction check below
@@ -600,7 +600,7 @@ def main(only: list[str] | None = None):
             try:
                 sem = get_osm_semantic_masks(rep.osm_bbox, resolution=RESOLUTION)
                 osm_water = (np.asarray(sem["water"], dtype=bool) * 255).astype(np.uint8)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 print(f"{name}: fallback water mask failed ({exc})", flush=True)
         frac = float((osm_water > 0).mean())
         if frac < 0.005:
@@ -627,12 +627,12 @@ def main(only: list[str] | None = None):
             try:
                 stl_water = plate_river_mask(water_stl, stl, stl_hm.shape[:2])
                 print(f"{name}: plate river covers {float((stl_water > 0).mean()):.3f}", flush=True)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 print(f"{name}: plate river mask failed ({exc})", flush=True)
 
         try:
             sat = fetch_sat(rep.osm_bbox, osm_buildings.shape[:2])
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             print(f"{name}: satellite fetch failed ({exc}); using black image", flush=True)
             sat = np.zeros((*osm_buildings.shape[:2], 3), dtype=np.uint8)
 
@@ -762,7 +762,7 @@ def main(only: list[str] | None = None):
                 (np.asarray(osm_water) > 127).astype(np.float32),
                 gscale, refine_guess.span_is_measured(meta),
                 cell_size_m=float(rep.cell_size_m))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             print(f"{name}: refinement failed ({exc}); keeping the geometric placement",
                   flush=True)
             fit = None
@@ -841,7 +841,7 @@ def main(only: list[str] | None = None):
         # converged, so cleaning the mask changes what it scores, not where it sits.
         try:
             drop = semantic_exclusion(rep.osm_bbox, guess["matrix"], stl_raw.shape)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             print(f"{name}: semantic exclusion failed ({exc}); keeping the raw mask",
                   flush=True)
             drop = None
@@ -913,7 +913,7 @@ def main(only: list[str] | None = None):
         try:
             prev = json.loads(js_path.read_text().split("=", 1)[1].rstrip().rstrip(";"))
             merged = {**prev, **all_data}
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             print(f"could not merge existing align_data.js ({exc}); writing subset only", flush=True)
 
     js = "window.ALIGN_DATA = " + json.dumps(merged) + ";\n"

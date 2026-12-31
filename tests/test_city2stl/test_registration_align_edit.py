@@ -287,6 +287,22 @@ def test_refetch_returns_the_new_window_and_three_images(env, fakes):
     assert fakes["calls"][2][2] == 64
 
 
+def test_refetch_names_the_layers_that_failed(env, fakes, monkeypatch):
+    import city2stl.osm_raster as osm_raster
+    import geo2stl.sat2stl as sat2stl
+    _write_pack(env["data"])
+    ok = ae.api_refetch({"slug": SLUG, "matrix": IDENTITY, "resolution": 32})
+    assert ok["unavailable"] == []
+
+    def boom(*a, **k):
+        raise RuntimeError("down")
+    monkeypatch.setattr(osm_raster, "get_osm_semantic_masks", boom)
+    monkeypatch.setattr(sat2stl, "fetch_satellite_tiles", boom)
+    r = ae.api_refetch({"slug": SLUG, "matrix": IDENTITY, "resolution": 32})
+    assert r["ok"] and r["unavailable"] == ["osm_water", "sat"]
+    assert not _decode_uri(r["images"]["osm_water"]).any()      # the blank stand-in
+
+
 def test_refetch_center_override_moves_the_window(env, fakes):
     _write_pack(env["data"])
     r = ae.api_refetch({"slug": SLUG, "matrix": IDENTITY, "resolution": 32,

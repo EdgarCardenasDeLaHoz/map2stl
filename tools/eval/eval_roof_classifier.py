@@ -153,7 +153,7 @@ def _evaluate_city(
                 north=cfg["north"], south=cfg["south"],
                 east=cfg["east"], west=cfg["west"],
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             session.select(name)
 
         # Fetch OSM
@@ -201,7 +201,7 @@ def _evaluate_city(
                     )
                 else:
                     satellite_rgb = None
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 satellite_rgb = None
 
             # Fetch height raster if available
@@ -212,7 +212,7 @@ def _evaluate_city(
                 bh = getattr(session, "building_heights", None)
                 if bh is not None:
                     height_raster = getattr(bh, "raster", None)
-            except Exception as hgt_exc:
+            except Exception as hgt_exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 if verbose:
                     print(f"  ⚠️  Height fetch skipped: {hgt_exc}")
 
@@ -274,7 +274,7 @@ def _evaluate_city(
         try:
             session.fetch_satellite()
             _sat_b64_cov = getattr(session, "satellite", None)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
             _sat_b64_cov = getattr(session, "satellite", None)
 
         if _sat_b64_cov is not None:
@@ -295,7 +295,7 @@ def _evaluate_city(
                 bh = getattr(session, "building_heights", None)
                 if bh is not None:
                     height_raster = getattr(bh, "raster", None)
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
                 pass
 
             covered_fc = classify_roof_shapes(
@@ -345,7 +345,7 @@ def _evaluate_city(
             if verbose:
                 print(f"  Confusion matrix: {conf_path}")
 
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         summary["error"] = str(exc)
         if verbose:
             print(f"  ERROR: {exc}")

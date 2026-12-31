@@ -1220,7 +1220,7 @@ def main():
             config=vars(args),
             notes=f"grow/prune {args.cycles} cycles; final={channels}",
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         print(f"(scoreboard record failed: {e})")
 
 

@@ -185,7 +185,7 @@ def _render_examples(
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: script boundary; the failure is printed or recorded and the run continues
         print(f"  (matplotlib not available â€” skipping render: {e})")
         return []
 

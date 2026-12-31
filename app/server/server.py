@@ -102,7 +102,7 @@ async def _lifespan(app):
                 counts = prune_all_caches()
                 if any(v > 0 for v in counts.values()):
                     logger.info(f"Startup cache prune: {counts}")
-            except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as e:  # noqa: BLE001 reason: startup maintenance is best effort and never blocks the server; logged
                 logger.warning(
                     f"Startup cache maintenance failed (non-fatal): {e}")
         try:
@@ -110,7 +110,7 @@ async def _lifespan(app):
                 log_onedrive_problems,  # lazy: optional app.server.core.onedrive_check
             )
             log_onedrive_problems(Path(__file__).resolve().parents[2])
-        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as e:  # noqa: BLE001 reason: the OneDrive check is advisory and never blocks the server; logged
             logger.warning(f"Startup OneDrive check failed (non-fatal): {e}")
     loop.run_in_executor(None, _startup_cache_maintenance)
     yield  # server runs here
