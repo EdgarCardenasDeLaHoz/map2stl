@@ -27,6 +27,25 @@ os.environ["MAP2STL_TEST_MODE"] = "1"
 os.environ["MAP2STL_SKIP_RESOURCE_WAIT"] = "1"
 
 
+@pytest.fixture()
+def settings_override():
+    """Force settings fields for the test, in both registries (F-CONFIG step 3).
+
+    ``settings_override(offline=True, usage_log=False)``: library fields go to
+    ``geo2stl.settings.override``, app fields to ``app.server.settings.override``; each call
+    is undone at teardown. Import-time constants (``CACHE_ROOT``, ``DB_PATH``) do not move,
+    and subprocess workers see ``os.environ``, not this override.
+    """
+    import contextlib
+
+    from app.server import settings as app_settings
+
+    with contextlib.ExitStack() as stack:
+        def apply(**fields):
+            stack.enter_context(app_settings.override(**fields))
+        yield apply
+
+
 def _seed_db(db_path: Path) -> None:
     """Initialise a fresh SQLite DB and insert the pre-existing TestRegion."""
     import app.server.core.storage.db as db_module
