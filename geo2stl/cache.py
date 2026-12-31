@@ -265,7 +265,7 @@ def write_array_cache(namespace: str, key: str,
         atomic_write(json_path, lambda f: f.write(json.dumps(meta).encode()))
         logger.debug(f"Array cache written: {namespace}/{key} "
                      f"({npz_path.stat().st_size // 1024} KB)")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"write_array_cache failed ({namespace}/{key}): {e}")
         # Clean up partial writes
         for p in (npz_path, json_path):
@@ -304,7 +304,7 @@ def read_array_cache(namespace: str, key: str) -> tuple[dict[str, np.ndarray], d
             arrays = {k: loaded[k] for k in loaded.files}
         logger.debug(f"Array cache hit: {namespace}/{key}")
         return arrays, meta
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"read_array_cache failed ({namespace}/{key}): {e}")
         return None
 
@@ -337,7 +337,7 @@ def write_osm_cache(key: str, data: dict, params: dict | None = None) -> None:
             f"OSM cache written: {key} ({len(compressed) // 1024} KB gz)")
         if params is not None:
             write_osm_cache_params(key, params)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"write_osm_cache failed ({key}): {e}")
         try:
             path.unlink(missing_ok=True)
@@ -391,7 +391,7 @@ def read_osm_cache(key: str, allow_stale: bool = False) -> dict | None:
         data = json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
         logger.debug(f"OSM cache hit: {key}")
         return data
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"read_osm_cache failed ({key}): {e}")
         return None
 
@@ -412,7 +412,7 @@ def write_json_cache(namespace: str, key: str, data: Any) -> None:
     try:
         blob = gzip.compress(json.dumps(data).encode("utf-8"), compresslevel=6)
         atomic_write(path, lambda f: f.write(blob))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"write_json_cache failed ({namespace}/{key}): {e}")
 
 
@@ -425,6 +425,6 @@ def read_json_cache(namespace: str, key: str) -> Any | None:
         if _is_stale(path.stat().st_mtime, namespace):
             return None
         return json.loads(gzip.decompress(path.read_bytes()).decode("utf-8"))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"read_json_cache failed ({namespace}/{key}): {e}")
         return None

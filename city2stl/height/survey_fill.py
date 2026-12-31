@@ -302,7 +302,7 @@ def _default_polygons(features: list[dict]) -> dict[int, object]:
             g = shape(geom)
             if kind.endswith("LineString"):
                 g = g.buffer(LINE_HALF_WIDTH_M / _M_PER_DEG)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             continue
         if not g.is_empty:
             out[i] = g
@@ -320,7 +320,7 @@ def _has_parts(features: list[dict], rows: dict[int, object]) -> set[int]:
         if _t(f.get("properties") or {}, "building:part") not in ("", "no", "none"):
             try:
                 g = shape(f.get("geometry") or {})
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 continue
             if not g.is_empty and g.geom_type in ("Polygon", "MultiPolygon"):
                 parts.append(g)
@@ -336,7 +336,7 @@ def _has_parts(features: list[dict], rows: dict[int, object]) -> set[int]:
                 if g.intersection(parts[j]).area > 0:
                     out.add(i)
                     break
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 continue
     return out
 
@@ -433,7 +433,7 @@ def fill_layer_heights(layers: dict, bbox, *,
 
     try:
         got = fetch(src.primary, bbox, res)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Survey height fill: %s failed: %s", src.primary, exc)
         stats["error"] = f"{src.primary}: {exc}"
         return layers, stats
@@ -464,7 +464,7 @@ def fill_layer_heights(layers: dict, bbox, *,
     if rest and fb is not None and fb.covers(bbox):
         try:
             got_fb = fetch(src.fallback, bbox, res)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("Survey height fill: fallback %s failed: %s", src.fallback, exc)
             stats["error"] = f"{src.fallback}: {exc}"
             got_fb = None

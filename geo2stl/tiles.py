@@ -140,7 +140,7 @@ def _stitch_tiles(target_bbox):
 
         try:
             image_array = io.imread(filename)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning(f"Failed to open {filename}: {exc}")
             continue
 

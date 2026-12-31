@@ -458,7 +458,7 @@ def record_verdict(slug: str, out: dict, data_dir: Path | None = None) -> None:
         return
     try:
         bundle = json.loads(js_path.read_text().split("=", 1)[1].rstrip().rstrip(";"))
-    except Exception as exc:                       # a half-written bundle is not worth losing
+    except Exception as exc:                       # a half-written bundle is not worth losing  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("could not read align_data.js to record the verdict (%s)", exc)
         return
     entry = bundle.get(slug)

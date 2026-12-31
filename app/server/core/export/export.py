@@ -519,7 +519,7 @@ def _apply_label_engraving(im: np.ndarray, label_text: str, base_height: float) 
         draw = ImageDraw.Draw(label_img)
         try:
             font = ImageFont.truetype("arial.ttf", size=font_size)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             font = ImageFont.load_default()
         strip_start = int(h_arr * 0.92)
         draw.text((4, strip_start), label_text[:40], fill=255, font=font)
@@ -527,7 +527,7 @@ def _apply_label_engraving(im: np.ndarray, label_text: str, base_height: float) 
         engrave_depth = min(1.5, base_height * 0.3)
         im = np.maximum(im - label_mask * engrave_depth, 0.1)
         logger.info(f"Label engraved: '{label_text}' depth={engrave_depth:.2f}mm")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"Label engraving failed (non-fatal): {e}")
     return im
 
@@ -568,7 +568,7 @@ def _apply_contour_lines(
             im = np.where(index_band, im + index_depth,
                           np.where(on_contour, im + depth, im))
         logger.info(f"Contours: interval={contour_interval}m ({interval_mm:.2f}mm), style={contour_style}")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"Contour generation failed (non-fatal): {e}")
     return im
 

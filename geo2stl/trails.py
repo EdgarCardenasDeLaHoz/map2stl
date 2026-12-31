@@ -217,7 +217,7 @@ def rasterize_trails(
     for feature in geojson.get("features", []):
         try:
             geom = shape(feature["geometry"])
-        except Exception as e:  # malformed geometry in a 20k-feature response
+        except Exception as e:  # malformed geometry in a 20k-feature response  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.debug(f"Skipping trail feature: {e}")
             continue
         if geom.is_empty:
@@ -254,7 +254,7 @@ def rasterize_trails(
         try:
             return burn_polygons(items, (dim, dim), bounds=bounds, values=value,
                                  mode="set", dtype=np.float32)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.error(f"Trail rasterization failed: {e}")
             return np.zeros((dim, dim), dtype=np.float32)
 
@@ -294,7 +294,7 @@ def _burn_difficulty(items, dim: int, bounds) -> np.ndarray:
     try:
         return burn_polygons([geom for _, geom in items], (dim, dim), bounds=bounds,
                              values=[cls for cls, _ in items], mode="max", dtype=np.uint8)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Trail difficulty rasterization failed: {e}")
         return np.zeros((dim, dim), dtype=np.uint8)
 
@@ -448,7 +448,7 @@ class OsmTrailsLayer(TrailsLayerBase):
         """
         try:
             from osmnx._errors import InsufficientResponseError
-        except Exception:  # pragma: no cover - osmnx layout change
+        except Exception:  # pragma: no cover - osmnx layout change  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             InsufficientResponseError = ()
 
         try:
@@ -456,7 +456,7 @@ class OsmTrailsLayer(TrailsLayerBase):
         except InsufficientResponseError as e:
             logger.info(f"OSM {label} trails: none in region ({e})")
             return _empty_fc(), None
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning(f"OSM {label} trails: request failed ({e})")
             return _empty_fc(), f"{label}: {e}"
         return _line_features(gdf, keep_cols), None
@@ -499,7 +499,7 @@ class UsfsTrailsLayer(TrailsLayerBase):
             resp = net.get(USFS_TRAILS_URL, params=params, timeout=60)
             resp.raise_for_status()
             data = resp.json()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.info(f"USFS trails unavailable: {e}")
             return {"hiking": _empty_fc()}
 
@@ -568,7 +568,7 @@ class TrailsService:
                 logger.warning(f"Trails provider {provider.name} unreachable: {e}")
                 upstream_errors.append(f"{provider.name}: {e}")
                 continue
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.warning(f"Trails provider {provider.name} failed: {e}")
                 upstream_errors.append(f"{provider.name}: {e}")
                 continue

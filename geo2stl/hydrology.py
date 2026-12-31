@@ -96,7 +96,7 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
                     f"Fetched {len(gdf)} river features from Natural Earth")
                 return geojson
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Natural Earth rivers fetch failed: {e}")
         return None
 
@@ -193,7 +193,7 @@ def rasterize_rivers_with_buffering(
             if geom.geom_type in ('LineString', 'MultiLineString'):
                 # Buffer to ensure minimum width
                 shapes.append(geom.buffer(min_buffer_deg))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.debug(f"Skipping river feature: {e}")
             continue
 
@@ -209,7 +209,7 @@ def rasterize_rivers_with_buffering(
         logger.info(
             f"Rasterized {len(shapes)} river features to {dim}x{dim} grid")
         return river_grid
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Rasterization failed: {e}")
         return np.zeros((dim, dim), dtype=np.float32)
 
@@ -436,11 +436,11 @@ def _parquet_is_valid(pq: Path) -> bool:
             logger.debug("HydroRIVERS parquet valid: %s (%.1f MB, %d rows)",
                          pq.name, pq.stat().st_size / 1e6, meta.num_rows)
             return True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("HydroRIVERS parquet invalid (%s): %s", pq.name, exc)
     try:
         pq.unlink(missing_ok=True)
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         pass
     return False
 
@@ -532,7 +532,7 @@ def _download_zip(region: str, dest: Path) -> bool:
                 if chunk:
                     fh.write(chunk)
         return dest.stat().st_size > 0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("HydroRIVERS download failed for region '%s': %s", region, e)
         return False
 
@@ -593,7 +593,7 @@ def _ensure_region_parquet(region: str, tier: str = "full") -> Path | None:
                 _write_v2(o3, _region_parquet_path(region, "o3"))
                 _write_v2(_merge_reaches(o3), _region_parquet_path(region, "merged"))
             return want if _parquet_is_valid(want) else None
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.error("HydroRIVERS '%s': parquet build failed: %s", region, e)
             return None
 
@@ -636,7 +636,7 @@ def _read_region_parquets(regions, west, south, east, north, tier, _time):
                 gdfs.append(gdf)
                 logger.info("  %s: %d features (%s parquet bbox read, %.2fs, %.1f MB)",
                             region, len(gdf), tier, dt_read, pq.stat().st_size / 1e6)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.error(
                 "HydroRIVERS parquet read failed for '%s': %s", region, e)
             failed.append(region)
@@ -820,7 +820,7 @@ def rasterize_hydrorivers_orders(
     t_rast = _time.perf_counter()
     try:
         orders = _burn_orders(buffered, order_arr, wide, dim, (west, south, east, north))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("HydroRIVERS rasterize: %s", e)
         orders = np.zeros((dim, dim), dtype=np.uint8)
     dt_rast = _time.perf_counter() - t_rast
@@ -1019,7 +1019,7 @@ def water_surface_mask(north, south, east, west, shape,
         if esa is not None and esa.size:
             esa_water = ((esa == 80) | (esa == 0)).astype(np.uint8)
             masks.append(_cv2.resize(esa_water, (w, h), interpolation=_cv2.INTER_NEAREST) > 0)
-    except Exception as exc:   # Earth Engine missing / not authenticated / offline
+    except Exception as exc:   # Earth Engine missing / not authenticated / offline  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("water_surface_mask: ESA water unavailable (%s)", exc)
     try:
         from geo2stl.tiles import stitch_tiles_no_rasterio  # lazy: optional geo2stl
@@ -1028,7 +1028,7 @@ def water_surface_mask(north, south, east, west, shape,
         if elev is not None and np.size(elev):
             sea = ocean_mask(np.asarray(elev, dtype=np.float64)).astype(np.uint8)
             masks.append(_cv2.resize(sea, (w, h), interpolation=_cv2.INTER_NEAREST) > 0)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("water_surface_mask: local elevation store unavailable (%s)", exc)
     if not masks:
         return None

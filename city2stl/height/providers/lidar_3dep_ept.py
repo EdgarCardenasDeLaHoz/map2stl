@@ -53,7 +53,7 @@ def _deps():
         import pdal  # noqa: F401
         import py3dep  # noqa: F401
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return False
 
 
@@ -90,9 +90,9 @@ def _find_ept_url(N, S, E, W):
                     if name:
                         return (f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
                                 f"{name}/ept.json")
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 continue
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.debug("EPT resource lookup failed: %s", exc)
     return None
 
@@ -180,7 +180,7 @@ def get_ndsm(bbox, resolution: int = 512, cache: bool = True, ept_url: str | Non
         logger.info("nDSM ready: %d x %d, median building-ish height %.1f m",
                     resolution, resolution, float(np.nanmedian(ndsm[ndsm > 2])))
         return ndsm
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("nDSM build failed (%s); falling back to OSM heights.", exc)
         return None
 

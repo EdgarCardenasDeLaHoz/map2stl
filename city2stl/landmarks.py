@@ -161,7 +161,7 @@ def _shape(feature: dict):
     """The feature's shapely geometry, or None when missing / unreadable."""
     try:
         g = shapely.geometry.shape(feature["geometry"]) if feature.get("geometry") else None
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return None
     return g if g is not None and not g.is_empty else None
 

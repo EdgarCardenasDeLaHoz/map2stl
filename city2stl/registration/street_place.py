@@ -653,7 +653,7 @@ def _islands(bbox, grid):
         if lines:
             try:
                 geoms.extend(g for g in polygonize(linemerge(lines)) if not g.is_empty)
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 pass
     if not geoms:
         return np.zeros((grid, grid), np.float32)
@@ -693,7 +693,7 @@ def _terrain_tile(lat, lon):
     try:
         dem = geodem.fetch_opentopo_dem(n, s, e, w, "COP30", None, 512)
         source = "COP30"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("COP30 unavailable (%s: %s); using local SRTM",
                        type(exc).__name__, str(exc)[:120])
         dem = geodem.fetch_h5_dem(n, s, e, w, h5_file=_paths.H5_ROOT / "strm_data.h5")
@@ -917,7 +917,7 @@ def _channels(plate, bbox, n, cell, buildings, water, channels, notes, parks=Non
             if dem_relief >= TERRAIN_MIN_RELIEF_M:
                 used.append(Channel("terrain", plate.ground, dem, cell, (TERRAIN_BLOCK_M,),
                                     TERRAIN_WEIGHT))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             notes["terrain"] = f"{type(exc).__name__}: {exc}"
     return used, dem_relief
 
@@ -927,7 +927,7 @@ def _parks_or_none(bbox, n, notes):
     they are not needed to find it."""
     try:
         return map_parks(bbox, n)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         notes["parks"] = f"{type(exc).__name__}: {exc}"
         return None
 
@@ -964,7 +964,7 @@ def place_plate(plate, hide_pose_m=0.0, channels=("buildings", "water", "terrain
             try:
                 big_water = map_water_bridges(big_bbox, big_n)
                 extra.append(("water", plate.water, big_water, (2 * WATER_BLOCK_M,), WATER_WEIGHT))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 notes["water"] = f"{type(exc).__name__}: {exc}"
         if "terrain" in channels:
             try:
@@ -973,7 +973,7 @@ def place_plate(plate, hide_pose_m=0.0, channels=("buildings", "water", "terrain
                 if q[1] - q[0] >= TERRAIN_MIN_RELIEF_M:
                     extra.append(("terrain", plate.ground, wide, (2 * TERRAIN_BLOCK_M,),
                                   TERRAIN_WEIGHT))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 notes["terrain_wide"] = f"{type(exc).__name__}: {exc}"
         cands = density_search(plate, big, cell, big_n, plate.rot_deg, reach, extra)
 
@@ -1036,7 +1036,7 @@ def place_plate(plate, hide_pose_m=0.0, channels=("buildings", "water", "terrain
         if "water" in channels and plate.water is not None:
             try:
                 water = map_water_bridges(bbox, n)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 notes["water"] = f"{type(exc).__name__}: {exc}"
         parks = _parks_or_none(bbox, n, notes)
         used, dem_relief = _channels(plate, bbox, n, cell, buildings, water, channels, notes,
@@ -1083,7 +1083,7 @@ def _safe(args):
     slug, hide, chans = args
     try:
         return place(slug, hide, chans)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         import traceback
         return {"slug": slug, "error": f"{type(exc).__name__}: {exc}",
                 "trace": traceback.format_exc()}

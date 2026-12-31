@@ -179,7 +179,7 @@ async def list_regions():
             ).fetchall()
         regions = [_row_to_region(r) for r in rows]
         return {"regions": regions}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error reading regions: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -193,7 +193,7 @@ async def printed_regions():
             names = [r[0] for r in conn.execute("SELECT name FROM regions").fetchall()]
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, printed_report, names)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error scanning printed models: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -256,7 +256,7 @@ async def create_region(region: RegionCreate):
         return payload
     except sqlite3.IntegrityError as e:
         return JSONResponse(content={"error": str(e)}, status_code=400)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error creating region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -344,7 +344,7 @@ async def update_region(region: str, body: RegionCreate):
         payload["name"] = region
         payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         return payload
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error updating region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -396,7 +396,7 @@ async def delete_region(region: str):
             if cur.rowcount == 0:
                 return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
         return {"status": "deleted", "name": region}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error deleting region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -432,7 +432,7 @@ async def get_region_settings(region: str):
         if note:
             content["note"] = note
         return content
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error fetching region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
@@ -460,7 +460,7 @@ async def save_region_settings_route(region: str, request: Request):
         logger.info(
             f"Settings saved for region '{region}' ({len(payload)} top-level keys)")
         return {"status": "saved", "name": region, "settings": payload}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error saving region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 

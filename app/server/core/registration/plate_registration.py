@@ -270,7 +270,7 @@ def start_task(slug: str, *, place: bool = True, fix: bool = True,
 
         try:
             result = run_plate_registration(slug, place=place, fix=fix, progress=progress)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("Plate registration %s (%s) failed: %s", task.task_id, slug, exc)
             task.error = str(exc)
             task.finish("error", f"Failed: {exc}")

@@ -94,7 +94,7 @@ def main(argv=None):
         try:
             res = register(moved, osm, known_scale=None, scale_search=0.35)
             rec_scale, rec_rot = decompose_matrix(res["transform"])
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             print(f"{label:<12} FAILED: {exc}")
             continue
         # The recovered transform should change by the inverse of the applied one.

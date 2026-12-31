@@ -131,7 +131,7 @@ def fetch_layer(key: str, selector: str, bbox, grid: int, verbose: bool,
 
     try:
         elements = overpass(selector, bbox, attempts)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.log(logging.INFO if verbose else logging.DEBUG, "osm %s failed: %s", key, exc)
         return None
 
@@ -302,7 +302,7 @@ def geometries(elements: list[dict], line_width_m: float | None = None) -> list:
                     geom = geom.buffer(0)
             else:
                 geom = LineString(coords).buffer(buffer_deg)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             return
         if not geom.is_empty:
             out.append(geom)
@@ -318,7 +318,7 @@ def geometries(elements: list[dict], line_width_m: float | None = None) -> list:
             return False
         try:
             rings = [g for g in polygonize(linemerge(lines)) if not g.is_empty]
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             return False
         if not rings:
             return False
@@ -406,7 +406,7 @@ def cache_load(key: str, bbox, grid: int) -> dict | None:
         with np.load(path) as z:
             return {"filled": z["filled"].astype(np.float32),
                     "outline": z["outline"].astype(np.float32)}
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return None
 
 
@@ -416,5 +416,5 @@ def cache_save(key: str, bbox, grid: int, layer: dict) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(path, filled=layer["filled"].astype(np.uint8),
                             outline=layer["outline"].astype(np.uint8))
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         pass

@@ -376,7 +376,7 @@ def buildings_raster(features: list[dict], ref: Reference) -> tuple[np.ndarray, 
             continue
         try:
             geom = _shape(g)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             continue
         if geom.is_empty:
             continue

@@ -283,7 +283,7 @@ def _fetch_subtilesets(urls: list[str]) -> list[tuple[dict, str]]:
             resp = sess.get(url, timeout=_REQUEST_TIMEOUT)
             resp.raise_for_status()
             root = resp.json().get("root")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.debug("Failed to fetch sub-tileset %s: %s", url, exc)
             return None
         return (root, url) if root else None
@@ -412,7 +412,7 @@ def _surface_points(mesh, target_spacing_m: float) -> np.ndarray:
 
     try:
         area = float(mesh.area)
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return v
     if not np.isfinite(area) or area <= 0:
         return v
@@ -424,7 +424,7 @@ def _surface_points(mesh, target_spacing_m: float) -> np.ndarray:
     try:
         from trimesh.sample import sample_surface
         pts, _ = sample_surface(mesh, n)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.debug("Surface sampling failed, using vertices: %s", exc)
         return v
     return np.vstack([v, np.asarray(pts, dtype=np.float64)])
@@ -709,7 +709,7 @@ class Google3DProvider:
             r = session.get(root_url, timeout=_REQUEST_TIMEOUT)
             r.raise_for_status()
             tileset = r.json()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("Google 3D Tiles: failed to fetch root: %s", exc)
             return _empty_result(dim)
 
@@ -745,7 +745,7 @@ class Google3DProvider:
                     file_type="glb",
                     process=False,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.debug("Failed to load tile: %s", exc)
                 with fail_lock:
                     n_failed[0] += 1

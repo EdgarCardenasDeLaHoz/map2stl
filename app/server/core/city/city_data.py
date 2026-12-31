@@ -206,7 +206,7 @@ def get_city_layers(north: float, south: float, east: float, west: float,
             progress("heights", "fetching")
         try:
             fetched = enhance_city_data(fetched, north, south, east, west)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("City height auto-enhancement skipped: %s", exc)
         if progress:
             progress("heights", "done")
@@ -384,7 +384,7 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     def compute():
         try:
             layers, stats = fill_layer_heights(payload, bbox)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("Survey height fill skipped: %s", exc)
             return None
         if not stats:

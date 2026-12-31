@@ -72,7 +72,7 @@ def _fetch_srtm_opentopo(bbox: BBox, api_key: str | None) -> np.ndarray | None:
         data = opentopo.request_geotiff("SRTMGL1", north, south, east, west,
                                         api_key=api_key, timeout=_OT_TIMEOUT)
         return _parse_tiff_bytes(data)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("nDSM: SRTM OpenTopography fetch failed: %s", e)
         return None
 

@@ -82,7 +82,7 @@ def _latest_overture_release() -> str:
     """Resolve the latest Overture release from STAC; the stable fallback is not cached."""
     try:
         return _fetch_latest_overture_release()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.debug("Overture STAC latest release lookup failed: %s", exc)
         return _DEFAULT_RELEASE
 
@@ -206,7 +206,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
                     continue
                 try:
                     geom = shapely_wkb.loads(bytes(geom_bytes))
-                except Exception:
+                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                     continue
 
                 gx0, gy0, gx1, gy1 = geom.bounds
@@ -225,7 +225,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
             return None
         return grid
 
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Overture S3 fetch failed: %s", exc)
         return None
 

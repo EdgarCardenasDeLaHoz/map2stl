@@ -106,7 +106,7 @@ def rasterize_osm_landcover(fc: dict | None, north: float, south: float, east: f
             continue
         try:
             g = to_shape(geom)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             continue
         if g.is_empty:
             continue

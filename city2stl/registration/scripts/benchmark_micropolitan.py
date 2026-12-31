@@ -98,7 +98,7 @@ def main(argv=None):
                 print(f"{name:<12}{r.scale:>8.3f}{r.angle_deg:>8.2f}"
                       f"{getattr(c, 'footprint_iou', 0):>8.3f}{c.correlation:>7.3f}"
                       f"{time.time() - t0:>7.0f}  {out_root / name.lower()}/index.html")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 print(f"{name:<12} FAILED: {exc}")
         return 0
 
@@ -114,7 +114,7 @@ def main(argv=None):
                 print(f"{name:<12}{method:<8}{r.scale:>8.3f}{r.angle_deg:>8.2f}"
                       f"{getattr(c,'footprint_iou',0):>9.3f}{c.correlation:>7.3f}"
                       f"{r.confidence:>7.2f}{dt:>7.0f}")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 print(f"{name:<12}{method:<8} FAILED: {exc}")
     return 0
 

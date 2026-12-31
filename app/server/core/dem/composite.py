@@ -283,7 +283,7 @@ def _city_raster_arrays(req: CompositeCityRasterRequest) -> dict:
         write_array_cache("composite", comp_key, out,
                           {"width": pw, "height": ph,
                            "bbox": [req.west, req.south, req.east, req.north]})
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"Failed to cache composite city-raster: {e}")
     return out
 

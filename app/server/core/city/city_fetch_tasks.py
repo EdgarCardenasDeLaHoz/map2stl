@@ -106,7 +106,7 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
         except FetchCancelled:
             task.finish("cancelled", "Cancelled")
             return
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("City fetch task %s failed: %s", task.task_id, exc)
             for name, state in task.layer_states.items():
                 if state in ("pending", "fetching"):

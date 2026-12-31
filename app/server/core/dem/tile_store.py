@@ -155,7 +155,7 @@ def pick_folder() -> dict:
     try:
         import tkinter
         from tkinter import filedialog
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return {"supported": False, "error": f"No folder dialog available: {exc}"}
 
     try:

@@ -233,7 +233,7 @@ async def _terrain_water_mask_response(params, bbox: BboxQueryParams):
 
     except ValueError as ve:
         return error_response(str(ve), 400)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Unhandled error in get_terrain_water_mask: {e}")
         return error_response(str(e))
 
@@ -399,7 +399,7 @@ async def _terrain_esa_land_cover_response(params, bbox: BboxQueryParams):
 
     except ValueError as ve:
         return error_response(str(ve), 400)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Unhandled error in get_terrain_esa_land_cover: {e}")
         return error_response(str(e))
 
@@ -497,7 +497,7 @@ async def get_terrain_satellite(
         b64 = await run_sync(_decode_project_encode)
 
         return JSONResponse(content=_satellite_payload(b64, north, south, east, west))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error fetching satellite tiles: {e}", exc_info=True)
         return error_response(str(e))
 

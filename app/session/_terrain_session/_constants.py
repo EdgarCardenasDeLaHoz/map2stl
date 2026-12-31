@@ -48,7 +48,7 @@ def default_settings(base: str | None = None, timeout: float | tuple = (0.5, 2.0
                 from ._base import _check  # lazy: cycle _base imports _constants
                 body = _check(DefaultSettings, resp.json(), "GET /api/settings/default")
                 got = body["settings"] or None
-            except Exception as exc:  # no server yet, or not ours: use the module
+            except Exception as exc:  # no server yet, or not ours: use the module  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.debug("default settings not read from %s (%s); using the module", base, exc)
             _SERVER_DEFAULTS[base] = got
         if _SERVER_DEFAULTS[base]:

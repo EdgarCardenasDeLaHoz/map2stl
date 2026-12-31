@@ -32,7 +32,7 @@ def _apply_opentopo_key(key: str) -> bool:
     try:
         from app.server import config as _config  # lazy: optional app.server
         _config.OPENTOPO_API_KEY = key
-    except Exception as exc:  # pragma: no cover - defensive
+    except Exception as exc:  # pragma: no cover - defensive  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Could not rebind config.OPENTOPO_API_KEY: %s", exc)
     set_opentopo_api_key(key)
     return True
@@ -46,7 +46,7 @@ def _check_earth_engine() -> dict:
         from geo2stl.sat2stl import initialize_earth_engine  # lazy: optional geo2stl.sat2stl
         initialize_earth_engine()
         return {"authenticated": True, "error": None}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         msg = str(exc)
         if "Please authorize" in msg or "credentials" in msg.lower() or "authenticate" in msg.lower():
             return {"authenticated": False, "error": "Not authenticated"}
@@ -85,7 +85,7 @@ async def save_opentopo_key(body: dict = Body(...)):
         # restart the server (geo2stl.opentopo, config and the height providers).
         applied = _apply_opentopo_key(key)
         return JSONResponse(content={"ok": True, "applied": applied})
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("Failed to save OpenTopography key: %s", exc)
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
@@ -114,7 +114,7 @@ async def save_tile_store(body: dict = Body(...)):
 
     try:
         result = await asyncio.to_thread(tile_store.set_path, path)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("Failed to save the tile store path: %s", exc)
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
@@ -135,7 +135,7 @@ async def browse_tile_store():
 
     try:
         result = await run_sync(tile_store.pick_folder)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("Folder picker failed: %s", exc)
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
@@ -175,7 +175,7 @@ async def start_earth_engine_auth():
         import ee.oauth as oauth
         _ee_auth_flow = oauth.Flow(auth_mode="notebook")
         return JSONResponse(content={"auth_url": _ee_auth_flow.auth_url})
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("Failed to start Earth Engine auth flow: %s", exc)
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
@@ -205,6 +205,6 @@ async def complete_earth_engine_auth(body: dict = Body(...)):
         # Confirm it actually works before telling the client "authenticated".
         status = await asyncio.to_thread(_check_earth_engine)
         return JSONResponse(content={"ok": bool(status["authenticated"]), "error": status["error"]})
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error("Failed to complete Earth Engine auth: %s", exc)
         return JSONResponse(status_code=400, content={"error": str(exc)})

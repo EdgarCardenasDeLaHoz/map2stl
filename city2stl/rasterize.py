@@ -93,12 +93,12 @@ def rasterize_city_data(
                 s = s.buffer(pixel_deg * 0.5)
             if not s.is_empty:
                 water_shapes.append(s)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             skipped["waterways"] += 1
     if water_shapes:
         try:
             _burn_over(grid, water_shapes, water_depression_m, bounds)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning(f"rasterize waterways failed: {e}")
 
     # -- Roads ------------------------------------------------------------
@@ -116,12 +116,12 @@ def rasterize_city_data(
             s = shape(geom).buffer(max(buf_deg, (north - south) / dim * 0.5))
             if not s.is_empty:
                 road_shapes.append(s)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             skipped["roads"] += 1
     if road_shapes:
         try:
             _burn_over(grid, road_shapes, road_depression_m, bounds)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning(f"rasterize roads failed: {e}")
 
     # -- Buildings --------------------------------------------------------
@@ -140,7 +140,7 @@ def rasterize_city_data(
                 height_m = _DEFAULT_BUILDING_HEIGHT_M
             h = float(height_m) * building_scale
             building_shapes.append((shape(geom), h))
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             skipped["buildings"] += 1
     if building_shapes:
         try:
@@ -149,7 +149,7 @@ def rasterize_city_data(
                                 dtype=np.float32, fill=-np.inf)
             # -inf off the footprints: a water / road depression there stays negative.
             np.maximum(grid, tmp, out=grid)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             skipped["buildings"] += len(building_shapes)
             logger.warning(f"rasterize buildings failed: {e}")
 

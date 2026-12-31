@@ -452,7 +452,7 @@ async def get_terrain_trails(
         logger.info("Trails in-flight join: %s", cache_key[:8])
     try:
         payload = await dedupe(_TRAILS_INFLIGHT, cache_key, _compute)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error in get_terrain_trails: {e}", exc_info=True)
         return error_response("Trails fetch failed")
     return JSONResponse(content=payload)

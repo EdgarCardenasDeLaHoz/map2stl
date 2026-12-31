@@ -154,7 +154,7 @@ def _available_tiles() -> frozenset[str]:
     except ImportError as exc:
         logger.debug("pyarrow[s3] not installed - skipping GBA: %s", exc)
         return frozenset()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("GBA tile listing failed (will retry next call): %s", exc)
         return frozenset()
 
@@ -246,7 +246,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
                     continue
                 try:
                     geom = shapely_wkb.loads(bytes(geom_bytes))
-                except Exception:
+                except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                     continue
                 if geom.is_empty:
                     continue
@@ -264,7 +264,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
             return None
         return grid
 
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("GBA parquet fetch failed: %s", exc)
         return None
 

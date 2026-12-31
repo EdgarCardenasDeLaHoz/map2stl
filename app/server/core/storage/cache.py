@@ -120,7 +120,7 @@ def write_array_cache(namespace: str, key: str,
         _gc.atomic_write(json_path, lambda f: f.write(json.dumps(meta).encode()))
         logger.debug(f"Array cache written: {namespace}/{key} "
                      f"({npz_path.stat().st_size // 1024} KB)")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"write_array_cache failed ({namespace}/{key}): {e}")
         for p in (npz_path, json_path):
             try:

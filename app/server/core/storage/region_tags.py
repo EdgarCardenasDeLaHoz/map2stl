@@ -158,7 +158,7 @@ def _run(job: _jobs.Job) -> None:
             elif _count_pistes(r) >= SKI_MIN_PISTES:
                 _save_ski(r["name"])
                 counts["found"] += 1
-        except Exception as e:  # one bad region must not stop the run
+        except Exception as e:  # one bad region must not stop the run  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("ski detection failed for %r: %s", r["name"], e)
             job.update(job.progress, f"{r['name']}: {e}")
         counts["checked"] += 1

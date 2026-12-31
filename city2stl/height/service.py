@@ -175,7 +175,7 @@ def enhance_city_data(payload: dict[str, Any], north: float, south: float, east:
             continue
         try:
             result = provider.fetch_heights(bbox, (dim, dim))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("City height enhancement provider '%s' failed: %s", provider.name, exc)
             continue
         if result.raster.size == 0:
@@ -263,11 +263,11 @@ def _enhance_from_lidar(features: list[dict], bbox: tuple) -> dict | None:
             continue
         try:
             polygons[i] = shape(geom)
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             continue
     try:
         heights, stats = lidar_3dep_copc.footprint_heights(polygons, bbox)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("3DEP lidar height measurement failed: %s", exc)
         return None
     for i, h in heights.items():
@@ -288,7 +288,7 @@ def _enhance_from_survey(payload: dict, bbox: tuple) -> dict | None:
 
     try:
         fc, stats = fill_default_heights(payload["buildings"], bbox)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Survey height fill failed: %s", exc)
         return None
     payload["buildings"] = fc

@@ -113,7 +113,7 @@ class _HeightsMixin:
                 pct = 100 * n_valid / total if total else 0
                 logger.info(f"✓ {n_valid}/{total} pixels ({pct:.0f}%)")
                 results.append(hr)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.warning(f"⚠️ {exc}")
 
         if results:

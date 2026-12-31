@@ -64,7 +64,7 @@ def healthy_overpass_endpoints() -> list[str]:
     try:
         import osmnx as ox
         headers = {"User-Agent": ox.settings.http_user_agent}
-    except Exception:  # pragma: no cover - osmnx is a hard dependency of the callers
+    except Exception:  # pragma: no cover - osmnx is a hard dependency of the callers  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         headers = {}
 
     def probe(endpoint: str) -> bool:
@@ -74,7 +74,7 @@ def healthy_overpass_endpoints() -> list[str]:
             _REACHED[endpoint] = True
             resp.raise_for_status()
             return True
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning("Overpass endpoint %s not healthy: %s", endpoint, type(e).__name__)
             return False
 

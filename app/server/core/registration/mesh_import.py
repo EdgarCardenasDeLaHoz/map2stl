@@ -730,7 +730,7 @@ def auto_register(
     city_name = parse_city_name_from_path(filename_hint)
     try:
         n, s, e, w = _get_city_bbox(city_name)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.info(f"auto_register: geocoding failed for {city_name!r}: {exc}")
         return {
             "status": "geocode_failed",
@@ -761,7 +761,7 @@ def auto_register(
             logger.info(
                 f"auto_register: Micropolitan tier scale anchor for {filename_hint!r}: "
                 f"{scale_m_per_unit:.3f} m/unit (xy_extent={_xy_extent:.2f} units)")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.info(f"auto_register: could not derive a scale anchor for {filename_hint!r}: {exc}")
 
     # A tight bbox also needs to be centered on wherever the model actually is

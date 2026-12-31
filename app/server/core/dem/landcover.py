@@ -82,7 +82,7 @@ def refine_land_cover(esa: np.ndarray, north: float, south: float, east: float, 
         rgb = _nearest_resize(_satellite_rgb(*args), grid.shape)
         grid, st = refine_edges(grid, rgb, cell_px)
         info["satellite_edges"] = st["skipped"] or f"{st['changed_px']} px changed"
-    except Exception as exc:   # imagery unreachable: ESA edges stay as they are
+    except Exception as exc:   # imagery unreachable: ESA edges stay as they are  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Land cover edge refinement skipped: %s", exc)
         info["satellite_edges"] = f"skipped: {exc}"
 
@@ -98,7 +98,7 @@ def refine_land_cover(esa: np.ndarray, north: float, south: float, east: float, 
         info["osm"] = f"{int((grid != before).sum())} px from OSM"
     except TimeoutError:
         info["osm"] = "pending: OSM is still loading; reload land cover in a minute"
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("OSM land cover skipped: %s", exc)
         info["osm"] = f"skipped: {exc}"
     return grid, info

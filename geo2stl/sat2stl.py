@@ -183,14 +183,14 @@ def fetch_water_mask_images(north, south, east, west, sat_scale, water_dataset):
         try:
             jrc_img = fetch_bbox_image(north, south, east, west,
                                        scale=sat_scale, dataset="jrc", use_cache=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             logger.warning(
                 f"fetch_water_mask_images: JRC layer failed (scale={sat_scale}m/px): {e}")
     elevation_raw = None
     try:
         from geo2stl.tiles import stitch_tiles_no_rasterio as _stitch  # lazy: optional geo2stl
         elevation_raw = _stitch((north, south, east, west))
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         pass
     if img is not None and img.ndim == 3:
         img = img[:, :, 0]
@@ -362,7 +362,7 @@ def earth_engine_credentials_present() -> bool:
         try:
             from ee import oauth
             cred_path = oauth.get_credentials_path()
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             cred_path = os.path.join(os.path.expanduser("~"), ".config", "earthengine", "credentials")
         if os.path.isfile(cred_path):
             return True
@@ -372,7 +372,7 @@ def earth_engine_credentials_present() -> bool:
         if appdata:
             adc.append(os.path.join(appdata, "gcloud", "application_default_credentials.json"))
         return any(os.path.isfile(p) for p in adc)
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return True
 
 
@@ -501,7 +501,7 @@ def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=Tru
                     arr = joblib.load(cache_path)
                     if isinstance(arr, np.ndarray) and arr.size > 0:
                         return arr
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.warning("EE cache read failed, refetching: %s", e)
         # A finer image of the same bbox and dataset serves this coarser request:
         # each Detail change on a large region used to re-download from EE.
@@ -539,7 +539,7 @@ def _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path):
     try:
         with perf_step("worldcover_aws", key=f"{_bbox_key(N, S, E, W)}_{scale}"):
             arr = fetch_worldcover(N, S, E, W, scale)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("WorldCover AWS read failed, falling back to Earth Engine: %s", e)
         return None
     if use_cache:
@@ -634,7 +634,7 @@ def _write_ee_cache(img_array, N, S, E, W, scale, dataset, cache_path, meta_path
             "timestamp": time.time(),
         }
         meta_path.write_text(json.dumps(meta))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("Failed to cache EE raster: %s", e)
 
 
@@ -670,7 +670,7 @@ def _from_finer_cache(N, S, E, W, scale, dataset):
     src_scale, path = best
     try:
         src = joblib.load(path)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning("EE finer-cache read failed (%s): %s", path.name, e)
         return None
     if not isinstance(src, np.ndarray) or src.size == 0:

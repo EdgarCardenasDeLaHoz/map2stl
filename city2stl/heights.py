@@ -414,7 +414,7 @@ def _reduce_buildings(gdf):
 
         keep = ['geometry', 'height_m'] + [c for c in extra_cols if c in gdf_out.columns]
         return gdf_out[keep].to_crs(original_crs)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.warning(f"_reduce_buildings failed, using raw geometries: {exc}")
         return gdf
 

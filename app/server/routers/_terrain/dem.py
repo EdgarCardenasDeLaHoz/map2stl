@@ -324,7 +324,7 @@ async def _terrain_dem_response(params, bbox: BboxQueryParams):
                     response_content["sat_values_b64"] = _b64(sat_arr)
                     response_content["sat_dimensions"] = [
                         sat_height, sat_width]
-            except Exception as sat_err:
+            except Exception as sat_err:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 logger.warning(f"Satellite fetch failed: {sat_err}")
 
         if from_cache:
@@ -351,7 +351,7 @@ async def _terrain_dem_response(params, bbox: BboxQueryParams):
 
         return JSONResponse(content=response_content)
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         logger.error(f"Error in get_terrain_dem: {e}", exc_info=True)
         msg = str(e)
         # OpenTopography rejects requests whose bbox exceeds the per-dataset

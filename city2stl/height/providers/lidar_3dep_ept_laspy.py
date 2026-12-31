@@ -69,7 +69,7 @@ def available() -> bool:
     try:
         import laspy
         return bool(laspy.LazBackend.detect_available())
-    except Exception:
+    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
         return False
 
 
@@ -169,7 +169,7 @@ def _build_project_index():
             continue
         try:
             geom = shape(feat["geometry"])
-        except Exception:
+        except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
             continue
         names.append(name)
         urls.append(props.get("url") or f"{_BUCKET}/{name}/ept.json")
@@ -200,7 +200,7 @@ def projects_for_bbox(bbox) -> list[dict]:
             try:
                 if geoms[i].intersects(area):
                     found.append(i)
-            except Exception:
+            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
                 continue
         if len(memo) >= _MEMO_MAX:
             memo.clear()
