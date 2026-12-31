@@ -79,8 +79,8 @@ def client():
 
 
 @pytest.mark.parametrize("name", list(CITIES))
-def test_reference_city(name, client, monkeypatch):
-    monkeypatch.setenv("MAP2STL_CITY_CACHE", "0")
+def test_reference_city(name, client, monkeypatch, settings_override):
+    settings_override(city_cache=False)
     # conftest sets test mode, under which /api/terrain/dem returns a synthetic gradient
     # and Earth Engine returns zeros: this set needs the real terrain.
     import app.server.config as config
@@ -89,7 +89,7 @@ def test_reference_city(name, client, monkeypatch):
     import app.server.routers._terrain.layers as terrain_layers
     import app.server.routers._terrain.vector as terrain_vector
 
-    monkeypatch.setenv("MAP2STL_TEST_MODE", "0")
+    settings_override(test_mode=False)
     monkeypatch.setattr(config, "TEST_MODE", False)
     for mod in (terrain_dem, terrain_layers, terrain_hydrology, terrain_vector):
         monkeypatch.setattr(mod, "TEST_MODE", False)

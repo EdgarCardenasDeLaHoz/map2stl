@@ -14,10 +14,9 @@ class Resp:
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, settings_override):
     monkeypatch.setattr(net._geo_cache, "CACHE_ROOT", tmp_path)
-    monkeypatch.delenv("MAP2STL_NET_USAGE_FILE", raising=False)
-    monkeypatch.delenv(net.OFFLINE_ENV, raising=False)
+    settings_override(net_usage_file=None, offline=False)
     monkeypatch.setattr(net, "_under_pytest", lambda: False)   # let retries run
     monkeypatch.setattr(net, "_last_call", {})
     monkeypatch.setattr(net, "_counts", {})
@@ -133,22 +132,22 @@ def test_block_action_raises_before_sending(env, monkeypatch):
     assert len(env["sent"]) == 1
 
 
-def test_offline_raises_before_any_socket(env, monkeypatch):
+def test_offline_raises_before_any_socket(env, monkeypatch, settings_override):
     def fail(*a, **k):
         raise AssertionError("socket reached")
 
     monkeypatch.setattr(net, "_send", fail)
-    monkeypatch.setenv(net.OFFLINE_ENV, "1")
+    settings_override(offline=True)
     with pytest.raises(net.NetworkDisabled) as ei:
         net.request("GET", "https://example.org/x")
     assert "example.org" in str(ei.value) and net.OFFLINE_ENV in str(ei.value)
     assert isinstance(ei.value, RuntimeError)
 
 
-def test_check_respects_offline_and_counts(env, monkeypatch):
+def test_check_respects_offline_and_counts(env, monkeypatch, settings_override):
     net.check("https://example.org/x")
     assert net.counters() == {"example.org": 1}
-    monkeypatch.setenv(net.OFFLINE_ENV, "1")
+    settings_override(offline=True)
     with pytest.raises(net.NetworkDisabled):
         net.check("https://example.org/x")
 

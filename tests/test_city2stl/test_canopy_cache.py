@@ -14,9 +14,9 @@ BBOX = dict(north=37.1840, south=37.1800, east=-3.5980, west=-3.6040)
 
 
 @pytest.fixture
-def env(monkeypatch, tmp_path):
+def env(monkeypatch, tmp_path, settings_override):
     monkeypatch.setattr(geo_cache, "CACHE_ROOT", tmp_path)
-    monkeypatch.delenv("MAP2STL_CITY_CACHE", raising=False)
+    settings_override(city_cache=True)
     h, w, tr = lonlat_grid(BBOX, 4.0)
     nd = np.zeros((h, w), np.float32)
     nd[10:40, 10:40] = 9.0
@@ -71,8 +71,8 @@ def test_key_changes_recompute(env):
     assert env["calls"]["ndsm"] == 4
 
 
-def test_switch_off_bypasses(env, monkeypatch):
-    monkeypatch.setenv("MAP2STL_CITY_CACHE", "0")
+def test_switch_off_bypasses(env, monkeypatch, settings_override):
+    settings_override(city_cache=False)
     _run(env)
     _run(env)
     assert env["calls"]["ndsm"] == 2

@@ -184,9 +184,9 @@ class TestModelCache:
         build_city_model(_hill(), BBOX, LAYERS)
         assert sorted(counters["layers"]) == ["buildings", "roads"] and counters["tin"] == 2
 
-    def test_cache_can_be_disabled(self, counters, monkeypatch):
+    def test_cache_can_be_disabled(self, counters, monkeypatch, settings_override):
         build_city_model(_hill(), BBOX, LAYERS)
-        monkeypatch.setenv("MAP2STL_CITY_CACHE", "0")
+        settings_override(city_cache=False)
         build_city_model(_hill(), BBOX, LAYERS)
         assert counters["tin"] == 2 and len(counters["layers"]) == 4
 

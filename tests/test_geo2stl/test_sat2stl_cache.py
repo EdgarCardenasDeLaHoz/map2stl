@@ -13,8 +13,8 @@ BBOX = (40.0, 39.9, -75.1, -75.2)
 
 
 @pytest.fixture
-def fake_ee(tmp_path, monkeypatch):
-    monkeypatch.setenv("MAP2STL_TEST_MODE", "0")   # the real cache path, not the zeros stub
+def fake_ee(tmp_path, monkeypatch, settings_override):
+    settings_override(test_mode=False)   # the real cache path, not the zeros stub
     monkeypatch.setattr(sat, "CACHE_DIR", tmp_path)
     calls = []
 

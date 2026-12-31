@@ -108,7 +108,7 @@ def test_stl_size(tmp_path):
 
 
 @pytest.fixture()
-def printed_dir(tmp_path, monkeypatch):
+def printed_dir(tmp_path, monkeypatch, settings_override):
     d = tmp_path / "printed"
     d.mkdir()
     _make_3mf(d / "TestRegion.3mf")
@@ -116,8 +116,7 @@ def printed_dir(tmp_path, monkeypatch):
     _make_3mf(d / "Nothing Here.3mf")
     (d / "TestRegion.gcode").write_text("G1")
     (d / "notes.txt").write_text("x")
-    monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(d))
-    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(tmp_path / "no-gcode"))
+    settings_override(printed_dirs=(d,), gcode_dirs=(tmp_path / "no-gcode",))
     pm._cache.clear()
     pm._state.update(status="idle", files=[], sig=None)
     return d
@@ -141,7 +140,7 @@ def test_route_matched_and_unmatched(client, printed_dir):
     assert body["unmatched"] == ["Nothing Here.3mf"]
 
 
-def test_gcode_tile_folders_count_as_printed(tmp_path, monkeypatch):
+def test_gcode_tile_folders_count_as_printed(tmp_path, monkeypatch, settings_override):
     maps = tmp_path / "Map_files"
     (maps / "GrandCanyon").mkdir(parents=True)
     (maps / "GrandCanyon" / "CE3_GrandCanyon_1_1.gcode").write_text(";G")
@@ -150,8 +149,7 @@ def test_gcode_tile_folders_count_as_printed(tmp_path, monkeypatch):
     (maps / "NorthNJ" / "deep" / "CE3_NorthNJ_1_1.gcode").write_text(";G")
     (maps / "alps").mkdir()
     (maps / "alps" / "alps.stl").write_text("solid x\nendsolid x\n")
-    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(maps))
-    monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(tmp_path / "none"))
+    settings_override(gcode_dirs=(maps,), printed_dirs=(tmp_path / "none",))
     groups = pm._gcode_groups()
     assert sorted(g["match"] for g in groups) == ["Grand Canyon".replace(" ", "") , "North Jersey"] or \
         sorted(g["match"] for g in groups) == ["GrandCanyon", "North Jersey"]
@@ -183,14 +181,13 @@ def test_folder_models_pick_whole_named_models(tmp_path):
     assert sorted(p.name for p, *_ in pm._folder_models(other)) == ["Ocean.stl", "Ocean_flat.3mf"]
 
 
-def test_listing_tags_folder_models_with_folder_match(tmp_path, monkeypatch):
+def test_listing_tags_folder_models_with_folder_match(tmp_path, monkeypatch, settings_override):
     maps = tmp_path / "Map_files"
     (maps / "carbe").mkdir(parents=True)
     (maps / "carbe" / "CE3_Ocean_1_1.gcode").write_text(";G")
     (maps / "carbe" / "Ocean.stl").write_bytes(b"x")
     (maps / "nogcode").mkdir()
     (maps / "nogcode" / "nogcode.stl").write_bytes(b"x")
-    monkeypatch.setenv("MAP2STL_GCODE_DIRS", str(maps))
-    monkeypatch.setenv("MAP2STL_PRINTED_DIRS", str(tmp_path / "none"))
+    settings_override(gcode_dirs=(maps,), printed_dirs=(tmp_path / "none",))
     listing = pm._listing()
     assert [(p.name, m) for p, _, _, m in listing] == [("Ocean.stl", "Caribbean")]

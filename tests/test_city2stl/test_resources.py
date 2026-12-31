@@ -75,10 +75,10 @@ def test_gpu_lock_is_exclusive_across_processes(monkeypatch, tmp_path):
     assert other_gets_it()
 
 
-def test_free_gpu_cache_releases_the_lock(monkeypatch, tmp_path):
+def test_free_gpu_cache_releases_the_lock(monkeypatch, tmp_path, settings_override):
     monkeypatch.setattr(resources, "GPU_LOCK_PATH", tmp_path / "gpu.lock")
     monkeypatch.setattr(resources, "gpu_lock_fd", None)
-    monkeypatch.delenv("MAP2STL_GPU_LOCK", raising=False)
+    settings_override(gpu_lock_off=False)
     assert resources._try_gpu_lock() and resources.gpu_lock_fd is not None
     resources.free_gpu_cache()
     assert resources.gpu_lock_fd is None
@@ -94,8 +94,8 @@ def test_scratch_guard_sets_threads_and_caps_workers(monkeypatch):
     assert all(resources.os.environ[k] == "1" for k in resources._THREAD_ENV)
 
 
-def test_scratch_guard_waits_for_other_gpu_jobs(monkeypatch):
-    monkeypatch.delenv("MAP2STL_SKIP_RESOURCE_WAIT", raising=False)   # conftest sets it
+def test_scratch_guard_waits_for_other_gpu_jobs(monkeypatch, settings_override):
+    settings_override(skip_resource_wait=False)   # conftest sets it
     monkeypatch.setattr(resources, "wait_for_ram", lambda gb: True)
     seen = iter([{4242: 3000}, {4242: 3000}, {}])
     monkeypatch.setattr(resources, "other_gpu_jobs_mb", lambda: next(seen))
@@ -106,8 +106,8 @@ def test_scratch_guard_waits_for_other_gpu_jobs(monkeypatch):
     assert sleeps == [30, 30] and got == [2.0]
 
 
-def test_scratch_guard_skips_the_waits_under_tests(monkeypatch):
-    monkeypatch.setenv("MAP2STL_SKIP_RESOURCE_WAIT", "1")
+def test_scratch_guard_skips_the_waits_under_tests(monkeypatch, settings_override):
+    settings_override(skip_resource_wait=True)
     monkeypatch.setattr(resources, "wait_for_ram", lambda gb: pytest.fail("waited for RAM"))
     monkeypatch.setattr(resources, "wait_for_gpu", lambda gb, **kw: pytest.fail("waited for GPU"))
     assert resources.scratch_guard(gpu_gb=2.0, ram_gb=6.0, max_workers=2) >= 1

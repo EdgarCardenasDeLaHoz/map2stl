@@ -6,11 +6,11 @@ from skyline import benchmark_geometry as bm_geo
 
 
 @pytest.fixture
-def empty_bench(tmp_path, monkeypatch):
+def empty_bench(tmp_path, monkeypatch, settings_override):
     monkeypatch.setattr(bm_geo, "BENCHMARK_ROOT", tmp_path / "benchmark")
     monkeypatch.setattr(bs.bm, "benchmark_runs", lambda: tmp_path / "local")
     monkeypatch.setattr(bs, "_RUNS", tmp_path)
-    monkeypatch.setenv("MAP2STL_BENCHMARK_SCORES_DIR", str(tmp_path / "scores"))
+    settings_override(benchmark_scores_dir=str(tmp_path / "scores"))
     monkeypatch.setattr(bm_geo, "REGIONS", {})
     return tmp_path
 

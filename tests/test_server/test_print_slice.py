@@ -58,8 +58,8 @@ def test_parse_gcode_header_ignores_placeholder_time():
     assert slicer.parse_gcode_header(";LAYER:0\n;LAYER:1\n;LAYER:2\n")["layer_count"] == 3
 
 
-def test_cura_paths_env_override(tmp_path, monkeypatch):
-    monkeypatch.setenv("MAP2STL_CURA_DIR", str(tmp_path))
+def test_cura_paths_env_override(tmp_path, monkeypatch, settings_override):
+    settings_override(cura_dir=str(tmp_path))
     assert slicer.cura_paths() is None
     (tmp_path / "CuraEngine.exe").write_bytes(b"")
     p = slicer.cura_paths()

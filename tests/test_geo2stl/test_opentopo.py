@@ -21,8 +21,8 @@ def test_set_api_key_is_used_by_requests(monkeypatch):
     assert opentopo.get_api_key() is None
 
 
-def test_request_geotiff_offline_raises_before_any_socket(monkeypatch):
-    monkeypatch.setenv("MAP2STL_OFFLINE", "1")
+def test_request_geotiff_offline_raises_before_any_socket(monkeypatch, settings_override):
+    settings_override(offline=True)
     with pytest.raises(net.NetworkDisabled, match="MAP2STL_OFFLINE"):
         opentopo.request_geotiff("COP30", 1, 0, 1, 0, api_key="k")
 

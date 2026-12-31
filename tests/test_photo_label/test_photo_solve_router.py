@@ -36,7 +36,7 @@ def _footprints():
 
 
 @pytest.fixture
-def region(tmp_path, monkeypatch):
+def region(tmp_path, monkeypatch, settings_override):
     osm = tmp_path / "buildings.geojson"
     osm.write_text(json.dumps(_footprints()))
     photos = tmp_path / "photos"
@@ -47,8 +47,8 @@ def region(tmp_path, monkeypatch):
                                        "view": {"lat": 37.18, "lon": -3.59}}}))
     ann = tmp_path / "ann"
     ann.mkdir()
-    monkeypatch.setenv("MAP2STL_PHOTO_REGIONS_FILE", str(table))
-    monkeypatch.setenv("MAP2STL_PHOTO_ANNOTATIONS_DIR", str(ann))
+    settings_override(photo_regions_file=table)
+    settings_override(photo_annotations_dir=ann)
     ps.reset()
     before = google_usage.month_counts()
     yield {"dir": tmp_path, "ann": ann, "photos": photos}

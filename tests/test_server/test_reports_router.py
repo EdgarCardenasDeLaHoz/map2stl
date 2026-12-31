@@ -295,9 +295,8 @@ class TestRegistrationInventory:
         assert res.status_code == 404
         assert "secret" not in res.text
 
-    def test_env_override_parses_roots(self, monkeypatch, tmp_path):
-        monkeypatch.setenv("MAP2STL_REGISTRATION_REPORT_ROOTS",
-                           f"a={tmp_path};b=relative/dir")
+    def test_env_override_parses_roots(self, settings_override, tmp_path):
+        settings_override(registration_report_roots=f"a={tmp_path};b=relative/dir")
         roots = reports_router._default_registration_roots()
         assert roots["a"] == tmp_path
         assert roots["b"] == reports_router._WORKSPACE / "relative" / "dir"
