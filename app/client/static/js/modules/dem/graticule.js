@@ -7,7 +7,10 @@
  *   cosine, equidistant          maintain_dimensions=false: an even resize, so linear;
  *                                true: each row is narrowed by cos(lat)/mean(cos), centred
  *   mercator, lambert, miller,   x linear; y = (f(N) - f(lat)) / (f(N) - f(S))
- *   gall
+ *   gall, equal_area
+ *   equal_area                   as lambert in fractions (y = sin(lat)); only the raster's width /
+ *                                height differs, x = lon*cos(phi_s), y = sin(lat)/cos(phi_s) with
+ *                                phi_s the bbox centre latitude (see projectedAspect)
  *   sinusoidal                   x = 0.5 + (lon - centre)/(E - W) * cos(lat)/widest_cos,
  *                                widest_cos = max(|cos N|, |cos S|); y linear
  *   laea, lcc                    spherical Lambert azimuthal equal-area / conformal conic, centred
@@ -119,6 +122,7 @@ export function conicAzimuthalModel(bbox, projection) {
 const CYLINDRICAL_Y = {
     mercator: (lat) => Math.log(Math.tan(Math.PI / 4 + toRad(clamp(lat, -85, 85)) / 2)),
     lambert: (lat) => Math.sin(toRad(lat)),
+    equal_area: (lat) => Math.sin(toRad(lat)),
     miller: (lat) => 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * toRad(clamp(lat, -89.9, 89.9)))),
     gall: (lat) => (1 + Math.SQRT2 / 2) * Math.tan(toRad(clamp(lat, -89.9, 89.9)) / 2),
 };
@@ -201,6 +205,7 @@ export function projectedFrac(bbox, projection = 'none', maintainDimensions = fa
 const CYLINDRICAL_LAT = {
     mercator: (v) => Math.atan(Math.sinh(v)) * 180 / Math.PI,
     lambert: (v) => Math.asin(clamp(v, -1, 1)) * 180 / Math.PI,
+    equal_area: (v) => Math.asin(clamp(v, -1, 1)) * 180 / Math.PI,
     miller: (v) => (Math.atan(Math.exp(v / 1.25)) - Math.PI / 4) / 0.4 * 180 / Math.PI,
     gall: (v) => 2 * Math.atan(v / (1 + Math.SQRT2 / 2)) * 180 / Math.PI,
 };
@@ -279,6 +284,10 @@ export function projectedAspect(bbox, projection = 'none', maintainDimensions = 
     else if (p === 'mercator') {
         a = widthRad / cylHeight(CYLINDRICAL_Y.mercator, Math.min(north, 85), Math.max(south, -85));
     } else if (p === 'lambert') a = widthRad / cylHeight(CYLINDRICAL_Y.lambert, north, south);
+    else if (p === 'equal_area') {
+        const cosS = Math.cos(toRad((north + south) / 2));
+        a = (widthRad * cosS * cosS) / cylHeight(CYLINDRICAL_Y.equal_area, north, south);
+    }
     else if (p === 'miller') a = widthRad / cylHeight(CYLINDRICAL_Y.miller, north, south);
     else if (p === 'gall') a = (widthRad / Math.SQRT2) / cylHeight(CYLINDRICAL_Y.gall, north, south);
     else if (p === 'sinusoidal') {

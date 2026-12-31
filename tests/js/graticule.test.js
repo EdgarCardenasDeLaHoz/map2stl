@@ -191,6 +191,8 @@ describe('projectedShape', () => {
         expect(projectedShape(EUROPA, 'sinusoidal', 600)).toEqual({ width: 600, height: 435 });
         expect(projectedShape(EUROPA, 'equidistant', 600)).toEqual({ width: 600, height: 578 });
         expect(projectedShape(EUROPA, 'lambert', 600)).toEqual({ width: 600, height: 251 });
+        // equal_area: standard parallel at the box centre (geo2stl/proj/cylindrical.py::_project_equal_area)
+        expect(projectedShape(EUROPA, 'equal_area', 600)).toEqual({ width: 600, height: 566 });
         expect(projectedShape(EUROPA, 'miller', 600)).toEqual({ width: 600, height: 509 });
         expect(projectedShape(EUROPA, 'gall', 600)).toEqual({ width: 600, height: 567 });
         expect(projectedShape(EUROPA, 'none', 600)).toEqual({ width: 600, height: 385 });
@@ -207,6 +209,29 @@ describe('projectedShape', () => {
         expect(projectedShape(SF, 'cosine', 1000)).toEqual({ width: 840, height: 1000 });
         expect(projectedShape(SF, 'lambert', 1000)).toEqual({ width: 1000, height: 744 });
         expect(projectedShape(SF, 'gall', 1000)).toEqual({ width: 788, height: 1000 });
+        expect(projectedShape(SF, 'equal_area', 1000)).toEqual({ width: 840, height: 1000 });
         expect(projectedShape(SF, 'none', 1000)).toEqual({ width: 1000, height: 941 });
+    });
+});
+
+describe('equal_area', () => {
+    it('places rows like lambert (the standard-parallel factor cancels in fractions)', () => {
+        for (const [lat, lon] of [[60, -10], [45, 20], [30, 40]]) {
+            expect(projectedFrac(EUROPA, 'equal_area')(lat, lon))
+                .toEqual(projectedFrac(EUROPA, 'lambert')(lat, lon));
+        }
+    });
+
+    it('round-trips through geoAtFrac', () => {
+        const f = projectedFrac(EUROPA, 'equal_area');
+        const back = geoAtFrac(EUROPA, 'equal_area');
+        const p = f(50, 10);
+        const g = back(p.x, p.y);
+        expect(g.lat).toBeCloseTo(50, 6);
+        expect(g.lon).toBeCloseTo(10, 6);
+    });
+
+    it('is not a meridian-bending projection', () => {
+        expect(bendsMeridians('equal_area')).toBe(false);
     });
 });

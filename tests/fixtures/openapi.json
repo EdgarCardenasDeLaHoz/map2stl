@@ -18672,6 +18672,150 @@
         ]
       }
     },
+    "/api/terrain/projection-preview": {
+      "get": {
+        "description": "Render the DEM Edit has loaded for *region* in *projection* at one common print scale.\n\nThe region's printed width applies to its current projection; every other projection is\nsized by its projected extent against it. 404 when the region is unknown, 409 when its DEM\nis not cached yet (load it in Edit first).",
+        "operationId": "get_terrain_projection_preview",
+        "parameters": [
+          {
+            "description": "Saved region whose cached DEM is rendered.",
+            "in": "query",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "description": "Saved region whose cached DEM is rendered.",
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Projection to render.",
+            "in": "query",
+            "name": "projection",
+            "required": true,
+            "schema": {
+              "description": "Projection to render.",
+              "enum": [
+                "none",
+                "cosine",
+                "mercator",
+                "equal_area",
+                "equidistant",
+                "lambert",
+                "sinusoidal",
+                "miller",
+                "gall",
+                "laea",
+                "lcc"
+              ],
+              "title": "Projection",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Longest side of the image, in pixels.",
+            "in": "query",
+            "name": "width",
+            "required": false,
+            "schema": {
+              "default": 400,
+              "description": "Longest side of the image, in pixels.",
+              "maximum": 1600,
+              "minimum": 64,
+              "title": "Width",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "image/png": {}
+            },
+            "description": "Hillshaded relief in the projection (PNG, transparent outside the projected footprint), with the distortion numbers in headers.",
+            "headers": {
+              "ETag": {
+                "description": "From the DEM cache key, the projection and the width.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Area-Error-Max": {
+                "description": "Largest area error over the box, as a fraction.",
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "X-Aspect": {
+                "description": "Projected width / height.",
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "X-Print-Height-Mm": {
+                "description": "Printed height in mm, at the same scale.",
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "X-Print-Width-Mm": {
+                "description": "Printed width in mm, at the current projection's print scale.",
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "X-Scale-Error-Max": {
+                "description": "Largest scale error over the box, as a fraction (0.05 = 5 %).",
+                "schema": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Terrain Projection Preview",
+        "tags": [
+          "terrain",
+          "terrain"
+        ]
+      }
+    },
     "/api/terrain/river-lines": {
       "get": {
         "description": "HydroRIVERS reaches as simplified polylines for the Edit map's river lines (view only).\n\nWork and encoding: ``app/server/core/dem/river_lines.py::river_lines_payload``.",

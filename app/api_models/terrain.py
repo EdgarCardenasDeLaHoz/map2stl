@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
 from app.api_models.base import ApiModel, Number
+
+#: Every projection id the server's raster code renders (``geo2stl.projections.project_coordinates``).
+ProjectionId = Literal["none", "cosine", "mercator", "equal_area", "equidistant", "lambert",
+                       "sinusoidal", "miller", "gall", "laea", "lcc"]
 
 
 class DemResponse(ApiModel):

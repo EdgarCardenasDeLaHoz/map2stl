@@ -9,7 +9,7 @@ from typing import Literal
 from geo2stl.geo import EARTH_RADIUS_M
 
 ProjectionType = Literal['none', 'cosine', 'mercator',
-                         'equidistant', 'lambert', 'sinusoidal',
+                         'equidistant', 'lambert', 'equal_area', 'sinusoidal',
                          'miller', 'gall', 'laea', 'lcc']
 
 # Earth's radius in meters

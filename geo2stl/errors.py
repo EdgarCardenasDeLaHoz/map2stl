@@ -24,6 +24,12 @@ class NotFoundError(Map2stlError):
     http_status = 404
 
 
+class ConflictError(Map2stlError):
+    """The request is fine but the current state cannot serve it (a precondition is missing)."""
+
+    http_status = 409
+
+
 class GoneError(Map2stlError):
     """Something that existed (a stored DEM, a session) is no longer there."""
 

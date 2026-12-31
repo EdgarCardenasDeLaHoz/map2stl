@@ -7,7 +7,7 @@ HTTP adapter that parses requests, delegates, and formats responses.
 The routes live in the ``_terrain`` subpackage (F-UNIFY splits), one module per
 endpoint group; this file re-exports them so every import path keeps working.
 All modules register on the one ``router`` defined in ``_terrain/_common.py``,
-and the imports below fix the registration order (dem, layers, hydrology, vector).
+and the imports below fix the registration order (dem, layers, hydrology, vector, projection_preview).
 
 Patch targets live where the code that uses them lives, so tests patch
 ``_terrain.dem`` / ``_terrain.layers`` / ``_terrain.hydrology`` / ``_terrain.vector``
@@ -26,6 +26,7 @@ from geo2stl.trails import TrailsUpstreamError  # noqa: F401
 # isort: off
 # Importing the modules registers their routes: keep this order (it is the route order).
 from ._terrain import dem as _dem, layers as _layers, hydrology as _hydrology, vector as _vector  # noqa: F401
+from ._terrain import projection_preview as _projection_preview  # noqa: F401
 # isort: on
 from ._terrain._common import (  # noqa: F401
     _dem_empty_warning,
