@@ -1,6 +1,54 @@
 {
   "components": {
     "schemas": {
+      "AllSettings": {
+        "additionalProperties": true,
+        "description": "``GET /api/settings``: the three lists in one payload (SDK start-up).",
+        "properties": {
+          "colormaps": {
+            "items": {
+              "$ref": "#/components/schemas/ColormapInfo"
+            },
+            "title": "Colormaps",
+            "type": "array"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetInfo"
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "projections": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectionInfo"
+            },
+            "title": "Projections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "projections",
+          "colormaps",
+          "datasets"
+        ],
+        "title": "AllSettings",
+        "type": "object"
+      },
+      "ApiError": {
+        "additionalProperties": true,
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ApiError",
+        "type": "object"
+      },
       "Body_import_recipe_api_recipes_import_post": {
         "properties": {
           "file": {
@@ -296,6 +344,143 @@
         "title": "CityRequest",
         "type": "object"
       },
+      "CitySettings": {
+        "additionalProperties": true,
+        "properties": {
+          "building_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.0,
+            "title": "Building Scale"
+          },
+          "layers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "min_area": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 5.0,
+            "title": "Min Area"
+          },
+          "panorama_heights": {
+            "default": "auto",
+            "title": "Panorama Heights",
+            "type": "string"
+          },
+          "reference_landmarks": {
+            "default": false,
+            "title": "Reference Landmarks",
+            "type": "boolean"
+          },
+          "road_depression_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.0,
+            "title": "Road Depression M"
+          },
+          "roof_shapes": {
+            "default": "auto",
+            "title": "Roof Shapes",
+            "type": "string"
+          },
+          "simplify_terrain": {
+            "default": true,
+            "title": "Simplify Terrain",
+            "type": "boolean"
+          },
+          "simplify_tolerance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.5,
+            "title": "Simplify Tolerance"
+          },
+          "water_depression_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": -2.0,
+            "title": "Water Depression M"
+          }
+        },
+        "title": "CitySettings",
+        "type": "object"
+      },
+      "ColormapInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ColormapInfo",
+        "type": "object"
+      },
+      "ColormapList": {
+        "additionalProperties": true,
+        "description": "``GET /api/settings/colormaps``.",
+        "properties": {
+          "colormaps": {
+            "items": {
+              "$ref": "#/components/schemas/ColormapInfo"
+            },
+            "title": "Colormaps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "colormaps"
+        ],
+        "title": "ColormapList",
+        "type": "object"
+      },
       "CommonsAddIn": {
         "properties": {
           "title": {
@@ -556,6 +741,255 @@
         "title": "CriticScoreRequest",
         "type": "object"
       },
+      "CutSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "items": {
+            "items": {},
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "title": "CutSettings",
+        "type": "object"
+      },
+      "DatasetInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "requires_auth": {
+            "default": false,
+            "title": "Requires Auth",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "DatasetInfo",
+        "type": "object"
+      },
+      "DatasetList": {
+        "additionalProperties": true,
+        "description": "``GET /api/settings/datasets``.",
+        "properties": {
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetInfo"
+            },
+            "title": "Datasets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "datasets"
+        ],
+        "title": "DatasetList",
+        "type": "object"
+      },
+      "DefaultSettings": {
+        "additionalProperties": true,
+        "description": "``GET /api/settings/default``.",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/RegionDefaults"
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "title": "DefaultSettings",
+        "type": "object"
+      },
+      "DemSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "dem_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resolved per request from the box and the API key.",
+            "title": "Dem Source"
+          },
+          "depth_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.5,
+            "title": "Depth Scale"
+          },
+          "dim": {
+            "default": 600,
+            "title": "Dim",
+            "type": "integer"
+          },
+          "show_sat": {
+            "default": false,
+            "title": "Show Sat",
+            "type": "boolean"
+          },
+          "subtract_water": {
+            "default": true,
+            "title": "Subtract Water",
+            "type": "boolean"
+          },
+          "water_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.05,
+            "title": "Water Scale"
+          }
+        },
+        "title": "DemSettings",
+        "type": "object"
+      },
+      "DetectSkiStarted": {
+        "additionalProperties": true,
+        "description": "``POST /api/regions/detect-ski``.",
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "DetectSkiStarted",
+        "type": "object"
+      },
+      "DetectSkiStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/detect-ski/status/{task_id}``.",
+        "properties": {
+          "alive": {
+            "default": false,
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "checked": {
+            "default": 0,
+            "title": "Checked",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "found": {
+            "default": 0,
+            "title": "Found",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "skipped": {
+            "default": 0,
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "task_id",
+          "status"
+        ],
+        "title": "DetectSkiStatus",
+        "type": "object"
+      },
       "EnhanceHeightsRequest": {
         "description": "Request body for POST /api/cities/enhance-heights.\n\nBuildings GeoJSON can be omitted — the endpoint reads from the OSM\ndisk cache populated by a prior ``POST /api/cities`` call.",
         "properties": {
@@ -616,6 +1050,151 @@
           "west"
         ],
         "title": "EnhanceHeightsRequest",
+        "type": "object"
+      },
+      "EsaSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "dim": {
+            "default": 600,
+            "title": "Dim",
+            "type": "integer"
+          },
+          "refine": {
+            "default": true,
+            "title": "Refine",
+            "type": "boolean"
+          }
+        },
+        "title": "EsaSettings",
+        "type": "object"
+      },
+      "ExportSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "base_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 10.0,
+            "title": "Base Height"
+          },
+          "contour_interval": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 100.0,
+            "title": "Contour Interval"
+          },
+          "contour_style": {
+            "default": "engraved",
+            "title": "Contour Style",
+            "type": "string"
+          },
+          "contours": {
+            "default": false,
+            "title": "Contours",
+            "type": "boolean"
+          },
+          "engrave_label": {
+            "default": false,
+            "title": "Engrave Label",
+            "type": "boolean"
+          },
+          "exaggeration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.0,
+            "title": "Exaggeration"
+          },
+          "floor_val": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.0,
+            "title": "Floor Val"
+          },
+          "label_text": {
+            "default": "",
+            "title": "Label Text",
+            "type": "string"
+          },
+          "median_size": {
+            "default": 3,
+            "title": "Median Size",
+            "type": "integer"
+          },
+          "mm_per_pixel": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.0,
+            "title": "Mm Per Pixel"
+          },
+          "model_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 30.0,
+            "title": "Model Height"
+          },
+          "puzzle_z": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Puzzle Z"
+          },
+          "sea_level_cap": {
+            "default": false,
+            "title": "Sea Level Cap",
+            "type": "boolean"
+          },
+          "z_mode": {
+            "default": "auto",
+            "title": "Z Mode",
+            "type": "string"
+          }
+        },
+        "title": "ExportSettings",
         "type": "object"
       },
       "FlagIn": {
@@ -815,6 +1394,71 @@
         "title": "HeightsIn",
         "type": "object"
       },
+      "HydrologySettings": {
+        "additionalProperties": true,
+        "properties": {
+          "depression_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": -5.0,
+            "title": "Depression M"
+          },
+          "min_order": {
+            "default": 3,
+            "title": "Min Order",
+            "type": "integer"
+          },
+          "order_exponent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.5,
+            "title": "Order Exponent"
+          },
+          "scale_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 10,
+            "title": "Scale M"
+          },
+          "source": {
+            "default": "hydrorivers",
+            "title": "Source",
+            "type": "string"
+          },
+          "width_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 1.0,
+            "title": "Width Scale"
+          }
+        },
+        "title": "HydrologySettings",
+        "type": "object"
+      },
       "LabelsIn": {
         "properties": {
           "camera": {
@@ -873,6 +1517,79 @@
         "title": "LabelsIn",
         "type": "object"
       },
+      "LandmarkDeleted": {
+        "additionalProperties": true,
+        "description": "``DELETE /api/regions/{region}/landmarks/{osm_id}``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "osm_id": {
+            "title": "Osm Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name",
+          "osm_id"
+        ],
+        "title": "LandmarkDeleted",
+        "type": "object"
+      },
+      "LandmarkList": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/{region}/landmarks``: stored overrides by OSM id.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Overrides",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "overrides"
+        ],
+        "title": "LandmarkList",
+        "type": "object"
+      },
+      "LandmarkPartPatches": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/{region}/landmark-parts``: per-part tag patches by part OSM id.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "patches": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Patches",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "patches"
+        ],
+        "title": "LandmarkPartPatches",
+        "type": "object"
+      },
       "LandmarkPreviewRequest": {
         "description": "Request body for POST /api/cities/landmarks/preview.",
         "properties": {
@@ -906,6 +1623,37 @@
           "osm_id"
         ],
         "title": "LandmarkPreviewRequest",
+        "type": "object"
+      },
+      "LandmarkSaved": {
+        "additionalProperties": true,
+        "description": "``PUT /api/regions/{region}/landmarks/{osm_id}``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "osm_id": {
+            "title": "Osm Id",
+            "type": "string"
+          },
+          "override": {
+            "additionalProperties": true,
+            "title": "Override",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name",
+          "osm_id",
+          "override"
+        ],
+        "title": "LandmarkSaved",
         "type": "object"
       },
       "LandmarksRequest": {
@@ -1508,6 +2256,112 @@
         "title": "PlateRegistrationStartRequest",
         "type": "object"
       },
+      "PrintedFile": {
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Mm"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "mtime"
+        ],
+        "title": "PrintedFile",
+        "type": "object"
+      },
+      "PrintedModels": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/printed``: printed model files matched to region names.",
+        "properties": {
+          "regions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PrintedRegion"
+            },
+            "title": "Regions",
+            "type": "object"
+          },
+          "status": {
+            "description": "'scanning' while the first scan runs, then 'done'.",
+            "title": "Status",
+            "type": "string"
+          },
+          "unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "regions",
+          "unmatched"
+        ],
+        "title": "PrintedModels",
+        "type": "object"
+      },
+      "PrintedRegion": {
+        "additionalProperties": true,
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/PrintedFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "primary": {
+            "title": "Primary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "primary"
+        ],
+        "title": "PrintedRegion",
+        "type": "object"
+      },
       "ProcessingSpec": {
         "description": "Per-layer image processing before blending.",
         "properties": {
@@ -1591,6 +2445,70 @@
         "title": "ProjectIn",
         "type": "object"
       },
+      "ProjectionInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "ProjectionInfo",
+        "type": "object"
+      },
+      "ProjectionList": {
+        "additionalProperties": true,
+        "description": "``GET /api/settings/projections``.",
+        "properties": {
+          "projections": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectionInfo"
+            },
+            "title": "Projections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "projections"
+        ],
+        "title": "ProjectionList",
+        "type": "object"
+      },
+      "ProjectionSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "clip_valid_region": {
+            "default": true,
+            "title": "Clip Valid Region",
+            "type": "boolean"
+          },
+          "maintain_dimensions": {
+            "default": false,
+            "title": "Maintain Dimensions",
+            "type": "boolean"
+          },
+          "projection": {
+            "default": "cosine",
+            "title": "Projection",
+            "type": "string"
+          }
+        },
+        "title": "ProjectionSettings",
+        "type": "object"
+      },
       "ProviderInfo": {
         "properties": {
           "confidence": {
@@ -1659,6 +2577,127 @@
           "matrix"
         ],
         "title": "RefetchRequest",
+        "type": "object"
+      },
+      "Region": {
+        "additionalProperties": true,
+        "description": "One row of ``GET /api/regions``.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "east": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "East"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "North"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/RegionParams"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "South"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tags_auto": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags Auto",
+            "type": "array"
+          },
+          "tags_removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags Removed",
+            "type": "array"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "required": [
+          "name",
+          "north",
+          "south",
+          "east",
+          "west",
+          "parameters"
+        ],
+        "title": "Region",
         "type": "object"
       },
       "RegionCreate": {
@@ -1790,6 +2829,130 @@
         "title": "RegionCreate",
         "type": "object"
       },
+      "RegionDefaults": {
+        "additionalProperties": true,
+        "description": "The grouped settings a region starts with (the order of the fields is the order on the wire).",
+        "properties": {
+          "city": {
+            "$ref": "#/components/schemas/CitySettings"
+          },
+          "cuts": {
+            "$ref": "#/components/schemas/CutSettings"
+          },
+          "dem": {
+            "$ref": "#/components/schemas/DemSettings"
+          },
+          "esa": {
+            "$ref": "#/components/schemas/EsaSettings"
+          },
+          "export": {
+            "$ref": "#/components/schemas/ExportSettings"
+          },
+          "hydrology": {
+            "$ref": "#/components/schemas/HydrologySettings"
+          },
+          "projection": {
+            "$ref": "#/components/schemas/ProjectionSettings"
+          },
+          "satellite": {
+            "$ref": "#/components/schemas/SatelliteSettings"
+          },
+          "split": {
+            "$ref": "#/components/schemas/SplitSettings"
+          },
+          "view": {
+            "$ref": "#/components/schemas/ViewSettings"
+          },
+          "water": {
+            "$ref": "#/components/schemas/WaterSettings"
+          }
+        },
+        "title": "RegionDefaults",
+        "type": "object"
+      },
+      "RegionDeleted": {
+        "additionalProperties": true,
+        "description": "``DELETE /api/regions/{region}``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name"
+        ],
+        "title": "RegionDeleted",
+        "type": "object"
+      },
+      "RegionList": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions``.",
+        "properties": {
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/Region"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "regions"
+        ],
+        "title": "RegionList",
+        "type": "object"
+      },
+      "RegionNotes": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/{region}/notes``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "notes"
+        ],
+        "title": "RegionNotes",
+        "type": "object"
+      },
+      "RegionNotesSaved": {
+        "additionalProperties": true,
+        "description": "``PUT /api/regions/{region}/notes``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name",
+          "notes"
+        ],
+        "title": "RegionNotesSaved",
+        "type": "object"
+      },
       "RegionParameters": {
         "description": "Rendering and export parameters stored with a saved region.",
         "properties": {
@@ -1848,6 +3011,281 @@
         "title": "RegionParameters",
         "type": "object"
       },
+      "RegionParams": {
+        "additionalProperties": true,
+        "description": "Rendering and export parameters stored with a region (columns of the ``regions`` table).",
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "depth_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Scale"
+          },
+          "dim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dim"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "sat_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sat Scale"
+          },
+          "subtract_water": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtract Water"
+          },
+          "water_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Scale"
+          }
+        },
+        "title": "RegionParams",
+        "type": "object"
+      },
+      "RegionSaved": {
+        "additionalProperties": true,
+        "description": "``POST /api/regions`` (201) and ``PUT /api/regions/{region}``: the saved region as sent, tags resolved.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "east": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "East"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "North"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionParams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "South"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tags_auto": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags Auto",
+            "type": "array"
+          },
+          "tags_removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags Removed",
+            "type": "array"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "required": [
+          "north",
+          "south",
+          "east",
+          "west",
+          "name"
+        ],
+        "title": "RegionSaved",
+        "type": "object"
+      },
+      "RegionSettings": {
+        "additionalProperties": true,
+        "description": "``GET /api/regions/{region}/settings``: the saved blob (grouped, or the legacy flat form).",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when a stored DEM source no longer exists and was replaced.",
+            "title": "Note"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "settings"
+        ],
+        "title": "RegionSettings",
+        "type": "object"
+      },
+      "RegionSettingsSaved": {
+        "additionalProperties": true,
+        "description": "``PUT /api/regions/{region}/settings``.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "title": "Settings",
+            "type": "object"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name",
+          "settings"
+        ],
+        "title": "RegionSettingsSaved",
+        "type": "object"
+      },
       "RegisterIn": {
         "properties": {
           "photo": {
@@ -1882,6 +3320,18 @@
           "region"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SatelliteSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "dim": {
+            "default": 600,
+            "title": "Dim",
+            "type": "integer"
+          }
+        },
+        "title": "SatelliteSettings",
         "type": "object"
       },
       "SaveRequest": {
@@ -1975,6 +3425,88 @@
         "title": "SolveIn",
         "type": "object"
       },
+      "SplitSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "chamfer_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.4,
+            "title": "Chamfer Mm"
+          },
+          "clearance_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.45,
+            "title": "Clearance Mm"
+          },
+          "corner_radius_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0.5,
+            "title": "Corner Radius Mm"
+          },
+          "knob_depth_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 8.0,
+            "title": "Knob Depth Mm"
+          },
+          "knob_shape": {
+            "default": "notched",
+            "title": "Knob Shape",
+            "type": "string"
+          },
+          "knob_width_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 20.0,
+            "title": "Knob Width Mm"
+          },
+          "split_cols": {
+            "default": 4,
+            "title": "Split Cols",
+            "type": "integer"
+          },
+          "split_rows": {
+            "default": 4,
+            "title": "Split Rows",
+            "type": "integer"
+          }
+        },
+        "title": "SplitSettings",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2013,6 +3545,119 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ViewSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "colormap": {
+            "default": "terrain",
+            "title": "Colormap",
+            "type": "string"
+          },
+          "elevation_curve": {
+            "title": "Elevation Curve"
+          },
+          "elevation_curve_points": {
+            "items": {},
+            "title": "Elevation Curve Points",
+            "type": "array"
+          },
+          "elevation_curve_vmax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Curve Vmax"
+          },
+          "elevation_curve_vmin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation Curve Vmin"
+          },
+          "gridlines_count": {
+            "default": 10,
+            "title": "Gridlines Count",
+            "type": "integer"
+          },
+          "gridlines_show": {
+            "default": true,
+            "title": "Gridlines Show",
+            "type": "boolean"
+          },
+          "pixel_grid_show": {
+            "default": true,
+            "title": "Pixel Grid Show",
+            "type": "boolean"
+          },
+          "real_grid_show": {
+            "default": true,
+            "title": "Real Grid Show",
+            "type": "boolean"
+          },
+          "rescale_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Max"
+          },
+          "rescale_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Min"
+          }
+        },
+        "title": "ViewSettings",
+        "type": "object"
+      },
+      "WaterSettings": {
+        "additionalProperties": true,
+        "properties": {
+          "dataset": {
+            "default": "esa",
+            "title": "Dataset",
+            "type": "string"
+          },
+          "dim": {
+            "default": 600,
+            "title": "Dim",
+            "type": "integer"
+          }
+        },
+        "title": "WaterSettings",
         "type": "object"
       }
     }
@@ -5948,10 +7593,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionList"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "List Regions",
@@ -5976,10 +7633,22 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5990,6 +7659,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Create Region",
@@ -6006,7 +7685,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DetectSkiStarted"
+                }
               }
             },
             "description": "Successful Response"
@@ -6037,10 +7718,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DetectSkiStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6067,10 +7760,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PrintedModels"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Printed Regions",
@@ -6098,10 +7803,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionDeleted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6112,6 +7829,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Delete Region",
@@ -6147,10 +7874,42 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -6161,6 +7920,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Update Region",
@@ -6188,7 +7957,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkPartPatches"
+                }
               }
             },
             "description": "Successful Response"
@@ -6202,6 +7973,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Region Landmark Parts",
@@ -6229,7 +8010,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkList"
+                }
               }
             },
             "description": "Successful Response"
@@ -6243,6 +8026,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Region Landmarks",
@@ -6279,10 +8072,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkDeleted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6327,10 +8132,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6368,10 +8195,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionNotes"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6407,10 +8246,42 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionNotesSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
           },
           "422": {
             "content": {
@@ -6448,7 +8319,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionSettings"
+                }
               }
             },
             "description": "Successful Response"
@@ -6462,6 +8335,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Region Settings",
@@ -6487,10 +8370,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionSettingsSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -6501,6 +8396,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Save Region Settings Route",
@@ -6890,7 +8795,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AllSettings"
+                }
               }
             },
             "description": "Successful Response"
@@ -6910,7 +8817,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ColormapList"
+                }
               }
             },
             "description": "Successful Response"
@@ -6930,7 +8839,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetList"
+                }
               }
             },
             "description": "Successful Response"
@@ -7032,7 +8943,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DefaultSettings"
+                }
               }
             },
             "description": "Successful Response"
@@ -7062,7 +8975,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionList"
+                }
               }
             },
             "description": "Successful Response"

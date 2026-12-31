@@ -9,11 +9,19 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
 
+from app.api_models.settings import (
+    AllSettings,
+    ColormapInfo,
+    ColormapList,
+    DatasetInfo,
+    DatasetList,
+    DefaultSettings,
+    ProjectionInfo,
+    ProjectionList,
+)
 from app.defaults import region_defaults
 from app.server.core.validation import model_to_dict
-from app.server.schemas import ColormapInfo, DatasetInfo, ProjectionInfo
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["settings"])
@@ -109,25 +117,25 @@ def _list_datasets() -> list[dict]:
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/api/settings/projections")
+@router.get("/api/settings/projections", response_model=ProjectionList, response_model_exclude_unset=True)
 async def list_projections():
     """Return available map projections."""
-    return JSONResponse(content={"projections": _load_projections()})
+    return {"projections": _load_projections()}
 
 
-@router.get("/api/settings/colormaps")
+@router.get("/api/settings/colormaps", response_model=ColormapList, response_model_exclude_unset=True)
 async def list_colormaps():
     """Return available colormaps for DEM rendering."""
-    return JSONResponse(content={"colormaps": _list_colormaps()})
+    return {"colormaps": _list_colormaps()}
 
 
-@router.get("/api/settings/datasets")
+@router.get("/api/settings/datasets", response_model=DatasetList, response_model_exclude_unset=True)
 async def list_datasets():
     """Return available elevation and land-cover datasets."""
-    return JSONResponse(content={"datasets": _list_datasets()})
+    return {"datasets": _list_datasets()}
 
 
-@router.get("/api/settings/default")
+@router.get("/api/settings/default", response_model=DefaultSettings, response_model_exclude_unset=True)
 async def get_default_settings(north: float | None = None, south: float | None = None,
                                east: float | None = None, west: float | None = None,
                                model_height: float | None = None):
@@ -139,10 +147,10 @@ async def get_default_settings(north: float | None = None, south: float | None =
     value at the resolution of the region").
     """
     bbox = None if None in (north, south, east, west) else (north, south, east, west)
-    return JSONResponse(content={"settings": _default_region_settings(bbox, model_height)})
+    return {"settings": _default_region_settings(bbox, model_height)}
 
 
-@router.get("/api/settings")
+@router.get("/api/settings", response_model=AllSettings, response_model_exclude_unset=True)
 async def get_all_settings():
     """Combined settings endpoint for SDK initialization.
 
@@ -150,8 +158,8 @@ async def get_all_settings():
     This is a convenience endpoint for clients that need all settings during startup.
     Fine-grained clients should use the individual /api/settings/* endpoints instead.
     """
-    return JSONResponse(content={
+    return {
         "projections": _load_projections(),
         "colormaps": _list_colormaps(),
         "datasets": _list_datasets(),
-    })
+    }

@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.api_models.settings import ColormapInfo, DatasetInfo, ProjectionInfo  # noqa: F401  (re-export)
 from geo2stl.geo import BBox
 
 # ---------------------------------------------------------------------------
@@ -208,23 +209,7 @@ class CityRasterRequest(BaseModel):
 # Settings
 # ---------------------------------------------------------------------------
 
-class ProjectionInfo(BaseModel):
-    id: str
-    name: str
-    description: str
-
-
-class ColormapInfo(BaseModel):
-    id: str
-    description: str | None = None
-
-
-class DatasetInfo(BaseModel):
-    id: str
-    name: str
-    description: str
-    source: str | None = None
-    requires_auth: bool = False
+# ProjectionInfo, ColormapInfo and DatasetInfo live in app/api_models/settings.py (re-exported above).
 
 
 # ---------------------------------------------------------------------------

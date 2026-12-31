@@ -15,6 +15,8 @@ import sqlite3
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models import regions as m
+from app.api_models.errors import ApiError
 from app.defaults import region_defaults
 from app.server.core.city.landmarks import (
     delete_region_override,
@@ -36,6 +38,11 @@ from geo2stl.dem_registry import DEM_SOURCES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["regions"])
+
+# Bodies of the error statuses the routes return (``{"error": message}``).
+_ERR = {"model": ApiError}
+# ``response_model_exclude_unset``: a field the route did not return is never added as a default.
+_MODEL = {"response_model_exclude_unset": True}
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +164,7 @@ def find_or_create_region_for_bbox(
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/api/regions")
+@router.get("/api/regions", response_model=m.RegionList, responses={500: _ERR}, **_MODEL)
 async def list_regions():
     """Return all saved geographic regions."""
     try:
@@ -170,13 +177,13 @@ async def list_regions():
                 "FROM regions ORDER BY name"
             ).fetchall()
         regions = [_row_to_region(r) for r in rows]
-        return JSONResponse(content={"regions": regions})
+        return {"regions": regions}
     except Exception as e:
         logger.error(f"Error reading regions: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
-@router.get("/api/regions/printed")
+@router.get("/api/regions/printed", response_model=m.PrintedModels, responses={500: _ERR}, **_MODEL)
 async def printed_regions():
     """Regions that have a printed model file (``core/storage/printed_models.py``); scans in a thread."""
     try:
@@ -184,28 +191,28 @@ async def printed_regions():
         with get_db() as conn:
             names = [r[0] for r in conn.execute("SELECT name FROM regions").fetchall()]
         loop = asyncio.get_running_loop()
-        return JSONResponse(content=await loop.run_in_executor(None, printed_report, names))
+        return await loop.run_in_executor(None, printed_report, names)
     except Exception as e:
         logger.error(f"Error scanning printed models: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
-@router.post("/api/regions/detect-ski")
+@router.post("/api/regions/detect-ski", response_model=m.DetectSkiStarted, **_MODEL)
 async def detect_ski():
     """Start (or join) the background ski-area detection; ``{"task_id"}``."""
-    return JSONResponse(content={"task_id": start_detect_ski()})
+    return {"task_id": start_detect_ski()}
 
 
-@router.get("/api/regions/detect-ski/status/{task_id}")
+@router.get("/api/regions/detect-ski/status/{task_id}", response_model=m.DetectSkiStatus, responses={404: _ERR}, **_MODEL)
 async def detect_ski_status(task_id: str):
     """Progress of a detection run (``region_tags.get_status``); 404 for an unknown id."""
     st = get_status(task_id)
     if st is None:
         return JSONResponse(content={"error": "Unknown task"}, status_code=404)
-    return JSONResponse(content=st)
+    return st
 
 
-@router.post("/api/regions", status_code=201)
+@router.post("/api/regions", status_code=201, response_model=m.RegionSaved, responses={400: _ERR, 500: _ERR}, **_MODEL)
 async def create_region(region: RegionCreate):
     """Save a new geographic region."""
     try:
@@ -245,7 +252,7 @@ async def create_region(region: RegionCreate):
         payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
         if payload.get("parameters") is None:
             payload["parameters"] = model_to_dict(RegionParameters())
-        return JSONResponse(content=payload, status_code=201)
+        return payload
     except sqlite3.IntegrityError as e:
         return JSONResponse(content={"error": str(e)}, status_code=400)
     except Exception as e:
@@ -271,7 +278,7 @@ def _rename_region_rows(conn: sqlite3.Connection, old: str, new: str) -> None:
     conn.execute("DELETE FROM regions WHERE name=?", (old,))
 
 
-@router.put("/api/regions/{region}")
+@router.put("/api/regions/{region}", response_model=m.RegionSaved, responses={400: _ERR, 404: _ERR, 409: _ERR, 500: _ERR}, **_MODEL)
 async def update_region(region: str, body: RegionCreate):
     """Update an existing saved region by name.
 
@@ -335,7 +342,7 @@ async def update_region(region: str, body: RegionCreate):
         payload = model_to_dict(body)
         payload["name"] = region
         payload.update(zip(_TAG_FIELDS, new_tags, strict=True))
-        return JSONResponse(content=payload)
+        return payload
     except Exception as e:
         logger.error(f"Error updating region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
@@ -344,7 +351,7 @@ async def update_region(region: str, body: RegionCreate):
 _MAX_NOTES = 20000
 
 
-@router.get("/api/regions/{region}/notes")
+@router.get("/api/regions/{region}/notes", response_model=m.RegionNotes, responses={404: _ERR}, **_MODEL)
 async def get_region_notes(region: str):
     """The free-text notes kept with a region (empty string when none)."""
     _ensure_db()
@@ -352,10 +359,10 @@ async def get_region_notes(region: str):
         row = conn.execute("SELECT notes FROM regions WHERE name=?", (region,)).fetchone()
     if row is None:
         return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
-    return JSONResponse(content={"name": region, "notes": row["notes"] or ""})
+    return {"name": region, "notes": row["notes"] or ""}
 
 
-@router.put("/api/regions/{region}/notes")
+@router.put("/api/regions/{region}/notes", response_model=m.RegionNotesSaved, responses={400: _ERR, 404: _ERR, 413: _ERR}, **_MODEL)
 async def save_region_notes(region: str, request: Request):
     """Replace a region's notes. Body: ``{"notes": "text"}``."""
     try:
@@ -374,10 +381,10 @@ async def save_region_notes(region: str, request: Request):
         conn.commit()
     if cur.rowcount == 0:
         return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
-    return JSONResponse(content={"status": "saved", "name": region, "notes": notes})
+    return {"status": "saved", "name": region, "notes": notes}
 
 
-@router.delete("/api/regions/{region}")
+@router.delete("/api/regions/{region}", response_model=m.RegionDeleted, responses={404: _ERR, 500: _ERR}, **_MODEL)
 async def delete_region(region: str):
     """Delete a saved region by name. ON DELETE CASCADE removes its settings."""
     try:
@@ -387,7 +394,7 @@ async def delete_region(region: str):
             conn.commit()
             if cur.rowcount == 0:
                 return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
-        return JSONResponse(content={"status": "deleted", "name": region})
+        return {"status": "deleted", "name": region}
     except Exception as e:
         logger.error(f"Error deleting region: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
@@ -406,7 +413,7 @@ def _replace_stale_dem_source(settings: dict) -> str | None:
     return f"The saved DEM source {stale!r} no longer exists; using {default} instead."
 
 
-@router.get("/api/regions/{region}/settings")
+@router.get("/api/regions/{region}/settings", response_model=m.RegionSettings, responses={500: _ERR}, **_MODEL)
 async def get_region_settings(region: str):
     """Fetch saved panel settings for a region. Returns empty settings if none saved yet."""
     try:
@@ -417,19 +424,19 @@ async def get_region_settings(region: str):
                     region,)
             ).fetchone()
         if row is None:
-            return JSONResponse(content={"name": region, "settings": {}})
+            return {"name": region, "settings": {}}
         settings = json.loads(row["settings_json"] or "{}")
         content = {"name": region, "settings": settings}
         note = _replace_stale_dem_source(settings)
         if note:
             content["note"] = note
-        return JSONResponse(content=content)
+        return content
     except Exception as e:
         logger.error(f"Error fetching region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
-@router.put("/api/regions/{region}/settings")
+@router.put("/api/regions/{region}/settings", response_model=m.RegionSettingsSaved, responses={400: _ERR, 500: _ERR}, **_MODEL)
 async def save_region_settings_route(region: str, request: Request):
     """Save or update all panel settings for a region.
 
@@ -451,7 +458,7 @@ async def save_region_settings_route(region: str, request: Request):
             conn.commit()
         logger.info(
             f"Settings saved for region '{region}' ({len(payload)} top-level keys)")
-        return JSONResponse(content={"status": "saved", "name": region, "settings": payload})
+        return {"status": "saved", "name": region, "settings": payload}
     except Exception as e:
         logger.error(f"Error saving region settings: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
@@ -461,17 +468,17 @@ async def save_region_settings_route(region: str, request: Request):
 # Landmark overrides (F-LANDMARK §3), one row per (region, OSM id)
 # ---------------------------------------------------------------------------
 
-@router.get("/api/regions/{region}/landmarks")
+@router.get("/api/regions/{region}/landmarks", response_model=m.LandmarkList, responses={500: _ERR}, **_MODEL)
 async def get_region_landmarks(region: str):
     """``{"name", "overrides": {osm_id: spec}}`` stored for the region."""
     try:
-        return JSONResponse(content={"name": region, "overrides": load_region_overrides(region)})
+        return {"name": region, "overrides": load_region_overrides(region)}
     except sqlite3.Error as e:
         logger.error(f"Error reading landmark overrides: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=500)
 
 
-@router.get("/api/regions/{region}/landmark-parts")
+@router.get("/api/regions/{region}/landmark-parts", response_model=m.LandmarkPartPatches, responses={500: _ERR}, **_MODEL)
 async def get_region_landmark_parts(region: str):
     """``{"name", "patches": {part osm_id: props patch}}``: the per-part tag patches the finished
     model applies (``data/landmarks/*_parts.json`` under the region's stored overrides, a stored
@@ -486,10 +493,10 @@ async def get_region_landmark_parts(region: str):
     for spec in specs.values():
         if isinstance(spec, dict) and spec.get("kind") == "parts":
             patches.update(spec.get("parts") or {})
-    return JSONResponse(content={"name": region, "patches": patches})
+    return {"name": region, "patches": patches}
 
 
-@router.put("/api/regions/{region}/landmarks/{osm_id:path}")
+@router.put("/api/regions/{region}/landmarks/{osm_id:path}", response_model=m.LandmarkSaved, responses={400: _ERR, 404: _ERR}, **_MODEL)
 async def save_region_landmark(region: str, osm_id: str, request: Request):
     """Store one override: body ``{"kind": "osm"|"mesh"|"ndsm"|"height", ...}`` (city2stl.landmarks)."""
     try:
@@ -501,12 +508,12 @@ async def save_region_landmark(region: str, osm_id: str, request: Request):
         return JSONResponse(content={"error": f"Region '{region}' not found"}, status_code=404)
     except (ValueError, sqlite3.Error) as e:
         return JSONResponse(content={"error": str(e)}, status_code=400)
-    return JSONResponse(content={"status": "saved", "name": region, "osm_id": osm_id, "override": spec})
+    return {"status": "saved", "name": region, "osm_id": osm_id, "override": spec}
 
 
-@router.delete("/api/regions/{region}/landmarks/{osm_id:path}")
+@router.delete("/api/regions/{region}/landmarks/{osm_id:path}", response_model=m.LandmarkDeleted, responses={404: _ERR}, **_MODEL)
 async def delete_region_landmark(region: str, osm_id: str):
     """Remove one stored override (the building goes back to its OSM tags)."""
     if not delete_region_override(region, osm_id):
         return JSONResponse(content={"error": f"No override for {osm_id} in '{region}'"}, status_code=404)
-    return JSONResponse(content={"status": "deleted", "name": region, "osm_id": osm_id})
+    return {"status": "deleted", "name": region, "osm_id": osm_id}
