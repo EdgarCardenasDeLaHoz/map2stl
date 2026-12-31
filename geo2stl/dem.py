@@ -549,7 +549,10 @@ def fetch_dem(
             base = shared_base_grid(source, north, south, east, west, int(shared_dim))
             return _finish(fit_grid(np.asarray(base, dtype=np.float32), shape))
     if src.id != "local":
-        return _finish(src.fetch(bbox_t, dim, api_key=api_key, notes=notes))
+        # Through fetch_layer_data (same registry dispatch, looked up at call time) so a
+        # patched fetch_layer_data reaches every source.
+        return _finish(fetch_layer_data(source, north, south, east, west, dim,
+                                        api_key=api_key, notes=notes))
 
     try:
         # Raw elevation at dim (no water, unit depth scale, no land step); the
