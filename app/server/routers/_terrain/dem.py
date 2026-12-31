@@ -193,7 +193,7 @@ async def get_terrain_dem(
                 {"min_elevation": float(im_raw_test.min()),
                  "max_elevation": float(im_raw_test.max()),
                  "mean_elevation": float(im_raw_test.mean()),
-                 "bbox": [west or 0.0, south or 0.0, east or 0.0, north or 0.0],
+                 "bbox": list(bbox.to_bbox().as_wsen()),
                  "shape": list(im_raw_test.shape)})
 
         # Apply projection even in TEST_MODE so tests exercise the full pipeline
@@ -331,7 +331,7 @@ async def get_terrain_dem(
                 {"min_elevation": float(np.nanmin(im_raw)),
                  "max_elevation": float(np.nanmax(im_raw)),
                  "mean_elevation": float(np.nanmean(im_raw)),
-                 "bbox": [west, south, east, north],
+                 "bbox": list(bbox.to_bbox().as_wsen()),
                  "shape": list(im_clean.shape)})
 
         return JSONResponse(content=response_content)

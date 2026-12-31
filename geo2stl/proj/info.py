@@ -5,6 +5,7 @@ Split out of geo2stl/projections.py.
 
 import numpy as np
 
+from geo2stl.geo import NSEW
 from geo2stl.proj._base import ProjectionType
 from geo2stl.proj.conic import _CONIC_AZIMUTHAL, _conic_azimuthal_model, lcc_parameters
 from geo2stl.proj.cylindrical import _X_SCALE, _gall_y, _miller_y
@@ -79,7 +80,7 @@ def get_projection_info() -> dict:
     }
 
 
-def expected_aspect_ratio(bbox: tuple[float, float, float, float],
+def expected_aspect_ratio(bbox: NSEW,
                           projection: ProjectionType,
                           input_shape: tuple[int, int] | None = None) -> float:
     """Return the width/height aspect ratio a *true* (non-dimension-preserving)

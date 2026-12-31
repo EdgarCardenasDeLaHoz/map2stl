@@ -2,6 +2,13 @@
 
 Repo names and layout, venvs, test markers, agent scripts, where docs and plans live, and the align tool's pack lookup. Related: [architecture.md](architecture.md).
 
+### 2026-12-31 — Pyright with per-package baselines
+- **Decision:** pyright 1.1.414 (npm devDependency, basic mode) checks `geo2stl`, `city2stl`, `app_core` (`app/server/core`) and `app` (the rest) against `typecheck/baseline/<name>.json`, via `scripts/pyright_baseline.py`; the pre-push hook runs every baseline file. `tools` has no baseline; nothing is `strict` yet, since no package reached zero. Mixin methods that return `self` are annotated `-> Self`.
+- **Why:** more than half of the functions carry return hints that nothing verified; a baseline lets new errors fail without fixing 1,000+ old ones first.
+- **Rejected:** a mypy or pyright baseline with line numbers (churns on every edit); running pyright on `app/server/core` alone (539 bogus undefined-variable errors).
+- **Supersedes / superseded by:** —
+- **Source:** F-PYRIGHT, approved 2026-12-30.
+
 ### 2026-12-31 — Library and app code log; ruff T20 forbids print outside CLIs
 - **Decision:** `ruff.toml` selects `T20`; `T201` is ignored per file for tests, `tools/**`, `scripts/**`, registration scripts and CLI modules, and (until their own passes) `skyline/**` and `photo_label/**`. Four SDK display methods carry an inline `# noqa: T201`. Library diagnostics in `city2stl/registration` and `_regions.py` became `logger` calls; `height/train.py`'s `__main__` block became `main(argv=None)`.
 - **Why:** prints reached the server console with no level or logger name.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import Self
 
 import pandas as pd
 
@@ -11,9 +11,6 @@ from ._constants import (
     default_settings,
     valid_dem_sources,
 )
-
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -61,7 +58,7 @@ class _RegionsMixin:
         logger.info("Showing %d regions", len(df))
         return df
 
-    def select(self, name: str) -> TerrainSession:
+    def select(self, name: str) -> Self:
         """Select a region by name and hydrate bbox plus saved settings.
 
         Reads the region list from GET /api/regions and then loads persisted
@@ -132,7 +129,7 @@ class _RegionsMixin:
                       east: float, west: float,
                       description: str | None = None,
                       continent: str | None = None,
-                      source: str | None = None) -> TerrainSession:
+                      source: str | None = None) -> Self:
         """POST /api/regions — create a new named region in the database.
 
         Also selects the new region (sets self.region_name and self.bbox).
@@ -153,7 +150,7 @@ class _RegionsMixin:
                       east: float | None = None, west: float | None = None,
                       description: str | None = None,
                       continent: str | None = None,
-                      source: str | None = None) -> TerrainSession:
+                      source: str | None = None) -> Self:
         """PUT /api/regions/{name} — update the current region's metadata or bbox.
 
         Any argument left as None keeps the existing value from self.bbox.
@@ -176,7 +173,7 @@ class _RegionsMixin:
         logger.info(f"Updated region: {self.region_name}")
         return self
 
-    def delete_region(self, name: str | None = None) -> TerrainSession:
+    def delete_region(self, name: str | None = None) -> Self:
         """DELETE /api/regions/{name} — remove a region from the database.
 
         Defaults to the currently selected region. Clears selection if it
@@ -192,7 +189,7 @@ class _RegionsMixin:
             self.bbox = {}
         return self
 
-    def save_settings(self) -> TerrainSession:
+    def save_settings(self) -> Self:
         """PUT /api/regions/{name}/settings — persist current settings to the database.
 
         Sends the full grouped settings dict (dem, projection, view, water,

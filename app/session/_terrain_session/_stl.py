@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING, Union
+from typing import Self, Union
 
 import numpy as np
 
 from city2stl.height.infill import infill_idw, infill_nearest
 from city2stl.height.stl_import import stl_to_heightmap
-
-if TYPE_CHECKING:
-    from ..terrain_session import TerrainSession
 
 logger = logging.getLogger("app.session.terrain_session")
 
@@ -30,7 +27,7 @@ class _StlMixin:
         bbox: dict | None = None,
         up_axis: str = "z",
         resolution_m: float = 5.0,
-    ) -> TerrainSession:
+    ) -> Self:
         """Import an STL (or any trimesh-supported mesh) and rasterize to a heightmap.
 
         The mesh's XY extent is mapped to the geographic bbox so the result
@@ -106,7 +103,7 @@ class _StlMixin:
         self,
         method: str = "idw",
         use_dem_baseline: bool = True,
-    ) -> TerrainSession:
+    ) -> Self:
         """Fill NaN gaps in ``self.stl_heightmap`` using deterministic infill.
 
         Parameters
@@ -160,7 +157,7 @@ class _StlMixin:
         self.infilled_heights: np.ndarray | None = filled
         return self
 
-    def run_all(self) -> TerrainSession:
+    def run_all(self) -> Self:
         """Run the full pipeline: fetch_dem → export_puzzle → verify."""
         self.fetch_dem()
         self.show_dem()

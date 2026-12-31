@@ -26,7 +26,7 @@ from numpy2stl.raster import burn_polygons
 
 from geo2stl import cache as _gc
 from geo2stl import net
-from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
+from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, WSEN
 from geo2stl.perf import perf_step
 
 logger = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ def fetch_natural_earth_rivers(scale_m: int = 10) -> dict | None:
         return None
 
 
-def filter_rivers_by_bbox(geojson: dict, bbox: tuple[float, float, float, float]) -> dict:
+def filter_rivers_by_bbox(geojson: dict, bbox: WSEN) -> dict:
     """
     Filter GeoJSON features to a bounding box.
 
@@ -146,7 +146,7 @@ def filter_rivers_by_bbox(geojson: dict, bbox: tuple[float, float, float, float]
 
 def rasterize_rivers_with_buffering(
     geojson: dict,
-    bbox: tuple[float, float, float, float],
+    bbox: WSEN,
     dim: int,
     depression_m: float = -3.0,
 ) -> np.ndarray:
@@ -354,7 +354,7 @@ _REGION_URLS: dict[str, str] = {
 
 # Coarse region bounding boxes: (west, south, east, north)
 # Note: HydroRIVERS regions overlap by design; pyogrio bbox parameter clips at read time.
-_REGION_BBOX: dict[str, tuple[float, float, float, float]] = {
+_REGION_BBOX: dict[str, WSEN] = {
     "af": (-20,  -35,  55,  38),
     "ar": (-180,  60, 180,  90),
     "as": (57,  -5, 180,  60),

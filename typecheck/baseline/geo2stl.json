@@ -1,0 +1,368 @@
+[
+ {
+  "file": "geo2stl/borders.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"uint8\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"uint8\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"uint8\" is not assignable to type \"float64\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/borders.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"geometry\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"geometry\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/cache.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"fd\" of type \"int\" in function \"close\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/cache.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"fd\" of type \"int\" in function \"unlock_fd\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/copernicus_aws.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"aws_unsigned\" of type \"bool\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"bool\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float64\" cannot be assigned to parameter \"dtype\" of type \"float32\" in function \"apply_water_and_depth\"\n\u00c2\u00a0\u00c2\u00a0\"float64\" is not assignable to \"float32\"\n\u00c2\u00a0\u00c2\u00a0Type \"float64\" is not assignable to type \"float32\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_64Bit\" is not the same as \"_32Bit\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | NDArray[Unknown] | None\" cannot be assigned to parameter \"im\" of type \"ndarray[Unknown, Unknown]\" in function \"apply_water_and_depth\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | NDArray[Unknown] | None\" is not assignable to type \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_coordinates\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_coordinates\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_adapters/__init__.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"LocalSource | H5Source | OpenTopoSource | IdeeMdtSource | CopernicusAwsSource\" cannot be assigned to parameter \"src\" of type \"DemSource\" in function \"register_dem_source\"\n\u00c2\u00a0\u00c2\u00a0Type \"LocalSource | H5Source | OpenTopoSource | IdeeMdtSource | CopernicusAwsSource\" is not assignable to type \"DemSource\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"CopernicusAwsSource\" is incompatible with protocol \"DemSource\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"resolution_m\" is invariant because it is mutable\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"resolution_m\" is an incompatible type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"arcsec\" is invariant because it is mutable\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"arcsec\" is an incompatible type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"float\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_h5.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Group | Dataset | Datatype | Unknown\" cannot be assigned to parameter \"x\" of type \"ArrayLike\" in function \"where\"\n\u00c2\u00a0\u00c2\u00a0Type \"Group | Dataset | Datatype | Unknown\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Datatype\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Datatype\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Datatype\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_h5.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"astype\" for class \"bool\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"astype\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_h5.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"shape\" for class \"Datatype\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"shape\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "geo2stl/dem_h5.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"shape\" for class \"Group\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"shape\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "geo2stl/dem_h5.py",
+  "rule": "reportIndexIssue",
+  "message": "\"__getitem__\" method not defined on type \"Datatype\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_payload.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"*\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_sources.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(s: DemSource) -> (int | None)\" cannot be assigned to parameter \"key\" of type \"(_T@sorted) -> SupportsRichComparison\" in function \"sorted\"\n\u00c2\u00a0\u00c2\u00a0Type \"(s: DemSource) -> (int | None)\" is not assignable to type \"(DemSource) -> SupportsRichComparison\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Function return type \"int | None\" is incompatible with type \"SupportsRichComparison\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"SupportsRichComparison\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"SupportsRichComparison\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsDunderLT[Any]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsDunderGT[Any]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_sources.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"covers_whole_box\" for class \"DemSource\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"covers_whole_box\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_sources.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"relief_m\" for class \"DemSource\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"relief_m\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/dem_sources.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"sorted\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/frame.py",
+  "rule": "reportOptionalCall",
+  "message": "Object of type \"None\" cannot be called",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/frame.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"forward\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/frame.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"inverse\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"DataFrame | Series | Unknown | Any | None\" cannot be assigned to parameter \"obj\" of type \"Sized\" in function \"len\"\n\u00c2\u00a0\u00c2\u00a0Type \"DataFrame | Series | Unknown | Any | None\" is not assignable to type \"Sized\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Sized\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present",
+  "count": 3
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Hashable | Any | Unknown\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Hashable | Any | Unknown\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Hashable\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Hashable | Any | Unknown\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Hashable | Any | Unknown\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Hashable\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"min_order\" of type \"int\" in function \"fetch_and_rasterize\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"uint8\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"uint8\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"uint8\" is not assignable to type \"float64\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/hydrology.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"value_counts\" for class \"NDArray[Any]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"value_counts\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/imagery.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"object\" cannot be assigned to parameter \"im\" of type \"Image | str | float | tuple[float, ...]\" in function \"paste\"\n\u00c2\u00a0\u00c2\u00a0Type \"object\" is not assignable to type \"Image | str | float | tuple[float, ...]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Image\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"tuple[float, ...]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | Unknown\" cannot be assigned to parameter \"family\" of type \"int\" in function \"getaddrinfo\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | Unknown\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | Unknown\" cannot be assigned to parameter \"flags\" of type \"int\" in function \"getaddrinfo\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | Unknown\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | Unknown\" cannot be assigned to parameter \"proto\" of type \"int\" in function \"getaddrinfo\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | Unknown\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | Unknown\" cannot be assigned to parameter \"type\" of type \"int\" in function \"getaddrinfo\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | Unknown\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | int | Any\" cannot be assigned to parameter \"element\" of type \"str\" in function \"add\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | int | Any\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/osm.py",
+  "rule": "reportReturnType",
+  "message": "Type \"str | int | Any\" is not assignable to return type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | int | Any\" is not assignable to type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"int\" is not assignable to type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/processing.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"~\" not supported for type \"NDArray[float64] | NDArray[Any] | NDArray[Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/proj/conic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/proj/conic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "count": 2
+ },
+ {
+  "file": "geo2stl/proj/conic.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"None\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/proj/grid.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/proj/grid.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/proj/info.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/raster.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int, ...]\" cannot be assigned to parameter \"size\" of type \"tuple[int, int] | list[int] | NumpyArray\" in function \"resize\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[int, ...]\" is not assignable to type \"tuple[int, int] | list[int] | NumpyArray\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"list[int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"ndarray[Any, dtype[Any]]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/sat2stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "\"BILINEAR\" is not a known attribute of module \"PIL.Image\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/sat2stl.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"load\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/trails.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[unsignedinteger[_8Bit]]\" cannot be assigned to parameter \"object\" of type \"NDArray[floating[_32Bit]]\" in function \"append\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[unsignedinteger[_8Bit]]]\" is not assignable to \"ndarray[Any, dtype[floating[_32Bit]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_DType_co@ndarray\" is covariant, but \"dtype[unsignedinteger[_8Bit]]\" is not a subtype of \"dtype[floating[_32Bit]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"dtype[unsignedinteger[_8Bit]]\" is not assignable to \"dtype[floating[_32Bit]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_DTypeScalar_co@dtype\" is covariant, but \"unsignedinteger[_8Bit]\" is not a subtype of \"floating[_32Bit]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"unsignedinteger[_8Bit]\" is not assignable to \"floating[_32Bit]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/trails.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/trails.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"uint8\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"uint8\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"uint8\" is not assignable to type \"float64\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"MultiLineString | GeoArray\" cannot be assigned to parameter \"iter2\" of type \"Iterable[_T2@__new__]\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"MultiLineString | GeoArray\" is not assignable to type \"Iterable[_T2@__new__]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"MultiLineString\" is incompatible with protocol \"Iterable[_T2@__new__]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__iter__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | NDArray[signedinteger[_32Bit]] | NDArray[float64] | Unknown\" cannot be assigned to parameter \"key\" of type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\" in function \"__getitem__\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | NDArray[signedinteger[_32Bit]] | NDArray[float64] | Unknown\" is not assignable to type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"NDArray[float64]\" is not assignable to type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"slice[Any, Any, Any]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"EllipsisType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is incompatible with protocol \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Could not bind method \"__index__\" because \"ndarray[Any, dtype[float64]]\" is not assignable to parameter \"self\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"ndarray[Any, _dtype]\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"__getitem__\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 2
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 2
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"None\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "Invalid conditional operand of type \"Series | bool | Unknown\"\n\u00c2\u00a0\u00c2\u00a0Method __bool__ for type \"Series\" returns type \"NoReturn\" rather than \"bool\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/water_layers.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"<=\" not supported for types \"tuple[Unknown, ...] | Unknown | None\" and \"int\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"tuple[Unknown, ...]\" and \"int\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"None\" and \"int\"",
+  "count": 1
+ },
+ {
+  "file": "geo2stl/worldcover.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"aws_unsigned\" of type \"bool\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"bool\"",
+  "count": 1
+ }
+]

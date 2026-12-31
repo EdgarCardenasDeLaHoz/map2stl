@@ -41,7 +41,7 @@ from app.server.core.validation import (
 )
 from geo2stl import opentopo as _opentopo
 from geo2stl.dem_registry import DEM_SOURCES
-from geo2stl.geo import bbox_size_m
+from geo2stl.geo import BBox, bbox_size_m
 from geo2stl.projections import (
     project_grid as _project_grid,
 )
@@ -204,7 +204,7 @@ async def get_terrain_water_mask(
                               {"water_mask": water_mask.astype(np.float32),
                                "esa": img.astype(np.float32)},
                               {"shape": list(water_mask.shape),
-                               "bbox": [west, south, east, north]})
+                               "bbox": list(bbox.to_bbox().as_wsen())})
             return _water_payload(water_mask, img, resolution_m=sat_scale)
 
         return JSONResponse(content=await run_sync(_water_store))
@@ -380,7 +380,7 @@ def _satellite_payload(b64: str, north: float, south: float,
     from PIL import Image
     with Image.open(BytesIO(base64.b64decode(b64))) as img:
         w, h = img.size
-    return {"image": b64, "bbox": [west, south, east, north], "dimensions": [h, w]}
+    return {"image": b64, "bbox": list(BBox(north, south, east, west).as_wsen()), "dimensions": [h, w]}
 
 
 @router.get("/api/terrain/satellite", tags=["terrain"])

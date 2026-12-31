@@ -77,7 +77,7 @@ from typing import NamedTuple
 import numpy as np
 
 from city2stl import roof_model as _roof_model
-from geo2stl.geo import M_PER_DEG_LAT
+from geo2stl.geo import M_PER_DEG_LAT, NSEW
 
 logger = logging.getLogger(__name__)
 
@@ -262,7 +262,7 @@ def _crop_geo_bounds(
     cr0: int, cr1: int, cc0: int, cc1: int,
     north: float, south: float, east: float, west: float,
     rgb_h: int, rgb_w: int,
-) -> tuple[float, float, float, float]:
+) -> NSEW:
     """Convert pixel crop bounds → (north, south, east, west)."""
     ns = north - south
     ew = east - west

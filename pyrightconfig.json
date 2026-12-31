@@ -1,0 +1,21 @@
+{
+  "include": [],
+  "exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    "skyline",
+    "photo_label",
+    "tests",
+    "notebooks",
+    "cache",
+    "dist",
+    "output",
+    "data",
+    "models",
+    "sphinx"
+  ],
+  "typeCheckingMode": "basic",
+  "pythonVersion": "3.11",
+  "reportMissingTypeStubs": false,
+  "reportMissingImports": "error"
+}

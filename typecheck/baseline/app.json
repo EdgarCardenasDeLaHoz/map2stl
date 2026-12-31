@@ -1,0 +1,1316 @@
+[
+ {
+  "file": "app/server/routers/_terrain/_common.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/_common.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"bbox_area_km2\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"dataset_for_area\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"bbox_area_km2\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"dataset_for_area\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"bbox_area_km2\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"dataset_for_area\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"bbox_area_km2\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"dataset_for_area\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"dem_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float | None, float | None, float | None, float | None]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 1 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/dem.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float | None, float | None, float | None, float | None]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 1 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Hashable | Any | Unknown\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Hashable | Any | Unknown\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Hashable\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Hashable | Any | Unknown\" cannot be assigned to parameter \"x\" of type \"ConvertibleToInt\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Hashable | Any | Unknown\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Hashable\" is not assignable to type \"ConvertibleToInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsInt\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__int__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Hashable\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"arg2\" of type \"SupportsRichComparisonT@min\" in function \"min\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"arg2\" of type \"SupportsRichComparisonT@min\" in function \"min\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int | None, int | None]\" cannot be assigned to parameter \"shape\" of type \"_ShapeLike\" in function \"zeros\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[int | None, int | None]\" is not assignable to type \"_ShapeLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is incompatible with protocol \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__index__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is not assignable to \"Sequence[SupportsIndex]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_T_co@Sequence\" is covariant, but \"int | None\" is not a subtype of \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"value_counts\" for class \"NDArray[Any]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"value_counts\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"zeros\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"Literal[3]\" and \"int | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"Literal[3]\" and \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/hydrology.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"//\" not supported for \"None\"",
+  "count": 3
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"_satellite_payload\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"refine_land_cover\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"_satellite_payload\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"refine_land_cover\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"_satellite_payload\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"refine_land_cover\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"_satellite_payload\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"refine_land_cover\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"_layer_source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"refine_land_cover\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_rgb_image\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_water_arrays\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"_layer_source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/layers.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int | None, int | None]\" cannot be assigned to parameter \"size\" of type \"tuple[int, int] | list[int]\" in function \"new\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[int | None, int | None]\" is not assignable to type \"tuple[int, int] | list[int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 1 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is not assignable to \"list[int]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"arg2\" of type \"SupportsRichComparisonT@min\" in function \"min\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"borders_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"east\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"borders_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"north\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"borders_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"south\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"borders_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"make_cache_key\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"west\" of type \"float\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int | None\" cannot be assigned to parameter \"dim\" of type \"int\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"projected_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float | None, float | None, float | None, float | None]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"source_shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int | None, int | None]\" cannot be assigned to parameter \"shape\" of type \"_ShapeLike\" in function \"zeros\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[int | None, int | None]\" is not assignable to type \"_ShapeLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is incompatible with protocol \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__index__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int | None, int | None]\" is not assignable to \"Sequence[SupportsIndex]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_T_co@Sequence\" is covariant, but \"int | None\" is not a subtype of \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"int | None\" is not assignable to type \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 5
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportAssignmentType",
+  "message": "Type \"tuple[str, ...] | tuple[Literal['ski'], Literal['hiking']]\" is not assignable to declared type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[str, ...] | tuple[Literal['ski'], Literal['hiking']]\" is not assignable to type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"tuple[str, ...]\" is not assignable to type \"str | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[str, ...]\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[str, ...]\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"zeros\" match the provided arguments",
+  "count": 5
+ },
+ {
+  "file": "app/server/routers/_terrain/vector.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"//\" not supported for \"None\"",
+  "count": 3
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"min_area\" of type \"float\" in function \"start_city_fetch\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"number\" of type \"_SupportsRound2[_T@round]\" in function \"round\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"_SupportsRound2[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsRound2[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__round__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"list[str] | None\" cannot be assigned to parameter \"layers\" of type \"list[str]\" in function \"start_city_fetch\"\n\u00c2\u00a0\u00c2\u00a0Type \"list[str] | None\" is not assignable to type \"list[str]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"list[str]\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | bool | list[str]\" cannot be assigned to parameter \"panorama_heights\" of type \"str\" in function \"read_city_layers_any_tolerance\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | bool | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"bool\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | bool | list[str]\" cannot be assigned to parameter \"panorama_heights\" of type \"str\" in function \"start_city_fetch\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | bool | list[str]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"bool\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"source_dim\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"round\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/cities.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/composite.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/guides.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"url\" of type \"str\" in function \"_rewrite_url\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/guides.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot assign to attribute \"guide_toc\" for class \"Markdown\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"guide_toc\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/height.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/height.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"projection\" of type \"ProjectionType\" in function \"project_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"str\" is not assignable to type \"ProjectionType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['none']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['cosine']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['mercator']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['equidistant']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['lambert']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['sinusoidal']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to type \"Literal['miller']\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/print.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(job: PrintJob) -> None\" cannot be assigned to parameter \"on_sweep\" of type \"((Job) -> None) | None\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"(job: PrintJob) -> None\" is not assignable to type \"((Job) -> None) | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"(job: PrintJob) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"PrintJob\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"PrintJob\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"FunctionType\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/print.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(job: PrintJob) -> None\" cannot be assigned to parameter \"work\" of type \"(Job) -> None\" in function \"start\"\n\u00c2\u00a0\u00c2\u00a0Type \"(job: PrintJob) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"PrintJob\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"PrintJob\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/print.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"gcode_path\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"gcode_path\" is unknown",
+  "count": 4
+ },
+ {
+  "file": "app/server/routers/print.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"name\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"name\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/print.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"piece\" for class \"Job\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"piece\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/regions.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[list[str], ...]\" cannot be assigned to parameter \"current\" of type \"tuple[list[Unknown], list[Unknown], list[Unknown]]\" in function \"resolve_tags\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[list[str], ...]\" is not assignable to \"tuple[list[Unknown], list[Unknown], list[Unknown]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 3 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/regions.py",
+  "rule": "reportCallIssue",
+  "message": "Arguments missing for parameters \"dim\", \"depth_scale\", \"water_scale\", \"height\", \"base\", \"subtract_water\", \"sat_scale\"",
+  "count": 2
+ },
+ {
+  "file": "app/server/routers/regions.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"get\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/regions.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "app/server/routers/skyline.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(job: RunJob) -> None\" cannot be assigned to parameter \"work\" of type \"(Job) -> None\" in function \"start\"\n\u00c2\u00a0\u00c2\u00a0Type \"(job: RunJob) -> None\" is not assignable to type \"(Job) -> None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Parameter 1: type \"Job\" is incompatible with type \"RunJob\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Job\" is not assignable to \"RunJob\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"list[Unknown]\" cannot be assigned to parameter \"extent\" of type \"tuple[float, float, float, float] | None\" in function \"imshow\"\n\u00c2\u00a0\u00c2\u00a0Type \"list[Unknown]\" is not assignable to type \"tuple[float, float, float, float] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"list[Unknown]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"list[Unknown]\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_base\" for class \"_BaseMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_base\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_BaseMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 10
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"region_name\" for class \"_BaseMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"region_name\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_BaseMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_base.py",
+  "rule": "reportReturnType",
+  "message": "Type \"dict[Unknown, dict[Unknown, Unknown] | list[dict[Unknown, Unknown] | list[Unknown] | Unknown] | Unknown] | list[dict[Unknown, Unknown] | list[Unknown] | Unknown] | Unknown\" is not assignable to return type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Type \"dict[Unknown, dict[Unknown, Unknown] | list[dict[Unknown, Unknown] | list[Unknown] | Unknown] | Unknown] | list[dict[Unknown, Unknown] | list[Unknown] | Unknown] | Unknown\" is not assignable to type \"dict[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"list[dict[Unknown, Unknown] | list[Unknown] | Unknown]\" is not assignable to \"dict[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_api_request\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_api_request\" is unknown",
+  "count": 9
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_api_request_raw\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_api_request_raw\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_buildings_dirty\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_buildings_dirty\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_require_attribute\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_require_attribute\" is unknown",
+  "count": 4
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 5
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"city_data\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"city_data\" is unknown",
+  "count": 8
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"classify_roof_shapes\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"classify_roof_shapes\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"dem\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"dem\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"faces\" for class \"Geometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"faces\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"is_watertight\" for class \"Geometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"is_watertight\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"is_winding_consistent\" for class \"Geometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"is_winding_consistent\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"region_name\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"region_name\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_ExportMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 12
+ },
+ {
+  "file": "app/session/_terrain_session/_export.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"volume\" for class \"Geometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"volume\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[floating[Any]]\" cannot be assigned to parameter \"color\" of type \"ColorType | None\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"NDArray[floating[Any]]\" is not assignable to type \"ColorType | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"tuple[float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"tuple[RGBColorType, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"tuple[tuple[float, float, float, float], float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"color\" of type \"ColorType | None\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[float, ...]\" is not assignable to type \"ColorType | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 3 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[RGBColorType, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_api_request\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_api_request\" is unknown",
+  "count": 5
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_api_request_raw\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_api_request_raw\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_apply_projection\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_apply_projection\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_base\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_base\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_colorize_esa\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_colorize_esa\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_decode_grid_response\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_decode_grid_response\" is unknown",
+  "count": 6
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_ensure_available_for_fetch\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_ensure_available_for_fetch\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_get_extent\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_get_extent\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_log_grid_info\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_log_grid_info\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_plot_geo_image\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_plot_geo_image\" is unknown",
+  "count": 5
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_prepare_array_response\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_prepare_array_response\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_project_rgb_channels\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_project_rgb_channels\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_require_attribute\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_require_attribute\" is unknown",
+  "count": 9
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_rescale_layer\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_rescale_layer\" is unknown",
+  "count": 4
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 12
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"city_raster\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"city_raster\" is unknown",
+  "count": 5
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"dem_settings\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"dem_settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"region_name\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"region_name\" is unknown",
+  "count": 6
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 16
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"view_settings\" for class \"_FetchMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"view_settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"get\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_fetch.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_grid.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_ensure_bbox\" for class \"_GridMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_ensure_bbox\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_grid.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_validate_settings\" for class \"_GridMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_validate_settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_grid.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"dem\" for class \"_GridMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"dem\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_grid.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_GridMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_decode_grid_response\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_decode_grid_response\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_ensure_bbox\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_ensure_bbox\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 8
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"city_data\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"city_data\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"dem\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"dem\" is unknown",
+  "count": 4
+ },
+ {
+  "file": "app/session/_terrain_session/_heights.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_HeightsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_lifecycle.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_base\" for class \"_LifecycleMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_base\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_lifecycle.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_port\" for class \"_LifecycleMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_port\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_lifecycle.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"port\" for class \"tuple[()]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"port\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_regions.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_api_request\" for class \"_RegionsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_api_request\" is unknown",
+  "count": 8
+ },
+ {
+  "file": "app/session/_terrain_session/_regions.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_base\" for class \"_RegionsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_base\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_regions.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_build_region_payload\" for class \"_RegionsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_build_region_payload\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "app/session/_terrain_session/_regions.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_extract_flat_settings\" for class \"_RegionsMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_extract_flat_settings\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_regions.py",
+  "rule": "reportReturnType",
+  "message": "Type \"DataFrame | Series | Unknown\" is not assignable to return type \"DataFrame\"\n\u00c2\u00a0\u00c2\u00a0Type \"DataFrame | Series | Unknown\" is not assignable to type \"DataFrame\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Series\" is not assignable to \"DataFrame\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]] | None\" cannot be assigned to parameter \"satellite_rgb\" of type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]]\" in function \"classify_roof_shapes\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]] | None\" is not assignable to type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"list[ndarray[Unknown, Unknown]]\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportAssignmentType",
+  "message": "Type \"list[ndarray[Unknown, Unknown] | None]\" is not assignable to declared type \"ndarray[Unknown, Unknown] | list[ndarray[Unknown, Unknown]] | None\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_RoofMLMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 8
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"building_heights\" for class \"_RoofMLMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"building_heights\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"city_data\" for class \"_RoofMLMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"city_data\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_roof_ml.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"satellite\" for class \"_RoofMLMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"satellite\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[Any] | ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"a\" of type \"ArrayLike\" in function \"amax\"\n\u00c2\u00a0\u00c2\u00a0Type \"NDArray[Any] | ndarray[Unknown, Unknown] | None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[Any] | ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"a\" of type \"ArrayLike\" in function \"amin\"\n\u00c2\u00a0\u00c2\u00a0Type \"NDArray[Any] | ndarray[Unknown, Unknown] | None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"__x1\" of type \"_SupportsArrayUFunc\" in function \"__call__\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"_SupportsArrayUFunc\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArrayUFunc\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array_ufunc__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"heightmap\" of type \"ndarray[Unknown, Unknown]\" in function \"infill_idw\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"heightmap\" of type \"ndarray[Unknown, Unknown]\" in function \"infill_nearest\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"x\" of type \"ArrayLike\" in function \"where\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_decode_grid_response\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_decode_grid_response\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"_plot_geo_image\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"_plot_geo_image\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"bbox\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"bbox\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"dem\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"dem\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"export_puzzle\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"export_puzzle\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"fetch_dem\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"fetch_dem\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"show_dem\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"show_dem\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"verify\" for class \"_StlMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"verify\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"__call__\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"amax\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"amin\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "app/session/_terrain_session/_stl.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"shape\" is not a known attribute of \"None\"",
+  "count": 4
+ },
+ {
+  "file": "app/session/_terrain_session/_validation.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"settings\" for class \"_ValidationMixin*\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"settings\" is unknown",
+  "count": 17
+ }
+]

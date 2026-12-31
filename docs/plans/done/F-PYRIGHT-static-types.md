@@ -1,6 +1,6 @@
 # F-PYRIGHT — Static type checking with a baseline
 
-_Proposed 2026-12-30 from the design comparison. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the design comparison. Status: done 2026-12-31 (steps 0-6)._
 
 Scope: the repo has no type checker (no `pyrightconfig.json`, no `[tool.pyright]`/`[tool.mypy]`, no `mypy.ini`), yet more than half of its functions carry return hints that nothing verifies. This plan adds pyright in basic mode, package by package, with a per-package baseline of today's errors so only new errors fail, wires it into the pre-push hook, and tightens it gradually.
 
@@ -15,11 +15,21 @@ Counted 2026-12-30 on the working tree (single-line `def` grep, so multi-line si
 | `app` | 89 | 21.9k | 851 | 523 |
 | `tools` | 50 | 16.9k | 391 | 179 |
 
-- **Error counts are not known today**: pyright is not installed, and this plan does not guess them. Step 1 measures them per package and records them here.
+- **Error counts: measured in step 1, see below.**
 - Lint today: `ruff.toml` (E, W, F, I, B, UP), run on staged files by `.githooks/pre-commit`. `.githooks/pre-push` runs pytest on a clean worktree checkout and, in the background, `npx vitest run` and `npx eslint app/client/static/js`; ruff is not in pre-push.
 - `package.json` devDependencies already carry `typescript`, `vitest`, `eslint`; `node_modules/` is installed and junctioned into the pre-push checkout.
 - `numpy2stl` is a sibling repo (`../numpy2stl`) with its own history: out of scope here; it can copy this setup later in its own plan.
-- `skyline` and `photo_label` become top-level packages ([F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md), [F-PHOTOLABEL](../done/F-PHOTOLABEL-out-of-city2stl.md)); research code, excluded until a later pass.
+- `skyline` and `photo_label` become top-level packages ([F-SKYLINEPKG](../active/F-SKYLINEPKG-skyline-own-package.md), [F-PHOTOLABEL](F-PHOTOLABEL-out-of-city2stl.md)); research code, excluded until a later pass.
+
+### Measured pyright errors (step 1, 2026-12-31, pyright 1.1.414, basic, venv `~/.venvs/map2stl`)
+
+| Package | Errors | Top rules |
+|---|---|---|
+| `geo2stl` | 73 (68 after step 2) | ArgumentType 43, AttributeAccessIssue 10, GeneralTypeIssues 9 |
+| `city2stl` | 322 | ArgumentType 118, OptionalSubscript 54, CallIssue 38, AttributeAccessIssue 31 |
+| `app` (whole) | 635 | ArgumentType 252, AttributeAccessIssue 252, ReturnType 47 |
+| `tools` | 186 | ArgumentType 51, AttributeAccessIssue 42, OptionalMemberAccess 23 |
+| `app/server/core` alone | 709 | UndefinedVariable 539 (more than all of `app`: re-measure in step 5 before trusting) |
 
 ## Decision
 
@@ -35,7 +45,7 @@ One agent per step, in order. Python tests as `~/.venvs/map2stl/Scripts/python -
 | # | Step | Files touched |
 |---|---|---|
 | 0 | **Install (user-approved, main thread).** `npm install --save-dev --save-exact pyright` in the worktree on `arch-improvements`, commit `package.json` + `package-lock.json` on the branch. No agent runs installs. Each PC then pulls and runs `npm install` in the OneDrive checkout (user step) | `package.json`, `package-lock.json` |
-| 1 | **Config and measure.** `pyrightconfig.json` (basic, `include` empty: packages are passed per run, `exclude` skyline/photo_label/tests/notebooks/node_modules). `scripts/pyright_baseline.py` (run, key, compare, `--update`). Run it on each of the four packages and record error counts per package and per rule in this plan's Evidence table (counts only, no fixes) | `pyrightconfig.json`, `scripts/pyright_baseline.py`, `tests/test_tools/test_pyright_baseline.py` (new; `test_tools/` is the [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md) folder for repo tooling, there is no `tests/test_scripts/`; keying drops line numbers and keeps repo-relative paths; new key fails; shrink passes) |
+| 1 | **Config and measure.** `pyrightconfig.json` (basic, `include` empty: packages are passed per run, `exclude` skyline/photo_label/tests/notebooks/node_modules). `scripts/pyright_baseline.py` (run, key, compare, `--update`). Run it on each of the four packages and record error counts per package and per rule in this plan's Evidence table (counts only, no fixes) | `pyrightconfig.json`, `scripts/pyright_baseline.py`, `tests/test_tools/test_pyright_baseline.py` (new; `test_tools/` is the [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md) folder for repo tooling, there is no `tests/test_scripts/`; keying drops line numbers and keeps repo-relative paths; new key fails; shrink passes) |
 | 2 | **geo2stl.** Write `typecheck/baseline/geo2stl.json`; fix the cheap classes in one pass if they are under ~30 (wrong `Optional` returns, missing `-> None`); never change behaviour; shrink the baseline | `typecheck/baseline/geo2stl.json`, `geo2stl/*.py` (annotations only) |
 | 3 | **Pre-push.** In `.githooks/pre-push`, beside vitest and eslint in the background block: `"$PYTHON" scripts/pyright_baseline.py geo2stl` (and every package with a baseline file); failure blocks the push with the new diagnostics printed. Runs on the clean checkout, `node_modules` already junctioned | `.githooks/pre-push`, `scripts/README.md` |
 | 4 | **city2stl.** Baseline file, cheap fixes, add to pre-push list (the hook globs `typecheck/baseline/*.json`, so adding a file is enough) | `typecheck/baseline/city2stl.json`, `city2stl/**` (annotations only) |
@@ -60,3 +70,11 @@ One agent per step, in order. Python tests as `~/.venvs/map2stl/Scripts/python -
 - `npx pyright` runs from the repo root with the shared venv; `scripts/pyright_baseline.py` exits 0 for `geo2stl`, `city2stl`, `app_core`, `app`.
 - Pre-push fails on a new type error in any baselined package and passes otherwise.
 - Baseline counts recorded per package, and each step's count is no higher than the previous step's.
+
+## Decisions
+
+[docs/decisions/repo-tooling-docs.md](../../decisions/repo-tooling-docs.md), entry "Pyright with per-package baselines". How to run it: [reference/static-types.md](../../reference/static-types.md).
+
+## Outcome
+
+Baselines: `geo2stl` 68, `city2stl` 322, `app_core` 145, `app` 454 (was 490 before step 5's `Self` fixes). No package reached zero, so step 6 made nothing `strict`; `tools` has no baseline (186 errors measured, "last or never").

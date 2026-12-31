@@ -1,0 +1,1292 @@
+[
+ {
+  "file": "city2stl/cadastre_towers.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"*\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/cadastre_towers.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 4
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Affine | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[_T@list]\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Affine | None\" is not assignable to type \"Iterable[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Iterable[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__iter__\" is not present",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Point | GeoArray\" cannot be assigned to parameter \"geoms\" of type \"GeoArrayLikeSeq\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Point | GeoArray\" is not assignable to type \"GeoArrayLikeSeq\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Point\" is not assignable to type \"GeoArrayLikeSeq\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Point\" is incompatible with protocol \"SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Point\" is not assignable to \"Sequence[SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Point\" is not assignable to \"Sequence[Sequence[SupportsArray[dtype[Any]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Point\" is not assignable to \"Sequence[Sequence[Sequence[SupportsArray[dtype[Any]]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Point\" is not assignable to \"Sequence[Geometry]\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"exg_on_grid\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"rasterize_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[str, ndarray[Unknown, Unknown] | None]\" cannot be assigned to parameter \"arrays\" of type \"dict[str, ndarray[Unknown, Unknown]]\" in function \"write_array_cache\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"ndarray[Unknown, Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Unknown, Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | NDArray[signedinteger[_32Bit]] | NDArray[float64] | Unknown\" cannot be assigned to parameter \"key\" of type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\" in function \"__getitem__\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | NDArray[signedinteger[_32Bit]] | NDArray[float64] | Unknown\" is not assignable to type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"NDArray[float64]\" is not assignable to type \"_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | tuple[_ArrayLikeInt_co | slice[Any, Any, Any] | ellipsis | SupportsIndex | None, ...] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"slice[Any, Any, Any]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"EllipsisType\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is incompatible with protocol \"SupportsIndex\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Could not bind method \"__index__\" because \"ndarray[Any, dtype[float64]]\" is not assignable to parameter \"self\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"ndarray[Any, _dtype]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"__x1\" of type \"_SupportsArrayUFunc\" in function \"__call__\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"_SupportsArrayUFunc\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArrayUFunc\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array_ufunc__\" is not present",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Unknown, Unknown] | None\" cannot be assigned to parameter \"x\" of type \"ArrayLike\" in function \"nan_to_num\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Unknown, Unknown] | None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Unknown, ...] | Unknown | None\" cannot be assigned to parameter \"x\" of type \"ArrayLike\" in function \"where\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[Unknown, ...] | Unknown | None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_NestedSequence[_SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__len__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__getitem__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__contains__\" is not present\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"__call__\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"__getitem__\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"nan_to_num\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 4
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 4
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"None\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"<=\" not supported for types \"tuple[Unknown, ...] | Unknown | None\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"tuple[Unknown, ...]\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"<=\" not supported for types \"None\" and \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"a\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"astype\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"c\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"e\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"f\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/canopy.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[floating[Any]] | Unknown\" cannot be assigned to parameter \"cap_mm\" of type \"float\" in function \"_roofed\"\n\u00c2\u00a0\u00c2\u00a0Type \"NDArray[floating[Any]] | Unknown\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[Any]] | Unknown\" cannot be assigned to parameter \"ground_hi\" of type \"float\" in function \"_roofed\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Any, dtype[Any]] | Unknown\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[Any]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[Any]]\" cannot be assigned to parameter \"height_m\" of type \"float\" in function \"_roof\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[Any]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[Any]]\" cannot be assigned to parameter \"z_floor\" of type \"float\" in function \"_roofed\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[Any]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[floating[Any]]] | ndarray[Any, dtype[float64]]\" cannot be assigned to parameter \"base_m\" of type \"float\" in function \"_roof\"\n\u00c2\u00a0\u00c2\u00a0Type \"ndarray[Any, dtype[floating[Any]]] | ndarray[Any, dtype[float64]]\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[float64]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/build.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[floating[Any]]]\" cannot be assigned to parameter \"base_mm\" of type \"float\" in function \"_roofed\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/geometry.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Polygon | GeoArray\" cannot be assigned to parameter \"geoms\" of type \"GeoArrayLikeSeq\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Polygon | GeoArray\" is not assignable to type \"GeoArrayLikeSeq\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"Polygon\" is not assignable to type \"GeoArrayLikeSeq\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Polygon\" is incompatible with protocol \"SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Polygon\" is not assignable to \"Sequence[SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Polygon\" is not assignable to \"Sequence[Sequence[SupportsArray[dtype[Any]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Polygon\" is not assignable to \"Sequence[Sequence[Sequence[SupportsArray[dtype[Any]]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Polygon\" is not assignable to \"Sequence[Geometry]\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/geometry.py",
+  "rule": "reportIndexIssue",
+  "message": "\"__getitem__\" method not defined on type \"Polygon\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/on_terrain.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"dem_shape\" of type \"tuple[int, int]\" in function \"choose_scale\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/on_terrain.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"ndarray[Any, dtype[Any]]\" cannot be assigned to parameter \"polys\" of type \"Sequence[Polygon]\" in function \"_patch_corner_cells\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[Any]]\" is not assignable to \"Sequence[Polygon]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/terrain.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"ravel\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/citymodel/trails.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"tuple[Unknown, ...] | Unknown | None\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"tuple[Unknown, ...]\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"None\" and \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | Unknown | None\" cannot be assigned to parameter \"s\" of type \"str | bytes | bytearray\" in function \"loads\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | Unknown | None\" is not assignable to type \"str | bytes | bytearray\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"str | bytes | bytearray\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"bytes\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"bytearray\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"reset_index\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"reset_index\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"simplify\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"simplify\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"int\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"geometry\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/fetch.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/__init__.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int, int] | None\" cannot be assigned to parameter \"target_shape\" of type \"tuple[int, int]\" in function \"_resample\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[int, int] | None\" is not assignable to type \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"tuple[int, int]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/__init__.py",
+  "rule": "reportAssignmentType",
+  "message": "Type \"_Shape\" is not assignable to declared type \"tuple[int, int] | None\"\n\u00c2\u00a0\u00c2\u00a0Type \"_Shape\" is not assignable to type \"tuple[int, int] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/__init__.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"None\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/infill.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"max\" for class \"tuple[Unknown, ...]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"max\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/infill.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"/\" not supported for types \"tuple[Unknown, ...] | Unknown | None\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"/\" not supported for types \"tuple[Unknown, ...]\" and \"float\"\n\u00c2\u00a0\u00c2\u00a0Operator \"/\" not supported for types \"None\" and \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/infill.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"max\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/predict.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "\"BILINEAR\" is not a known attribute of module \"PIL.Image\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/predict.py",
+  "rule": "reportCallIssue",
+  "message": "Object of type \"object\" is not callable\n\u00c2\u00a0\u00c2\u00a0Attribute \"__call__\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/predict.py",
+  "rule": "reportMissingImports",
+  "message": "Import \"segmentation_models_pytorch\" could not be resolved",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"(x: Unknown, y: Unknown, z: Unknown | None = None) -> tuple[NDArray[floating[Any]], NDArray[floating[Any]]]\" cannot be assigned to parameter \"func\" of type \"(float, float, float | None) -> tuple[float, ...]\" in function \"transform\"\n\u00c2\u00a0\u00c2\u00a0Type \"(x: Unknown, y: Unknown, z: Unknown | None = None) -> tuple[NDArray[floating[Any]], NDArray[floating[Any]]]\" is not assignable to type \"(float, float, float | None) -> tuple[float, ...]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Function return type \"tuple[NDArray[floating[Any]], NDArray[floating[Any]]]\" is incompatible with type \"tuple[float, ...]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[NDArray[floating[Any]], NDArray[floating[Any]]]\" is not assignable to \"tuple[float, ...]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 1 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[Any]]]\" is not assignable to \"float\"",
+  "count": 3
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"CadastreLayer | None\" cannot be assigned to parameter \"layer\" of type \"CadastreLayer\" in function \"_codigo\"\n\u00c2\u00a0\u00c2\u00a0Type \"CadastreLayer | None\" is not assignable to type \"CadastreLayer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"CadastreLayer\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"floors\" is not a known attribute of \"None\"",
+  "count": 3
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"geometry\" is not a known attribute of \"None\"",
+  "count": 3
+ },
+ {
+  "file": "city2stl/height/providers/co_catastro.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"zone_name\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/gba.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/google_3d.py",
+  "rule": "reportAssignmentType",
+  "message": "Expression with type \"tuple[Unknown, Unknown, NDArray[uint8] | Unknown] | tuple[Unknown, Unknown]\" cannot be assigned to target tuple\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[Unknown, Unknown, NDArray[uint8] | Unknown]\" is incompatible with target tuple\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received 3",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/google_ob25d.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | int | float\" cannot be assigned to parameter \"sharing\" of type \"bool\" in function \"open\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | int | float\" is not assignable to type \"bool\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"bool\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/google_ob25d.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"aws_unsigned\" of type \"bool\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"bool\"",
+  "count": 3
+ },
+ {
+  "file": "city2stl/height/providers/google_ob25d.py",
+  "rule": "reportCallIssue",
+  "message": "Expected 0 positional arguments",
+  "count": 5
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"target_shape\" of type \"tuple[int, int]\" in function \"_resample\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_copc.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"value\" of type \"int\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"int\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_copc.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"list[object]\" cannot be assigned to parameter \"geoms\" of type \"GeoArrayLikeSeq\" in function \"__init__\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_copc.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"object\" cannot be assigned to parameter \"geometry\" of type \"OptGeoArrayLikeSeq\" in function \"transform\"\n\u00c2\u00a0\u00c2\u00a0Type \"object\" is not assignable to type \"OptGeoArrayLikeSeq\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is incompatible with protocol \"SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Sequence[SupportsArray[dtype[Any]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Sequence[Sequence[SupportsArray[dtype[Any]]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Geometry | None]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Sequence[Geometry | None]]\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_copc.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"transform\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_copc.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"Affine\" and \"tuple[NDArray[Any], NDArray[Any]]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"value\" of type \"str\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"list[int]\" cannot be assigned to parameter \"bins\" of type \"int\" in function \"binned_statistic_2d\"\n\u00c2\u00a0\u00c2\u00a0\"list[int]\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept.py",
+  "rule": "reportMissingImports",
+  "message": "Import \"pdal\" could not be resolved",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept.py",
+  "rule": "reportMissingImports",
+  "message": "Import \"py3dep\" could not be resolved",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept.py",
+  "rule": "reportMissingImports",
+  "message": "Import \"rioxarray\" could not be resolved",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/lidar_3dep_ept_laspy.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | str | None\" cannot be assigned to parameter \"project\" of type \"str\" in function \"_grid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/ndsm.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[int, ...]\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"fetch_copernicus_grid\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/rediam_mdhn.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str\" cannot be assigned to parameter \"aws_unsigned\" of type \"bool\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"str\" is not assignable to \"bool\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/rediam_mdhn.py",
+  "rule": "reportCallIssue",
+  "message": "Expected 0 positional arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/rediam_mdhn.py",
+  "rule": "reportCallIssue",
+  "message": "Expected 8 positional arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_RangeFile\" cannot be assigned to parameter \"file\" of type \"str | PathLike[Any] | FileHandle | IO[bytes]\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0Type \"_RangeFile\" is not assignable to type \"str | PathLike[Any] | FileHandle | IO[bytes]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"_RangeFile\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"_RangeFile\" is incompatible with protocol \"PathLike[Any]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__fspath__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"_RangeFile\" is not assignable to \"FileHandle\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"_RangeFile\" is not assignable to \"IO[bytes]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"imagelength\" for class \"TiffFrame\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"imagelength\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"imagewidth\" for class \"TiffFrame\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"imagewidth\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"tags\" for class \"TiffFrame\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"tags\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"tilelength\" for class \"TiffFrame\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"tilelength\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/providers/wsf3d_global.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"tilewidth\" for class \"TiffFrame\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"tilewidth\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/geopose.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"fillPoly\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/geopose.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"fillPoly\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/geopose_nets.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"int\" cannot be assigned to parameter \"antialias\" of type \"bool\" in function \"interpolate\"\n\u00c2\u00a0\u00c2\u00a0\"int\" is not assignable to \"bool\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"az\" of type \"float\" in function \"uv\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"float\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Literal[0], Literal[1]]\" cannot be assigned to parameter \"order\" of type \"int\" in function \"gaussian_filter\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[Literal[0], Literal[1]]\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Literal[1], Literal[0]]\" cannot be assigned to parameter \"order\" of type \"int\" in function \"gaussian_filter\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[Literal[1], Literal[0]]\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"None\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"~\" not supported for type \"NDArray[float64] | NDArray[Any] | NDArray[Unknown]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/measure.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 6
+ },
+ {
+  "file": "city2stl/height/satellite/readings.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[str, list[Unknown]]\" cannot be assigned to parameter \"value\" of type \"dict[str, int]\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0\"dict[str, list[Unknown]]\" is not assignable to \"dict[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_VT@dict\" is invariant, but \"list[Unknown]\" is not the same as \"int\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Consider switching from \"dict\" to \"Mapping\" which is covariant in the value type",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/readings.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Literal[0], Literal[1]]\" cannot be assigned to parameter \"order\" of type \"int\" in function \"gaussian_filter\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[Literal[0], Literal[1]]\" is not assignable to \"int\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Literal[1], Literal[0]]\" cannot be assigned to parameter \"order\" of type \"int\" in function \"gaussian_filter\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[Literal[1], Literal[0]]\" is not assignable to \"int\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"exterior\" for class \"BaseGeometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"exterior\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"interiors\" for class \"BaseGeometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"interiors\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"~\" not supported for type \"NDArray[float64] | NDArray[Any] | NDArray[Unknown]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"group\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/satellite/scene.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 5
+ },
+ {
+  "file": "city2stl/height/service.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"object\" cannot be assigned to parameter \"context\" of type \"dict[str, Any] | SupportsGeoInterface\" in function \"shape\"\n\u00c2\u00a0\u00c2\u00a0Type \"object\" is not assignable to type \"dict[str, Any] | SupportsGeoInterface\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"dict[str, Any]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is incompatible with protocol \"SupportsGeoInterface\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__geo_interface__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"object\" cannot be assigned to parameter \"geometry\" of type \"OptGeoArrayLike\" in function \"query\"\n\u00c2\u00a0\u00c2\u00a0Type \"object\" is not assignable to type \"OptGeoArrayLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Geometry\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is incompatible with protocol \"SupportsArray[dtype[Any]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__array__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[SupportsArray[dtype[Any]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Sequence[SupportsArray[dtype[Any]]]]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"object\" is not assignable to \"Sequence[Sequence[Sequence[SupportsArray[dtype[Any]]]]]\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter \"name\" of type \"str\" in function \"fetch_default\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | None\" cannot be assigned to parameter of type \"str\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[float, str | None]\" cannot be assigned to parameter \"value\" of type \"tuple[float, str]\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, str | None]\" is not assignable to \"tuple[float, str]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple entry 2 is incorrect type\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"area\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"area\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"intersection\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"intersection\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"is_empty\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"is_empty\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/survey_fill.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"ravel\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/train.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"TileDataset\" cannot be assigned to parameter \"dataset\" of type \"Dataset[T@random_split]\" in function \"random_split\"\n\u00c2\u00a0\u00c2\u00a0\"TileDataset\" is not assignable to \"Dataset[T@random_split]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/train.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"eta_min\" of type \"int\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"int\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/height/train.py",
+  "rule": "reportPrivateImportUsage",
+  "message": "\"AdamW\" is not exported from module \"torch.optim\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/heights.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/heights.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Polygon | BaseGeometry\" cannot be assigned to parameter \"footprint\" of type \"Polygon\" in function \"mesh_solid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Polygon | BaseGeometry\" is not assignable to type \"Polygon\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"BaseGeometry\" is not assignable to \"Polygon\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Polygon | BaseGeometry\" cannot be assigned to parameter \"footprint\" of type \"Polygon\" in function \"ndsm_solid\"\n\u00c2\u00a0\u00c2\u00a0Type \"Polygon | BaseGeometry\" is not assignable to type \"Polygon\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"BaseGeometry\" is not assignable to \"Polygon\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Polygon | BaseGeometry\" cannot be assigned to parameter \"value\" of type \"Polygon\" in function \"__setitem__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Polygon | BaseGeometry\" is not assignable to type \"Polygon\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"BaseGeometry\" is not assignable to \"Polygon\"",
+  "count": 3
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 2
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float | None\" cannot be assigned to parameter \"number\" of type \"_SupportsRound2[_T@round]\" in function \"round\"\n\u00c2\u00a0\u00c2\u00a0Type \"float | None\" is not assignable to type \"_SupportsRound2[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"_SupportsRound2[float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__round__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Unknown, ...] | Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[_T_co@tuple]\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[Unknown, ...] | Unknown | None\" is not assignable to type \"Iterable[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Iterable[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__iter__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"tuple[Unknown, ...] | Unknown | None\" cannot be assigned to parameter \"iterable\" of type \"Iterable[_T_co@tuple]\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"tuple[Unknown, ...] | Unknown | None\" is not assignable to type \"Iterable[_T_co@tuple]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Iterable[_T_co@tuple]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__iter__\" is not present",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportAssignmentType",
+  "message": "Type \"BaseGeometry\" is not assignable to declared type \"Polygon\"\n\u00c2\u00a0\u00c2\u00a0\"BaseGeometry\" is not assignable to \"Polygon\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"a\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"a\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"e\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"e\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"faces\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"faces\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"vertices\" for class \"object\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"vertices\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"round\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"object | Unknown\" and \"tuple[Literal[0], Literal[0]]\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"object\" and \"tuple[Literal[0], Literal[0]]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"object | Unknown\" and \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"object\" and \"tuple[int, int]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"~\" not supported for type \"NotImplementedType | object\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"~\" not supported for type \"object\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"a\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"e\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"faces\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"vertices\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"/\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/landmarks.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"~\" not supported for \"None\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/model_cache.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"NDArray[floating[_64Bit]]\" cannot be assigned to parameter \"grid_size\" of type \"float\" in function \"set_precision\"\n\u00c2\u00a0\u00c2\u00a0\"ndarray[Any, dtype[floating[_64Bit]]]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/model_cache.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"set_precision\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/osm_raster.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"grid_cell_size_m\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/osm_raster.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"geometry\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"geometry\" is unknown",
+  "count": 2
+ },
+ {
+  "file": "city2stl/osm_raster.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"iterrows\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"iterrows\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/osm_raster.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"notna\" for class \"NDArray[Unknown]\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"notna\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/osm_raster.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"sort_values\" match the provided arguments\n\u00c2\u00a0\u00c2\u00a0Argument types: (Literal['height_m'], Literal[True])",
+  "count": 1
+ },
+ {
+  "file": "city2stl/panorama_heights.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/panorama_heights.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Unknown | None\" cannot be assigned to parameter \"x\" of type \"ConvertibleToFloat\" in function \"__new__\"\n\u00c2\u00a0\u00c2\u00a0Type \"Unknown | None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"ConvertibleToFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"Buffer\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__buffer__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsFloat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"__float__\" is not present\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is incompatible with protocol \"SupportsIndex\"\n  ...",
+  "count": 1
+ },
+ {
+  "file": "city2stl/rasterize.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"shape\" of type \"tuple[int, int]\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/rasterize.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/__init__.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"str | tuple[float, ...]\" cannot be assigned to parameter \"city_name\" of type \"str\" in function \"estimate_bbox_from_stl\"\n\u00c2\u00a0\u00c2\u00a0Type \"str | tuple[float, ...]\" is not assignable to type \"str\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"str\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/align_edit.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"None\" cannot be assigned to parameter \"inputMask\" of type \"MatLike\" in function \"findTransformECC\"\n\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"MatLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"Mat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Any, dtype[integer[Any] | floating[Any]]]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/align_edit.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"output_shape\" of type \"tuple[int, int] | None\" in function \"apply_transform\"\n\u00c2\u00a0\u00c2\u00a0Type \"_Shape\" is not assignable to type \"tuple[int, int] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"None\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/align_edit.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"findTransformECC\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/consensus.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"borderValue\" of type \"Scalar\" in function \"warpAffine\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"Sequence[float]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/consensus.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"warpAffine\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[str, float | None]\" cannot be assigned to parameter \"m\" of type \"Iterable[tuple[str, int]]\" in function \"update\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['mae_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['rmse_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['median_abs_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['bias_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['pearson_r']\" is not assignable to \"tuple[str, int]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[str, float | None]\" cannot be assigned to parameter \"m\" of type \"Iterable[tuple[str, int]]\" in function \"update\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['median_abs_error_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['mean_error_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['p90_abs_error_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['within_2m_pct']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['within_5m_pct']\" is not assignable to \"tuple[str, int]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"dict[str, float | None]\" cannot be assigned to parameter \"m\" of type \"Iterable[tuple[str, int]]\" in function \"update\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['median_shape_error_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['median_relief_ref_m']\" is not assignable to \"tuple[str, int]\"\n\u00c2\u00a0\u00c2\u00a0\"Literal['median_relief_model_m']\" is not assignable to \"tuple[str, int]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"borderValue\" of type \"Scalar\" in function \"remap\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"Sequence[float]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"borderValue\" of type \"Scalar\" in function \"warpAffine\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"Sequence[float]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"remap\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"update\" match the provided arguments",
+  "count": 3
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"warpAffine\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"mean\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/critic.py",
+  "rule": "reportReturnType",
+  "message": "Type \"_Shape\" is not assignable to return type \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_model.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[2]\" cannot be assigned to parameter \"cap_style\" of type \"BufferCapStyle | Literal['round', 'square', 'flat']\" in function \"buffer\"\n\u00c2\u00a0\u00c2\u00a0Type \"Literal[2]\" is not assignable to type \"BufferCapStyle | Literal['round', 'square', 'flat']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Literal[2]\" is not assignable to \"BufferCapStyle\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Literal[2]\" is not assignable to \"Literal['round']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Literal[2]\" is not assignable to \"Literal['square']\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"Literal[2]\" is not assignable to \"Literal['flat']\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_model.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"uint8\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"uint8\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"uint8\" is not assignable to type \"float64\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_water.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"line\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_water.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float32\" cannot be assigned to parameter \"dtype\" of type \"float64\" in function \"burn_polygons\"\n\u00c2\u00a0\u00c2\u00a0\"float32\" is not assignable to \"float64\"\n\u00c2\u00a0\u00c2\u00a0Type \"float32\" is not assignable to type \"float64\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Type parameter \"_NBit1@floating\" is invariant, but \"_32Bit\" is not the same as \"_64Bit\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_water.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"line\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_water.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/osm_water.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/scripts/robustness_test.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"_Shape\" cannot be assigned to parameter \"output_shape\" of type \"tuple[int, int] | None\" in function \"apply_transform\"\n\u00c2\u00a0\u00c2\u00a0Type \"_Shape\" is not assignable to type \"tuple[int, int] | None\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"tuple[int, int]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 2 but received indeterminate\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"tuple[int, ...]\" is not assignable to \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"borderValue\" of type \"Scalar\" in function \"warpAffine\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"Sequence[float]\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"warpAffine\" match the provided arguments",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"*\" not supported for types \"float\" and \"NDArray[Any] | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"*\" not supported for types \"float\" and \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportOperatorIssue",
+  "message": "Operator \"/\" not supported for types \"Path\" and \"str | None\"\n\u00c2\u00a0\u00c2\u00a0Operator \"/\" not supported for types \"Path\" and \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"split\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \">\" not supported for \"None\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/registration/street_place.py",
+  "rule": "reportOptionalSubscript",
+  "message": "Object of type \"None\" is not subscriptable",
+  "count": 34
+ },
+ {
+  "file": "city2stl/resources.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \"<\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"fillPoly\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"None\" cannot be assigned to parameter \"flow\" of type \"MatLike\" in function \"calcOpticalFlowFarneback\"\n\u00c2\u00a0\u00c2\u00a0Type \"None\" is not assignable to type \"MatLike\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"Mat\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"None\" is not assignable to \"ndarray[Any, dtype[integer[Any] | floating[Any]]]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "\"BILINEAR\" is not a known attribute of module \"PIL.Image\"",
+  "count": 2
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"calcOpticalFlowFarneback\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"fillPoly\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportCallIssue",
+  "message": "Object of type \"object\" is not callable\n\u00c2\u00a0\u00c2\u00a0Attribute \"__call__\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[0]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 2
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportGeneralTypeIssues",
+  "message": "\"Literal[1]\" is not iterable\n\u00c2\u00a0\u00c2\u00a0\"__iter__\" method not defined",
+  "count": 2
+ },
+ {
+  "file": "city2stl/roof_classifier.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"row\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_features.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"fillPoly\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_features.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"fillPoly\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"drawContours\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"Literal[1]\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"fillPoly\"\n\u00c2\u00a0\u00c2\u00a0\"Literal[1]\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"float\" cannot be assigned to parameter \"color\" of type \"Scalar\" in function \"polylines\"\n\u00c2\u00a0\u00c2\u00a0\"float\" is not assignable to \"Sequence[float]\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"exterior\" for class \"BaseGeometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"exterior\" is unknown",
+  "count": 3
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"drawContours\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"fillPoly\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportCallIssue",
+  "message": "No overloads for \"polylines\" match the provided arguments",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"tile\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_imagery.py",
+  "rule": "reportOptionalOperand",
+  "message": "Operator \">\" not supported for \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roof_nets.py",
+  "rule": "reportOptionalMemberAccess",
+  "message": "\"data\" is not a known attribute of \"None\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roofs.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"BaseGeometry\" cannot be assigned to parameter \"polygon\" of type \"Polygon\" in function \"orient\"\n\u00c2\u00a0\u00c2\u00a0\"BaseGeometry\" is not assignable to \"Polygon\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roofs.py",
+  "rule": "reportArgumentType",
+  "message": "Argument of type \"floating[Any] | float\" cannot be assigned to parameter \"slope\" of type \"float\" in function \"_planes\"\n\u00c2\u00a0\u00c2\u00a0Type \"floating[Any] | float\" is not assignable to type \"float\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\"floating[Any]\" is not assignable to \"float\"",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roofs.py",
+  "rule": "reportAttributeAccessIssue",
+  "message": "Cannot access attribute \"exterior\" for class \"BaseGeometry\"\n\u00c2\u00a0\u00c2\u00a0Attribute \"exterior\" is unknown",
+  "count": 1
+ },
+ {
+  "file": "city2stl/roofs.py",
+  "rule": "reportIndexIssue",
+  "message": "\"__getitem__\" method not defined on type \"bool_\"",
+  "count": 1
+ }
+]

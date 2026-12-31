@@ -30,6 +30,7 @@ from collections import OrderedDict
 
 import numpy as np
 
+from geo2stl.geo import NSEW
 from geo2stl.hydrology import fetch_hydrorivers
 
 logger = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ def _b64(arr: np.ndarray) -> str:
 def river_lines_payload(
     north: float, south: float, east: float, west: float, *,
     min_order: int = 3,
-    view: tuple[float, float, float, float] | None = None,
+    view: NSEW | None = None,
     width_px: int = 1000,
     height_px: int = 1000,
 ) -> dict:

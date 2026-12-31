@@ -18,6 +18,7 @@ import numpy as np
 
 from geo2stl import cache as _gc
 from geo2stl import net
+from geo2stl.geo import WSEN
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ def borders_grid(north: float, south: float, east: float, west: float,
     return grid, counts
 
 
-def _burn_lines(mappings: list, shape: tuple[int, int], bounds) -> np.ndarray:
+def _burn_lines(mappings: list, shape: tuple[int, int], bounds: WSEN) -> np.ndarray:
     """uint8 grid over *bounds*, 1 on the cells the GeoJSON lines in *mappings* run through.
 
     ``rasterio.features.rasterize`` on the memoised mappings: the same cells as

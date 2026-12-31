@@ -21,7 +21,7 @@ from app.server.schemas import MergeLayerSpec
 from city2stl.fetch import fetch_osm_lakes
 from city2stl.panorama_heights import signature as panorama_signature
 from geo2stl.dem import register_layer_source
-from geo2stl.geo import m_per_deg_lon
+from geo2stl.geo import WSEN, m_per_deg_lon
 from geo2stl.perf import perf_step
 from geo2stl.water_layers import (
     RIVER_FETCH,
@@ -93,7 +93,7 @@ def _make_geo_to_px(N, S, E, W, PW, PH):
 # Per-layer rasterizers
 # ---------------------------------------------------------------------------
 
-def _rasterize_buildings(features, bounds, PW, PH):
+def _rasterize_buildings(features, bounds: WSEN, PW, PH):
     """Return a float32 array (PH×PW, row 0 = north) with per-pixel building height in metres.
 
     ``bounds`` is (west, south, east, north).  Overlapping footprints keep the

@@ -1,12 +1,12 @@
 # F-BBOX — One immutable bounding-box type
 
-_Proposed 2026-12-30 from the design comparison. Status: approved 2026-12-30 (user)._
+_Proposed 2026-12-30 from the design comparison. Status: done 2026-12-31 (steps 1-10); `ExportContext.bbox` stays a dict by decision._
 
 Scope: a bounding box travels as four positional arguments, as a `{"north", ...}` dict, and as a 4-tuple whose order (north, south, east, west) or (west, south, east, north) is stated nowhere but in the unpacking line, so a swapped tuple produces a wrong map rather than an error. This plan adds one frozen `BBox` value type in `geo2stl/geo.py` and adopts it at the boundaries first (route → core, core → library), leaving hot library internals on positional NSEW arguments.
 
 ## Evidence
 
-Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are post-[F-CORESPLIT](../done/F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](../done/F-SPLITFILES-giant-modules.md) and [F-SKYLINEPKG](F-SKYLINEPKG-skyline-own-package.md); resolve by symbol.
+Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are post-[F-CORESPLIT](F-CORESPLIT-core-subpackages.md), [F-SPLITFILES](F-SPLITFILES-giant-modules.md) and [F-SKYLINEPKG](../active/F-SKYLINEPKG-skyline-own-package.md); resolve by symbol.
 
 | Form | Sites | Examples |
 |---|---|---|
@@ -30,19 +30,19 @@ Counted 2026-12-30 over `app geo2stl city2stl tools`, tests excluded. Paths are 
 
 ## Steps
 
-One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in `tests/test_geo2stl/` / `tests/test_server/` ([F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)).
+One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>` from the worktree root; new tests in `tests/test_geo2stl/` / `tests/test_server/` ([F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)).
 
 | # | Step | Files touched |
 |---|---|---|
 | 1 | **Type.** `BBox`, `NSEW`, `WSEN` in `geo2stl/geo.py`; `bbox_size_m`/`bbox_diagonal_km` accept both. Tests: round trips, validation parity with `schemas.py::BoundingBox` on a table of good and bad boxes (an antimeridian box constructs; `north <= south` raises), `cache_token()` equals the string inside `make_cache_key` and `osm_token()` the one inside `osm_cache_key` for 20 random boxes, not iterable | `geo2stl/geo.py`, `tests/test_geo2stl/test_bbox.py` (new) |
 | 2 | **Cache-key pin.** `make_cache_key` gains a `make_cache_key_bbox(ns, bbox, extra)` wrapper using `cache_token()`; `osm_cache_key` gains one using `osm_token()` (or stays positional, per the decision above); positional signatures unchanged. Test pins five known keys (hex) per format, recorded before the change | `geo2stl/cache.py`, `tests/test_geo2stl/test_cache_keys_pinned.py` (new) |
-| 3 | **Route boundary.** `schemas.py::BoundingBox.bbox` property → `BBox`; `validation.py::BboxQueryParams.to_bbox()`; `validate_bbox` unchanged in signature. Routes start passing `BBox` into core only where core already takes a dict (it coerces). OpenAPI snapshot ([F-APICONTRACT](F-APICONTRACT-typed-api.md)) must not change | `app/server/schemas.py`, `app/server/core/validation.py`, `tests/test_server/test_validation*.py` |
+| 3 | **Route boundary.** `schemas.py::BoundingBox.bbox` property → `BBox`; `validation.py::BboxQueryParams.to_bbox()`; `validate_bbox` unchanged in signature. Routes start passing `BBox` into core only where core already takes a dict (it coerces). OpenAPI snapshot ([F-APICONTRACT](../active/F-APICONTRACT-typed-api.md)) must not change | `app/server/schemas.py`, `app/server/core/validation.py`, `tests/test_server/test_validation*.py` |
 | 4 | **Core DEM + export.** `core/dem/dem_cache.py`, `core/dem/dem_store.py`, `core/export/export/export_params.py::ExportContext` (bbox field typed `BBox`, `from_request` coerces), `core/export/export/frame_params.py::fetch_bbox` typed `NSEW` | those files, their tests |
 | 5 | **Core city + storage.** `core/city/city_data.py` (`_roof_key`, `_classify_buildings`, `_add_imagery` typed `NSEW`, entry functions coerce), `core/storage/cache.py::_entry_bbox` → `BBox`, `core/registration/photo_solve.py::_bbox` → `BBox` | those files, their tests |
 | 6 | **Library WSEN sites.** `geo2stl/hydrology.py` (two functions) and `geo2stl/borders.py` annotate `WSEN`; `routers/composite.py` `bounds` → `WSEN`; `geo2stl/projections.py` tuple annotations → `NSEW` (no runtime change, hot path). `geo2stl/dem.py::make_dem_payload` keeps its args | `geo2stl/hydrology.py`, `geo2stl/borders.py`, `geo2stl/projections.py` (+ split modules), `app/server/routers/composite.py` |
 | 7 | **Wire WSEN.** `routers/_terrain/dem.py` and `_terrain/layers.py` build `"bbox"` with `bbox.as_wsen()`; JSON unchanged | those two routers, their route tests |
 | 8 | **Skyline class.** `skyline/region_types.py::RegionBBox` gets `.bbox -> BBox`; no field change (skyline pickles/JSON keep NSEW keys) | `skyline/region_types.py`, one skyline test |
-| 9 | **Guard.** Test greps `app geo2stl city2stl` for `tuple[float, float, float, float]` used as a bbox annotation without `NSEW`/`WSEN`; baseline 0 after steps 4–6 | `tests/test_bbox_conventions.py` (new; flat guard in `tests/`, listed in [F-TESTLAYOUT](../done/F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list) |
+| 9 | **Guard.** Test greps `app geo2stl city2stl` for `tuple[float, float, float, float]` used as a bbox annotation without `NSEW`/`WSEN`; baseline 0 after steps 4–6 | `tests/test_bbox_conventions.py` (new; flat guard in `tests/`, listed in [F-TESTLAYOUT](F-TESTLAYOUT-tests-mirror-packages.md)'s root allow-list) |
 | 10 | **Docs.** Bounding-box section in `docs/reference/overview.md` (orders, `BBox`, cache-key rule); `docs/INDEX.md` locator row | `docs/reference/overview.md`, `docs/INDEX.md` |
 
 Client: after F-APICONTRACT step 7, `stores/types.ts::BBox` is the generated `BoundingBox` schema type; no separate step.
@@ -65,3 +65,7 @@ Client: after F-APICONTRACT step 7, `stores/types.ts::BBox` is the generated `Bo
 - One `BBox` type; `BoundingBox`, `BboxQueryParams`, `RegionBBox` convert to it.
 - No bare 4-float tuple annotation for a bbox in `app geo2stl city2stl` (guard test).
 - Pinned cache keys unchanged; full suite green; JSON responses unchanged (OpenAPI snapshot and route tests).
+
+## Outcome
+
+Reference: [reference/overview.md](../../reference/overview.md#bounding-boxes). Step 8 added `RegionBBox.bbox`; step 9 is `tests/test_bbox_conventions.py` (baseline 0: step 6 and 9 annotated the remaining bbox/bounds/extents/view parameters in `app`, `geo2stl`, `city2stl`). Other unlabelled 4-float tuples (`geo2stl/frame.py::Frame.as_tuple`, CRS-space `bounds()` methods) are not geographic boxes and stay bare.
