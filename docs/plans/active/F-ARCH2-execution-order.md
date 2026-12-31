@@ -57,6 +57,8 @@ Every batch ends with the full suite, run once in the main thread, never by the 
 | 43 | ERRORS 1–2 | — | |
 | 44 | ERRORS 3–4 | — | |
 | 45 | APICONTRACT 10 (error shape, after ERRORS 4; restricted to `error_response`'s body, the handlers and the client/SDK parsers, so it does not wait for ERRORS 6), then 11 (docs) | — | |
+| 45a | APICONTRACT 10a (one job API; added 2026-12-31) | — | |
+| 45b | APICONTRACT 10b (HTTP method semantics; added 2026-12-31), then APICONTRACT 11 (docs) | — | |
 | 46 | ERRORS 5 (ruff baseline, mechanical, alone) | — | |
 | 47 | ERRORS 6a | ERRORS 7a | |
 | 48 | ERRORS 6b | ERRORS 7b | |

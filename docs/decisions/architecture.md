@@ -2,6 +2,13 @@
 
 Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants live, and what is and is not the pipeline. Related: [mesh-pipeline.md](mesh-pipeline.md), [repo-tooling-docs.md](repo-tooling-docs.md).
 
+### 2026-12-31 — Errors are RFC 9457 problem details; long tasks share one job API; HTTP methods carry their meaning
+- **Decision:** every 4xx/5xx answers `application/problem+json` (RFC 9457: `type`, `title`, `status`, `detail`, `instance`, plus a `code` extension and, for one release, the old `error` member). Every long-running start answers 202 with `Location: /api/jobs/{task_id}`, and status, cancel (`DELETE`) and progress events live only there. Reads that are safe to repeat are `GET`, creates answer 201 with `Location`, deletes and cancels answer 204, and paths name nouns, not verbs. Old routes stay one release as deprecated aliases.
+- **Why:** a review of the OpenAPI schema on 2026-12-31 found three error body shapes (`{error}`, FastAPI's `{detail}`, and `{error, detail, code}`), four areas with their own start/status/cancel routes beside the shared `/api/jobs`, 21 body-less POSTs (some idempotent downloads), 8 verb path segments, and 202/204 never used.
+- **Rejected:** keeping the custom `{error, detail, code}` body (no standard media type, clients and tools cannot recognise it); removing old routes at once (the SDK and saved notebooks call them).
+- **Supersedes / superseded by:** supersedes the "one error shape `{error, code}`" decision in F-APICONTRACT.
+- **Source:** user, 2026-12-31; plan steps F-APICONTRACT 10, 10a, 10b.
+
 ### 2026-11-21 — The photo-label modules live in `photo_label/`; the tool keeps the HTTP layer
 - **Decision:** merging `photopano-sattall` (TM) into F-UNIFY moved TM's split server modules
   (`paths`, `footprints`, `latlon`, `regions`, `photos`, `seeds`, `solve`, `screening`, `screen`,
