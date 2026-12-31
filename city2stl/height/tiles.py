@@ -124,7 +124,7 @@ def collect_tiles(
                         if prov.covers(bbox):
                             hr = prov.fetch_heights(bbox, (tile_size, tile_size))
                             results.append(hr)
-                    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+                    except Exception as exc:  # noqa: BLE001 reason: provider fallthrough; the next provider is tried
                         logger.debug("Provider %s failed: %s", prov.name, exc)
 
                 if not results:

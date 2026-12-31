@@ -73,5 +73,5 @@ def _run() -> None:
                 return
         try:
             job()
-        except Exception:  # a warm-up never surfaces; the export builds the solid itself
+        except Exception:  # noqa: BLE001 reason: best-effort warm-up; the export builds the solid itself
             logger.debug("terrain warm-up failed", exc_info=True)

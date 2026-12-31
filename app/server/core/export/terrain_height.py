@@ -61,7 +61,7 @@ def _cache_read(key: str) -> dict | None:
             return json.loads(f.read().decode("utf-8"))
     except FileNotFoundError:
         return None
-    except Exception as exc:   # truncated or stale file: recompute  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:   # truncated or stale file: recompute  # noqa: BLE001 reason: a truncated or stale cache file is recomputed; logged
         logger.warning("Final height cache unreadable (%s): %s", path.name, exc)
         return None
 
@@ -75,7 +75,7 @@ def _cache_write(key: str, result: dict) -> None:
         files = sorted(d.glob("*.json.gz"), key=lambda p: p.stat().st_mtime, reverse=True)
         for old in files[MAX_CACHE_ENTRIES:]:
             old.unlink(missing_ok=True)
-    except Exception as exc:   # a full disk must not fail the request  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:   # a full disk must not fail the request  # noqa: BLE001 reason: best-effort cache write; the result is already computed and returned
         logger.warning("Final height cache write failed: %s", exc)
 
 
@@ -132,7 +132,7 @@ def terrain_height(data: dict) -> dict:
                     notes.append(f"No canopy: {layer.reason or 'nothing found'}")
             except CityAreaTooLarge:   # deterministic, so the result is still cached
                 notes.append("Trees left out: the region is too large for city data")
-            except Exception as exc:   # lidar / OSM outage: terrain only  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except Exception as exc:   # lidar / OSM outage: terrain only  # noqa: BLE001 reason: optional layer; the skip and its cause are reported in the result notes
                 logger.warning("Final height: canopy skipped: %s", exc)
                 notes.append(f"Canopy skipped: {exc}")
     z32 = np.ascontiguousarray(z, dtype=np.float32)

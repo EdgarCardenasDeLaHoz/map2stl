@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from city2stl.height.providers._survey import BAD_GEOMETRY
 from geo2stl import cache as _geo_cache
 from geo2stl import net
 from geo2stl.geo import m_per_deg_lon
@@ -53,7 +54,7 @@ def _deps():
         import pdal  # noqa: F401
         import py3dep  # noqa: F401
         return True
-    except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except (ImportError, OSError):   # pdal / py3dep missing or their native library
         return False
 
 
@@ -90,9 +91,9 @@ def _find_ept_url(N, S, E, W):
                     if name:
                         return (f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
                                 f"{name}/ept.json")
-            except Exception:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+            except BAD_GEOMETRY:
                 continue
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional lookup; None means no EPT project, logged
         logger.debug("EPT resource lookup failed: %s", exc)
     return None
 
@@ -180,7 +181,7 @@ def get_ndsm(bbox, resolution: int = 512, cache: bool = True, ept_url: str | Non
         logger.info("nDSM ready: %d x %d, median building-ish height %.1f m",
                     resolution, resolution, float(np.nanmedian(ndsm[ndsm > 2])))
         return ndsm
-    except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as exc:  # noqa: BLE001 reason: optional provider; None makes the service fall back to OSM heights, logged
         logger.warning("nDSM build failed (%s); falling back to OSM heights.", exc)
         return None
 

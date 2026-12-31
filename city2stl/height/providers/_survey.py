@@ -31,6 +31,7 @@ from collections.abc import Callable
 
 import numpy as np
 from rasterio.transform import Affine
+from shapely.errors import ShapelyError
 
 from geo2stl import net
 from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
@@ -38,6 +39,9 @@ from geo2stl.cache_registry import assert_declared
 from geo2stl.errors import UpstreamError
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
 from geo2stl.geo import NSEW
+
+#: What ``shapely.geometry.shape`` or a predicate raises on a malformed GeoJSON geometry.
+BAD_GEOMETRY = (AttributeError, KeyError, TypeError, ValueError, ShapelyError)
 
 logger = logging.getLogger(__name__)
 

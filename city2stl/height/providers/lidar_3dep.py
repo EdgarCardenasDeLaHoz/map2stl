@@ -90,7 +90,7 @@ def _fetch_opentopo_dem(demtype: str, bbox: BBox, api_key: str,
     try:
         data = opentopo.request_geotiff(demtype, north, south, east, west,
                                         api_key=api_key, timeout=_TIMEOUT)
-    except Exception as e:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+    except Exception as e:  # noqa: BLE001 reason: optional provider; None makes the service try the next one, logged
         logger.warning("lidar_3dep: %s request failed: %s", label, e)
         return None
     return _parse_tiff_bytes(data)

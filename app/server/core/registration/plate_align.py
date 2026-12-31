@@ -91,7 +91,7 @@ def start_refine(slug: str, matrix: list) -> Job:
         try:
             job.update(10, "Snapping the plate to the map (ECC)")
             job.result = align_edit.api_refine({"slug": slug, "matrix": rows})
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: job boundary; the error is recorded on the job
             job.error = str(exc)
             job.finish("error", f"Failed: {exc}")
             return
@@ -113,7 +113,7 @@ def start_refetch(slug: str, matrix: list, margin: float, center: list | None) -
         try:
             job.update(10, "Fetching map data (OpenStreetMap, satellite)")
             job.result = align_edit.api_refetch(body)
-        except Exception as exc:  # noqa: BLE001 reason: unreviewed (F-ERRORS)
+        except Exception as exc:  # noqa: BLE001 reason: job boundary; the error is recorded on the job
             job.error = str(exc)
             job.finish("error", f"Failed: {exc}")
             return
