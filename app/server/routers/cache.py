@@ -13,6 +13,7 @@ import time
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
+from app.api_models.cache import CacheCleared, CachePruned, CacheStatus, RegionCacheCleared
 from app.server.config import CACHE_CLEAR_INTERVAL, CACHE_DIRS, CACHE_MAX_FILES
 from app.server.core.storage.cache import cache_inventory, clear_bbox_cache, prune_all_caches
 
@@ -83,20 +84,20 @@ async def _get_cache_status():
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/api/cache")
+@router.get("/api/cache", responses={200: {"model": CacheStatus}})
 async def get_cache_info():
     """Return Earth Engine cache status (top-level keys) plus ``registry``: one row per
     declared cache (owner, policy, entries, bytes, ages, ``bbox_clear``)."""
     return await _get_cache_status()
 
 
-@router.delete("/api/cache")
+@router.delete("/api/cache", responses={200: {"model": CacheCleared}})
 async def clear_cache_endpoint():
     """Clear all cached Earth Engine tiles."""
     return await _clear_cache()
 
 
-@router.delete("/api/cache/region")
+@router.delete("/api/cache/region", responses={200: {"model": RegionCacheCleared}})
 async def clear_region_cache(
     north: float = Query(..., description="Bounding box north"),
     south: float = Query(..., description="Bounding box south"),
@@ -118,7 +119,7 @@ async def clear_region_cache(
     })
 
 
-@router.post("/api/cache/prune")
+@router.post("/api/cache/prune", responses={200: {"model": CachePruned}})
 async def prune_cache_endpoint(
     dry_run: bool = Query(True, description="Report what would be deleted and delete "
                                             "nothing (default). Pass false to delete."),

@@ -11,6 +11,8 @@ from __future__ import annotations
 from fastapi import APIRouter, UploadFile
 from fastapi.responses import JSONResponse
 
+from app.api_models.errors import ApiError
+from app.api_models.recipes import RecipeImported
 from app.server.core.export.recipe import load_recipe
 
 router = APIRouter(tags=["recipes"])
@@ -18,7 +20,7 @@ router = APIRouter(tags=["recipes"])
 MAX_BYTES = 512 * 1024 * 1024   # a 3MF of a big city model; the recipe is a few KB inside
 
 
-@router.post("/api/recipes/import")
+@router.post("/api/recipes/import", responses={200: {"model": RecipeImported}, 400: {"model": ApiError}})
 async def import_recipe(file: UploadFile):
     """Import a recipe file and apply it to a region."""
     content = await file.read(MAX_BYTES + 1)

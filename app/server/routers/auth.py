@@ -10,8 +10,19 @@ import logging
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
+from app.api_models.auth import (
+    AuthStatus,
+    EarthEngineAuthDone,
+    EarthEngineAuthUrl,
+    FolderPicked,
+    KeySaved,
+    TileStoreRejected,
+    TileStoreStatus,
+)
+
 # config.json lives at the map2stl root (tile_store.CONFIG_PATH); every write goes
 # through tile_store.update_config, the one locked, atomic writer.
+from app.api_models.errors import ApiError
 from app.server.core.dem import tile_store
 from app.server.core.validation import run_sync
 from city2stl.height.service import set_opentopo_api_key
@@ -19,6 +30,7 @@ from geo2stl import opentopo
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])
+_ERR = {"model": ApiError}
 
 
 def _apply_opentopo_key(key: str) -> bool:
@@ -59,7 +71,7 @@ def _check_opentopo() -> dict:
     return {"authenticated": has_key, "error": None if has_key else "No API key configured"}
 
 
-@router.get("/api/auth/status")
+@router.get("/api/auth/status", responses={200: {"model": AuthStatus}})
 async def auth_status():
     """Return authentication status for all external services."""
     # initialize_earth_engine() can block for seconds: keep it off the event loop.
@@ -70,7 +82,8 @@ async def auth_status():
     })
 
 
-@router.post("/api/auth/opentopo-key")
+@router.post("/api/auth/opentopo-key",
+             responses={200: {"model": KeySaved}, 400: _ERR, 500: _ERR, 503: _ERR})
 async def save_opentopo_key(body: dict = Body(...)):
     """Save an OpenTopography API key to config.json."""
     key = (body.get("key") or "").strip()
@@ -90,7 +103,7 @@ async def save_opentopo_key(body: dict = Body(...)):
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
 
-@router.get("/api/auth/tile-store")
+@router.get("/api/auth/tile-store", responses={200: {"model": TileStoreStatus}})
 async def get_tile_store():
     """Report where the local SRTM/GEBCO tiles are, and whether any are there.
 
@@ -101,7 +114,8 @@ async def get_tile_store():
     return JSONResponse(content=tile_store.status())
 
 
-@router.post("/api/auth/tile-store")
+@router.post("/api/auth/tile-store",
+             responses={200: {"model": TileStoreStatus}, 400: {"model": TileStoreRejected}, 500: _ERR, 503: _ERR})
 async def save_tile_store(body: dict = Body(...)):
     """Point `ocean_root` at a folder of .tif tiles.
 
@@ -123,7 +137,8 @@ async def save_tile_store(body: dict = Body(...)):
     return JSONResponse(content=result)
 
 
-@router.post("/api/auth/tile-store/browse")
+@router.post("/api/auth/tile-store/browse",
+             responses={200: {"model": FolderPicked}, 500: _ERR, 501: {"model": FolderPicked}})
 async def browse_tile_store():
     """Open a native folder picker on the machine running the server.
 
@@ -162,7 +177,7 @@ async def browse_tile_store():
 _ee_auth_flow = None
 
 
-@router.post("/api/auth/earth-engine/start")
+@router.post("/api/auth/earth-engine/start", responses={200: {"model": EarthEngineAuthUrl}, 500: _ERR})
 async def start_earth_engine_auth():
     """Begin the Earth Engine OAuth flow: return a URL for the user to open.
 
@@ -180,7 +195,8 @@ async def start_earth_engine_auth():
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
 
-@router.post("/api/auth/earth-engine/complete")
+@router.post("/api/auth/earth-engine/complete",
+             responses={200: {"model": EarthEngineAuthDone}, 400: _ERR})
 async def complete_earth_engine_auth(body: dict = Body(...)):
     """Exchange the pasted authorization code for credentials and save them."""
     global _ee_auth_flow

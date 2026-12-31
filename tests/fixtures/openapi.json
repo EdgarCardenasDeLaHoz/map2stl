@@ -49,6 +49,450 @@
         "title": "ApiError",
         "type": "object"
       },
+      "AuthStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/auth/status``.",
+        "properties": {
+          "earth_engine": {
+            "$ref": "#/components/schemas/ServiceStatus"
+          },
+          "opentopo": {
+            "$ref": "#/components/schemas/ServiceStatus"
+          }
+        },
+        "required": [
+          "earth_engine",
+          "opentopo"
+        ],
+        "title": "AuthStatus",
+        "type": "object"
+      },
+      "BBoxNSEW": {
+        "additionalProperties": true,
+        "properties": {
+          "east": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "East"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "North"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "South"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "required": [
+          "north",
+          "south",
+          "east",
+          "west"
+        ],
+        "title": "BBoxNSEW",
+        "type": "object"
+      },
+      "BenchmarkGap": {
+        "additionalProperties": true,
+        "properties": {
+          "buildings": {
+            "title": "Buildings",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "tile_fetches": {
+            "title": "Tile Fetches",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "buildings",
+          "missing",
+          "tile_fetches"
+        ],
+        "title": "BenchmarkGap",
+        "type": "object"
+      },
+      "BenchmarkGapResponse": {
+        "additionalProperties": true,
+        "description": "``GET /api/benchmark/regions/{region}/gap``: ``gap`` is null when no report can be resolved.",
+        "properties": {
+          "gap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkGap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "BenchmarkGapResponse",
+        "type": "object"
+      },
+      "BenchmarkHeightsFrom": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "BenchmarkHeightsFrom",
+        "type": "object"
+      },
+      "BenchmarkPrevious": {
+        "additionalProperties": true,
+        "properties": {
+          "mae_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae M"
+          },
+          "stamp": {
+            "title": "Stamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stamp"
+        ],
+        "title": "BenchmarkPrevious",
+        "type": "object"
+      },
+      "BenchmarkRegion": {
+        "additionalProperties": true,
+        "properties": {
+          "buildings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buildings"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mae_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae M"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scored": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          },
+          "truth": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Truth"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "BenchmarkRegion",
+        "type": "object"
+      },
+      "BenchmarkRegionDetail": {
+        "additionalProperties": true,
+        "description": "``GET /api/benchmark/regions/{region}``; ``current`` is the newest scoring entry (free-form).",
+        "properties": {
+          "current": {
+            "title": "Current"
+          },
+          "delta_mae_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Mae M"
+          },
+          "heights_from": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkHeightsFrom"
+            },
+            "title": "Heights From",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkPrevious"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BenchmarkPrevious"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "history",
+          "heights_from"
+        ],
+        "title": "BenchmarkRegionDetail",
+        "type": "object"
+      },
+      "BenchmarkRegions": {
+        "additionalProperties": true,
+        "description": "``GET /api/benchmark/regions``.",
+        "properties": {
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "regions"
+        ],
+        "title": "BenchmarkRegions",
+        "type": "object"
+      },
+      "BenchmarkScoreJob": {
+        "additionalProperties": true,
+        "description": "``POST /api/benchmark/score``: the job snapshot; the scores are in ``result`` of the job status.",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s"
+        ],
+        "title": "BenchmarkScoreJob",
+        "type": "object"
+      },
+      "BenchmarkUsage": {
+        "additionalProperties": true,
+        "description": "``GET /api/benchmark/usage``: ``value`` is null while nothing counts the requests.",
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "BenchmarkUsage",
+        "type": "object"
+      },
       "Body_import_recipe_api_recipes_import_post": {
         "properties": {
           "file": {
@@ -112,6 +556,208 @@
           "counts"
         ],
         "title": "BordersResponse",
+        "type": "object"
+      },
+      "CacheCleared": {
+        "additionalProperties": true,
+        "description": "``DELETE /api/cache``.",
+        "properties": {
+          "cleared": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cleared",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "cleared"
+        ],
+        "title": "CacheCleared",
+        "type": "object"
+      },
+      "CacheDirInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "file_count": {
+            "title": "File Count",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "recent_files": {
+            "items": {
+              "$ref": "#/components/schemas/CacheRecentFile"
+            },
+            "title": "Recent Files",
+            "type": "array"
+          },
+          "size_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size Mb"
+          }
+        },
+        "required": [
+          "path",
+          "file_count",
+          "size_mb",
+          "recent_files"
+        ],
+        "title": "CacheDirInfo",
+        "type": "object"
+      },
+      "CachePruned": {
+        "additionalProperties": true,
+        "description": "``POST /api/cache/prune``: per namespace, what a dry run would remove or a real run did.",
+        "properties": {
+          "by_namespace": {
+            "additionalProperties": true,
+            "title": "By Namespace",
+            "type": "object"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "dry_run",
+          "by_namespace"
+        ],
+        "title": "CachePruned",
+        "type": "object"
+      },
+      "CacheRecentFile": {
+        "additionalProperties": true,
+        "properties": {
+          "age_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Age Minutes"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size Kb"
+          }
+        },
+        "required": [
+          "name",
+          "size_kb",
+          "age_minutes"
+        ],
+        "title": "CacheRecentFile",
+        "type": "object"
+      },
+      "CacheStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/cache``: the Earth Engine cache folders plus ``registry``, one row per declared cache.",
+        "properties": {
+          "caches": {
+            "items": {
+              "$ref": "#/components/schemas/CacheDirInfo"
+            },
+            "title": "Caches",
+            "type": "array"
+          },
+          "clear_interval_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Clear Interval Hours"
+          },
+          "last_clear": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Clear"
+          },
+          "max_files": {
+            "title": "Max Files",
+            "type": "integer"
+          },
+          "registry": {
+            "title": "Registry"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_cached_files": {
+            "title": "Total Cached Files",
+            "type": "integer"
+          },
+          "total_size_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Total Size Mb"
+          }
+        },
+        "required": [
+          "status",
+          "total_cached_files",
+          "total_size_mb",
+          "max_files",
+          "caches",
+          "clear_interval_hours",
+          "registry"
+        ],
+        "title": "CacheStatus",
         "type": "object"
       },
       "CityCached": {
@@ -857,6 +1503,86 @@
         "title": "CommonsAddIn",
         "type": "object"
       },
+      "CompositeCityRaster": {
+        "additionalProperties": true,
+        "description": "``POST /api/composite/city-raster``: four flat float32 lists of ``width * height`` pixels.",
+        "properties": {
+          "buildings": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Buildings",
+            "type": "array"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "roads": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Roads",
+            "type": "array"
+          },
+          "walls": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Walls",
+            "type": "array"
+          },
+          "waterways": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Waterways",
+            "type": "array"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "buildings",
+          "roads",
+          "waterways",
+          "walls",
+          "width",
+          "height"
+        ],
+        "title": "CompositeCityRaster",
+        "type": "object"
+      },
       "CompositeCityRasterRequest": {
         "properties": {
           "clip_valid_region": {
@@ -1031,7 +1757,7 @@
         "title": "CriticModel",
         "type": "object"
       },
-      "CriticReference": {
+      "CriticReference-Input": {
         "description": "What a model is scored against.",
         "properties": {
           "bbox": {
@@ -1082,6 +1808,87 @@
         "title": "CriticReference",
         "type": "object"
       },
+      "CriticReference-Output": {
+        "additionalProperties": true,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "overlap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "surveyed": {
+            "title": "Surveyed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "city",
+          "surveyed"
+        ],
+        "title": "CriticReference",
+        "type": "object"
+      },
+      "CriticReferences": {
+        "additionalProperties": true,
+        "description": "``GET /api/registration/critic/references``: overlapping packs, best first, then the nDSM option.",
+        "properties": {
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/CriticReference-Output"
+            },
+            "title": "References",
+            "type": "array"
+          }
+        },
+        "required": [
+          "references"
+        ],
+        "title": "CriticReferences",
+        "type": "object"
+      },
+      "CriticScore": {
+        "additionalProperties": true,
+        "description": "``POST /api/registration/critic/score``: the critic's result (reference, model, per-building errors).",
+        "properties": {
+          "model": {
+            "title": "Model"
+          },
+          "reference": {
+            "title": "Reference"
+          }
+        },
+        "title": "CriticScore",
+        "type": "object"
+      },
       "CriticScoreRequest": {
         "description": "Request body for POST /api/registration/critic/score.",
         "properties": {
@@ -1089,7 +1896,7 @@
             "$ref": "#/components/schemas/CriticModel"
           },
           "reference": {
-            "$ref": "#/components/schemas/CriticReference"
+            "$ref": "#/components/schemas/CriticReference-Input"
           }
         },
         "required": [
@@ -1097,6 +1904,21 @@
           "model"
         ],
         "title": "CriticScoreRequest",
+        "type": "object"
+      },
+      "CuraOpened": {
+        "additionalProperties": true,
+        "description": "``POST /api/print/open-in-cura``.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "CuraOpened",
         "type": "object"
       },
       "CutSettings": {
@@ -1192,6 +2014,104 @@
           "settings"
         ],
         "title": "DefaultSettings",
+        "type": "object"
+      },
+      "DemMerge": {
+        "additionalProperties": true,
+        "description": "``POST /api/composite/dem-merge``: the merged DEM (base64 float32) and its stats.",
+        "properties": {
+          "bbox": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "dem_values_b64": {
+            "title": "Dem Values B64",
+            "type": "string"
+          },
+          "dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "layer_count": {
+            "title": "Layer Count",
+            "type": "integer"
+          },
+          "max_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Elevation"
+          },
+          "mean_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Elevation"
+          },
+          "min_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Elevation"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dem_values_b64",
+          "dimensions",
+          "bbox",
+          "source",
+          "layer_count",
+          "warnings"
+        ],
+        "title": "DemMerge",
         "type": "object"
       },
       "DemRequest": {
@@ -1706,6 +2626,36 @@
         "title": "DemSourceInfo",
         "type": "object"
       },
+      "DemSourceStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "label",
+          "available"
+        ],
+        "title": "DemSourceStatus",
+        "type": "object"
+      },
       "DetectSkiStarted": {
         "additionalProperties": true,
         "description": "``POST /api/regions/detect-ski``.",
@@ -1800,6 +2750,201 @@
           "status"
         ],
         "title": "DetectSkiStatus",
+        "type": "object"
+      },
+      "Diagnostics": {
+        "additionalProperties": true,
+        "description": "``GET /api/diagnostics``: a status snapshot; ``region_probe`` only when a bbox is given.",
+        "properties": {
+          "auth": {
+            "$ref": "#/components/schemas/DiagnosticsAuth"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/DiagnosticsCache"
+          },
+          "dem_sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DemSourceStatus"
+            },
+            "title": "Dem Sources",
+            "type": "object"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "region_probe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegionProbe"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "auth",
+          "dem_sources",
+          "cache"
+        ],
+        "title": "Diagnostics",
+        "type": "object"
+      },
+      "DiagnosticsAuth": {
+        "additionalProperties": true,
+        "properties": {
+          "earth_engine": {
+            "title": "Earth Engine"
+          },
+          "opentopo_key": {
+            "title": "Opentopo Key",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opentopo_key"
+        ],
+        "title": "DiagnosticsAuth",
+        "type": "object"
+      },
+      "DiagnosticsCache": {
+        "additionalProperties": true,
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size_complete": {
+            "title": "Size Complete",
+            "type": "boolean"
+          },
+          "size_mb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Size Mb"
+          }
+        },
+        "required": [
+          "path",
+          "size_mb",
+          "size_complete"
+        ],
+        "title": "DiagnosticsCache",
+        "type": "object"
+      },
+      "EarthEngineAuthDone": {
+        "additionalProperties": true,
+        "description": "``POST /api/auth/earth-engine/complete``.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "EarthEngineAuthDone",
+        "type": "object"
+      },
+      "EarthEngineAuthUrl": {
+        "additionalProperties": true,
+        "description": "``POST /api/auth/earth-engine/start``.",
+        "properties": {
+          "auth_url": {
+            "title": "Auth Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auth_url"
+        ],
+        "title": "EarthEngineAuthUrl",
+        "type": "object"
+      },
+      "EdgeLandmarks": {
+        "additionalProperties": true,
+        "description": "``GET /api/geocode/edge-landmarks``: landmarks near the region's edge.\n\n``skipped`` is set when the region is too large to check, ``unavailable`` when Overpass failed.",
+        "properties": {
+          "band_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Band M"
+          },
+          "landmarks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Landmarks",
+            "type": "array"
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped"
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable"
+          },
+          "warn_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Warn M"
+          }
+        },
+        "required": [
+          "landmarks",
+          "warn_m",
+          "band_m"
+        ],
+        "title": "EdgeLandmarks",
         "type": "object"
       },
       "EnhanceHeightsRequest": {
@@ -2306,6 +3451,43 @@
         "title": "FlagIn",
         "type": "object"
       },
+      "FolderPicked": {
+        "additionalProperties": true,
+        "description": "``POST /api/auth/tile-store/browse``: ``supported`` is false (501) on a machine with no display.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supported"
+        ],
+        "title": "FolderPicked",
+        "type": "object"
+      },
       "Footprints": {
         "additionalProperties": true,
         "description": "``GET /api/photo/regions/{region}/footprints``.",
@@ -2327,6 +3509,30 @@
         "title": "Footprints",
         "type": "object"
       },
+      "GeocodeResults": {
+        "additionalProperties": true,
+        "description": "``GET /api/geocode``: place matches, each ``{name, display_name, lat, lon, bbox, class, type, ...}``.",
+        "properties": {
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "results"
+        ],
+        "title": "GeocodeResults",
+        "type": "object"
+      },
       "Google3dAvailable": {
         "additionalProperties": true,
         "description": "``GET /api/cities/google3d-available``.",
@@ -2342,6 +3548,123 @@
         "title": "Google3dAvailable",
         "type": "object"
       },
+      "GoogleUsage": {
+        "additionalProperties": true,
+        "description": "``GET /api/usage/google``: per request kind, the month's count, its cap and a label.",
+        "properties": {
+          "kinds": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "kinds"
+        ],
+        "title": "GoogleUsage",
+        "type": "object"
+      },
+      "Guide": {
+        "additionalProperties": true,
+        "description": "``GET /api/guides/{slug}``: the guide rendered to HTML with its table of contents.",
+        "properties": {
+          "html": {
+            "title": "Html",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "toc": {
+            "items": {
+              "$ref": "#/components/schemas/GuideTocEntry"
+            },
+            "title": "Toc",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "html",
+          "toc"
+        ],
+        "title": "Guide",
+        "type": "object"
+      },
+      "GuideSummary": {
+        "additionalProperties": true,
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "GuideSummary",
+        "type": "object"
+      },
+      "GuideTocEntry": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "level"
+        ],
+        "title": "GuideTocEntry",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2353,6 +3676,74 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeightFetch": {
+        "additionalProperties": true,
+        "description": "``POST /api/height/fetch``: the merged height raster (base64 float32) and its stats.",
+        "properties": {
+          "coverage_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Coverage Pct"
+          },
+          "dtype": {
+            "title": "Dtype",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "projection": {
+            "title": "Projection",
+            "type": "string"
+          },
+          "raster_b64": {
+            "title": "Raster B64",
+            "type": "string"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Resolution M"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/HeightFetchStats"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "source_name",
+          "resolution_m",
+          "coverage_pct",
+          "stats",
+          "raster_b64",
+          "dtype",
+          "projection"
+        ],
+        "title": "HeightFetch",
         "type": "object"
       },
       "HeightFetchRequest": {
@@ -2437,6 +3828,83 @@
         "title": "HeightFetchRequest",
         "type": "object"
       },
+      "HeightFetchStats": {
+        "additionalProperties": true,
+        "properties": {
+          "max_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max M"
+          },
+          "mean_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean M"
+          },
+          "min_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min M"
+          },
+          "providers_failed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers Failed",
+            "type": "array"
+          },
+          "providers_used": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers Used",
+            "type": "array"
+          },
+          "total_pixels": {
+            "title": "Total Pixels",
+            "type": "integer"
+          },
+          "valid_pixels": {
+            "title": "Valid Pixels",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "providers_used",
+          "providers_failed",
+          "valid_pixels",
+          "total_pixels"
+        ],
+        "title": "HeightFetchStats",
+        "type": "object"
+      },
       "HeightReports": {
         "additionalProperties": true,
         "description": "``GET /api/cities/height-reports``.",
@@ -2508,6 +3976,8 @@
         "type": "object"
       },
       "HeightSourcesResponse": {
+        "additionalProperties": true,
+        "description": "``POST /api/height/sources``.",
         "properties": {
           "providers": {
             "items": {
@@ -2573,6 +4043,156 @@
           "path"
         ],
         "title": "HeightsSaved",
+        "type": "object"
+      },
+      "HeightsSummary": {
+        "additionalProperties": true,
+        "description": "``GET /api/reports/heights/{region_dir}``: a report's header and height statistics.",
+        "properties": {
+          "bbox_nsew": {
+            "title": "Bbox Nsew"
+          },
+          "height_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Max"
+          },
+          "height_median": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Median"
+          },
+          "height_p10": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height P10"
+          },
+          "height_p90": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height P90"
+          },
+          "height_sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Height Sources",
+            "type": "object"
+          },
+          "known_heights": {
+            "title": "Known Heights"
+          },
+          "n_building_records": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Building Records"
+          },
+          "n_buildings": {
+            "title": "N Buildings",
+            "type": "integer"
+          },
+          "n_known_heights": {
+            "title": "N Known Heights",
+            "type": "integer"
+          },
+          "n_verified": {
+            "title": "N Verified",
+            "type": "integer"
+          },
+          "n_withheld": {
+            "title": "N Withheld",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "schema_version": {
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "survey": {
+            "additionalProperties": true,
+            "title": "Survey",
+            "type": "object"
+          },
+          "tier_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Tier Counts",
+            "type": "object"
+          },
+          "tiers": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tiers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "n_known_heights",
+          "schema_version",
+          "tier_counts",
+          "n_verified",
+          "n_withheld",
+          "tiers",
+          "survey",
+          "n_buildings",
+          "height_sources"
+        ],
+        "title": "HeightsSummary",
         "type": "object"
       },
       "HydrologySettings": {
@@ -2713,6 +4333,26 @@
           "idle_s"
         ],
         "title": "JobStatus",
+        "type": "object"
+      },
+      "KeySaved": {
+        "additionalProperties": true,
+        "description": "``POST /api/auth/opentopo-key``.",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "applied"
+        ],
+        "title": "KeySaved",
         "type": "object"
       },
       "LabelsIn": {
@@ -3169,6 +4809,198 @@
         "title": "MeshAutoRegisterRequest",
         "type": "object"
       },
+      "MeshAutoRegistered": {
+        "additionalProperties": true,
+        "description": "``.../auto-register``: always 200; ``status`` says what happened. ``region`` is set on success.",
+        "properties": {
+          "bbox": {
+            "title": "Bbox"
+          },
+          "city_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Name"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "footprint_iou": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint Iou"
+          },
+          "region": {
+            "title": "Region"
+          },
+          "report_dir": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Dir"
+          },
+          "report_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Url"
+          },
+          "rmse_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse M"
+          },
+          "scores": {
+            "title": "Scores"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MeshAutoRegistered",
+        "type": "object"
+      },
+      "MeshDeleted": {
+        "additionalProperties": true,
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "title": "MeshDeleted",
+        "type": "object"
+      },
+      "MeshHeightmap": {
+        "additionalProperties": true,
+        "description": "A mesh rasterised to a heightmap for a bbox (``mesh_*_b64``: float32 values and a 0/1 mask).",
+        "properties": {
+          "bbox": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "max_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Max Elevation"
+          },
+          "mesh_mask_b64": {
+            "title": "Mesh Mask B64",
+            "type": "string"
+          },
+          "mesh_values_b64": {
+            "title": "Mesh Values B64",
+            "type": "string"
+          },
+          "min_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Min Elevation"
+          },
+          "valid_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Valid Pct"
+          }
+        },
+        "required": [
+          "mesh_values_b64",
+          "mesh_mask_b64",
+          "dimensions",
+          "min_elevation",
+          "max_elevation",
+          "valid_pct",
+          "bbox"
+        ],
+        "title": "MeshHeightmap",
+        "type": "object"
+      },
       "MeshHeightmapRequest": {
         "description": "Request body for POST /api/layers/mesh/{upload_id}/heightmap.",
         "properties": {
@@ -3241,6 +5073,89 @@
           "west"
         ],
         "title": "MeshHeightmapRequest",
+        "type": "object"
+      },
+      "MeshLibrary": {
+        "additionalProperties": true,
+        "description": "``GET /api/layers/mesh/library``: ``configured`` is false (with ``note``) when there is no library.",
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/MeshLibraryCity"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "cities",
+          "configured"
+        ],
+        "title": "MeshLibrary",
+        "type": "object"
+      },
+      "MeshLibraryCity": {
+        "additionalProperties": true,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/MeshLibraryFile"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "city",
+          "files"
+        ],
+        "title": "MeshLibraryCity",
+        "type": "object"
+      },
+      "MeshLibraryFile": {
+        "additionalProperties": true,
+        "properties": {
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location"
+          },
+          "rel_path": {
+            "title": "Rel Path",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rel_path",
+          "filename",
+          "size_bytes"
+        ],
+        "title": "MeshLibraryFile",
         "type": "object"
       },
       "MeshLibraryHeightmapRequest": {
@@ -3392,6 +5307,19 @@
         "title": "MeshLibrarySetLocationRequest",
         "type": "object"
       },
+      "MeshLocationUpdated": {
+        "additionalProperties": true,
+        "properties": {
+          "updated": {
+            "title": "Updated"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "title": "MeshLocationUpdated",
+        "type": "object"
+      },
       "MeshPointPair": {
         "description": "One matched point pair from the manual registration picker.\n\nCoordinates are pixel offsets in each canvas's own *native* (unzoomed)\npixel space — the client normalizes out any pan/zoom before sending.",
         "properties": {
@@ -3461,6 +5389,159 @@
           "mesh_height"
         ],
         "title": "MeshRegisterRequest",
+        "type": "object"
+      },
+      "MeshRegistered": {
+        "additionalProperties": true,
+        "description": "``.../register``: the heightmap warped onto the reference canvas by the fitted affine.",
+        "properties": {
+          "affine": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Affine",
+            "type": "array"
+          },
+          "dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "max_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Max Elevation"
+          },
+          "mesh_mask_b64": {
+            "title": "Mesh Mask B64",
+            "type": "string"
+          },
+          "mesh_values_b64": {
+            "title": "Mesh Values B64",
+            "type": "string"
+          },
+          "min_elevation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Min Elevation"
+          },
+          "per_pair_residuals_px": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Per Pair Residuals Px",
+            "type": "array"
+          },
+          "rms_residual_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Rms Residual Px"
+          }
+        },
+        "required": [
+          "mesh_values_b64",
+          "mesh_mask_b64",
+          "dimensions",
+          "min_elevation",
+          "max_elevation",
+          "rms_residual_px",
+          "per_pair_residuals_px",
+          "affine"
+        ],
+        "title": "MeshRegistered",
+        "type": "object"
+      },
+      "MeshUploaded": {
+        "additionalProperties": true,
+        "description": "``POST /api/layers/mesh/upload``.",
+        "properties": {
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "size_bytes",
+          "format"
+        ],
+        "title": "MeshUploaded",
+        "type": "object"
+      },
+      "NetUsage": {
+        "additionalProperties": true,
+        "description": "``GET /api/usage/net``: calls per host in the last 24 h, budget warnings, offline switch.",
+        "properties": {
+          "hosts": {
+            "title": "Hosts"
+          },
+          "offline": {
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "warnings": {
+            "title": "Warnings"
+          }
+        },
+        "required": [
+          "hosts",
+          "warnings",
+          "offline"
+        ],
+        "title": "NetUsage",
         "type": "object"
       },
       "PairIn": {
@@ -3789,6 +5870,169 @@
         "title": "PieceInfo",
         "type": "object"
       },
+      "PlateDetail": {
+        "additionalProperties": true,
+        "description": "``GET /api/plate/plates/{slug}``: shapes, window, auto result, saved placement.",
+        "properties": {
+          "bbox_nsew": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Bbox Nsew",
+            "type": "array"
+          },
+          "cell_size_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Size M"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "guess": {
+            "title": "Guess"
+          },
+          "images": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Images",
+            "type": "object"
+          },
+          "osm_shape": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Osm Shape",
+            "type": "array"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "resolution": {
+            "title": "Resolution",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "stl_shape": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Stl Shape",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "stl_shape",
+          "osm_shape",
+          "bbox_nsew",
+          "resolution",
+          "images"
+        ],
+        "title": "PlateDetail",
+        "type": "object"
+      },
+      "PlateJob": {
+        "additionalProperties": true,
+        "description": "A plate job (refine, refetch): the job snapshot plus its ``result`` once done.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message"
+        ],
+        "title": "PlateJob",
+        "type": "object"
+      },
+      "PlateList": {
+        "additionalProperties": true,
+        "description": "``GET /api/plate/plates``.",
+        "properties": {
+          "plates": {
+            "items": {
+              "$ref": "#/components/schemas/PlateSummary"
+            },
+            "title": "Plates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plates"
+        ],
+        "title": "PlateList",
+        "type": "object"
+      },
       "PlateRegistrationStartRequest": {
         "description": "Request body for POST /api/registration/plate/start.",
         "properties": {
@@ -3828,6 +6072,378 @@
           "slug"
         ],
         "title": "PlateRegistrationStartRequest",
+        "type": "object"
+      },
+      "PlateRegistrationTask": {
+        "additionalProperties": true,
+        "description": "A plate-registration task snapshot (start, status, cancel); ``result`` is set once done.",
+        "properties": {
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Progress"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "params",
+          "elapsed_s"
+        ],
+        "title": "PlateRegistrationTask",
+        "type": "object"
+      },
+      "PlateSaved": {
+        "additionalProperties": true,
+        "description": "``POST /api/plate/plates/{slug}/save``.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "path",
+          "bytes"
+        ],
+        "title": "PlateSaved",
+        "type": "object"
+      },
+      "PlateScore": {
+        "additionalProperties": true,
+        "description": "``POST /api/plate/plates/{slug}/score``: overlap and mean edge gap for a matrix.",
+        "properties": {
+          "cell_size_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Size M"
+          },
+          "edge_gap_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Gap M"
+          },
+          "iou": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iou"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "PlateScore",
+        "type": "object"
+      },
+      "PlateSummary": {
+        "additionalProperties": true,
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "slug",
+          "saved"
+        ],
+        "title": "PlateSummary",
+        "type": "object"
+      },
+      "PrintProfile": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "note"
+        ],
+        "title": "PrintProfile",
+        "type": "object"
+      },
+      "PrintProfiles": {
+        "additionalProperties": true,
+        "description": "``GET /api/print/profiles``.",
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "string"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/PrintProfile"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "default",
+          "profiles"
+        ],
+        "title": "PrintProfiles",
+        "type": "object"
+      },
+      "PrintSliceStarted": {
+        "additionalProperties": true,
+        "description": "``POST /api/print/slice``.",
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "PrintSliceStarted",
+        "type": "object"
+      },
+      "PrintStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/print/status/{task_id}``: the job snapshot plus the piece; ``stats`` once done.",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "piece": {
+            "title": "Piece",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SliceStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s",
+          "piece",
+          "done"
+        ],
+        "title": "PrintStatus",
         "type": "object"
       },
       "PrintedFile": {
@@ -4088,10 +6704,18 @@
         "type": "object"
       },
       "ProviderInfo": {
+        "additionalProperties": true,
         "properties": {
           "confidence": {
-            "title": "Confidence",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Confidence"
           },
           "covers": {
             "title": "Covers",
@@ -4102,8 +6726,15 @@
             "type": "string"
           },
           "resolution_m": {
-            "title": "Resolution M",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Resolution M"
           }
         },
         "required": [
@@ -4113,6 +6744,22 @@
           "resolution_m"
         ],
         "title": "ProviderInfo",
+        "type": "object"
+      },
+      "RecipeImported": {
+        "additionalProperties": true,
+        "description": "``POST /api/recipes/import``: the recipe (region, cut, settings) the client re-creates.",
+        "properties": {
+          "recipe": {
+            "additionalProperties": true,
+            "title": "Recipe",
+            "type": "object"
+          }
+        },
+        "required": [
+          "recipe"
+        ],
+        "title": "RecipeImported",
         "type": "object"
       },
       "RefetchRequest": {
@@ -4276,6 +6923,38 @@
           "parameters"
         ],
         "title": "Region",
+        "type": "object"
+      },
+      "RegionCacheCleared": {
+        "additionalProperties": true,
+        "description": "``DELETE /api/cache/region``.",
+        "properties": {
+          "by_namespace": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Namespace",
+            "type": "object"
+          },
+          "files_deleted": {
+            "title": "Files Deleted",
+            "type": "integer"
+          },
+          "skipped_no_bbox": {
+            "title": "Skipped No Bbox"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "files_deleted",
+          "by_namespace",
+          "skipped_no_bbox"
+        ],
+        "title": "RegionCacheCleared",
         "type": "object"
       },
       "RegionCreate": {
@@ -4689,6 +7368,55 @@
         "title": "RegionParams",
         "type": "object"
       },
+      "RegionProbe": {
+        "additionalProperties": true,
+        "properties": {
+          "bbox": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Bbox",
+            "type": "object"
+          },
+          "likely_local_coverage": {
+            "title": "Likely Local Coverage",
+            "type": "boolean"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "span_deg": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Span Deg",
+            "type": "object"
+          }
+        },
+        "required": [
+          "bbox",
+          "span_deg",
+          "likely_local_coverage",
+          "recommendation"
+        ],
+        "title": "RegionProbe",
+        "type": "object"
+      },
       "RegionSaved": {
         "additionalProperties": true,
         "description": "``POST /api/regions`` (201) and ``PUT /api/regions/{region}``: the saved region as sent, tags resolved.",
@@ -4882,6 +7610,232 @@
         "title": "RegisterIn",
         "type": "object"
       },
+      "RegistrationInventory": {
+        "additionalProperties": true,
+        "description": "``GET /api/reports/registration``: registration reports and align-tool packs.",
+        "properties": {
+          "generated": {
+            "title": "Generated",
+            "type": "string"
+          },
+          "packs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Packs",
+            "type": "array"
+          },
+          "reports": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "roots": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Roots",
+            "type": "array"
+          },
+          "totals": {
+            "additionalProperties": true,
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated",
+          "roots",
+          "reports",
+          "packs",
+          "totals"
+        ],
+        "title": "RegistrationInventory",
+        "type": "object"
+      },
+      "RegistrationMatch": {
+        "additionalProperties": true,
+        "description": "``GET /api/registration/match``: the pack a mesh-library file depicts, or null.",
+        "properties": {
+          "rel_path": {
+            "title": "Rel Path",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "rel_path"
+        ],
+        "title": "RegistrationMatch",
+        "type": "object"
+      },
+      "RegistrationPack": {
+        "additionalProperties": true,
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "placeable": {
+            "title": "Placeable",
+            "type": "boolean"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "scorable": {
+            "title": "Scorable",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "surveyed": {
+            "title": "Surveyed",
+            "type": "boolean"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "window": {
+            "$ref": "#/components/schemas/BBoxNSEW"
+          }
+        },
+        "required": [
+          "slug",
+          "window",
+          "placeable",
+          "scorable",
+          "surveyed"
+        ],
+        "title": "RegistrationPack",
+        "type": "object"
+      },
+      "RegistrationPacks": {
+        "additionalProperties": true,
+        "description": "``GET /api/registration/packs``.",
+        "properties": {
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationPack"
+            },
+            "title": "Packs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "packs"
+        ],
+        "title": "RegistrationPacks",
+        "type": "object"
+      },
+      "ReportsIndex": {
+        "additionalProperties": true,
+        "description": "``GET /api/reports/index``: everything the Reports page needs, in one request.",
+        "properties": {
+          "generated": {
+            "title": "Generated",
+            "type": "string"
+          },
+          "height_reports": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Height Reports",
+            "type": "array"
+          },
+          "legacy_landing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Landing Url"
+          },
+          "pdfs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Pdfs",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "totals": {
+            "additionalProperties": true,
+            "title": "Totals",
+            "type": "object"
+          },
+          "traces": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Traces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated",
+          "totals",
+          "regions",
+          "height_reports",
+          "traces",
+          "pdfs"
+        ],
+        "title": "ReportsIndex",
+        "type": "object"
+      },
       "RiverLinesResponse": {
         "additionalProperties": true,
         "description": "``/api/terrain/river-lines``: simplified HydroRIVERS polylines (``river_lines_payload``).",
@@ -5029,6 +7983,402 @@
         "title": "ScoreRequest",
         "type": "object"
       },
+      "ServiceStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "title": "ServiceStatus",
+        "type": "object"
+      },
+      "SkylineEstimate": {
+        "additionalProperties": true,
+        "description": "``GET /api/skyline/estimate``: what a run would fetch and cost, before it starts.",
+        "properties": {
+          "basis": {
+            "title": "Basis",
+            "type": "string"
+          },
+          "basis_report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis Report"
+          },
+          "cached_images": {
+            "title": "Cached Images",
+            "type": "integer"
+          },
+          "cached_panoramas": {
+            "title": "Cached Panoramas",
+            "type": "integer"
+          },
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "month_count": {
+            "title": "Month Count",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "over_warn": {
+            "title": "Over Warn",
+            "type": "boolean"
+          },
+          "paid_fetches": {
+            "title": "Paid Fetches",
+            "type": "integer"
+          },
+          "panoramas": {
+            "title": "Panoramas",
+            "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "rough": {
+            "title": "Rough",
+            "type": "boolean"
+          },
+          "share_of_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Share Of Cap"
+          }
+        },
+        "required": [
+          "region",
+          "known",
+          "panoramas",
+          "cached_panoramas",
+          "images",
+          "cached_images",
+          "paid_fetches",
+          "basis",
+          "rough",
+          "month",
+          "month_count",
+          "cap",
+          "share_of_cap",
+          "over_warn",
+          "note"
+        ],
+        "title": "SkylineEstimate",
+        "type": "object"
+      },
+      "SkylineMap": {
+        "additionalProperties": true,
+        "description": "``GET /api/skyline/reports/{dir}/map``: footprints (``ring``) with their height and tier.",
+        "properties": {
+          "bbox_nsew": {
+            "title": "Bbox Nsew"
+          },
+          "buildings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Buildings",
+            "type": "array"
+          },
+          "dir": {
+            "title": "Dir",
+            "type": "string"
+          },
+          "tier_counts": {
+            "title": "Tier Counts"
+          },
+          "tiers": {
+            "additionalProperties": true,
+            "title": "Tiers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "dir",
+          "tiers",
+          "buildings"
+        ],
+        "title": "SkylineMap",
+        "type": "object"
+      },
+      "SkylineReport": {
+        "additionalProperties": true,
+        "properties": {
+          "dir": {
+            "title": "Dir",
+            "type": "string"
+          },
+          "index_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Url"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "string"
+          },
+          "mtime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Mtime"
+          },
+          "n_buildings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Buildings"
+          },
+          "tier_counts": {
+            "title": "Tier Counts"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "dir",
+          "title",
+          "modified",
+          "mtime"
+        ],
+        "title": "SkylineReport",
+        "type": "object"
+      },
+      "SkylineReports": {
+        "additionalProperties": true,
+        "description": "``GET /api/skyline/regions/{region}/reports``.",
+        "properties": {
+          "next_report": {
+            "title": "Next Report",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/SkylineReport"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "region",
+          "reports",
+          "next_report"
+        ],
+        "title": "SkylineReports",
+        "type": "object"
+      },
+      "SkylineRun": {
+        "additionalProperties": true,
+        "description": "``POST /api/skyline/runs`` and ``GET /api/skyline/runs/{task_id}``; ``result`` once done.",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "gpu": {
+            "title": "Gpu",
+            "type": "string"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "n_steps": {
+            "title": "N Steps",
+            "type": "integer"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "step_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Label"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s",
+          "step",
+          "n_steps",
+          "gpu"
+        ],
+        "title": "SkylineRun",
+        "type": "object"
+      },
       "SliceRequest": {
         "properties": {
           "piece": {
@@ -5050,6 +8400,80 @@
           "piece"
         ],
         "title": "SliceRequest",
+        "type": "object"
+      },
+      "SliceStats": {
+        "additionalProperties": true,
+        "properties": {
+          "filament_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament G"
+          },
+          "filament_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Mm"
+          },
+          "layer_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Count"
+          },
+          "print_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Time S"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          }
+        },
+        "title": "SliceStats",
         "type": "object"
       },
       "SolveIn": {
@@ -5226,6 +8650,78 @@
         "title": "TerrainSources",
         "type": "object"
       },
+      "TileStoreRejected": {
+        "additionalProperties": true,
+        "description": "``POST /api/auth/tile-store`` answering 400: the folder was not saved.",
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved",
+          "error"
+        ],
+        "title": "TileStoreRejected",
+        "type": "object"
+      },
+      "TileStoreStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/auth/tile-store``, and ``POST`` (which adds ``saved``).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "saved": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved"
+          },
+          "tile_count": {
+            "title": "Tile Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exists",
+          "tile_count",
+          "available",
+          "note"
+        ],
+        "title": "TileStoreStatus",
+        "type": "object"
+      },
       "TrailsResponse": {
         "additionalProperties": true,
         "description": "``/api/terrain/trails``: ski and hiking relief grids (base64); ``skipped``/``error`` explain an empty answer.",
@@ -5369,6 +8865,73 @@
           "grid_dimensions"
         ],
         "title": "TrailsResponse",
+        "type": "object"
+      },
+      "UsageFile": {
+        "additionalProperties": true,
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "title": "UsageFile",
+        "type": "object"
+      },
+      "UsageStatus": {
+        "additionalProperties": true,
+        "description": "``GET /api/usage/status``.",
+        "properties": {
+          "dir": {
+            "title": "Dir",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/UsageFile"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "dir",
+          "files"
+        ],
+        "title": "UsageStatus",
+        "type": "object"
+      },
+      "UsageWritten": {
+        "additionalProperties": true,
+        "description": "``POST /api/usage``.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "written",
+          "enabled"
+        ],
+        "title": "UsageWritten",
         "type": "object"
       },
       "ValidationError": {
@@ -5753,10 +9316,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EarthEngineAuthDone"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5783,10 +9358,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EarthEngineAuthUrl"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Start Earth Engine Auth",
@@ -5815,10 +9402,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/KeySaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5829,6 +9428,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Save Opentopo Key",
@@ -5845,7 +9464,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatus"
+                }
               }
             },
             "description": "Successful Response"
@@ -5865,7 +9486,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TileStoreStatus"
+                }
               }
             },
             "description": "Successful Response"
@@ -5895,10 +9518,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TileStoreStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TileStoreRejected"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5909,6 +9544,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "summary": "Save Tile Store",
@@ -5925,10 +9580,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/FolderPicked"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderPicked"
+                }
+              }
+            },
+            "description": "Not Implemented"
           }
         },
         "summary": "Browse Tile Store",
@@ -5945,7 +9622,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkRegions"
+                }
               }
             },
             "description": "Successful Response"
@@ -5976,10 +9655,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkRegionDetail"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6027,10 +9718,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkGapResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6067,10 +9770,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkScoreJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -6097,7 +9812,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkUsage"
+                }
               }
             },
             "description": "Successful Response"
@@ -6117,7 +9834,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CacheCleared"
+                }
               }
             },
             "description": "Successful Response"
@@ -6135,7 +9854,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CacheStatus"
+                }
               }
             },
             "description": "Successful Response"
@@ -6169,7 +9890,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CachePruned"
+                }
               }
             },
             "description": "Successful Response"
@@ -6245,7 +9968,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegionCacheCleared"
+                }
               }
             },
             "description": "Successful Response"
@@ -7068,7 +10793,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CompositeCityRaster"
+                }
               }
             },
             "description": "Successful Response"
@@ -7108,7 +10835,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DemMerge"
+                }
               }
             },
             "description": "Successful Response"
@@ -7117,11 +10846,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Merge Dem Layers",
@@ -7138,7 +10877,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Diagnostics"
+                }
               }
             },
             "description": "Successful Response"
@@ -7675,7 +11416,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodeResults"
+                }
               }
             },
             "description": "Successful Response"
@@ -7689,6 +11432,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "summary": "Geocode Search",
@@ -7771,7 +11524,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeLandmarks"
+                }
               }
             },
             "description": "Successful Response"
@@ -7801,7 +11556,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GuideSummary"
+                  },
+                  "title": "Response 200 Guides Index Api Guides Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -7832,7 +11593,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Guide"
+                }
               }
             },
             "description": "Successful Response"
@@ -7872,10 +11635,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HeightFetch"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -7886,6 +11661,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "summary": "Height Fetch",
@@ -8081,7 +11866,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshLibrary"
+                }
               }
             },
             "description": "Successful Response"
@@ -8122,10 +11909,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshAutoRegistered"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8136,6 +11935,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Library Mesh Auto Register",
@@ -8173,10 +11982,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshHeightmap"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8187,6 +12008,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Library Mesh Heightmap",
@@ -8224,10 +12055,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshLocationUpdated"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8275,10 +12118,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshRegistered"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8289,6 +12144,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Library Mesh Register",
@@ -8315,10 +12180,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshUploaded"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
           },
           "422": {
             "content": {
@@ -8329,6 +12216,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Upload Mesh",
@@ -8356,10 +12253,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshDeleted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8407,10 +12316,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshAutoRegistered"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8421,6 +12342,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Mesh Auto Register",
@@ -8458,10 +12389,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshHeightmap"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8472,6 +12415,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Mesh Heightmap",
@@ -8509,10 +12462,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MeshRegistered"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -8523,6 +12488,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Mesh Register",
@@ -9476,10 +13451,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9506,7 +13493,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateList"
+                }
               }
             },
             "description": "Successful Response"
@@ -9537,10 +13526,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateDetail"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9588,9 +13589,20 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "image/png": {}
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9638,10 +13650,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9689,10 +13713,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9740,10 +13776,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9791,10 +13839,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateScore"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9843,9 +13903,30 @@
             "content": {
               "application/json": {
                 "schema": {}
-              }
+              },
+              "text/plain": {}
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -9882,10 +13963,42 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CuraOpened"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9896,6 +14009,26 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Implemented"
           }
         },
         "summary": "Print Open In Cura",
@@ -9912,7 +14045,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PrintProfiles"
+                }
               }
             },
             "description": "Successful Response"
@@ -9942,10 +14077,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PrintSliceStarted"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -9956,6 +14113,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Implemented"
           }
         },
         "summary": "Print Slice",
@@ -9983,10 +14150,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PrintStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -10023,10 +14202,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeImported"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -10920,7 +15111,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CriticReferences"
+                }
               }
             },
             "description": "Successful Response"
@@ -10960,10 +15153,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CriticScore"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -10974,6 +15179,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Critic Score",
@@ -11002,7 +15217,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationMatch"
+                }
               }
             },
             "description": "Successful Response"
@@ -11032,7 +15249,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationPacks"
+                }
               }
             },
             "description": "Successful Response"
@@ -11063,10 +15282,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateRegistrationTask"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -11103,10 +15334,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateRegistrationTask"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -11144,10 +15387,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlateRegistrationTask"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -11185,10 +15440,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HeightsSummary"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown report"
           },
           "422": {
             "content": {
@@ -11199,6 +15459,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "description": "heights.json is unreadable"
           }
         },
         "summary": "Reports Heights",
@@ -11215,10 +15478,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsIndex"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "description": "The inventory could not be built"
           }
         },
         "summary": "Reports Index",
@@ -11235,10 +15503,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationInventory"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "500": {
+            "description": "The inventory could not be built"
           }
         },
         "summary": "Reports Registration",
@@ -11468,10 +15741,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkylineEstimate"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11509,10 +15794,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkylineReports"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11550,10 +15847,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkylineMap"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -11590,10 +15899,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkylineRun"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -11631,10 +15962,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkylineRun"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -13856,10 +18199,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UsageWritten"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
           }
         },
         "summary": "Post Usage",
@@ -13876,7 +18241,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleUsage"
+                }
               }
             },
             "description": "Successful Response"
@@ -13896,7 +18263,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/NetUsage"
+                }
               }
             },
             "description": "Successful Response"
@@ -13916,7 +18285,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStatus"
+                }
               }
             },
             "description": "Successful Response"

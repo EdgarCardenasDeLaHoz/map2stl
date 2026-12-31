@@ -17,13 +17,19 @@ STL px -> OSM px. No Google request is made by any route here.
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.api_models.errors import ApiError
+from app.api_models.plate import PlateDetail, PlateJob, PlateList, PlateSaved, PlateScore
 from app.server.core.registration import plate_align as pa
 
 router = APIRouter(tags=["plate"])
+_ERR = {"model": ApiError}
+_MODEL: dict[str, Any] = {"response_model_exclude_unset": True}
 
 
 class MatrixRequest(BaseModel):
@@ -44,20 +50,21 @@ def _need(slug: str) -> None:
         raise HTTPException(404, "Unknown plate")
 
 
-@router.get("/api/plate/plates")
+@router.get("/api/plate/plates", response_model=PlateList, **_MODEL)
 async def plates():
     """List the printed plates."""
     return {"plates": pa.list_plates()}
 
 
-@router.get("/api/plate/plates/{slug}")
+@router.get("/api/plate/plates/{slug}", response_model=PlateDetail, responses={404: _ERR}, **_MODEL)
 async def plate(slug: str):
     """Details of one plate."""
     _need(slug)
     return pa.plate_detail(slug)
 
 
-@router.get("/api/plate/plates/{slug}/image/{name}")
+@router.get("/api/plate/plates/{slug}/image/{name}",
+            responses={200: {"content": {"image/png": {}}}, 404: _ERR})
 async def image(slug: str, name: str):
     """Return one stored image of a plate."""
     p = pa.image_path(slug, name)
@@ -66,35 +73,35 @@ async def image(slug: str, name: str):
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
-@router.post("/api/plate/plates/{slug}/score")
+@router.post("/api/plate/plates/{slug}/score", response_model=PlateScore, responses={404: _ERR}, **_MODEL)
 async def score(slug: str, req: MatrixRequest):
     """Score a plate against the reference."""
     _need(slug)
     return pa.score(slug, req.matrix)
 
 
-@router.post("/api/plate/plates/{slug}/save")
+@router.post("/api/plate/plates/{slug}/save", response_model=PlateSaved, responses={404: _ERR}, **_MODEL)
 async def save(slug: str, req: SaveRequest):
     """Save plate edits."""
     _need(slug)
     return pa.save_placement(slug, req.payload)
 
 
-@router.post("/api/plate/plates/{slug}/refine")
+@router.post("/api/plate/plates/{slug}/refine", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
 async def refine(slug: str, req: MatrixRequest):
     """Refine a plate registration."""
     _need(slug)
     return pa.snapshot(pa.start_refine(slug, req.matrix))
 
 
-@router.post("/api/plate/plates/{slug}/refetch")
+@router.post("/api/plate/plates/{slug}/refetch", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
 async def refetch(slug: str, req: RefetchRequest):
     """Refetch the source data of a plate."""
     _need(slug)
     return pa.snapshot(pa.start_refetch(slug, req.matrix, req.margin, req.center))
 
 
-@router.get("/api/plate/jobs/{task_id}")
+@router.get("/api/plate/jobs/{task_id}", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
 async def job(task_id: str):
     """Status of a plate background job."""
     j = pa.jobs.get(task_id)

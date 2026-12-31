@@ -39,8 +39,9 @@ from markdown.extensions import Extension
 from markdown.extensions.toc import TocExtension
 from markdown.treeprocessors import Treeprocessor
 
-logger = logging.getLogger(__name__)
+from app.api_models.guides import Guide, GuideSummary
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["guides"])
 
 #: map2stl/ — routers -> server -> app -> map2stl
@@ -229,13 +230,13 @@ def list_guides() -> list[dict]:
 
 # --- routes -------------------------------------------------------------------
 
-@router.get("/api/guides")
+@router.get("/api/guides", responses={200: {"model": list[GuideSummary]}})
 async def guides_index():
     """List the available user guides (slug, title)."""
     return JSONResponse(list_guides())
 
 
-@router.get("/api/guides/{slug}")
+@router.get("/api/guides/{slug}", responses={200: {"model": Guide}})
 async def guide_detail(slug: str):
     """Return one guide rendered for the client, by slug."""
     doc = load_guide(slug)

@@ -27,6 +27,14 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
+from app.api_models.errors import ApiError
+from app.api_models.registration import (
+    CriticReferences,
+    CriticScore,
+    PlateRegistrationTask,
+    RegistrationMatch,
+    RegistrationPacks,
+)
 from app.server.core.registration import mesh_import, plate_registration
 from app.server.core.registration.mesh_import import MeshImportError
 from app.server.core.responses import error_response
@@ -35,22 +43,24 @@ from city2stl.registration import critic
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["registration"])
+_ERR = {"model": ApiError}
 
 
-@router.get("/api/registration/packs")
+@router.get("/api/registration/packs", responses={200: {"model": RegistrationPacks}})
 async def registration_packs():
     """Align-tool packs that can be placed (street placement) or scored (tile consensus)."""
     return JSONResponse({"packs": plate_registration.list_packs()})
 
 
-@router.get("/api/registration/match")
+@router.get("/api/registration/match", responses={200: {"model": RegistrationMatch}})
 async def registration_match(rel_path: str = Query(..., min_length=1)):
     """The pack a mesh-library file depicts (by city name), or null."""
     return JSONResponse({"rel_path": rel_path,
                          "slug": plate_registration.pack_for_library_path(rel_path)})
 
 
-@router.post("/api/registration/plate/start")
+@router.post("/api/registration/plate/start",
+             responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_start(body: PlateRegistrationStartRequest):
     """Start a plate registration (placement + verdict) in the background."""
     if not any(p["slug"] == body.slug for p in plate_registration.list_packs()):
@@ -60,7 +70,8 @@ async def registration_plate_start(body: PlateRegistrationStartRequest):
     return JSONResponse(task.snapshot())
 
 
-@router.get("/api/registration/plate/status/{task_id}")
+@router.get("/api/registration/plate/status/{task_id}",
+            responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_status(task_id: str):
     """Status of a plate-registration background task."""
     task = plate_registration.get_task(task_id)
@@ -69,7 +80,8 @@ async def registration_plate_status(task_id: str):
     return JSONResponse(task.snapshot())
 
 
-@router.post("/api/registration/plate/cancel/{task_id}")
+@router.post("/api/registration/plate/cancel/{task_id}",
+             responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_cancel(task_id: str):
     """Cancel a running plate-registration background task."""
     task = plate_registration.cancel_task(task_id)
@@ -86,7 +98,7 @@ def _overlap(a: dict, b: dict) -> float:
     return (h * w / area) if area > 0 else 0.0
 
 
-@router.get("/api/registration/critic/references")
+@router.get("/api/registration/critic/references", responses={200: {"model": CriticReferences}})
 async def critic_references(north: float, south: float, east: float, west: float):
     """References a model over this bbox can be scored against: overlapping packs, best
     first, plus the 3DEP nDSM option (US only; fails cleanly elsewhere)."""
@@ -132,7 +144,8 @@ def _score(body: CriticScoreRequest) -> dict:
     return critic.score_model(model, ref)
 
 
-@router.post("/api/registration/critic/score")
+@router.post("/api/registration/critic/score",
+             responses={200: {"model": CriticScore}, 400: _ERR, 500: _ERR})
 async def critic_score(body: CriticScoreRequest):
     """Per-building median absolute height error, footprint IoU and a roof summary."""
     try:
