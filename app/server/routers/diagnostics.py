@@ -39,7 +39,7 @@ def _dir_size(path: Path, budget_s: float = SIZE_BUDGET_S) -> tuple[float, bool]
     total = 0
     try:
         for p in path.rglob("*"):
-            if time.monotonic() > deadline:
+            if time.monotonic() >= deadline:
                 return round(total / (1024 * 1024), 1), False
             try:
                 if p.is_file():

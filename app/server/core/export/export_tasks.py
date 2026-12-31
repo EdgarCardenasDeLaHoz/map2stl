@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from starlette.background import BackgroundTask
 
+from app.server.core.export import terrain_warmup
 from app.server.core.jobs import Job, JobRegistry
 
 
@@ -146,6 +147,7 @@ def new_pieces_path(task: ExportTask) -> str:
 
 def start_export_task(data: dict, fmt: str) -> str:
     """Start an export in a background thread. Returns task_id."""
+    terrain_warmup.cancel()  # a pending preview warm-up would only compete with this export
     # Lazy imports to avoid circular dependency with export.py
     from app.server.core.export.export import (  # lazy: cycle app.server.core.export.export_tasks|app.server.core.export.export
         _run_export_pipeline,

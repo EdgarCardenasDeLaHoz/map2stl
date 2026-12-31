@@ -31,6 +31,7 @@ import hashlib
 import json
 import logging
 import os
+import threading
 from dataclasses import asdict
 
 import numpy as np
@@ -73,6 +74,39 @@ def digest(*parts) -> str:
             h.update(json.dumps(p, sort_keys=True, default=str, separators=(",", ":")).encode())
         h.update(b"\x00")
     return h.hexdigest()
+
+
+_INFLIGHT: dict[str, tuple[threading.Event, int]] = {}
+_INFLIGHT_LOCK = threading.Lock()
+
+
+class building:
+    """Context manager: this thread is building cache entry *key*; others may :func:`wait_for` it."""
+
+    def __init__(self, key: str):
+        self.key = key
+        self.event = threading.Event()
+
+    def __enter__(self):
+        with _INFLIGHT_LOCK:
+            _INFLIGHT[self.key] = (self.event, threading.get_ident())
+        return self
+
+    def __exit__(self, *exc):
+        with _INFLIGHT_LOCK:
+            if _INFLIGHT.get(self.key, (None,))[0] is self.event:
+                del _INFLIGHT[self.key]
+        self.event.set()
+
+
+def wait_for(key: str, timeout: float = 600.0) -> bool:
+    """Block while another thread builds *key*; True if one was in flight (re-read the cache)."""
+    with _INFLIGHT_LOCK:
+        hit = _INFLIGHT.get(key)
+    if hit is None or hit[1] == threading.get_ident():
+        return False
+    hit[0].wait(timeout)
+    return True
 
 
 def terrain_key(z: np.ndarray, max_error: float, mm_per_px: float) -> str:

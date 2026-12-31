@@ -31,6 +31,7 @@ from numpy2stl import array_to_mesh, write3MF, writeOBJ
 from numpy2stl.processing.decimate import heightfield_tin_budget
 from starlette.background import BackgroundTask
 
+from app.server.core.export import terrain_warmup
 from app.server.core.export.export_params import (
     ExportContext,
     _parse_export_params,
@@ -38,10 +39,13 @@ from app.server.core.export.export_params import (
 from app.server.core.export.export_tasks import ExportTask, new_pieces_path
 from app.server.core.export.puzzle import fit_test_mesh
 from app.server.core.export.recipe import build_recipe, embed_in_3mf, recipe_bytes, recipe_header
+from city2stl import model_cache
 from city2stl.city_model import (
+    Terrain,
     build_on_terrain,
     choose_scale,
     prepare_dem,
+    terrain_solid,
     terrain_tolerance,
     welded_watertight,
 )
@@ -656,6 +660,25 @@ def generate_3mf(data: dict):
     )
 
 
+def _warm_terrain_solid(p: ExportContext, field: TerrainField) -> None:
+    """After a plain preview, build the full terrain solid in the background (F-PREVIEWREUSE
+    step 4) so the export reads it from the ``city_terrain`` cache. Never blocks the preview.
+    Vector rivers change the export's heightfield, so they are skipped."""
+    if p.vector_rivers or not terrain_warmup.enabled():
+        return
+    z, bbox, scale = field.z_mm, p.bbox, field.scale
+
+    def job() -> None:
+        terrain = Terrain(np.asarray(z, np.float64), bbox or {}, scale)
+        tol = terrain_tolerance(scale)
+        # Registered while building: an export of the same solid waits for this instead
+        # of meshing a second copy (city2stl.model_cache.wait_for).
+        with model_cache.building(model_cache.terrain_key(terrain.z, tol, scale.mm_per_px)):
+            terrain_solid(terrain, tol, cache=True)
+
+    terrain_warmup.submit(job)
+
+
 def generate_mesh_preview(data: dict):
     """
     Run the numpy2stl pipeline and return vertices + faces as JSON for the
@@ -711,6 +734,7 @@ def generate_mesh_preview(data: dict):
     with perf_step("preview_mesh", shape=im.shape, solid=solid):
         vertices, faces, info = _preview_mesh(im, field.scale, solid)
     info["seconds"] = round(time.perf_counter() - t0, 2)
+    _warm_terrain_solid(p, field)
     logger.info("Preview mesh: %d vertices, %d faces (%s)", len(vertices), len(faces), info)
 
     # Vertices are in pixel-grid units (x = column, y = row, row 0 north); the

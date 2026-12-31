@@ -185,6 +185,9 @@ def terrain_solid(terrain: Terrain, max_error: float = TERRAIN_MAX_ERROR_MM,
     with perf_step("terrain_solid", shape=terrain.z.shape, cache=cache) as info:
         key = model_cache.terrain_key(terrain.z, max_error, terrain.scale.mm_per_px)
         hit = model_cache.read_mesh(model_cache.NS_TERRAIN, key) if cache else None
+        if cache and hit is None and model_cache.wait_for(key):
+            # a background warm-up was building this very solid: take its result
+            hit = model_cache.read_mesh(model_cache.NS_TERRAIN, key)
         if hit is not None:
             v, f, _ = hit
             info["cache"] = "hit"

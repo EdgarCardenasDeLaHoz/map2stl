@@ -14,7 +14,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from app.server.config import CACHE_CLEAR_INTERVAL, CACHE_DIRS, CACHE_MAX_FILES
-from app.server.core.storage.cache import clear_bbox_cache, prune_all_caches
+from app.server.core.storage.cache import cache_inventory, clear_bbox_cache, prune_all_caches
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cache"])
@@ -48,6 +48,7 @@ async def _clear_cache():
 
 
 async def _get_cache_status():
+    inventory = await asyncio.to_thread(cache_inventory)
     cache_info = []
     total_files = 0
     total_size = 0
@@ -74,6 +75,7 @@ async def _get_cache_status():
         "max_files": CACHE_MAX_FILES, "caches": cache_info,
         "last_clear": _last_cache_clear,
         "clear_interval_hours": CACHE_CLEAR_INTERVAL / 3600,
+        "registry": inventory,
     })
 
 
@@ -83,7 +85,8 @@ async def _get_cache_status():
 
 @router.get("/api/cache")
 async def get_cache_info():
-    """Return cache status and file counts."""
+    """Return Earth Engine cache status (top-level keys) plus ``registry``: one row per
+    declared cache (owner, policy, entries, bytes, ages, ``bbox_clear``)."""
     return await _get_cache_status()
 
 

@@ -71,6 +71,12 @@ def _worker(args: argparse.Namespace) -> None:
         r = client.post("/api/export/preview", json=body)
         r.raise_for_status()
         preview_wall = time.perf_counter() - t0
+        # The preview queues a background terrain-solid warm-up (F-PREVIEWREUSE step 4);
+        # a user looks at the preview for seconds, so let it finish before the export.
+        phase["name"] = "warmup"
+        from app.server.core.export import terrain_warmup
+        if not args.no_settle:
+            terrain_warmup.wait_idle(120)
         phase["name"] = "export"
         t0 = time.perf_counter()
         r = client.post("/api/export/start", json={**body, "format": args.format})
@@ -122,6 +128,7 @@ def _run_worker(args: argparse.Namespace, passes: int) -> list[dict]:
         prep = _prepare(args, Path(tmp))
         cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", "--passes", str(passes),
                "--dim", str(args.dim), "--format", args.format,
+               *(["--no-settle"] if args.no_settle else []),
                *[f"--{k}={prep['region'][k]}" for k in ("north", "south", "east", "west")]]
         out = subprocess.run(cmd, env=prep["env"], cwd=REPO_ROOT, capture_output=True, text=True,
                              timeout=600)
@@ -164,6 +171,8 @@ def main() -> None:
     ap.add_argument("--real-dem", action="store_true", help="skip MAP2STL_TEST_MODE (needs the DEM in the cache copy)")
     ap.add_argument("--dim", type=int, default=600)
     ap.add_argument("--format", default="stl")
+    ap.add_argument("--no-settle", action="store_true",
+                    help="start the export right after the preview, while the warm-up still runs")
     ap.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--passes", type=int, default=1, help=argparse.SUPPRESS)
     for k in ("north", "south", "east", "west"):

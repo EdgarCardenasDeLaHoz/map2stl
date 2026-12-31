@@ -326,6 +326,50 @@ def prune_all_caches(dry_run: bool = False) -> dict[str, Any]:
     return results
 
 
+def cache_inventory() -> list[dict[str, Any]]:
+    """One row per (namespace, folder) the registry covers, for ``GET /api/cache``.
+
+    Each row: ``name``, ``spec``, ``owner``, ``description``, ``kind``, ``policy``,
+    ``ttl_days``, ``max_entries``, ``bbox_clear``, ``outside_root``, ``entries`` (distinct
+    keys for a flat folder, files for a tree), ``bytes``, ``oldest_age_s`` and
+    ``newest_age_s`` (None when empty). Walks every file, so call it off the event loop.
+    """
+    now = time.time()
+    rows: list[dict[str, Any]] = []
+    for spec in CACHES:
+        for ns, path in _spec_dirs(spec):
+            files: list[Path] = []
+            if path is not None and path.is_dir():
+                try:
+                    files = [f for f in path.rglob("*") if f.is_file()]
+                except OSError:
+                    files = []
+            elif path is not None and path.is_file():
+                files = [path]
+            size = 0
+            mtimes: list[float] = []
+            for f in files:
+                try:
+                    st = f.stat()
+                except OSError:
+                    continue
+                size += st.st_size
+                mtimes.append(st.st_mtime)
+            flat = path is not None and path.is_dir() and all(f.parent == path for f in files)
+            entries = (len({_entry_stem(f.name) for f in files if not f.name.endswith(".tmp")})
+                       if flat else len(files))
+            rows.append({
+                "name": ns, "spec": spec.name, "owner": spec.owner,
+                "description": spec.description, "kind": spec.kind, "policy": spec.prune,
+                "ttl_days": None if spec.ttl_s is None else round(spec.ttl_s / 86400, 2),
+                "max_entries": spec.max_entries, "bbox_clear": spec.bbox_clear,
+                "outside_root": spec.outside_root, "entries": entries, "bytes": size,
+                "oldest_age_s": round(now - min(mtimes), 1) if mtimes else None,
+                "newest_age_s": round(now - max(mtimes), 1) if mtimes else None,
+            })
+    return rows
+
+
 def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
     """``(north, south, east, west)`` recorded for one cache entry, or None.
 
