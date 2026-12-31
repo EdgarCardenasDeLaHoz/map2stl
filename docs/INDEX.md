@@ -62,7 +62,8 @@ Paths in this part are relative to `map2stl/`.
 
 | If the task is about... | Start here |
 |---|---|
-| Route shape, request payloads, validation | [reference/api.md](reference/api.md), then `app/server/routers/<family>.py` |
+| Route shape, request payloads, validation | [reference/api.md](reference/api.md) (Contract: models, snapshot, TS types, error shape, methods), then `app/server/routers/<family>.py` |
+| Typed API: response models, OpenAPI snapshot (`tests/fixtures/openapi.json`), generated TS types, problem+json errors | [reference/api.md](reference/api.md) (Contract, Errors), `app/api_models/`, `app/server/core/errors.py`, `scripts/dump_openapi.py` |
 | Job progress (status routes, `/api/jobs/{id}/events` SSE, client `watchJob` with polling fallback) | [reference/api.md](reference/api.md) (Background jobs), `app/server/routers/jobs.py`, `app/server/core/jobs.py`, `app/client/static/js/modules/core/job-stream.js` |
 | Processing, caching, export generation, data fetching | `app/server/core/`, or the library below it (`geo2stl/`, `city2stl/`, numpy2stl) |
 | The mesh itself (terrain, buildings, roads, water, puzzle) | [reference/pipeline.md](reference/pipeline.md); `app/server/core/export/export.py::terrain_stage` → `city2stl/citymodel/on_terrain.py::build_on_terrain` |

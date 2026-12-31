@@ -133,7 +133,7 @@ class TestDeleteRegionCleansSettings:
         client.put("/api/regions/TestRegion/settings", json={"dim": 200})
 
         resp = client.delete("/api/regions/TestRegion")
-        assert resp.status_code == 200
+        assert resp.status_code == 204
 
         # Settings should be gone (CASCADE delete) — returns empty dict, not error
         resp2 = client.get("/api/regions/TestRegion/settings")
@@ -145,7 +145,7 @@ class TestDeleteRegionCleansSettings:
     def test_delete_tolerates_missing_settings(self, client):
         """Delete should succeed even if no settings were saved."""
         resp = client.delete("/api/regions/TestRegion")
-        assert resp.status_code == 200
+        assert resp.status_code == 204
 
     def test_delete_only_removes_target_region_settings(self, client):
         client.post("/api/regions", json={

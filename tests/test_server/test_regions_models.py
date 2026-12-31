@@ -108,8 +108,7 @@ def test_settings_note_is_kept(client, monkeypatch):
 def test_delete_bytes(client):
     _create(client)
     r = client.delete("/api/regions/Alpha")
-    assert r.content == _old({"status": "deleted", "name": "Alpha"})
-    m.RegionDeleted.model_validate(r.json())
+    assert r.status_code == 204 and r.content == b""
 
 
 def test_landmarks_bytes(client):
@@ -128,8 +127,7 @@ def test_landmarks_bytes(client):
     assert r.content == _old(body)
     m.LandmarkPartPatches.model_validate(body)
     r = client.delete("/api/regions/Alpha/landmarks/way/123")
-    assert r.content == _old({"status": "deleted", "name": "Alpha", "osm_id": "way/123"})
-    m.LandmarkDeleted.model_validate(r.json())
+    assert r.status_code == 204 and r.content == b""
 
 
 def test_printed_bytes(client, monkeypatch):

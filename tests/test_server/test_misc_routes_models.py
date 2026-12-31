@@ -72,7 +72,7 @@ def test_guides_payloads(client, sop_dir):  # noqa: F811
 
 def test_cache_payloads(client):
     assert not cm.CacheStatus.model_validate(client.get("/api/cache").json()).model_extra
-    assert not cm.CachePruned.model_validate(client.post("/api/cache/prune").json()).model_extra
+    assert not cm.CachePruned.model_validate(client.post("/api/cache/prunes").json()).model_extra
     region = client.delete("/api/cache/region", params={"north": 2, "south": 1, "east": 2, "west": 1}).json()
     assert not cm.RegionCacheCleared.model_validate(region).model_extra
     assert not cm.CacheCleared.model_validate(client.delete("/api/cache").json()).model_extra

@@ -8,6 +8,7 @@ Delegates all generation logic to core/export/export.py.
 from __future__ import annotations
 
 import logging
+from enum import StrEnum
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
@@ -161,33 +162,53 @@ async def export_status(task_id: str):
     return status
 
 
-@router.get("/api/export/model-parts/{task_id}", responses={**_FILE, 404: _ERR})
+class ExportFile(StrEnum):
+    """The files a finished export task serves."""
+
+    download = "download"
+    pieces = "pieces"
+    model_parts = "model-parts"
+
+
+_NOT_FOUND_MSG = {
+    "model-parts": "Task not found, not complete or not a city build",
+    "pieces": "Task not found, not complete or has no pieces",
+    "download": "Task not found or not complete",
+}
+_FILE_OF = {"model-parts": get_task_viewer_file, "pieces": get_task_pieces_file, "download": get_task_file}
+
+
+def _task_file(task_id: str, kind: str):
+    response = _FILE_OF[kind](task_id)
+    if response is None:
+        return JSONResponse(content={"error": _NOT_FOUND_MSG[kind]}, status_code=404)
+    return response
+
+
+@router.get("/api/export/model-parts/{task_id}", deprecated=True, responses={**_FILE, 404: _ERR})
 async def export_model_parts(task_id: str):
-    """The finished city model's parts for the Extrude viewer (binary, see
-    ``numpy2stl.io.write_parts_file``); the task stays for the download."""
-    response = get_task_viewer_file(task_id)
-    if response is None:
-        return JSONResponse(content={"error": "Task not found, not complete or not a city build"},
-                            status_code=404)
-    return response
+    """Deprecated: ``GET /api/export/{task_id}/model-parts``. The finished city model's parts for the
+    Extrude viewer (binary, see ``numpy2stl.io.write_parts_file``); the task stays for the download."""
+    return _task_file(task_id, "model-parts")
 
 
-@router.get("/api/export/pieces/{task_id}", responses={**_FILE, 404: _ERR})
+@router.get("/api/export/pieces/{task_id}", deprecated=True, responses={**_FILE, 404: _ERR})
 async def export_pieces(task_id: str):
-    """The finished puzzle's pieces as one parts file (binary, see
-    ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
+    """Deprecated: ``GET /api/export/{task_id}/pieces``. The finished puzzle's pieces as one parts file
+    (binary, see ``numpy2stl.io.write_parts_file``; part names are piece keys like ``r1c1``), in the
     model frame. Fetch before the download, which drops the task."""
-    response = get_task_pieces_file(task_id)
-    if response is None:
-        return JSONResponse(content={"error": "Task not found, not complete or has no pieces"},
-                            status_code=404)
-    return response
+    return _task_file(task_id, "pieces")
 
 
-@router.get("/api/export/download/{task_id}", responses={**_FILE, 404: _ERR})
+@router.get("/api/export/download/{task_id}", deprecated=True, responses={**_FILE, 404: _ERR})
 async def export_download(task_id: str):
-    """Download the result file of a completed export task."""
-    response = get_task_file(task_id)
-    if response is None:
-        return JSONResponse(content={"error": "Task not found or not complete"}, status_code=404)
-    return response
+    """Deprecated: ``GET /api/export/{task_id}/download``. Download the result file of a completed task."""
+    return _task_file(task_id, "download")
+
+
+@router.get("/api/export/{task_id}/{file}", responses={**_FILE, 404: _ERR})
+async def export_task_file(task_id: str, file: ExportFile):
+    """A finished export task's file: ``download`` (the result; drops the task), ``pieces`` (the puzzle's
+    pieces as one parts file, fetch it before the download) or ``model-parts`` (the city model's parts
+    for the Extrude viewer; the task stays)."""
+    return _task_file(task_id, file.value)

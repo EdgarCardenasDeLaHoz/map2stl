@@ -181,7 +181,7 @@ async function _runFullModel(key) {
         }
         _full.taskId = id;
         if (!(await _followFullModel(id, key))) return;        // superseded or cancelled
-        const res = await fetch(`/api/export/model-parts/${id}`);
+        const res = await fetch(`/api/export/${id}/model-parts`);
         if (!res.ok) throw new Error(`parts HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();
         if (_full.key !== key) return;

@@ -15,13 +15,12 @@ import base64
 import logging
 
 import numpy as np
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.api_models.errors import Problem
 from app.api_models.layers import (
     MeshAutoRegistered,
-    MeshDeleted,
     MeshHeightmap,
     MeshLibrary,
     MeshLocationUpdated,
@@ -107,14 +106,14 @@ async def _register_response(
     })
 
 
-@router.post("/api/layers/mesh/upload",
-             responses={200: {"model": MeshUploaded}, 400: _ERR, 413: _ERR, 500: _ERR})
+@router.post("/api/layers/mesh/upload", status_code=201,
+             responses={201: {"model": MeshUploaded}, 400: _ERR, 413: _ERR, 500: _ERR})
 async def upload_mesh(file: UploadFile = File(...)):
     """Accept an STL/OBJ upload (<=200MB), store it, return an upload_id."""
     try:
         upload_id, fmt, size_bytes = await mesh_import.save_upload_stream(
             file.filename or "mesh", file)
-        return JSONResponse(content={
+        return JSONResponse(status_code=201, headers={"Location": f"/api/layers/mesh/{upload_id}"}, content={
             "upload_id": upload_id,
             "filename": file.filename,
             "size_bytes": size_bytes,
@@ -166,14 +165,15 @@ async def mesh_register(upload_id: str, body: MeshRegisterRequest):
     return await _register_response(cache, f"upload_id={upload_id}", body)
 
 
-@router.delete("/api/layers/mesh/{upload_id}", responses={200: {"model": MeshDeleted}, 400: _ERR})
+@router.delete("/api/layers/mesh/{upload_id}", status_code=204, response_class=Response,
+               responses={400: _ERR})
 async def delete_mesh(upload_id: str):
     """Remove a stored mesh upload."""
     try:
         mesh_import.delete_upload(upload_id)
     except mesh_import.MeshImportError as e:
         return error_response(str(e), status=400)
-    return JSONResponse(content={"deleted": upload_id})
+    return Response(status_code=204)
 
 
 def _auto_register_response(result: dict) -> JSONResponse:

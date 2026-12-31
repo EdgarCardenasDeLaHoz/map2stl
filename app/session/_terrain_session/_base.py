@@ -108,6 +108,8 @@ class _BaseMixin:
             message = problem_message(r)
             logger.warning(f"ERROR {r.status_code}: {message}")
             raise requests.HTTPError(f"{r.status_code} {r.reason} for {r.url}: {message}", response=r)
+        if r.status_code == 204 or not r.content:      # a DELETE answers 204 with no body
+            return {}
         try:
             data = r.json()
         except ValueError as exc:
