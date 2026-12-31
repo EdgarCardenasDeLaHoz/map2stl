@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from app.api_models.export import ExportStarted, ExportStatus
+
 from ._constants import (
     _MAP2STL_DIR,
 )
@@ -55,9 +57,9 @@ class _ExportMixin:
             "chamfer_mm": sp["chamfer_mm"],
         }
         logger.info(f"Cutting {sp['split_cols']}x{sp['split_rows']} jigsaw puzzle…")
-        task_id = self._api_request("post", "/api/export/start", json=body)["task_id"]
+        task_id = self._api_request("post", "/api/export/start", json=body, model=ExportStarted)["task_id"]
         deadline = time.time() + timeout
-        while (st := self._api_request("get", f"/api/export/status/{task_id}"))["status"] == "running":
+        while (st := self._api_request("get", f"/api/export/status/{task_id}", model=ExportStatus))["status"] == "running":
             if time.time() > deadline:
                 raise TimeoutError(f"Puzzle not finished after {timeout:.0f} s")
             time.sleep(1.0)
@@ -265,10 +267,10 @@ class _ExportMixin:
             logger.info("Sending locally modified building tags with the export")
 
         logger.info(f"Building city model for {body['name']}…")
-        task_id = self._api_request("post", "/api/export/start", json=body)["task_id"]
+        task_id = self._api_request("post", "/api/export/start", json=body, model=ExportStarted)["task_id"]
         deadline = time.time() + timeout
         while True:
-            st = self._api_request("get", f"/api/export/status/{task_id}")
+            st = self._api_request("get", f"/api/export/status/{task_id}", model=ExportStatus)
             if st["status"] != "running":
                 break
             if time.time() > deadline:

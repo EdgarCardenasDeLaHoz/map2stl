@@ -29,11 +29,23 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app.api_models.photo import (
+    Footprints,
+    HeightsSaved,
+    PhotoAdded,
+    PhotoJob,
+    PhotoList,
+    PhotoRegionList,
+    PhotoResult,
+)
 from app.server.core.jobs import Job, JobRegistry
 from app.server.core.registration import photo_solve as ps
 from geo2stl import google_usage
 
 router = APIRouter(tags=["photo"])
+
+_NO_REGION = {404: {"description": "Unknown region (or photo)."}}
+_BAD = {400: {"description": "The request was refused (message in detail)."}}
 _jobs = JobRegistry("photo", ttl=900)
 
 
@@ -123,19 +135,22 @@ def _start(op: str, params: dict, run) -> dict:
     return status_body(job)
 
 
-@router.get("/api/photo/regions")
+@router.get("/api/photo/regions",
+             responses={200: {"model": PhotoRegionList}})
 def regions():
     """List the regions that have photo data."""
     return {"regions": ps.list_regions()}
 
 
-@router.get("/api/photo/regions/{region}/photos")
+@router.get("/api/photo/regions/{region}/photos",
+             responses={200: {"model": PhotoList}, **_NO_REGION})
 def photos(region: str):
     """List the photos stored for a region."""
     return {"photos": ps.list_photos(_region(region))}
 
 
-@router.post("/api/photo/regions/{region}/photos")
+@router.post("/api/photo/regions/{region}/photos",
+             responses={200: {"model": PhotoAdded}, **_NO_REGION, **_BAD})
 async def add_photo(region: str, request: Request, name: str = "photo.jpg"):
     """Upload a photo to a region."""
     _region(region)
@@ -156,7 +171,8 @@ def image(region: str, path: str):
     return FileResponse(p, headers={"Cache-Control": "no-cache"})
 
 
-@router.get("/api/photo/regions/{region}/labels")
+@router.get("/api/photo/regions/{region}/labels",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def get_labels(region: str, path: str):
     """Read the saved labels of a region photo."""
     _region(region)
@@ -164,7 +180,8 @@ def get_labels(region: str, path: str):
     return ps.get_labels(region, path)
 
 
-@router.post("/api/photo/regions/{region}/labels")
+@router.post("/api/photo/regions/{region}/labels",
+             responses={200: {"model": PhotoResult}, **_NO_REGION, **_BAD})
 def save_labels(region: str, req: LabelsIn):
     """Save labels for a region photo."""
     _region(region)
@@ -175,7 +192,8 @@ def save_labels(region: str, req: LabelsIn):
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.post("/api/photo/regions/{region}/flag")
+@router.post("/api/photo/regions/{region}/flag",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def flag(region: str, req: FlagIn):
     """Flag or unflag a region photo."""
     _region(region)
@@ -185,7 +203,8 @@ def flag(region: str, req: FlagIn):
     return res
 
 
-@router.post("/api/photo/regions/{region}/solve")
+@router.post("/api/photo/regions/{region}/solve",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def solve(region: str, req: SolveIn):
     """Solve the camera pose for a labelled photo."""
     _region(region)
@@ -194,7 +213,8 @@ def solve(region: str, req: SolveIn):
         return ps.solve(region, req.model_dump(exclude_none=True))
 
 
-@router.post("/api/photo/regions/{region}/project")
+@router.post("/api/photo/regions/{region}/project",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def project(region: str, req: ProjectIn):
     """Project region geometry into a photo using its solved pose."""
     _region(region)
@@ -202,14 +222,16 @@ def project(region: str, req: ProjectIn):
         return ps.project(region, req.model_dump())
 
 
-@router.get("/api/photo/regions/{region}/footprints")
+@router.get("/api/photo/regions/{region}/footprints",
+             responses={200: {"model": Footprints}, **_NO_REGION})
 def footprints(region: str, lat: float, lon: float, radius_m: float = 1500.0):
     """Building footprints visible in a region photo."""
     _region(region)
     return ps.footprints(region, lat, lon, min(max(radius_m, 50.0), 6000.0))
 
 
-@router.post("/api/photo/regions/{region}/register")
+@router.post("/api/photo/regions/{region}/register",
+             responses={200: {"model": PhotoJob}, **_NO_REGION})
 def register(region: str, req: RegisterIn):
     """Register a photo against the region model."""
     _region(region)
@@ -218,25 +240,29 @@ def register(region: str, req: RegisterIn):
                   lambda job: ps.candidates(region, req.photo, req.refresh, job.update))
 
 
-@router.post("/api/photo/regions/{region}/screen")
+@router.post("/api/photo/regions/{region}/screen",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def screen_start(region: str):
     """Start the photo screening background task for a region."""
     return ps.screen_start(_region(region))
 
 
-@router.get("/api/photo/regions/{region}/screen")
+@router.get("/api/photo/regions/{region}/screen",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def screen_state(region: str):
     """State of the photo screening task for a region."""
     return ps.screen_state(_region(region))
 
 
-@router.get("/api/photo/regions/{region}/heights")
+@router.get("/api/photo/regions/{region}/heights",
+             responses={200: {"model": PhotoResult}, **_NO_REGION})
 def get_heights(region: str):
     """Read the saved building heights of a region photo."""
     return ps.load_heights(_region(region))
 
 
-@router.post("/api/photo/regions/{region}/heights")
+@router.post("/api/photo/regions/{region}/heights",
+             responses={200: {"model": HeightsSaved}, **_NO_REGION})
 def save_heights(region: str, req: HeightsIn):
     """Save building heights for a region photo."""
     _region(region)
@@ -246,14 +272,16 @@ def save_heights(region: str, req: HeightsIn):
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.post("/api/photo/regions/{region}/commons")
+@router.post("/api/photo/regions/{region}/commons",
+             responses={200: {"model": PhotoJob}, **_NO_REGION})
 def commons(region: str):
     """Search Wikimedia Commons for photos of a region."""
     _region(region)
     return _start("commons", {"region": region}, lambda job: {"photos": ps.commons_search(region)})
 
 
-@router.post("/api/photo/regions/{region}/commons/add")
+@router.post("/api/photo/regions/{region}/commons/add",
+             responses={200: {"model": PhotoAdded}, **_NO_REGION, **_BAD})
 def commons_add(region: str, req: CommonsAddIn):
     """Add a Wikimedia Commons photo to a region."""
     _region(region)
@@ -263,7 +291,8 @@ def commons_add(region: str, req: CommonsAddIn):
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/api/photo/jobs/{task_id}")
+@router.get("/api/photo/jobs/{task_id}",
+             responses={200: {"model": PhotoJob}, **_NO_REGION})
 def job(task_id: str):
     """Status of a photo background job."""
     j = _jobs.get(task_id)

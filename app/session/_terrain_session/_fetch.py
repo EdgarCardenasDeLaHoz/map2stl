@@ -12,6 +12,7 @@ import numpy as np
 import requests
 from PIL import Image
 
+from app.api_models.terrain import DemResponse
 from geo2stl.geo import bbox_diagonal_km, bbox_size_m
 
 from ._constants import (
@@ -42,7 +43,7 @@ class _FetchMixin:
             "water_dataset": self.settings["water"]["dataset"],
         }
         self.dem = self._api_request(
-            "post", "/api/terrain/dem", params=payload, timeout=120)
+            "post", "/api/terrain/dem", params=payload, timeout=120, model=DemResponse)
         d = self.dem
         logger.info(f"min={d['min_elevation']:.1f} m  max={d['max_elevation']:.1f} m  "
                     f"mean={d['mean_elevation']:.1f} m  shape={d['dimensions']}")

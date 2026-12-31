@@ -6,6 +6,12 @@ import numpy as np
 from fastapi import Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models.terrain import (
+    EsaLandCoverResponse,
+    SatelliteResponse,
+    TerrainSources,
+    WaterMaskResponse,
+)
 from app.defaults import region_defaults
 from app.server.config import (
     H5_SRTM_AVAILABLE as _H5_SRTM_AVAILABLE,
@@ -70,7 +76,8 @@ from geo2stl.sat2stl import (
 from ._common import _ERR, _layer_source_dim, logger, router
 
 
-@router.get("/api/terrain/water-mask", tags=["terrain"], operation_id="get_terrain_water_mask", responses={400: _ERR, 500: _ERR})
+@router.get("/api/terrain/water-mask", tags=["terrain"], operation_id="get_terrain_water_mask",
+             responses={200: {"model": WaterMaskResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_water_mask(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -91,7 +98,8 @@ async def get_terrain_water_mask(
     return await _terrain_water_mask_response(request.query_params, bbox)
 
 
-@router.post("/api/terrain/water-mask", tags=["terrain"], operation_id="post_terrain_water_mask", responses={400: _ERR, 500: _ERR})
+@router.post("/api/terrain/water-mask", tags=["terrain"], operation_id="post_terrain_water_mask",
+             responses={200: {"model": WaterMaskResponse}, 400: _ERR, 500: _ERR})
 async def post_terrain_water_mask(request: Request, body: WaterMaskRequest | None = None):
     """Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins)."""
     params = merged_params(request.query_params, body)
@@ -230,7 +238,8 @@ async def _terrain_water_mask_response(params, bbox: BboxQueryParams):
         return error_response(str(e))
 
 
-@router.get("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="get_terrain_esa_land_cover", responses={400: _ERR, 500: _ERR})
+@router.get("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="get_terrain_esa_land_cover",
+             responses={200: {"model": EsaLandCoverResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_esa_land_cover(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -256,7 +265,8 @@ async def get_terrain_esa_land_cover(
     return await _terrain_esa_land_cover_response(request.query_params, bbox)
 
 
-@router.post("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="post_terrain_esa_land_cover", responses={400: _ERR, 500: _ERR})
+@router.post("/api/terrain/esa-land-cover", tags=["terrain"], operation_id="post_terrain_esa_land_cover",
+             responses={200: {"model": EsaLandCoverResponse}, 400: _ERR, 500: _ERR})
 async def post_terrain_esa_land_cover(request: Request, body: EsaLandCoverRequest | None = None):
     """Same as the GET route, with the parameters as a JSON body (query parameters of the same names are still read, and the body wins)."""
     params = merged_params(request.query_params, body)
@@ -408,7 +418,8 @@ def _satellite_payload(b64: str, north: float, south: float,
     return {"image": b64, "bbox": [west, south, east, north], "dimensions": [h, w]}
 
 
-@router.get("/api/terrain/satellite", tags=["terrain"])
+@router.get("/api/terrain/satellite", tags=["terrain"],
+             responses={200: {"model": SatelliteResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_satellite(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -491,7 +502,8 @@ async def get_terrain_satellite(
         return error_response(str(e))
 
 
-@router.get("/api/terrain/sources", tags=["terrain"])
+@router.get("/api/terrain/sources", tags=["terrain"],
+             responses={200: {"model": TerrainSources}})
 async def get_terrain_sources():
     """List available DEM data sources with availability status."""
     # The local tile store is only "available" if it actually has tiles: with an

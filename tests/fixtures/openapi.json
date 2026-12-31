@@ -77,6 +77,364 @@
         "title": "Body_upload_mesh_api_layers_mesh_upload_post",
         "type": "object"
       },
+      "BordersResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/borders``: grid codes 0 none, 1 state line, 2 country border.",
+        "properties": {
+          "codes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Codes",
+            "type": "object"
+          },
+          "counts": {
+            "additionalProperties": true,
+            "title": "Counts",
+            "type": "object"
+          },
+          "grid_dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Grid Dimensions",
+            "type": "array"
+          },
+          "grid_values_b64": {
+            "title": "Grid Values B64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grid_values_b64",
+          "grid_dimensions",
+          "codes",
+          "counts"
+        ],
+        "title": "BordersResponse",
+        "type": "object"
+      },
+      "CityCached": {
+        "additionalProperties": true,
+        "description": "``GET /api/cities/cached``.",
+        "properties": {
+          "cache_key": {
+            "title": "Cache Key",
+            "type": "string"
+          },
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
+          }
+        },
+        "required": [
+          "cached",
+          "cache_key"
+        ],
+        "title": "CityCached",
+        "type": "object"
+      },
+      "CityData": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities``, ``GET /api/cities/result/{task_id}``: the layers as GeoJSON collections\n(``buildings``, ``roads``, ...), with the fetch's notes carried as extras.",
+        "properties": {
+          "coarse_min_area_m2": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coarse Min Area M2"
+          },
+          "diagonal_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagonal Km"
+          }
+        },
+        "title": "CityData",
+        "type": "object"
+      },
+      "CityFetchStatus": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities/start``, ``GET /status/{task_id}`` and ``POST /cancel/{task_id}``.",
+        "properties": {
+          "diagonal_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagonal Km"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/CityLayerState"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "mirror": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mirror"
+          },
+          "status": {
+            "description": "running | done | error | cancelled",
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "layers",
+          "elapsed_s"
+        ],
+        "title": "CityFetchStatus",
+        "type": "object"
+      },
+      "CityLandmarks": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities/landmarks``.",
+        "properties": {
+          "ids_missing": {
+            "title": "Ids Missing",
+            "type": "boolean"
+          },
+          "landmarks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Landmarks",
+            "type": "array"
+          },
+          "overrides": {
+            "additionalProperties": true,
+            "title": "Overrides",
+            "type": "object"
+          },
+          "survey_sources": {
+            "items": {},
+            "title": "Survey Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "landmarks",
+          "survey_sources",
+          "overrides",
+          "ids_missing"
+        ],
+        "title": "CityLandmarks",
+        "type": "object"
+      },
+      "CityLayerState": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "description": "pending | fetching | done | failed | cached | cancelled",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state"
+        ],
+        "title": "CityLayerState",
+        "type": "object"
+      },
+      "CityRaster": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities/raster``: the burned height-delta grid (float32, base64).",
+        "properties": {
+          "bbox": {
+            "$ref": "#/components/schemas/CityRasterBox"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "values_b64": {
+            "title": "Values B64",
+            "type": "string"
+          },
+          "vmax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Vmax"
+          },
+          "vmin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Vmin"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "vmin",
+          "vmax",
+          "bbox",
+          "values_b64"
+        ],
+        "title": "CityRaster",
+        "type": "object"
+      },
+      "CityRasterBox": {
+        "additionalProperties": true,
+        "properties": {
+          "east": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "East"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "North"
+          },
+          "south": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "South"
+          },
+          "west": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "West"
+          }
+        },
+        "required": [
+          "north",
+          "south",
+          "east",
+          "west"
+        ],
+        "title": "CityRasterBox",
+        "type": "object"
+      },
       "CityRasterRequest": {
         "description": "Request body for POST /api/cities/raster — burns OSM features onto a height-map grid.",
         "properties": {
@@ -1251,6 +1609,103 @@
         "title": "DemSettings",
         "type": "object"
       },
+      "DemSourceInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "native_resolution_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Resolution M"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "requires_api_key": {
+            "title": "Requires Api Key",
+            "type": "boolean"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution M"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "requires_api_key",
+          "available"
+        ],
+        "title": "DemSourceInfo",
+        "type": "object"
+      },
       "DetectSkiStarted": {
         "additionalProperties": true,
         "description": "``POST /api/regions/detect-ski``.",
@@ -1409,6 +1864,13 @@
         "title": "EnhanceHeightsRequest",
         "type": "object"
       },
+      "EnhancedBuildings": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities/enhance-heights``: the buildings collection with the measured heights.",
+        "properties": {},
+        "title": "EnhancedBuildings",
+        "type": "object"
+      },
       "EsaLandCoverRequest": {
         "description": "Body of ``POST /api/terrain/esa-land-cover``.",
         "properties": {
@@ -1514,6 +1976,63 @@
           }
         },
         "title": "EsaLandCoverRequest",
+        "type": "object"
+      },
+      "EsaLandCoverResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/esa-land-cover``: ESA WorldCover classes on the DEM's grid (uint8, base64).",
+        "properties": {
+          "esa_dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Esa Dimensions",
+            "type": "array"
+          },
+          "esa_dtype": {
+            "title": "Esa Dtype",
+            "type": "string"
+          },
+          "esa_values_b64": {
+            "title": "Esa Values B64",
+            "type": "string"
+          },
+          "from_cache": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Cache"
+          },
+          "refined": {
+            "description": "What each refinement step did (present when refine is on).",
+            "title": "Refined"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution M"
+          }
+        },
+        "required": [
+          "esa_values_b64",
+          "esa_dtype",
+          "esa_dimensions"
+        ],
+        "title": "EsaLandCoverResponse",
         "type": "object"
       },
       "EsaSettings": {
@@ -1787,6 +2306,42 @@
         "title": "FlagIn",
         "type": "object"
       },
+      "Footprints": {
+        "additionalProperties": true,
+        "description": "``GET /api/photo/regions/{region}/footprints``.",
+        "properties": {
+          "features": {
+            "items": {},
+            "title": "Features",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "total"
+        ],
+        "title": "Footprints",
+        "type": "object"
+      },
+      "Google3dAvailable": {
+        "additionalProperties": true,
+        "description": "``GET /api/cities/google3d-available``.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "Google3dAvailable",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1882,6 +2437,35 @@
         "title": "HeightFetchRequest",
         "type": "object"
       },
+      "HeightReports": {
+        "additionalProperties": true,
+        "description": "``GET /api/cities/height-reports``.",
+        "properties": {
+          "photo_readings": {
+            "title": "Photo Readings",
+            "type": "integer"
+          },
+          "reports": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reports",
+          "photo_readings",
+          "rows"
+        ],
+        "title": "HeightReports",
+        "type": "object"
+      },
       "HeightSourcesRequest": {
         "description": "Check which height providers cover this bbox.",
         "properties": {
@@ -1959,6 +2543,36 @@
           "rows"
         ],
         "title": "HeightsIn",
+        "type": "object"
+      },
+      "HeightsSaved": {
+        "additionalProperties": true,
+        "description": "``POST /api/photo/regions/{region}/heights``.",
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "saved",
+          "source",
+          "path"
+        ],
+        "title": "HeightsSaved",
         "type": "object"
       },
       "HydrologySettings": {
@@ -2230,6 +2844,59 @@
           "patches"
         ],
         "title": "LandmarkPartPatches",
+        "type": "object"
+      },
+      "LandmarkPreview": {
+        "additionalProperties": true,
+        "description": "``POST /api/cities/landmarks/preview``: flat lists for three.js.",
+        "properties": {
+          "faces": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Faces",
+            "type": "array"
+          },
+          "mm_per_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mm Per M"
+          },
+          "report": {
+            "title": "Report"
+          },
+          "size_mm": {
+            "title": "Size Mm"
+          },
+          "vertices": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Vertices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vertices",
+          "faces"
+        ],
+        "title": "LandmarkPreview",
         "type": "object"
       },
       "LandmarkPreviewRequest": {
@@ -2855,6 +3522,235 @@
           "lon"
         ],
         "title": "PairIn",
+        "type": "object"
+      },
+      "PhotoAdded": {
+        "additionalProperties": true,
+        "description": "``POST /api/photo/regions/{region}/photos`` and ``/commons/add``: the new listing entry.",
+        "properties": {
+          "h": {
+            "title": "H",
+            "type": "integer"
+          },
+          "pairs": {
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "boolean"
+          },
+          "w": {
+            "title": "W",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "w",
+          "h",
+          "pairs",
+          "solved"
+        ],
+        "title": "PhotoAdded",
+        "type": "object"
+      },
+      "PhotoEntry": {
+        "additionalProperties": true,
+        "description": "One stored photo with its pair count and solve state.",
+        "properties": {
+          "camera_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Source"
+          },
+          "pairs": {
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rms_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rms Px"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "pairs",
+          "solved"
+        ],
+        "title": "PhotoEntry",
+        "type": "object"
+      },
+      "PhotoJob": {
+        "additionalProperties": true,
+        "description": "A photo background job (``register``, ``commons``): the job snapshot plus its result.",
+        "properties": {
+          "alive": {
+            "title": "Alive",
+            "type": "boolean"
+          },
+          "elapsed_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Elapsed S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "idle_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Idle S"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "result": {
+            "description": "The finished job's payload; null until done.",
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status",
+          "progress",
+          "message",
+          "alive",
+          "elapsed_s",
+          "idle_s"
+        ],
+        "title": "PhotoJob",
+        "type": "object"
+      },
+      "PhotoList": {
+        "additionalProperties": true,
+        "description": "``GET /api/photo/regions/{region}/photos``.",
+        "properties": {
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoEntry"
+            },
+            "title": "Photos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "title": "PhotoList",
+        "type": "object"
+      },
+      "PhotoRegion": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "photos": {
+            "title": "Photos",
+            "type": "integer"
+          },
+          "view": {
+            "title": "View"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "photos"
+        ],
+        "title": "PhotoRegion",
+        "type": "object"
+      },
+      "PhotoRegionList": {
+        "additionalProperties": true,
+        "description": "``GET /api/photo/regions``.",
+        "properties": {
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "regions"
+        ],
+        "title": "PhotoRegionList",
+        "type": "object"
+      },
+      "PhotoResult": {
+        "additionalProperties": true,
+        "description": "A solver result (``labels``, ``flag``, ``solve``, ``project``, ``screen``, ``heights``): free-form.",
+        "properties": {},
+        "title": "PhotoResult",
         "type": "object"
       },
       "PieceInfo": {
@@ -3986,6 +4882,46 @@
         "title": "RegisterIn",
         "type": "object"
       },
+      "RiverLinesResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/river-lines``: simplified HydroRIVERS polylines (``river_lines_payload``).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "order_floor": {
+            "title": "Order Floor",
+            "type": "integer"
+          },
+          "tolerance_deg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Tolerance Deg"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "view": {
+            "title": "View"
+          }
+        },
+        "required": [
+          "count",
+          "order_floor",
+          "truncated",
+          "tolerance_deg"
+        ],
+        "title": "RiverLinesResponse",
+        "type": "object"
+      },
       "RunRequest": {
         "properties": {
           "allow_paid_fetches": {
@@ -4002,6 +4938,46 @@
           "region"
         ],
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SatelliteResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/satellite``: a JPEG (base64) with its box and size.",
+        "properties": {
+          "bbox": {
+            "description": "[west, south, east, north].",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "dimensions": {
+            "description": "[rows, columns] of the image.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "bbox",
+          "dimensions"
+        ],
+        "title": "SatelliteResponse",
         "type": "object"
       },
       "SatelliteSettings": {
@@ -4187,6 +5163,212 @@
           }
         },
         "title": "SplitSettings",
+        "type": "object"
+      },
+      "SurveySources": {
+        "additionalProperties": true,
+        "description": "``GET /api/cities/survey-sources``.",
+        "properties": {
+          "sources": {
+            "items": {},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "SurveySources",
+        "type": "object"
+      },
+      "TerrainSources": {
+        "additionalProperties": true,
+        "description": "``GET /api/terrain/sources``: every registered DEM source and the server's default.",
+        "properties": {
+          "default_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Source"
+          },
+          "h5_srtm_available": {
+            "title": "H5 Srtm Available",
+            "type": "boolean"
+          },
+          "local_tile_store": {
+            "additionalProperties": true,
+            "title": "Local Tile Store",
+            "type": "object"
+          },
+          "opentopo_api_key_configured": {
+            "title": "Opentopo Api Key Configured",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/DemSourceInfo"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources",
+          "opentopo_api_key_configured",
+          "h5_srtm_available",
+          "local_tile_store"
+        ],
+        "title": "TerrainSources",
+        "type": "object"
+      },
+      "TrailsResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/trails``: ski and hiking relief grids (base64); ``skipped``/``error`` explain an empty answer.",
+        "properties": {
+          "difficulty_classes": {
+            "items": {},
+            "title": "Difficulty Classes",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "feature_count": {
+            "default": 0,
+            "title": "Feature Count",
+            "type": "integer"
+          },
+          "grid_dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Grid Dimensions",
+            "type": "array"
+          },
+          "hiking_area_grid_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiking Area Grid Values B64"
+          },
+          "hiking_count": {
+            "default": 0,
+            "title": "Hiking Count",
+            "type": "integer"
+          },
+          "hiking_grid_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hiking Grid Values B64"
+          },
+          "relief_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relief M"
+          },
+          "ski_area_grid_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ski Area Grid Values B64"
+          },
+          "ski_count": {
+            "default": 0,
+            "title": "Ski Count",
+            "type": "integer"
+          },
+          "ski_difficulty_grid_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ski Difficulty Grid Values B64"
+          },
+          "ski_grid_values_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ski Grid Values B64"
+          },
+          "skipped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skipped"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "sources": {
+            "items": {},
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "grid_dimensions"
+        ],
+        "title": "TrailsResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -4431,6 +5613,99 @@
           }
         },
         "title": "WaterMaskRequest",
+        "type": "object"
+      },
+      "WaterMaskResponse": {
+        "additionalProperties": true,
+        "description": "``/api/terrain/water-mask``: the water mask and the ESA classes on the DEM's grid (uint8, base64).",
+        "properties": {
+          "esa_dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Esa Dimensions",
+            "type": "array"
+          },
+          "esa_dtype": {
+            "title": "Esa Dtype",
+            "type": "string"
+          },
+          "esa_values_b64": {
+            "title": "Esa Values B64",
+            "type": "string"
+          },
+          "from_cache": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Cache"
+          },
+          "resolution_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution M"
+          },
+          "total_pixels": {
+            "title": "Total Pixels",
+            "type": "integer"
+          },
+          "water_mask_dimensions": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Water Mask Dimensions",
+            "type": "array"
+          },
+          "water_mask_dtype": {
+            "title": "Water Mask Dtype",
+            "type": "string"
+          },
+          "water_mask_values_b64": {
+            "title": "Water Mask Values B64",
+            "type": "string"
+          },
+          "water_percentage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Water Percentage"
+          },
+          "water_pixels": {
+            "title": "Water Pixels",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "water_mask_values_b64",
+          "water_mask_dtype",
+          "water_mask_dimensions",
+          "water_pixels",
+          "total_pixels",
+          "water_percentage",
+          "esa_values_b64",
+          "esa_dtype",
+          "esa_dimensions"
+        ],
+        "title": "WaterMaskResponse",
         "type": "object"
       },
       "WaterSettings": {
@@ -5010,10 +6285,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityData"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5024,6 +6311,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get City Data",
@@ -5098,7 +6395,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityCached"
+                }
               }
             },
             "description": "Successful Response"
@@ -5139,10 +6438,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityFetchStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5179,10 +6490,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EnhancedBuildings"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5193,6 +6516,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Enhance Heights",
@@ -5209,7 +6542,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Google3dAvailable"
+                }
               }
             },
             "description": "Successful Response"
@@ -5277,7 +6612,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HeightReports"
+                }
               }
             },
             "description": "Successful Response"
@@ -5291,6 +6628,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "City Height Reports",
@@ -5317,7 +6664,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityLandmarks"
+                }
               }
             },
             "description": "Successful Response"
@@ -5357,10 +6706,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkPreview"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5371,6 +6732,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Preview City Landmark",
@@ -5397,10 +6768,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityRaster"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5411,6 +6794,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get City Raster",
@@ -5438,10 +6831,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityData"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -5478,10 +6893,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityFetchStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -5519,10 +6946,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CityFetchStatus"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "422": {
             "content": {
@@ -5587,7 +7026,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SurveySources"
+                }
               }
             },
             "description": "Successful Response"
@@ -7109,10 +8550,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7139,7 +8585,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoRegionList"
+                }
               }
             },
             "description": "Successful Response"
@@ -7170,10 +8618,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7221,10 +8674,18 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAdded"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request was refused (message in detail)."
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7272,10 +8733,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7341,10 +8807,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Footprints"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7382,10 +8853,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7431,10 +8907,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HeightsSaved"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7531,10 +9012,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7580,10 +9066,18 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request was refused (message in detail)."
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7621,10 +9115,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoList"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7670,10 +9169,18 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoAdded"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "The request was refused (message in detail)."
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7721,10 +9228,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7772,10 +9284,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoJob"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7813,10 +9330,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7852,10 +9374,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -7903,10 +9430,15 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "description": "Unknown region (or photo)."
           },
           "422": {
             "content": {
@@ -10275,10 +11807,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/BordersResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -10289,6 +11833,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Borders",
@@ -10865,7 +12419,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EsaLandCoverResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -10931,7 +12487,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/EsaLandCoverResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -11467,10 +13025,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RiverLinesResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11481,6 +13051,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain River Lines",
@@ -11644,10 +13224,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11658,6 +13250,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Satellite",
@@ -11675,7 +13277,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TerrainSources"
+                }
               }
             },
             "description": "Successful Response"
@@ -11914,10 +13518,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TrailsResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "422": {
             "content": {
@@ -11928,6 +13544,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Internal Server Error"
           }
         },
         "summary": "Get Terrain Trails",
@@ -12109,7 +13735,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WaterMaskResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -12175,7 +13803,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WaterMaskResponse"
+                }
               }
             },
             "description": "Successful Response"

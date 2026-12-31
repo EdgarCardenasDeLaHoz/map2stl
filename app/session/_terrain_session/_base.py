@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+import warnings
+from typing import TYPE_CHECKING, Any
 
 import matplotlib.pyplot as plt
 import numpy as np
 import requests
+from pydantic import BaseModel, ValidationError
 
 from ._constants import (
     _ALLOWED_HTTP_METHODS,
@@ -17,6 +19,29 @@ if TYPE_CHECKING:
     pass
 
 logger = logging.getLogger("app.session.terrain_session")
+
+
+class ResponseMismatchWarning(UserWarning):
+    """A server response did not fit its ``app.api_models`` model (the SDK still returns it)."""
+
+
+def _check(model: type[BaseModel], payload: Any, route: str = "") -> Any:
+    """Validate *payload* against *model* and return it unchanged.
+
+    A response that does not fit (a field missing, or of the wrong type) is logged and raised
+    as a :class:`ResponseMismatchWarning`, naming *route*; it is never an error here (an older or
+    newer server still works). ``tests/test_session/test_session_contract.py`` runs with that
+    warning turned into an error.
+    """
+    try:
+        model.model_validate(payload)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        msg = (f"{route or model.__name__}: response does not match {model.__name__} "
+               f"({exc.error_count()} problem(s); first: {'.'.join(map(str, first['loc']))}: {first['msg']})")
+        logger.warning(msg)
+        warnings.warn(msg, ResponseMismatchWarning, stacklevel=3)
+    return payload
 
 
 class _BaseMixin:
@@ -49,6 +74,8 @@ class _BaseMixin:
             HTTP method: 'get', 'post', 'put', 'delete'
         endpoint : str
             API endpoint path (e.g., '/api/regions')
+        model : pydantic model class, optional
+            ``app.api_models`` model the response is checked against (a mismatch warns, see ``_check``)
         **kwargs
             Additional arguments passed to requests (params, json, timeout, etc.)
 
@@ -62,16 +89,20 @@ class _BaseMixin:
         HTTPError
             If response status is not OK
         """
+        model = kwargs.pop("model", None)
         method_lc, r = self._send_request(method, endpoint, **kwargs)
         if not r.ok:
             logger.warning(f"ERROR {r.status_code}: {r.text}")
         r.raise_for_status()
         try:
-            return r.json()
+            data = r.json()
         except ValueError as exc:
             raise RuntimeError(
                 f"Non-JSON response for {method_lc.upper()} {endpoint}"
             ) from exc
+        if model is not None:
+            _check(model, data, f"{method_lc.upper()} {endpoint}")
+        return data
 
     def _api_request_raw(self, method: str, endpoint: str, **kwargs):
         """Unified HTTP request that returns the raw response object.

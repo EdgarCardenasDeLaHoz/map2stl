@@ -2995,6 +2995,144 @@ export interface components {
             file: string;
         };
         /**
+         * BordersResponse
+         * @description ``/api/terrain/borders``: grid codes 0 none, 1 state line, 2 country border.
+         */
+        BordersResponse: {
+            /** Codes */
+            codes: {
+                [key: string]: number;
+            };
+            /** Counts */
+            counts: {
+                [key: string]: unknown;
+            };
+            /** Grid Dimensions */
+            grid_dimensions: number[];
+            /** Grid Values B64 */
+            grid_values_b64: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CityCached
+         * @description ``GET /api/cities/cached``.
+         */
+        CityCached: {
+            /** Cache Key */
+            cache_key: string;
+            /** Cached */
+            cached: boolean;
+            /** Source Key */
+            source_key?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CityData
+         * @description ``POST /api/cities``, ``GET /api/cities/result/{task_id}``: the layers as GeoJSON collections
+         *     (``buildings``, ``roads``, ...), with the fetch's notes carried as extras.
+         */
+        CityData: {
+            /** Coarse Min Area M2 */
+            coarse_min_area_m2?: number | null;
+            /** Diagonal Km */
+            diagonal_km?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CityFetchStatus
+         * @description ``POST /api/cities/start``, ``GET /status/{task_id}`` and ``POST /cancel/{task_id}``.
+         */
+        CityFetchStatus: {
+            /** Diagonal Km */
+            diagonal_km?: number | null;
+            /** Elapsed S */
+            elapsed_s: number;
+            /** Error */
+            error?: string | null;
+            /** Layers */
+            layers: components["schemas"]["CityLayerState"][];
+            /** Message */
+            message?: string | null;
+            /** Mirror */
+            mirror?: string | null;
+            /**
+             * Status
+             * @description running | done | error | cancelled
+             */
+            status: string;
+            /** Task Id */
+            task_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CityLandmarks
+         * @description ``POST /api/cities/landmarks``.
+         */
+        CityLandmarks: {
+            /** Ids Missing */
+            ids_missing: boolean;
+            /** Landmarks */
+            landmarks: {
+                [key: string]: unknown;
+            }[];
+            /** Overrides */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Survey Sources */
+            survey_sources: unknown[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** CityLayerState */
+        CityLayerState: {
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @description pending | fetching | done | failed | cached | cancelled
+             */
+            state: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * CityRaster
+         * @description ``POST /api/cities/raster``: the burned height-delta grid (float32, base64).
+         */
+        CityRaster: {
+            bbox: components["schemas"]["CityRasterBox"];
+            /** Height */
+            height: number;
+            /** Values B64 */
+            values_b64: string;
+            /** Vmax */
+            vmax: number;
+            /** Vmin */
+            vmin: number;
+            /** Width */
+            width: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** CityRasterBox */
+        CityRasterBox: {
+            /** East */
+            east: number;
+            /** North */
+            north: number;
+            /** South */
+            south: number;
+            /** West */
+            west: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * CityRasterRequest
          * @description Request body for POST /api/cities/raster — burns OSM features onto a height-map grid.
          */
@@ -3562,6 +3700,29 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** DemSourceInfo */
+        DemSourceInfo: {
+            /** Available */
+            available: boolean;
+            /** Coverage */
+            coverage?: (number)[][] | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Native Resolution M */
+            native_resolution_m?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Provider */
+            provider: string;
+            /** Requires Api Key */
+            requires_api_key: boolean;
+            /** Resolution M */
+            resolution_m?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
         /**
          * DetectSkiStarted
          * @description ``POST /api/regions/detect-ski``.
@@ -3658,6 +3819,13 @@ export interface components {
             west: number;
         };
         /**
+         * EnhancedBuildings
+         * @description ``POST /api/cities/enhance-heights``: the buildings collection with the measured heights.
+         */
+        EnhancedBuildings: {
+            [key: string]: unknown;
+        };
+        /**
          * EsaLandCoverRequest
          * @description Body of ``POST /api/terrain/esa-land-cover``.
          */
@@ -3683,6 +3851,29 @@ export interface components {
             south?: number | null;
             /** West */
             west?: number | null;
+        };
+        /**
+         * EsaLandCoverResponse
+         * @description ``/api/terrain/esa-land-cover``: ESA WorldCover classes on the DEM's grid (uint8, base64).
+         */
+        EsaLandCoverResponse: {
+            /** Esa Dimensions */
+            esa_dimensions: number[];
+            /** Esa Dtype */
+            esa_dtype: string;
+            /** Esa Values B64 */
+            esa_values_b64: string;
+            /** From Cache */
+            from_cache?: boolean | null;
+            /**
+             * Refined
+             * @description What each refinement step did (present when refine is on).
+             */
+            refined?: unknown;
+            /** Resolution M */
+            resolution_m?: number | null;
+        } & {
+            [key: string]: unknown;
         };
         /** EsaSettings */
         EsaSettings: {
@@ -3830,6 +4021,28 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * Footprints
+         * @description ``GET /api/photo/regions/{region}/footprints``.
+         */
+        Footprints: {
+            /** Features */
+            features: unknown[];
+            /** Total */
+            total: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * Google3dAvailable
+         * @description ``GET /api/cities/google3d-available``.
+         */
+        Google3dAvailable: {
+            /** Available */
+            available: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3889,6 +4102,22 @@ export interface components {
             width: number;
         };
         /**
+         * HeightReports
+         * @description ``GET /api/cities/height-reports``.
+         */
+        HeightReports: {
+            /** Photo Readings */
+            photo_readings: number;
+            /** Reports */
+            reports: {
+                [key: string]: unknown;
+            }[];
+            /** Rows */
+            rows: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * HeightSourcesRequest
          * @description Check which height providers cover this bbox.
          */
@@ -3927,6 +4156,22 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * HeightsSaved
+         * @description ``POST /api/photo/regions/{region}/heights``.
+         */
+        HeightsSaved: {
+            /** Ok */
+            ok: boolean;
+            /** Path */
+            path: string;
+            /** Saved */
+            saved: number;
+            /** Source */
+            source: string;
+        } & {
+            [key: string]: unknown;
         };
         /** HydrologySettings */
         HydrologySettings: {
@@ -4049,6 +4294,24 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * LandmarkPreview
+         * @description ``POST /api/cities/landmarks/preview``: flat lists for three.js.
+         */
+        LandmarkPreview: {
+            /** Faces */
+            faces: number[];
+            /** Mm Per M */
+            mm_per_m?: number | null;
+            /** Report */
+            report?: unknown;
+            /** Size Mm */
+            size_mm?: unknown;
+            /** Vertices */
+            vertices: (number)[];
         } & {
             [key: string]: unknown;
         };
@@ -4426,6 +4689,111 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /**
+         * PhotoAdded
+         * @description ``POST /api/photo/regions/{region}/photos`` and ``/commons/add``: the new listing entry.
+         */
+        PhotoAdded: {
+            /** H */
+            h: number;
+            /** Pairs */
+            pairs: number;
+            /** Path */
+            path: string;
+            /** Solved */
+            solved: boolean;
+            /** W */
+            w: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PhotoEntry
+         * @description One stored photo with its pair count and solve state.
+         */
+        PhotoEntry: {
+            /** Camera Source */
+            camera_source?: string | null;
+            /** Pairs */
+            pairs: number;
+            /** Path */
+            path: string;
+            /** Rms Px */
+            rms_px?: number | null;
+            /** Solved */
+            solved: boolean;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PhotoJob
+         * @description A photo background job (``register``, ``commons``): the job snapshot plus its result.
+         */
+        PhotoJob: {
+            /** Alive */
+            alive: boolean;
+            /** Elapsed S */
+            elapsed_s: number;
+            /** Error */
+            error?: string | null;
+            /** Idle S */
+            idle_s: number;
+            /** Message */
+            message: string;
+            /** Progress */
+            progress: number;
+            /**
+             * Result
+             * @description The finished job's payload; null until done.
+             */
+            result?: unknown;
+            /** Status */
+            status: string;
+            /** Task Id */
+            task_id: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PhotoList
+         * @description ``GET /api/photo/regions/{region}/photos``.
+         */
+        PhotoList: {
+            /** Photos */
+            photos: components["schemas"]["PhotoEntry"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** PhotoRegion */
+        PhotoRegion: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Photos */
+            photos: number;
+            /** View */
+            view?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PhotoRegionList
+         * @description ``GET /api/photo/regions``.
+         */
+        PhotoRegionList: {
+            /** Regions */
+            regions: components["schemas"]["PhotoRegion"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * PhotoResult
+         * @description A solver result (``labels``, ``flag``, ``solve``, ``project``, ``screen``, ``heights``): free-form.
+         */
+        PhotoResult: {
+            [key: string]: unknown;
         };
         /**
          * PieceInfo
@@ -4918,6 +5286,24 @@ export interface components {
              */
             refresh: boolean;
         };
+        /**
+         * RiverLinesResponse
+         * @description ``/api/terrain/river-lines``: simplified HydroRIVERS polylines (``river_lines_payload``).
+         */
+        RiverLinesResponse: {
+            /** Count */
+            count: number;
+            /** Order Floor */
+            order_floor: number;
+            /** Tolerance Deg */
+            tolerance_deg: number;
+            /** Truncated */
+            truncated: boolean;
+            /** View */
+            view?: unknown;
+        } & {
+            [key: string]: unknown;
+        };
         /** RunRequest */
         RunRequest: {
             /**
@@ -4927,6 +5313,26 @@ export interface components {
             allow_paid_fetches: boolean;
             /** Region */
             region: string;
+        };
+        /**
+         * SatelliteResponse
+         * @description ``/api/terrain/satellite``: a JPEG (base64) with its box and size.
+         */
+        SatelliteResponse: {
+            /**
+             * Bbox
+             * @description [west, south, east, north].
+             */
+            bbox: (number)[];
+            /**
+             * Dimensions
+             * @description [rows, columns] of the image.
+             */
+            dimensions: number[];
+            /** Image */
+            image: string;
+        } & {
+            [key: string]: unknown;
         };
         /** SatelliteSettings */
         SatelliteSettings: {
@@ -5026,6 +5432,83 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * SurveySources
+         * @description ``GET /api/cities/survey-sources``.
+         */
+        SurveySources: {
+            /** Sources */
+            sources: unknown[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * TerrainSources
+         * @description ``GET /api/terrain/sources``: every registered DEM source and the server's default.
+         */
+        TerrainSources: {
+            /** Default Source */
+            default_source?: string | null;
+            /** H5 Srtm Available */
+            h5_srtm_available: boolean;
+            /** Local Tile Store */
+            local_tile_store: {
+                [key: string]: unknown;
+            };
+            /** Opentopo Api Key Configured */
+            opentopo_api_key_configured: boolean;
+            /** Sources */
+            sources: components["schemas"]["DemSourceInfo"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * TrailsResponse
+         * @description ``/api/terrain/trails``: ski and hiking relief grids (base64); ``skipped``/``error`` explain an empty answer.
+         */
+        TrailsResponse: {
+            /** Difficulty Classes */
+            difficulty_classes?: unknown[];
+            /** Error */
+            error?: string | null;
+            /**
+             * Feature Count
+             * @default 0
+             */
+            feature_count: number;
+            /** Grid Dimensions */
+            grid_dimensions: number[];
+            /** Hiking Area Grid Values B64 */
+            hiking_area_grid_values_b64?: string | null;
+            /**
+             * Hiking Count
+             * @default 0
+             */
+            hiking_count: number;
+            /** Hiking Grid Values B64 */
+            hiking_grid_values_b64?: string | null;
+            /** Relief M */
+            relief_m?: number | null;
+            /** Ski Area Grid Values B64 */
+            ski_area_grid_values_b64?: string | null;
+            /**
+             * Ski Count
+             * @default 0
+             */
+            ski_count: number;
+            /** Ski Difficulty Grid Values B64 */
+            ski_difficulty_grid_values_b64?: string | null;
+            /** Ski Grid Values B64 */
+            ski_grid_values_b64?: string | null;
+            /** Skipped */
+            skipped?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Sources */
+            sources?: unknown[];
+        } & {
+            [key: string]: unknown;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -5110,6 +5593,36 @@ export interface components {
             south?: number | null;
             /** West */
             west?: number | null;
+        };
+        /**
+         * WaterMaskResponse
+         * @description ``/api/terrain/water-mask``: the water mask and the ESA classes on the DEM's grid (uint8, base64).
+         */
+        WaterMaskResponse: {
+            /** Esa Dimensions */
+            esa_dimensions: number[];
+            /** Esa Dtype */
+            esa_dtype: string;
+            /** Esa Values B64 */
+            esa_values_b64: string;
+            /** From Cache */
+            from_cache?: boolean | null;
+            /** Resolution M */
+            resolution_m?: number | null;
+            /** Total Pixels */
+            total_pixels: number;
+            /** Water Mask Dimensions */
+            water_mask_dimensions: number[];
+            /** Water Mask Dtype */
+            water_mask_dtype: string;
+            /** Water Mask Values B64 */
+            water_mask_values_b64: string;
+            /** Water Percentage */
+            water_percentage: number;
+            /** Water Pixels */
+            water_pixels: number;
+        } & {
+            [key: string]: unknown;
         };
         /** WaterSettings */
         WaterSettings: {
@@ -5586,7 +6099,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityData"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5596,6 +6118,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -5622,7 +6153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityCached"];
                 };
             };
             /** @description Validation Error */
@@ -5653,7 +6184,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityFetchStatus"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5686,7 +6226,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EnhancedBuildings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5696,6 +6245,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -5715,7 +6273,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Google3dAvailable"];
                 };
             };
         };
@@ -5741,7 +6299,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HeightReports"];
                 };
             };
             /** @description Validation Error */
@@ -5751,6 +6309,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -5774,7 +6341,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityLandmarks"];
                 };
             };
             /** @description Validation Error */
@@ -5807,7 +6374,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LandmarkPreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5817,6 +6393,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -5840,7 +6425,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityRaster"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5850,6 +6444,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -5871,7 +6474,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityData"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5904,7 +6525,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityFetchStatus"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5935,7 +6565,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CityFetchStatus"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -5969,7 +6608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SurveySources"];
                 };
             };
             /** @description Validation Error */
@@ -7150,8 +7789,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoJob"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7179,7 +7825,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoRegionList"];
                 };
             };
         };
@@ -7201,8 +7847,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoJob"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7236,8 +7889,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoAdded"];
                 };
+            };
+            /** @description The request was refused (message in detail). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7271,8 +7938,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7306,8 +7980,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Footprints"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7337,8 +8018,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7372,8 +8060,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HeightsSaved"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7438,8 +8133,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7473,8 +8175,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description The request was refused (message in detail). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7504,8 +8220,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoList"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7537,8 +8260,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoAdded"];
                 };
+            };
+            /** @description The request was refused (message in detail). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7572,8 +8309,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7607,8 +8351,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoJob"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7638,8 +8389,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7669,8 +8427,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7704,8 +8469,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PhotoResult"];
                 };
+            };
+            /** @description Unknown region (or photo). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -9390,7 +10162,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["BordersResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -9400,6 +10181,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -9583,7 +10373,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EsaLandCoverResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9634,7 +10424,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["EsaLandCoverResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9762,7 +10552,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RiverLinesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -9772,6 +10571,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -9808,7 +10616,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SatelliteResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -9818,6 +10635,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -9837,7 +10663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TerrainSources"];
                 };
             };
         };
@@ -9882,7 +10708,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["TrailsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Validation Error */
@@ -9892,6 +10727,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -9930,7 +10774,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["WaterMaskResponse"];
                 };
             };
             /** @description Bad Request */
@@ -9981,7 +10825,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["WaterMaskResponse"];
                 };
             };
             /** @description Bad Request */

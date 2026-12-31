@@ -14,6 +14,19 @@ import numpy as np
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.api_models.cities import (
+    CityCached,
+    CityData,
+    CityFetchStatus,
+    CityLandmarks,
+    CityRaster,
+    EnhancedBuildings,
+    Google3dAvailable,
+    HeightReports,
+    LandmarkPreview,
+    SurveySources,
+)
+from app.api_models.errors import ApiError
 from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
 from app.server.core.city import city_fetch_tasks
 from app.server.core.city import landmarks as lm_core
@@ -42,12 +55,15 @@ from city2stl.rasterize import rasterize_city_data as _rasterize_city_data
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cities"])
 
+_ERR = {"model": ApiError}
+
 
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/api/cities/cached")
+@router.get("/api/cities/cached",
+             responses={200: {"model": CityCached}})
 async def check_city_cache(
     north: float, south: float, east: float, west: float,
     simplify_tolerance: float = 2.0, min_area: float = 20.0,
@@ -92,7 +108,8 @@ def _resolve_city_request(city_req: CityRequest):
     return layers, min_area, diag_km, None
 
 
-@router.post("/api/cities")
+@router.post("/api/cities",
+             responses={200: {"model": CityData}, 400: _ERR, 500: _ERR})
 async def get_city_data(city_req: CityRequest):
     """
     Fetch OSM building, road, waterway, and POI data for a small bounding box.
@@ -132,7 +149,8 @@ def _roof_mode(city_req) -> str:
     return roof_shapes_for_scale(city_req.roof_shapes, city_req.mm_per_m or 0.0)[0]
 
 
-@router.get("/api/cities/height-reports")
+@router.get("/api/cities/height-reports",
+             responses={200: {"model": HeightReports}, 500: _ERR})
 async def city_height_reports(north: float, south: float, east: float, west: float,
                               all: bool = False):
     """The Street View height sources for a bbox, for the Extrude page's switch, before (or
@@ -163,7 +181,8 @@ async def city_height_reports(north: float, south: float, east: float, west: flo
         return error_response(f"Height reports failed: {exc}")
 
 
-@router.post("/api/cities/start")
+@router.post("/api/cities/start",
+             responses={200: {"model": CityFetchStatus}, 400: _ERR})
 async def start_city_fetch(city_req: CityRequest):
     """Start the ``POST /api/cities`` fetch in the background.
 
@@ -182,7 +201,8 @@ async def start_city_fetch(city_req: CityRequest):
     return JSONResponse(content=task.snapshot())
 
 
-@router.get("/api/cities/status/{task_id}")
+@router.get("/api/cities/status/{task_id}",
+             responses={200: {"model": CityFetchStatus}, 404: _ERR})
 async def city_fetch_status(task_id: str):
     """``{task_id, status: running|done|error|cancelled, layers: [{name, state}],
     mirror, message, error, elapsed_s, diagonal_km}``; layer state is one of
@@ -193,7 +213,8 @@ async def city_fetch_status(task_id: str):
     return JSONResponse(content=task.snapshot())
 
 
-@router.get("/api/cities/result/{task_id}")
+@router.get("/api/cities/result/{task_id}",
+             responses={200: {"model": CityData}, 404: _ERR, 409: _ERR})
 async def city_fetch_result(task_id: str):
     """The finished fetch's payload — the same body ``POST /api/cities`` returns."""
     task = city_fetch_tasks.get_task(task_id)
@@ -204,7 +225,8 @@ async def city_fetch_result(task_id: str):
     return JSONResponse(content=task.result)
 
 
-@router.post("/api/cities/cancel/{task_id}")
+@router.post("/api/cities/cancel/{task_id}",
+             responses={200: {"model": CityFetchStatus}, 404: _ERR})
 async def cancel_city_fetch(task_id: str):
     """Cancel a running fetch; returns its status. Layers already being fetched
     finish in the background and are discarded."""
@@ -214,7 +236,8 @@ async def cancel_city_fetch(task_id: str):
     return JSONResponse(content=task.snapshot())
 
 
-@router.post("/api/cities/raster")
+@router.post("/api/cities/raster",
+             responses={200: {"model": CityRaster}, 400: _ERR, 500: _ERR})
 async def get_city_raster(req: CityRasterRequest):
     """
     Burn OSM building/road/waterway GeoJSON onto a dim×dim float32 height-map.
@@ -437,14 +460,16 @@ def _raster_wire_payload(result: dict) -> dict:
     return out
 
 
-@router.get("/api/cities/google3d-available")
+@router.get("/api/cities/google3d-available",
+             responses={200: {"model": Google3dAvailable}})
 async def google3d_available():
     """Check if Google 3D Tiles API key is configured."""
     from city2stl.height.providers.google_3d import get_api_key  # lazy: patched test_google_3d.py
     return JSONResponse(content={"available": get_api_key() is not None})
 
 
-@router.post("/api/cities/enhance-heights")
+@router.post("/api/cities/enhance-heights",
+             responses={200: {"model": EnhancedBuildings}, 400: _ERR, 500: _ERR})
 async def enhance_heights(req: EnhanceHeightsRequest):
     """Enhance building heights using Google 3D photogrammetric tiles.
 
@@ -521,7 +546,8 @@ async def enhance_heights(req: EnhanceHeightsRequest):
 # Landmarks (F-LANDMARK §3-§5): list, survey sources, preview
 # ---------------------------------------------------------------------------
 
-@router.post("/api/cities/landmarks")
+@router.post("/api/cities/landmarks",
+             responses={200: {"model": CityLandmarks}})
 async def list_city_landmarks(req: LandmarksRequest):
     """Notable buildings in the posted buildings layer (``city2stl.landmarks.list_landmarks``),
     the nDSM survey sources covering them, and the region's stored overrides."""
@@ -545,7 +571,8 @@ async def list_city_landmarks(req: LandmarksRequest):
                                      (f.get("properties") or {}).get("osm_id") for f in feats)})
 
 
-@router.get("/api/cities/survey-sources")
+@router.get("/api/cities/survey-sources",
+             responses={200: {"model": SurveySources}})
 async def survey_sources(north: float, south: float, east: float, west: float):
     """Surveyed nDSM providers and whether each covers the bbox (no network)."""
     from city2stl.height.providers.survey import (
@@ -554,7 +581,8 @@ async def survey_sources(north: float, south: float, east: float, west: float):
     return JSONResponse(content={"sources": available_for_bbox((north, south, east, west))})
 
 
-@router.post("/api/cities/landmarks/preview")
+@router.post("/api/cities/landmarks/preview",
+             responses={200: {"model": LandmarkPreview}, 400: _ERR, 500: _ERR})
 async def preview_city_landmark(req: LandmarkPreviewRequest):
     """One landmark alone as the City Model would build it with ``override`` applied:
     ``{vertices, faces, size_mm, mm_per_m, report}`` (flat lists for three.js)."""
