@@ -57,6 +57,7 @@ import { api } from '../core/api.js';
 import { haversineDiagKm } from '../core/number-utils.js';
 import { cityFullModelRun } from './viewer/city.js';
 import { _readBuildParams } from './viewer/preview.js';
+import { watchJob } from '../core/job-stream.js';
 import { puzzleEdgesFor, showPieces } from './viewer/pieces.js';
 import { buildCompositeLayerSpec } from '../layers/composite-dem.js';
 
@@ -478,7 +479,7 @@ async function _startTask(body, signal) {
  * EXPORT_STALL_TIMEOUT_MS or when the task is gone (export-poll.js). Resolves to the final
  * status; throws on an error status.
  */
-async function _pollTask(task_id, startedAt, signal, onTick) {
+async function _pollTaskLoop(task_id, startedAt, signal, onTick) {
     let status = { status: 'running', progress: 0, message: 'Starting...' };
     const watch = createStallWatch(startedAt);
     while (status.status === 'running') {
@@ -508,6 +509,78 @@ async function _pollTask(task_id, startedAt, signal, onTick) {
     }
     if (status.status === 'error') throw new Error(status.message || 'Export failed');
     return status;
+}
+
+/** An open stream sends nothing while a step holds still; after this long, one status fetch checks the worker's heartbeat. */
+const STREAM_IDLE_CHECK_MS = 10000;
+
+/**
+ * Follow a task to its end like _pollTaskLoop (same stall rule, same result and errors), but
+ * over the job's event stream: `onTick` runs per event. A quiet stream is checked every
+ * STREAM_IDLE_CHECK_MS with one status fetch, so the stall watch still sees the heartbeat.
+ * Without a usable stream it falls back to _pollTaskLoop.
+ */
+function _pollTask(task_id, startedAt, signal, onTick) {
+    const watch = createStallWatch(startedAt);
+    return new Promise((resolve, reject) => {
+        let over = false;
+        let close = () => {};
+        let timer = null;
+        let lastSeen = Date.now();
+        let checking = false;
+        let fell = false;
+        const end = (fn, v) => {
+            if (over) return;
+            over = true;
+            clearInterval(timer);
+            signal.removeEventListener('abort', onAbort);
+            close();
+            fn(v);
+        };
+        const onAbort = () => end(reject, new DOMException('Cancelled', 'AbortError'));
+        const see = (status, now) => {
+            const { stalled } = watch.observe(status, now);
+            if (stalled) {
+                return end(reject, new Error(`No progress from the server for `
+                    + `${Math.round(EXPORT_STALL_TIMEOUT_MS / 60000)} minutes. `
+                    + 'Check server.log, or try a smaller region or resolution.'));
+            }
+            if (!status) return;
+            onTick?.(status, now);
+            if (status.status !== 'running') {
+                if (status.status === 'error') end(reject, new Error(status.message || 'Export failed'));
+                else end(resolve, status);
+            }
+        };
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort, { once: true });
+        close = watchJob(task_id, {
+            onStatus: (status) => { lastSeen = Date.now(); see(status, lastSeen); },
+            fallbackPoll: () => {
+                if (over) return;
+                fell = true;
+                clearInterval(timer);
+                _pollTaskLoop(task_id, startedAt, signal, onTick).then(
+                    (v) => end(resolve, v), (e) => end(reject, e));
+            },
+        });
+        if (over || fell) return;
+        timer = setInterval(async () => {
+            const now = Date.now();
+            if (checking || now - lastSeen < STREAM_IDLE_CHECK_MS) { see(null, now); return; }
+            checking = true;
+            try {
+                const r = await fetch(`/api/export/status/${encodeURIComponent(task_id)}`, { signal });
+                if (over) return;
+                if (r.status === 404) {
+                    return end(reject, new Error('The export task is gone (was the server restarted?). '
+                        + 'Start the export again.'));
+                }
+                const polled = r.ok ? await r.json().catch(() => null) : null;
+                see(polled, Date.now());
+            } catch { see(null, Date.now()); } finally { checking = false; }
+        }, 1000);
+    });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

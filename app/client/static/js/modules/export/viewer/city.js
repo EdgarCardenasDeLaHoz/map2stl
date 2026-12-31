@@ -20,6 +20,7 @@ import { noBuildingsNotice } from '../city-notice.js';
 import { CITY_COARSE_MAX_DIAG_KM } from '../../core/constants.js';
 import { haversineDiagKm } from '../../core/number-utils.js';
 import { cityExportBody } from '../export-handlers.js';
+import { watchJob } from '../../core/job-stream.js';
 import { _buildGeoToPx } from '../../layers/city-overlay.js';
 
 /** The plain object behind a Vue reactive proxy (or the value itself). */
@@ -133,6 +134,38 @@ export function cityFullModelRun(key) {
     return _full.key === key && _full.state === 'running' ? _full.run : null;
 }
 
+/**
+ * Follow the finished model's build task (event stream; /api/export/status polled once a second
+ * as the fallback) until it completes. Resolves true when complete, false when `key` was
+ * superseded; rejects when the task failed, was cancelled or is gone.
+ */
+function _followFullModel(id, key) {
+    return new Promise((resolve, reject) => {
+        let over = false;
+        let close = () => {};
+        const end = (fn, v) => { if (over) return; over = true; close(); fn(v); };
+        const see = (st) => {
+            if (over) return;
+            if (_full.key !== key) return end(resolve, false);
+            if (!st) return end(reject, new Error('the build task is gone'));
+            if (st.status === 'error') return end(reject, new Error(st.message));
+            if (st.status === 'cancelled') return end(reject, new Error('the build was cancelled'));
+            if (st.status === 'complete') return end(resolve, true);
+            _setStatusSuffix(_full.status, `finished model ${st.progress}%: ${st.message}`);
+        };
+        const poll = async () => {
+            try {
+                while (!over) {
+                    await new Promise(r => setTimeout(r, 1000));
+                    if (_full.key !== key) return end(resolve, false);
+                    see(await fetch(`/api/export/status/${id}`).then(r => (r.ok ? r.json() : null)));
+                }
+            } catch (e) { end(reject, e); }
+        };
+        close = watchJob(id, { onStatus: see, fallbackPoll: () => { void poll(); } });
+    });
+}
+
 async function _runFullModel(key) {
     if (_full.key !== key) return;
     _full.state = 'running';
@@ -147,17 +180,7 @@ async function _runFullModel(key) {
             return;
         }
         _full.taskId = id;
-        for (;;) {
-            await new Promise(r => setTimeout(r, 1000));
-            if (_full.key !== key) return;                     // superseded or cancelled
-            const st = await fetch(`/api/export/status/${id}`).then(r => (r.ok ? r.json() : null));
-            if (_full.key !== key) return;
-            if (!st) throw new Error('the build task is gone');
-            if (st.status === 'error') throw new Error(st.message);
-            if (st.status === 'cancelled') throw new Error('the build was cancelled');
-            if (st.status === 'complete') break;
-            _setStatusSuffix(_full.status, `finished model ${st.progress}%: ${st.message}`);
-        }
+        if (!(await _followFullModel(id, key))) return;        // superseded or cancelled
         const res = await fetch(`/api/export/model-parts/${id}`);
         if (!res.ok) throw new Error(`parts HTTP ${res.status}`);
         const buffer = await res.arrayBuffer();

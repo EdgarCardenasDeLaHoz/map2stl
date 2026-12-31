@@ -126,6 +126,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { watchJob } from '../../../modules/core/job-stream.js';
 import {
   fmtCount, reportSub, tierRows, measuredCount, capFraction, capText, confirmInfo, stepHeading,
   stepText, runPercent, gpuText, boundsOf, fitView, project, unproject, zoomAt, panBy, hitTest,
@@ -149,6 +150,7 @@ const startError = ref('');
 const confirm = ref<any>(null);
 const okBtn = ref<HTMLButtonElement | null>(null);
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let closeWatch: (() => void) | null = null;
 
 const selReport = computed(() => reports.value.find((r) => r.dir === selectedDir.value) ?? null);
 const rows = computed(() => tierRows(map.value?.tier_counts ?? selReport.value?.tier_counts, map.value?.tiers));
@@ -234,21 +236,41 @@ function openPage() {
 // ---------------------------------------------------------------------------
 // Run
 // ---------------------------------------------------------------------------
-function stopPoll() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+function stopPoll() {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+  closeWatch?.();
+  closeWatch = null;
+}
 
-async function poll(taskId: string) {
+// One status: show it; true while the run still goes.
+async function applyStatus(j: any): Promise<boolean> {
+  job.value = j;
+  if (j.status === 'running') return true;
+  loadEstimate();
+  if (j.status === 'done') await loadReports(j.report);
+  return false;
+}
+
+// The fallback: poll the run route.
+async function pollLoop(taskId: string) {
+  let j: any;
   try {
-    job.value = await getJson(`/api/skyline/runs/${taskId}`);
+    j = await getJson(`/api/skyline/runs/${taskId}`);
   } catch (e) {
     job.value = { status: 'error', error: (e as Error).message, message: '' };
     return;
   }
-  if (job.value.status === 'running') {
-    pollTimer = setTimeout(() => poll(taskId), 500);
-  } else {
-    loadEstimate();
-    if (job.value.status === 'done') await loadReports(job.value.report);
-  }
+  if (await applyStatus(j)) pollTimer = setTimeout(() => pollLoop(taskId), 500);
+}
+
+// Follow the run over its event stream, polling when the stream is not available.
+function poll(taskId: string) {
+  stopPoll();
+  closeWatch = watchJob(taskId, {
+    onStatus: (j: any) => { void applyStatus(j); },
+    fallbackPoll: () => { void pollLoop(taskId); },
+  });
 }
 
 async function start(allowPaid: boolean) {
@@ -261,7 +283,7 @@ async function start(allowPaid: boolean) {
       body: JSON.stringify({ region: regionName.value, allow_paid_fetches: allowPaid }),
     });
     job.value = j;
-    await poll(j.task_id);
+    poll(j.task_id);
   } catch (e) {
     startError.value = (e as Error).message;
   } finally {
@@ -287,7 +309,7 @@ async function cancel() {
   if (!job.value?.task_id) return;
   try {
     job.value = await getJson(`/api/jobs/${job.value.task_id}/cancel`, { method: 'POST' });
-    pollTimer = setTimeout(() => poll(job.value.task_id), 500);   // settle on the real final state
+    poll(job.value.task_id);   // settle on the real final state
   } catch { /* already finished */ }
 }
 

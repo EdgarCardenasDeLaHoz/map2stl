@@ -328,6 +328,18 @@ Relative `img/...` URLs become `/guides/img/...` and `other-sop.md#x` links beco
 `/guides/other-sop#x`. Slugs must match `[A-Za-z0-9][A-Za-z0-9_-]*` and name a file directly
 in `docs/guides/`. Renders are cached per file mtime, so an edited SOP shows without a restart.
 
+## Background jobs (`app/server/routers/jobs.py`, `app/server/core/jobs.py`)
+
+Every long job runs on a `JobRegistry` (kinds: `export`, `city-fetch`, `print`, `benchmark`, `skyline`, `photo`, `plate-align`, `plate-reg`, `ski-detect`; finished jobs are swept after the kind's TTL, only when another job of that kind starts). `core/jobs.py::find` looks an id up across all of them.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/jobs/{id}` | `{kind, ...snapshot}`; 404 when no registry knows the id |
+| GET | `/api/jobs/{id}/events` | Server-sent events: one `status` event per change, carrying the same body the kind's own status route returns (`routers/jobs.py::status_body`); `: keepalive` comment every 15 s while idle; the stream ends after a terminal state; 404 for an unknown id |
+| POST | `/api/jobs/{id}/cancel` | Cancel a job of any kind |
+
+Clients use `modules/core/job-stream.js::watchJob`, which opens the stream and falls back to polling the kind's status route (unchanged) when `EventSource` is missing or the stream fails before its first event. `/events` URLs are kept out of the usage log like `/status`.
+
 ## Mesh Import and Plate Registration (`app/server/routers/layers.py`, `app/server/routers/registration.py`)
 
 Mesh import (`/api/layers/mesh/*`, F-MESHIMPORT): upload, heightmap, manual point-pair

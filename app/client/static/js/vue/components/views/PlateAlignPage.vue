@@ -132,6 +132,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { pickForRegion } from '../../../modules/ui/tool-region.js';
+import { watchJob } from '../../../modules/core/job-stream.js';
 import {
   apply, decompose, plateCorners, plateCentre, translate, rotatePlate, scaleAbout, flipPlate,
   cornerScale, rotateDelta, rotateHandle, offsetText, fmtIou, iouTone, fmtGap, parseCenter,
@@ -168,6 +169,8 @@ const messageBad = ref(false);
 const savedNote = ref('');
 const fresh = ref<any>(null);                      // result of a re-fetch, until reset
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let closeWatch: (() => void) | null = null;
+let closeAutoWatch: (() => void) | null = null;
 let scoreTimer: ReturnType<typeof setTimeout> | null = null;
 let scoreSeq = 0;
 
@@ -358,9 +361,22 @@ async function runScore() {
 // ---------------------------------------------------------------------------
 // Jobs: refine, fetch fresh map data
 // ---------------------------------------------------------------------------
-function stopPoll() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+function stopPoll() {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+  closeWatch?.();
+  closeWatch = null;
+}
 
-async function pollJob(op: string, taskId: string, on: (r: any) => void) {
+function applyJob(op: string, j: any, on: (r: any) => void): boolean {
+  job.value = { ...j, op };
+  if (j.status === 'running') return true;
+  if (j.status === 'done') on(j.result);
+  return false;
+}
+
+// The fallback: poll the job route.
+async function pollJobLoop(op: string, taskId: string, on: (r: any) => void) {
   let j: any;
   try {
     j = await getJson(`/api/plate/jobs/${taskId}`);
@@ -368,9 +384,16 @@ async function pollJob(op: string, taskId: string, on: (r: any) => void) {
     job.value = { op, status: 'error', error: (e as Error).message };
     return;
   }
-  job.value = { ...j, op };
-  if (j.status === 'running') { pollTimer = setTimeout(() => pollJob(op, taskId, on), 700); return; }
-  if (j.status === 'done') on(j.result);
+  if (applyJob(op, j, on)) pollTimer = setTimeout(() => pollJobLoop(op, taskId, on), 700);
+}
+
+// Follow the job over its event stream, polling when the stream is not available.
+function pollJob(op: string, taskId: string, on: (r: any) => void) {
+  stopPoll();
+  closeWatch = watchJob(taskId, {
+    onStatus: (j: any) => { applyJob(op, j, on); },
+    fallbackPoll: () => { void pollJobLoop(op, taskId, on); },
+  });
 }
 
 async function startJob(op: string, url: string, body: unknown, on: (r: any) => void) {
@@ -379,7 +402,7 @@ async function startJob(op: string, url: string, body: unknown, on: (r: any) => 
   try {
     const j = await postJson(url, body);
     job.value = { ...j, op };
-    await pollJob(op, j.task_id, on);
+    pollJob(op, j.task_id, on);
   } catch (e) {
     job.value = { op, status: 'error', error: (e as Error).message };
   }
@@ -444,14 +467,28 @@ function runAuto() {
     .catch((e) => { autoNote.value = `Could not start: ${e.message}`; autoBad.value = true; });
 }
 
-async function pollAuto(taskId: string, forSlug: string) {
+// Follow the placement over its event stream; the status route is the fallback.
+function pollAuto(taskId: string, forSlug: string) {
+  closeAutoWatch?.();
+  closeAutoWatch = watchJob(taskId, {
+    onStatus: (j: any) => applyAuto(j, forSlug),
+    fallbackPoll: () => { void pollAutoLoop(taskId, forSlug); },
+  });
+}
+
+async function pollAutoLoop(taskId: string, forSlug: string) {
   let j: any;
   try { j = await getJson(`/api/registration/plate/status/${taskId}`); } catch (e) {
     autoJob.value = { status: 'error' }; autoNote.value = (e as Error).message; autoBad.value = true; return;
   }
+  if (applyAuto(j, forSlug)) setTimeout(() => pollAutoLoop(taskId, forSlug), 800);
+}
+
+// Shows one status; true while the placement still runs for this plate.
+function applyAuto(j: any, forSlug: string): boolean {
   autoJob.value = j;
-  if (forSlug !== slug.value) return;
-  if (j.status === 'running') { setTimeout(() => pollAuto(taskId, forSlug), 800); return; }
+  if (forSlug !== slug.value) return false;
+  if (j.status === 'running') return true;
   if (j.status === 'done' && j.result?.matrix) {
     autoM.value = j.result.matrix;
     M.value = j.result.matrix;
@@ -463,6 +500,7 @@ async function pollAuto(taskId: string, forSlug: string) {
     autoNote.value = j.error || 'The automatic placement failed.';
     autoBad.value = true;
   }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -736,6 +774,7 @@ watch(() => store.selectedRegion?.name, () => { if (store.activeView === 'plate'
 watch([M, layer, opacity, detail], schedule);
 onBeforeUnmount(() => {
   stopPoll();
+  closeAutoWatch?.();
   if (scoreTimer) clearTimeout(scoreTimer);
   ro?.disconnect();
   themeObs?.disconnect();

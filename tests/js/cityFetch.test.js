@@ -2,7 +2,7 @@
  * cityFetch.test.js — background city fetch client
  * (app/client/static/js/modules/layers/city-fetch.js), against a fake api.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
     cityBuildOsmParams, cityPanelOsmParams, coarseBuildingsMode, coarseFetchFields, mirrorHost, modelMmPerM,
     runCityFetch, summarizeCityFetch,
@@ -129,5 +129,28 @@ describe('coarse tier fields (building floor by print size)', () => {
     it('carries the loaded choice into the build request', () => {
         const loaded = { simplify_tolerance: 3, min_area: 5, detail: 'coarse', coarse_buildings: 'large' };
         expect(cityBuildOsmParams(loaded, '1', '50')).toEqual(loaded);
+    });
+});
+
+describe('runCityFetch over the event stream', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('follows the stream to the end without polling status', async () => {
+        let es;
+        vi.stubGlobal('EventSource', class {
+            constructor() { es = this; this.readyState = 0; }
+            addEventListener(n, fn) { this.fn = fn; }
+            close() { this.readyState = 2; }
+        });
+        const api = fakeApi([status('running', { roads: 'running' }), status('done', { roads: 'done' })]);
+        const seen = [];
+        const p = runCityFetch(api, {}, { onStatus: (s) => seen.push(s.status) });
+        await new Promise((r) => setTimeout(r, 0));
+        es.fn({ data: JSON.stringify(status('running', { roads: 'running' })) });
+        es.fn({ data: JSON.stringify(status('done', { roads: 'done' })) });
+        const out = await p;
+        expect(out.status).toBe('done');
+        expect(seen).toEqual(['running', 'running', 'done']);
+        expect(api.calls.some(([k]) => k === 'status')).toBe(false);
     });
 });

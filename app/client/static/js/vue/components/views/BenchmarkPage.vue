@@ -135,6 +135,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { pickForRegion } from '../../../modules/ui/tool-region.js';
+import { watchJob } from '../../../modules/core/job-stream.js';
 import {
   fmtMeters, fmtSignedMeters, fmtShare, fmtCount, fmtStamp, deltaInfo, withinLabel,
   usageFraction, usageText, gapHint,
@@ -152,6 +153,7 @@ const usage = ref<{ value: number | null; limit: number }>({ value: null, limit:
 const job = ref<any>(null);
 const regionNote = ref('');
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let closeWatch: (() => void) | null = null;
 
 const cur = computed(() => detail.value?.current ?? null);
 const delta = computed(() => deltaInfo(detail.value?.delta_mae_m, detail.value?.previous?.stamp));
@@ -220,22 +222,44 @@ watch([paid, headsFrom, selected], async () => {
   } catch { /* the hint just stays on "checking" */ }
 });
 
-function stopPoll() { if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+function stopPoll() {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+  closeWatch?.();
+  closeWatch = null;
+}
 
-async function poll(taskId: string) {
-  try {
-    job.value = await getJson(`/api/jobs/${taskId}`);
-  } catch (e) {
-    job.value = { status: 'error', error: (e as Error).message, message: '', progress: 0 };
-    return;
-  }
-  if (job.value.status === 'running') {
-    pollTimer = setTimeout(() => poll(taskId), 500);
-  } else if (job.value.status === 'done') {
+// One status: show it; true while the job still runs.
+async function applyStatus(j: any): Promise<boolean> {
+  job.value = j;
+  if (j.status === 'running') return true;
+  if (j.status === 'done') {
     const id = selected.value;
     await loadRegions();
     if (id === selected.value) detail.value = await getJson(`/api/benchmark/regions/${encodeURIComponent(id)}`);
   }
+  return false;
+}
+
+// The fallback: poll the job route.
+async function pollLoop(taskId: string) {
+  let j: any;
+  try {
+    j = await getJson(`/api/jobs/${taskId}`);
+  } catch (e) {
+    job.value = { status: 'error', error: (e as Error).message, message: '', progress: 0 };
+    return;
+  }
+  if (await applyStatus(j)) pollTimer = setTimeout(() => pollLoop(taskId), 500);
+}
+
+// Follow the job over its event stream, polling when the stream is not available.
+function poll(taskId: string) {
+  stopPoll();
+  closeWatch = watchJob(taskId, {
+    onStatus: (j: any) => { void applyStatus(j); },
+    fallbackPoll: () => { void pollLoop(taskId); },
+  });
 }
 
 async function score() {
@@ -246,7 +270,7 @@ async function score() {
       body: JSON.stringify({ region: selected.value, heights_from: headsFrom.value, allow_paid_fetches: paid.value }),
     });
     job.value = j;
-    await poll(j.task_id);
+    poll(j.task_id);
   } catch (e) {
     job.value = { status: 'error', error: (e as Error).message, message: '', progress: 0 };
   }

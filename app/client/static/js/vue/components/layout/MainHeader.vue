@@ -328,6 +328,7 @@ import { populateDemSources } from '../../../modules/dem/dem-main.js';
 import { collectAllSettings, applyAllSettings } from '../../../modules/ui/presets.js';
 import { switchView } from '../../../modules/ui/view-management.js';
 import { loadCoordinates } from '../../../modules/core/vue-bridge.js';
+import { watchJob } from '../../../modules/core/job-stream.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -564,26 +565,40 @@ async function openTags() {
   countSkiRegions();
 }
 
+let closeSkiWatch: (() => void) | null = null;
+
+// Shows one status; true while the search is still running.
+async function applySkiStatus(data: SkiStatus): Promise<boolean> {
+  const foundBefore = skiProgress.value?.found ?? 0;
+  skiProgress.value = data;
+  if (data.found > foundBefore) {
+    // New ski areas are saved as they are found; show them in the list straight away.
+    await loadCoordinates();
+    countSkiRegions();
+  }
+  if (data.status === 'running') return true;
+  skiRunning.value = false;
+  if (data.status === 'done') {
+    await loadCoordinates();
+    countSkiRegions();
+  }
+  return false;
+}
+
+// Follow the search over the job's event stream; the status route is the fallback.
+function watchDetectSki(taskId: string) {
+  closeSkiWatch?.();
+  closeSkiWatch = watchJob(taskId, {
+    onStatus: (data: SkiStatus) => { void applySkiStatus(data); },
+    fallbackPoll: () => { void pollDetectSki(taskId); },
+  });
+}
+
 async function pollDetectSki(taskId: string) {
   try {
     const res = await fetch(`/api/regions/detect-ski/status/${encodeURIComponent(taskId)}`);
     const data = (await res.json()) as SkiStatus;
-    const foundBefore = skiProgress.value?.found ?? 0;
-    skiProgress.value = data;
-    if (data.found > foundBefore) {
-      // New ski areas are saved as they are found; show them in the list straight away.
-      await loadCoordinates();
-      countSkiRegions();
-    }
-    if (data.status === 'running') {
-      skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
-      return;
-    }
-    skiRunning.value = false;
-    if (data.status === 'done') {
-      await loadCoordinates();
-      countSkiRegions();
-    }
+    if (await applySkiStatus(data)) skiTimer = window.setTimeout(() => pollDetectSki(taskId), 1500);
   } catch {
     skiRunning.value = false;
     skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: 'Lost contact with the server.' };
@@ -597,7 +612,7 @@ async function startDetectSki() {
     const res = await fetch('/api/regions/detect-ski', { method: 'POST' });
     const data = await res.json();
     if (!res.ok || !data.task_id) throw new Error(data.error || data.detail || 'Could not start the search.');
-    await pollDetectSki(data.task_id);
+    watchDetectSki(data.task_id);
   } catch (e: any) {
     skiRunning.value = false;
     skiProgress.value = { status: 'error', checked: 0, total: 0, found: 0, skipped: 0, error: String(e?.message || e) };
@@ -613,7 +628,7 @@ function showSkiInExplore() {
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   }
 }
-onBeforeUnmount(() => window.clearTimeout(skiTimer));
+onBeforeUnmount(() => { window.clearTimeout(skiTimer); closeSkiWatch?.(); });
 
 // Diagnostics modal state
 const diagOpen = ref(false);

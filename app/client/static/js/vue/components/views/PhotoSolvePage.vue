@@ -152,6 +152,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { pickForRegion } from '../../../modules/ui/tool-region.js';
+import { watchJob } from '../../../modules/core/job-stream.js';
 import {
   stepHint, rmsTone, fmtRms, cameraRows, photoStatus, photoName, labelsPayload, fitRect, photoToScreen,
   screenToPhoto, insidePhoto, llToScreen, screenToLl, fitMapView, zoomMap, panMap, mapRadius,
@@ -414,12 +415,21 @@ async function refreshPhotos() {
 // ---------------------------------------------------------------------------
 // Commons
 // ---------------------------------------------------------------------------
-async function runJob(url: string, on: (j: any) => void, set: (j: any) => void) {
-  let j: any;
-  try { j = await getJson(url); } catch (e) { set({ status: 'error', error: (e as Error).message }); return; }
-  set(j);
-  if (j.status === 'running') { later(() => runJob(url, on, set), 800); return; }
-  if (j.status === 'done') on(j.result);
+// Follow a photo job over its event stream; polling its status route is the fallback.
+const closeWatches = new Set<() => void>();
+function runJob(taskId: string, on: (j: any) => void, set: (j: any) => void) {
+  const handle = (j: any) => {
+    set(j);
+    if (j.status === 'done') on(j.result);
+  };
+  const pollJob = async () => {
+    let j: any;
+    try { j = await getJson(`/api/photo/jobs/${taskId}`); } catch (e) { set({ status: 'error', error: (e as Error).message }); return; }
+    if (j.status === 'running') { set(j); later(pollJob, 800); return; }
+    handle(j);
+  };
+  const close = watchJob(taskId, { onStatus: handle, fallbackPoll: () => { void pollJob(); } });
+  closeWatches.add(close);
 }
 
 async function findCommons() {
@@ -428,7 +438,7 @@ async function findCommons() {
   commonsBad.value = false;
   try {
     const j = await postJson(api('commons'), {});
-    runJob(`/api/photo/jobs/${j.task_id}`, (r) => {
+    runJob(j.task_id, (r) => {
       commonsRunning.value = false;
       commons.value = r?.photos || [];
       commonsNote.value = commons.value.length ? `${commons.value.length} located photos found.` : 'No located skyline photos found for this area.';
@@ -529,7 +539,7 @@ async function autoRegister() {
   try {
     const j = await postJson(api('register'), { photo: sel.value, refresh: false });
     regJob.value = j;
-    runJob(`/api/photo/jobs/${j.task_id}`, (r) => {
+    runJob(j.task_id, (r) => {
       if (!r?.ok) { regNote.value = r?.error || 'No start camera found.'; regBad.value = true; return; }
       candidates.value = r.candidates || [];
       if (!candidates.value.length) { regNote.value = r.reason || 'No start camera found.'; regBad.value = true; return; }
@@ -874,6 +884,8 @@ watch([pairs, pending, pose, buildings, candidates, candIdx, showBuildings, stal
 onBeforeUnmount(() => {
   timers.forEach((t) => clearTimeout(t));
   timers.clear();
+  closeWatches.forEach((c) => c());
+  closeWatches.clear();
   ro?.disconnect();
   themeObs?.disconnect();
   mq?.removeEventListener?.('change', schedule);
