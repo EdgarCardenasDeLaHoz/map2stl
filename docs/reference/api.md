@@ -7,6 +7,25 @@ _Last updated: 2026-09-28_
 - Python SDK over these routes: [sdk.md](sdk.md) (method → route map); examples in `../../notebooks/Session_API_Reference.ipynb`, end-to-end in `../../notebooks/API_Terrain.ipynb`.
 - Design context: [overview.md](overview.md), [pipeline.md](pipeline.md).
 
+## Errors
+
+Domain errors derive from `geo2stl/errors.py::Map2stlError`; one handler (`app/server/core/errors.py::install_error_handlers`) answers each with its class's `http_status`. Every class writes `http_status` itself, never inherits it (`UploadTooLarge` is 413 though its parent is 400).
+
+| Kind | Status | Meaning | Examples |
+|---|---|---|---|
+| `InputError` | 400 | the request cannot be served as asked | `FrameError`, `OutsideCoverage`, `MeshImportError`, `LandmarkError` |
+| `NotFoundError` | 404 | the named thing does not exist | `UnknownRegion` |
+| `GoneError` | 410 | it existed and is gone; reload, do not retry | `DemGone` |
+| `TooLargeError` | 413 | the area or upload is over the limit | `TooManyTiles`, `UploadTooLarge`, `CityAreaTooLarge` |
+| `CancelledByUser` | 499 | the user cancelled | `JobCancelled`, `FetchCancelled` |
+| `UpstreamError` | 502 | a remote service failed | `OverpassUpstreamError`, `TrailsUpstreamError` |
+| `UnavailableError` | 503 | a capability is not available now | `NetworkDisabled`, `HydroRiversUnavailable`, `SlicerError` |
+
+- Body today: `{"error": msg, "detail": msg, "code": "<ClassName>"}`. `detail` repeats `error` for one release.
+- Routes that answer with `core/responses.py::error_response` still send `{"error": msg}` only.
+- [F-APICONTRACT](../plans/active/F-APICONTRACT-typed-api.md) step 10 moves every error to RFC 9457 `application/problem+json`.
+- A failed fetch or rasterization raises one of these instead of returning an empty result. A broad `except Exception` that stays carries `# noqa: BLE001 reason: ...`; the inventory is [broad-excepts.md](broad-excepts.md).
+
 ## Region Routes (`app/server/routers/regions.py`)
 
 Primary `TerrainSession` touchpoints:

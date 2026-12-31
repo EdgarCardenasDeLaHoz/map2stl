@@ -153,7 +153,7 @@ Handlers still marked `unreviewed (F-ERRORS)`: **92**.
 | `geo2stl/imagery.py::_write_cached_tile` | 204 | pass / continue |
 | `geo2stl/imagery.py::fetch_tile` | 237 | log + default |
 | `geo2stl/landcover_refine.py::rasterize_osm_landcover` | 109 | pass / continue |
-| `geo2stl/net.py::request` | 249 | pass / continue |
+| `geo2stl/net.py::request` | 263 | pass / continue |
 | `geo2stl/opentopo.py::_load_api_key` | 93 | log only |
 | `geo2stl/opentopo.py::request_geotiff` | 148 | silent other |
 | `geo2stl/opentopo.py::fetch_opentopo_dem` | 200 | converts |
@@ -207,7 +207,7 @@ Handlers still marked `unreviewed (F-ERRORS)`: **92**.
 | `city2stl/height/providers/google_3d.py::_surface_points` | 427 | log + default |
 | `city2stl/height/providers/google_3d.py::Google3DProvider.fetch_heights` | 712 | log + default |
 | `city2stl/height/providers/google_3d.py::Google3DProvider.fetch_heights._load_tile` | 748 | log + default |
-| `city2stl/height/providers/google_ob25d.py::GoogleOB25DProvider.fetch_heights` | 578 | log + default |
+| `city2stl/height/providers/google_ob25d.py::GoogleOB25DProvider.fetch_heights` | 577 | log + default |
 | `city2stl/height/providers/lidar_3dep.py::_fetch_opentopo_dem` | 93 | log + default |
 | `city2stl/height/providers/lidar_3dep_copc.py::available` | 86 | silent return |
 | `city2stl/height/providers/lidar_3dep_copc.py::footprint_heights` | 249 | log + default |

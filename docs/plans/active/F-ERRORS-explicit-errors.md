@@ -71,3 +71,9 @@ One agent per step. Tests as `~/.venvs/map2stl/Scripts/python -m pytest <files>`
 - `geo2stl/errors.py` hierarchy; every domain error class has a `Map2stlError` base; one handler in `server.py`.
 - `ruff check .` passes with BLE enabled; zero `unreviewed (F-ERRORS)` noqa in `app geo2stl city2stl`.
 - No silent-return / silent-other site left in `app/server` and `geo2stl` without a reasoned noqa; inventory doc regenerated.
+
+## Progress (2026-12-31)
+
+- Done: 1 (inventory script, `docs/reference/broad-excepts.md`), 2–3 (hierarchy, 33 classes re-parented, status per class tested), 4 (handler), 5 (ruff `BLE`, baseline noqa), 8 (`geo2stl`), 9 outside `city2stl/height/`, 10 (`app/session`, `tools`, `app/server/server.py`), 12 (docs, decision entry).
+- Open: 6 and 7 (`app/server` routers and core silent sites; the `unreviewed (F-ERRORS)` markers still left under `app/server`), 9 for `city2stl/height/**`, 11 (`skyline`, `photo_label`; drop their BLE ignores). Regenerate the inventory (`scripts/audit_broad_except.py --write`) after each.
+- The plan moves to `done/` when no `unreviewed (F-ERRORS)` marker is left.

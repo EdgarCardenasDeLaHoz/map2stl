@@ -32,6 +32,7 @@ Links are relative to `map2stl/docs/`.
   - [overview.md](reference/overview.md) — architecture, backend layout, two-stage mesh pipeline, external data services (every network source, by package; the `geo2stl/net.py` HTTP layer and `MAP2STL_OFFLINE`), caches.
   - [pipeline.md](reference/pipeline.md) — saved location → printable file, stage by stage.
   - [api.md](reference/api.md) — every route and its Pydantic models.
+  - [broad-excepts.md](reference/broad-excepts.md) — generated inventory of every broad `except Exception` by package and site; error kinds and statuses are in [api.md](reference/api.md) (Errors).
   - [sdk.md](reference/sdk.md) — notebooks → `TerrainSession` → routes.
   - [frontend.md](reference/frontend.md) — Vue + ES modules, `window.appState` ↔ Pinia, what is still on `window` and why (`vue-bridge.js`, `test-hooks.js`), control ownership.
   - [frontend-modules.md](reference/frontend-modules.md) — JS/Vue module map and function index.

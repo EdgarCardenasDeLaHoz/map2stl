@@ -2,6 +2,12 @@
 
 Package layering (numpy2stl / geo2stl / city2stl / app), where shared constants live, and what is and is not the pipeline. Related: [mesh-pipeline.md](mesh-pipeline.md), [repo-tooling-docs.md](repo-tooling-docs.md).
 
+### 2026-12-31 — Fail loudly: domain errors share one base, and a swallowed exception needs a written reason
+- **Decision:** domain errors derive from `geo2stl.errors.Map2stlError` (kinds fix the HTTP status, written on each class); one handler maps them. A fetch or rasterization that fails raises instead of returning `None`, zeros or an empty collection. A broad `except Exception` stays only with `# noqa: BLE001 reason: <why a default is correct>` (ruff `BLE`; tests and `skyline`/`photo_label` are exempt until their pass).
+- **Why:** a third of the 338 broad handlers turned a real fault into a value that looked like data (a 403 read as open sea, a failed river burn read as no rivers, a bbox silently `None`).
+- **Rejected:** narrowing every handler (many sites cannot name what the library raises); renaming or moving the existing classes (re-parenting by adding a base keeps every `except ValueError`).
+- **Source:** user, 2026-12-30; plan F-ERRORS.
+
 ### 2026-12-31 — Errors are RFC 9457 problem details; long tasks share one job API; HTTP methods carry their meaning
 - **Decision:** every 4xx/5xx answers `application/problem+json` (RFC 9457: `type`, `title`, `status`, `detail`, `instance`, plus a `code` extension and, for one release, the old `error` member). Every long-running start answers 202 with `Location: /api/jobs/{task_id}`, and status, cancel (`DELETE`) and progress events live only there. Reads that are safe to repeat are `GET`, creates answer 201 with `Location`, deletes and cancels answer 204, and paths name nouns, not verbs. Old routes stay one release as deprecated aliases.
 - **Why:** a review of the OpenAPI schema on 2026-12-31 found three error body shapes (`{error}`, FastAPI's `{detail}`, and `{error, detail, code}`), four areas with their own start/status/cancel routes beside the shared `/api/jobs`, 21 body-less POSTs (some idempotent downloads), 8 verb path segments, and 202/204 never used.
