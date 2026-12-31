@@ -2,6 +2,10 @@
 
 import ast
 import importlib.util
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,3 +83,28 @@ def test_no_cross_package_private_imports():
     stale = sorted(ALLOWED - found)
     assert not stale, "ALLOWED rows no longer needed (remove them):\n" + "\n".join(
         f"  {imp}: {mod}.{name}" for imp, mod, name in stale)
+
+
+HEAVY = ("torch", "osmnx", "ee", "geopandas", "sklearn", "matplotlib")
+SERVER_IMPORT_LIMIT_S = 20.0
+
+_PROBE = (
+    "import json, sys, time\n"
+    "t = time.perf_counter()\n"
+    "import app.server.server\n"
+    "dt = time.perf_counter() - t\n"
+    f"heavy = {HEAVY!r}\n"
+    "found = sorted(h for h in heavy if any(m == h or m.startswith(h + '.') for m in sys.modules))\n"
+    "print(json.dumps({'seconds': dt, 'heavy': found}))\n"
+)
+
+
+def test_server_import():
+    """`import app.server.server` stays light: no heavy optional stack, under the time ceiling."""
+    env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    r = subprocess.run([sys.executable, "-c", _PROBE], cwd=ROOT, env=env, capture_output=True,
+                       text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-2000:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert not out["heavy"], f"server import pulls in {out['heavy']}"
+    assert out["seconds"] <= SERVER_IMPORT_LIMIT_S, f"server import took {out['seconds']:.1f} s"
