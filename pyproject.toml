@@ -150,3 +150,9 @@ name = "tools do not import the server or client"
 type = "forbidden"
 source_modules = ["tools"]
 forbidden_modules = ["app.server", "app.client"]
+
+[[tool.importlinter.contracts]]
+name = "api_models imports only pydantic and the standard library"
+type = "forbidden"
+source_modules = ["app.api_models"]
+forbidden_modules = ["app.server", "app.session", "app.client", "app.defaults", "geo2stl", "city2stl", "numpy2stl", "skyline", "photo_label", "tools"]

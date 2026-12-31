@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from app.api_models.settings import DefaultSettings
 from app.defaults import region_defaults
 from geo2stl import dem_sources  # noqa: F401  (importing it registers the built-in DEM sources)
 from geo2stl.dem_registry import DEM_SOURCES
@@ -44,7 +45,9 @@ def default_settings(base: str | None = None, timeout: float | tuple = (0.5, 2.0
 
                 resp = requests.get(f"{base}/api/settings/default", timeout=timeout)
                 resp.raise_for_status()
-                got = resp.json()["settings"] or None
+                from ._base import _check  # lazy: cycle _base imports _constants
+                body = _check(DefaultSettings, resp.json(), "GET /api/settings/default")
+                got = body["settings"] or None
             except Exception as exc:  # no server yet, or not ours: use the module
                 logger.debug("default settings not read from %s (%s); using the module", base, exc)
             _SERVER_DEFAULTS[base] = got

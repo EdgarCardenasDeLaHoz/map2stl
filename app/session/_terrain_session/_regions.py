@@ -7,6 +7,9 @@ from typing import Self
 
 import pandas as pd
 
+from app.api_models.regions import RegionList, RegionSaved, RegionSettings
+from app.api_models.settings import AllSettings
+
 from ._constants import (
     default_settings,
     valid_dem_sources,
@@ -29,7 +32,7 @@ class _RegionsMixin:
         This is the convenience endpoint for SDK initialization; fine-grained clients
         can use the individual endpoints (/api/settings/projections, etc.) instead.
         """
-        data = self._api_request("get", "/api/settings", timeout=10)
+        data = self._api_request("get", "/api/settings", timeout=10, model=AllSettings)
         logger.info(f"Projections  : {[p['id'] for p in data.get('projections', [])]}")
         logger.info(f"Colormaps    : {[c['id'] for c in data.get('colormaps', [])]}")
         logger.info(f"Datasets     : {[d['id'] for d in data.get('datasets', [])]}")
@@ -42,7 +45,7 @@ class _RegionsMixin:
         Use this before select() when the notebook needs to discover available
         region names or filter the catalog by metadata.
         """
-        raw = self._api_request("get", "/api/regions")["regions"]
+        raw = self._api_request("get", "/api/regions", model=RegionList)["regions"]
         df = pd.DataFrame([{
             "name":      r["name"],
             "continent": r.get("continent"),
@@ -67,7 +70,7 @@ class _RegionsMixin:
         instead of silently reverting the region to defaults (PA-17), and the session
         keeps its previous region.
         """
-        raw = self._api_request("get", "/api/regions")["regions"]
+        raw = self._api_request("get", "/api/regions", model=RegionList)["regions"]
         region = next((r for r in raw if r["name"] == name), None)
         if region is None:
             raise ValueError(f"Region '{name}' not found")
@@ -116,7 +119,7 @@ class _RegionsMixin:
         unreachable, a 500 - raises, naming the region.
         """
         try:
-            resp = self._api_request("get", f"/api/regions/{name}/settings")
+            resp = self._api_request("get", f"/api/regions/{name}/settings", model=RegionSettings)
         except Exception as exc:  # requests / httpx HTTP errors, connection errors
             status = getattr(getattr(exc, "response", None), "status_code", None)
             if status == 404:
@@ -142,7 +145,7 @@ class _RegionsMixin:
                                              description=description,
                                              continent=continent,
                                              source=source)
-        self._api_request("post", "/api/regions", json=payload)
+        self._api_request("post", "/api/regions", json=payload, model=RegionSaved)
         logger.info(f"Created region: {name}")
         return self
 
@@ -163,7 +166,7 @@ class _RegionsMixin:
                                              continent=continent,
                                              source=source)
         self._api_request(
-            "put", f"/api/regions/{self.region_name}", json=payload)
+            "put", f"/api/regions/{self.region_name}", json=payload, model=RegionSaved)
 
         # Reflect bbox changes locally
         self.bbox = {

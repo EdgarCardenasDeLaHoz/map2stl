@@ -28,7 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.server import settings as _settings
 from geo2stl import google_usage, net
 
-router = APIRouter()
+router = APIRouter(tags=["usage"])
 
 MAX_EVENTS = 1000
 MAX_BYTES = 512_000
@@ -54,6 +54,7 @@ def _scrub(ev: dict) -> dict:
 
 @router.post("/api/usage")
 async def post_usage(request: Request):
+    """Record one client usage event in the usage log."""
     if not enabled():
         return {"written": 0, "enabled": False}
     body = await request.body()
@@ -80,6 +81,7 @@ async def post_usage(request: Request):
 
 @router.get("/api/usage/status")
 def usage_status():
+    """Summary of recorded usage and the current provider budgets."""
     d = usage_dir()
     files = sorted(d.glob("*.jsonl")) if d.is_dir() else []
     return {"enabled": enabled(), "dir": str(d),
@@ -89,6 +91,7 @@ def usage_status():
 @router.get("/api/usage/google")
 def usage_google():
 
+    """Google provider request counts and estimated cost."""
     month = google_usage.current_month()
     counts = google_usage.month_counts(month)
     return {"month": month,
@@ -98,4 +101,5 @@ def usage_google():
 @router.get("/api/usage/net")
 def usage_net():
 
+    """Outbound network request counts per host."""
     return {"hosts": net.usage(), "warnings": net.budget_warnings(), "offline": net.is_offline()}

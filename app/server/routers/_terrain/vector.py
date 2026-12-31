@@ -6,6 +6,7 @@ import numpy as np
 from fastapi import Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models.terrain import BordersResponse, RiverLinesResponse, TrailsResponse
 from app.server.config import (
     TEST_MODE,
 )
@@ -60,7 +61,7 @@ from geo2stl.trails import (
     fetch_and_rasterize_trails as _fetch_and_rasterize_trails,
 )
 
-from ._common import logger, router
+from ._common import _ERR, logger, router
 
 _TRAILS_INFLIGHT: dict[str, "asyncio.Future"] = {}
 
@@ -69,7 +70,8 @@ _TRAILS_INFLIGHT: dict[str, "asyncio.Future"] = {}
 # Trails — ski pistes and hiking paths
 # ---------------------------------------------------------------------------
 
-@router.get("/api/terrain/borders", tags=["terrain"])
+@router.get("/api/terrain/borders", tags=["terrain"],
+             responses={200: {"model": BordersResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_borders(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -132,7 +134,8 @@ async def get_terrain_borders(
     return JSONResponse(content=payload)
 
 
-@router.get("/api/terrain/river-lines", tags=["terrain"])
+@router.get("/api/terrain/river-lines", tags=["terrain"],
+             responses={200: {"model": RiverLinesResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_river_lines(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),
@@ -171,7 +174,8 @@ async def get_terrain_river_lines(
 TRAILS_MAX_DIAG_KM = 300.0
 
 
-@router.get("/api/terrain/trails", tags=["terrain"])
+@router.get("/api/terrain/trails", tags=["terrain"],
+             responses={200: {"model": TrailsResponse}, 400: _ERR, 500: _ERR})
 async def get_terrain_trails(
     request: Request,
     bbox: BboxQueryParams = Depends(_parse_bbox_query),

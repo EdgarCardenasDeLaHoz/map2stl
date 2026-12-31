@@ -231,11 +231,13 @@ def list_guides() -> list[dict]:
 
 @router.get("/api/guides")
 async def guides_index():
+    """List the available user guides (slug, title)."""
     return JSONResponse(list_guides())
 
 
 @router.get("/api/guides/{slug}")
 async def guide_detail(slug: str):
+    """Return one guide rendered for the client, by slug."""
     doc = load_guide(slug)
     return JSONResponse({k: doc[k] for k in ("slug", "title", "html", "toc")})
 

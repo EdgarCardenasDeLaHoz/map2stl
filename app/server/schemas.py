@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.api_models.settings import ColormapInfo, DatasetInfo, ProjectionInfo  # noqa: F401  (re-export)
 from geo2stl.geo import BBox
 
 # ---------------------------------------------------------------------------
@@ -84,6 +85,43 @@ class RegionCreate(BoundingBox):
                 "east must be greater than west (a box crossing the antimeridian "
                 "is not supported)")
         return v
+
+
+# ---------------------------------------------------------------------------
+# Terrain layers: the JSON body of the POST form of the fetch routes
+# ---------------------------------------------------------------------------
+
+class _TerrainBody(BaseModel):
+    """The box and the options of a terrain fetch; a field left out keeps its query-string value
+    or the route's default (the routes parse them leniently, so no range checks here)."""
+    north: float | None = None
+    south: float | None = None
+    east: float | None = None
+    west: float | None = None
+    dim: int | None = Field(None, description="Longest side of the returned grid, after projection (pixels)")
+    projection: str | None = None
+    maintain_dimensions: bool | None = None
+    clip_valid_region: bool | None = None
+
+
+class DemRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/dem`` (the fields of ``GET /api/terrain/dem``)."""
+    depth_scale: float | None = None
+    water_scale: float | None = None
+    subtract_water: bool | None = None
+    show_sat: bool | None = None
+    dataset: str | None = Field(None, description="Land-use dataset: 'esa' or 'jrc'")
+    dem_source: str | None = None
+
+
+class WaterMaskRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/water-mask``."""
+    dataset: str | None = Field(None, description="Water dataset: 'esa' or 'jrc'")
+
+
+class EsaLandCoverRequest(_TerrainBody):
+    """Body of ``POST /api/terrain/esa-land-cover``."""
+    refine: bool | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -208,23 +246,7 @@ class CityRasterRequest(BaseModel):
 # Settings
 # ---------------------------------------------------------------------------
 
-class ProjectionInfo(BaseModel):
-    id: str
-    name: str
-    description: str
-
-
-class ColormapInfo(BaseModel):
-    id: str
-    description: str | None = None
-
-
-class DatasetInfo(BaseModel):
-    id: str
-    name: str
-    description: str
-    source: str | None = None
-    requires_auth: bool = False
+# ProjectionInfo, ColormapInfo and DatasetInfo live in app/api_models/settings.py (re-exported above).
 
 
 # ---------------------------------------------------------------------------

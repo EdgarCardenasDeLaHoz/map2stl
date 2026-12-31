@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
+from app.api_models.jobs import JobStatus
 from app.server.core import jobs
 from app.server.core.export.export_tasks import get_task_status as _export_status
 from app.server.core.registration import plate_align
@@ -28,7 +29,9 @@ from app.server.routers import skyline as _skyline
 
 KEEPALIVE_S = 15.0   # idle wait before a ``: keepalive`` comment goes out
 
-router = APIRouter()
+router = APIRouter(tags=["jobs"])
+
+_NOT_FOUND = {404: {"description": "No job has this id (finished jobs are swept after their TTL)."}}
 
 
 def _found(task_id: str):
@@ -38,14 +41,17 @@ def _found(task_id: str):
     return hit
 
 
-@router.get("/api/jobs/{task_id}")
+@router.get("/api/jobs/{task_id}", response_model=JobStatus, response_model_exclude_unset=True, responses=_NOT_FOUND)
 async def job_status(task_id: str):
+    """Snapshot of a background job (state, progress, result or error)."""
     kind, job = _found(task_id)
     return {"kind": kind, **job.snapshot()}
 
 
-@router.post("/api/jobs/{task_id}/cancel")
+@router.post("/api/jobs/{task_id}/cancel", response_model=JobStatus, response_model_exclude_unset=True,
+             responses=_NOT_FOUND)
 async def job_cancel(task_id: str):
+    """Ask a running background job to stop."""
     kind, job = _found(task_id)
     job.cancel()
     return {"kind": kind, **job.snapshot()}
@@ -69,8 +75,9 @@ def status_body(kind: str, job: jobs.Job) -> dict:
     return fn(job) if fn else job.snapshot()
 
 
-@router.get("/api/jobs/{task_id}/events")
+@router.get("/api/jobs/{task_id}/events", responses={**_NOT_FOUND, 200: {"description": "Server-sent events.", "content": {"text/event-stream": {}}}})
 async def job_events(task_id: str, request: Request):
+    """Server-sent stream of a background job's progress events."""
     kind, job = _found(task_id)
 
     async def stream():

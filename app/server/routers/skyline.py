@@ -29,7 +29,7 @@ def status_body(job) -> dict:
     return {"task_id": job.task_id, **job.snapshot(), "result": job.result}
 
 
-router = APIRouter()
+router = APIRouter(tags=["skyline"])
 _jobs = JobRegistry("skyline", ttl=900)
 
 
@@ -47,6 +47,7 @@ def _clean_region(region: str) -> str:
 
 @router.get("/api/skyline/regions/{region}/reports")
 async def region_reports(region: str):
+    """List the skyline reports saved for a region."""
     region = _clean_region(region)
     return {"region": region, "reports": skyline_runs.reports_for(region),
             "next_report": skyline_runs.next_report_name(region)}
@@ -54,6 +55,7 @@ async def region_reports(region: str):
 
 @router.get("/api/skyline/reports/{region_dir}/map")
 async def report_map(region_dir: str):
+    """Map image of one skyline report."""
     payload = skyline_runs.map_payload(region_dir)
     if payload is None:
         raise HTTPException(404, "Unknown report")
@@ -62,11 +64,13 @@ async def report_map(region_dir: str):
 
 @router.get("/api/skyline/estimate")
 async def run_estimate(region: str):
+    """Estimate the cost and size of a skyline run before starting it."""
     return skyline_runs.estimate(_clean_region(region))
 
 
 @router.post("/api/skyline/runs")
 async def start_run(req: RunRequest):
+    """Start a skyline run as a background task."""
     region = _clean_region(req.region)
     for j in list(_jobs.tasks.values()):
         if j.alive() and j.params.get("region") != region:
@@ -90,6 +94,7 @@ async def start_run(req: RunRequest):
 
 @router.get("/api/skyline/runs/{task_id}")
 async def run_status(task_id: str):
+    """Status of a skyline run background task."""
     job = _jobs.get(task_id)
     if job is None:
         raise HTTPException(404, "Run not found")

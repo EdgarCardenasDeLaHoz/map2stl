@@ -84,13 +84,30 @@ def parse_bbox_query(
     ``None`` and are later translated into the existing 400 error response
     shape by ``validate_bbox()``.
     """
-    params = request.query_params
+    return bbox_from_params(request.query_params)
+
+
+def bbox_from_params(params: Any) -> BboxQueryParams:
+    """The four bbox values of a parameter mapping (a malformed value becomes ``None``)."""
     return BboxQueryParams(
         north=parse_float(params, "north"),
         south=parse_float(params, "south"),
         east=parse_float(params, "east"),
         west=parse_float(params, "west"),
     )
+
+
+def merged_params(query: Any, body: Any = None) -> dict[str, str]:
+    """The query string as a dict, with the fields a JSON request *body* sets laid over it.
+
+    Values are text, as the ``parse_*`` readers expect (``True`` becomes ``"true"``); a field the
+    body leaves out (``None``) keeps its query value.
+    """
+    out = dict(query)
+    if body is not None:
+        for key, val in body.model_dump(exclude_none=True).items():
+            out[key] = ("true" if val else "false") if isinstance(val, bool) else str(val)
+    return out
 
 
 # ---------------------------------------------------------------------------

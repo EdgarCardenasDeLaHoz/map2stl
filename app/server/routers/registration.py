@@ -62,6 +62,7 @@ async def registration_plate_start(body: PlateRegistrationStartRequest):
 
 @router.get("/api/registration/plate/status/{task_id}")
 async def registration_plate_status(task_id: str):
+    """Status of a plate-registration background task."""
     task = plate_registration.get_task(task_id)
     if task is None:
         return error_response("Unknown or expired task", status=404)
@@ -70,6 +71,7 @@ async def registration_plate_status(task_id: str):
 
 @router.post("/api/registration/plate/cancel/{task_id}")
 async def registration_plate_cancel(task_id: str):
+    """Cancel a running plate-registration background task."""
     task = plate_registration.cancel_task(task_id)
     if task is None:
         return error_response("Unknown or expired task", status=404)

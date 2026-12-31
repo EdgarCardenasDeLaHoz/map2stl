@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "gen:api": "openapi-typescript tests/fixtures/openapi.json -o app/client/static/js/vue/api/schema.d.ts",
     "test": "vitest run",
     "lint": "eslint \"app/client/**/*.{js,ts,vue}\" \"tests/js/**/*.{js,ts}\" \"*.config.js\" && node scripts/check-window-reads.mjs",
     "lint:fix": "eslint --fix \"app/client/**/*.{js,ts,vue}\" \"tests/js/**/*.{js,ts}\" \"*.config.js\"",
