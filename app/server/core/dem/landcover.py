@@ -15,8 +15,10 @@ from io import BytesIO
 
 import numpy as np
 
+from city2stl.fetch import fetch_osm_landcover
 from geo2stl.geo import bbox_diagonal_km, bbox_size_m
 from geo2stl.landcover_refine import overlay_osm, rasterize_osm_landcover, refine_edges
+from geo2stl.projections import project_rgb_image, source_dim
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +40,9 @@ def _satellite_rgb(north, south, east, west, dim, projection, clip, maintain) ->
     """The satellite image on the request's grid, as ``/api/terrain/satellite`` builds it."""
     from PIL import Image
 
-    from geo2stl.projections import project_rgb_image, source_dim
-    from geo2stl.sat2stl import fetch_satellite_tiles
+    from geo2stl.sat2stl import (
+        fetch_satellite_tiles,  # lazy: patched test_registration_align_edit.py
+    )
 
     sdim = source_dim(dim, (north, south, east, west), projection, maintain)
     b64 = fetch_satellite_tiles(north, south, east, west, sdim, degree_grid=True)
@@ -51,8 +54,7 @@ def _satellite_rgb(north, south, east, west, dim, projection, clip, maintain) ->
 def _osm_grid(north, south, east, west, dim, projection, clip, maintain) -> np.ndarray:
     """OSM land-cover classes on the request's grid (0 = no polygon). Raises
     ``TimeoutError`` while the Overpass fetch is still running."""
-    from city2stl.fetch import fetch_osm_landcover
-    from geo2stl.projections import project_grid, source_shape
+    from geo2stl.projections import project_grid, source_shape  # lazy: patched test_cities.py
 
     fc = fetch_osm_landcover(north, south, east, west)
     shape = source_shape(dim, (north, south, east, west), projection, maintain)

@@ -29,6 +29,8 @@ from geo2stl import cache as _geo_cache
 from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, bbox_size_m
 from geo2stl.geo import m_per_deg_lon as _m_per_deg_lon
+from geo2stl.perf import perf_step
+from geo2stl.worldcover import fetch_worldcover
 
 try:
     import joblib
@@ -121,7 +123,10 @@ def fetch_satellite_tiles(north: float, south: float, east: float, west: float, 
 
     from PIL import Image
 
-    from geo2stl.imagery import default_tile_cache_dir, fetch_rgb
+    from geo2stl.imagery import (  # lazy: patched geo2stl.imagery.fetch_rgb
+        default_tile_cache_dir,
+        fetch_rgb,
+    )
 
     rgb, _meta = fetch_rgb({"north": north, "south": south, "east": east, "west": west},
                            dim=dim, timeout=8, cache_dir=default_tile_cache_dir())
@@ -182,7 +187,7 @@ def fetch_water_mask_images(north, south, east, west, sat_scale, water_dataset):
                 f"fetch_water_mask_images: JRC layer failed (scale={sat_scale}m/px): {e}")
     elevation_raw = None
     try:
-        from geo2stl.tiles import stitch_tiles_no_rasterio as _stitch
+        from geo2stl.tiles import stitch_tiles_no_rasterio as _stitch  # lazy: optional geo2stl
         elevation_raw = _stitch((north, south, east, west))
     except Exception:
         pass
@@ -513,7 +518,6 @@ def fetch_bbox_image(N, S, E, W, scale=None, dataset="copernicus", use_cache=Tru
         arr = cached()
         if arr is not None:
             return arr
-        from geo2stl.perf import perf_step
         if dataset == "esa":
             arr = _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path)
             if arr is not None:
@@ -531,8 +535,6 @@ def _aws_worldcover(N, S, E, W, scale, use_cache, cache_path, meta_path):
 
     None on a network failure so the caller falls back to Earth Engine.
     """
-    from geo2stl.perf import perf_step
-    from geo2stl.worldcover import fetch_worldcover
     try:
         with perf_step("worldcover_aws", key=f"{_bbox_key(N, S, E, W)}_{scale}"):
             arr = fetch_worldcover(N, S, E, W, scale)

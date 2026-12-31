@@ -110,7 +110,7 @@ _ADVISORY_TIMEOUT_S = 10.0
 def fetch_edge_features(bbox: dict, band_m: float = DEFAULT_BAND_M, *,
                         use_cache: bool = True) -> list[dict]:
     """Named notable features in the band around *bbox* (one Overpass query, cached)."""
-    from geo2stl.osm import overpass_query
+    from geo2stl.osm import overpass_query  # lazy: patched geo2stl.osm.overpass_query
 
     key = json_cache_key(
         "landmarks", _CACHE_VERSION, round(float(band_m)),

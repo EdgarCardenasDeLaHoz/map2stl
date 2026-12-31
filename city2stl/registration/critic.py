@@ -41,8 +41,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from numpy2stl.raster import burn_polygons, terrain_residual
 
+from city2stl.height.stl_import import stl_to_heightmap
 from city2stl.registration.align_paths import data_dir as _data_dir
+from geo2stl.geo import bbox_size_m
 
 logger = logging.getLogger(__name__)
 
@@ -235,7 +238,6 @@ def _per_building(model, ref, labels, min_cells):
 # Grids
 
 def _cell_m(bbox_nsew, shape) -> float:
-    from geo2stl.geo import bbox_size_m
     n, s, e, w = bbox_nsew
     lon_m, lat_m = bbox_size_m({"north": n, "south": s, "east": e, "west": w})
     return 0.5 * (lat_m / shape[0] + lon_m / shape[1])
@@ -306,7 +308,9 @@ def pack_reference(slug: str, *, data_dir: Path | None = None, matrix=None) -> R
                          meta={"pack": slug, "kind": "survey", "m_per_unit": 1.0,
                                "note": meta.get("note")})
 
-    from city2stl.registration.street_place import metres_per_unit
+    from city2stl.registration.street_place import (  # lazy: startup city2stl.registration.street_place
+        metres_per_unit,
+    )
     tallest = float(meta.get("tallest_m") or 0.0)
     mpu = (metres_per_unit(residual, relief, tallest)
            if residual is not None and relief is not None and tallest > 0
@@ -333,7 +337,9 @@ def ndsm_reference(bbox_nsew, resolution: int = 512) -> Reference:
     US only, needs PDAL + py3dep and the network on first use (then cached).  Raises
     LookupError when no survey covers the bbox.
     """
-    from city2stl.height.providers.lidar_3dep_ept import get_ndsm
+    from city2stl.height.providers.lidar_3dep_ept import (  # lazy: patched city2stl.height.providers.lidar_3dep_ept.get_ndsm
+        get_ndsm,
+    )
     bbox = tuple(float(v) for v in bbox_nsew)
     ndsm = get_ndsm(bbox, resolution=resolution)
     if ndsm is None:
@@ -361,7 +367,6 @@ def buildings_raster(features: list[dict], ref: Reference) -> tuple[np.ndarray, 
     GeoJSON features in lon/lat; each polygon is filled (not bbox'd) at its extruded
     ``height_m`` and labelled with its own id, so per-building error is per footprint.
     """
-    from numpy2stl.raster import burn_polygons
     from shapely.geometry import shape as _shape
     n, s, e, w = ref.bbox_nsew
     geoms, heights = [], []
@@ -397,9 +402,7 @@ def stl_raster(stl_path, bbox_nsew, ref: Reference, *, up_axis: str = "z",
     needs_scale): without ``m_per_unit`` the heights are in model units and the caller
     should score with ``fit_scale=True``.
     """
-    from numpy2stl.raster import terrain_residual
 
-    from city2stl.height.stl_import import stl_to_heightmap
     n, s, e, w = (float(v) for v in bbox_nsew)
     bbox = {"north": n, "south": s, "east": e, "west": w}
     hm, _mask = stl_to_heightmap(stl_path, bbox, resolution_m=max(0.5, ref.cell_m),

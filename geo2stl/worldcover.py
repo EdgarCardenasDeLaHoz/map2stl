@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT
 
 logger = logging.getLogger(__name__)
@@ -57,7 +58,6 @@ def grid_shape(N, S, E, W, scale) -> tuple[int, int]:
 @functools.lru_cache(maxsize=512)
 def _tile_exists(name: str) -> bool:
     """True if the tile is published, False on 404 (ocean); anything else raises."""
-    from geo2stl import net
     r = net.head(BASE_URL.format(name=name), timeout=_TIMEOUT_S)
     if r.status_code == 404 or r.status_code == 403:   # S3 answers 403 for a missing key
         return False
@@ -74,7 +74,6 @@ def _read_block(name, bounds, shape) -> np.ndarray:
     env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2",
                GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
-    from geo2stl import net
     url = BASE_URL.format(name=name)
     net.check(url)
     with rasterio.Env(**env), rasterio.open("/vsicurl/" + url) as ds:

@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import copy
 
+from geo2stl import opentopo
+from geo2stl.dem import default_dem_source
+
 #: ``dem.dem_source`` is ``None`` here: it depends on the box and the OpenTopography key, so
 #: :func:`region_defaults` resolves it with ``geo2stl.dem.default_dem_source``.
 REGION_DEFAULTS: dict = {
@@ -110,8 +113,6 @@ def region_defaults(bbox=None, model_height: float | None = None) -> dict:
     DEM from AWS) at print height *model_height*. The key can change after import, so it is read
     per call.
     """
-    from geo2stl import opentopo
-    from geo2stl.dem import default_dem_source
 
     out = copy.deepcopy(REGION_DEFAULTS)
     out["dem"]["dem_source"] = default_dem_source(

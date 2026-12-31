@@ -107,7 +107,9 @@ def seed_regions(
                   f"E={cfg['east']} W={cfg['west']}")
         return {}
 
-    from app.session.terrain_session import TerrainSession
+    from app.session.terrain_session import (  # lazy: startup app.session.terrain_session
+        TerrainSession,
+    )
 
     session = TerrainSession(port=port)
 

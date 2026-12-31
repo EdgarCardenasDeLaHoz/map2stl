@@ -27,8 +27,10 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT
 from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2
+from geo2stl.raster import _fit_shape
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +96,6 @@ def tiles_for_bbox(N, S, E, W) -> list[tuple[int, int]]:
 
 def grid_shape(N, S, E, W, dim) -> tuple[int, int]:
     """(rows, cols): longer side *dim*, aspect of the box in degrees (as a GeoTIFF's)."""
-    from geo2stl.raster import _fit_shape
     h, w = abs(N - S), abs(E - W)
     return _fit_shape(max(1, round(h * 1e6)), max(1, round(w * 1e6)), int(dim))
 
@@ -127,7 +128,6 @@ def _tile_exists(lat0: int, lon0: int, bucket: str) -> bool:
     or throttled), not sea. An exception is never cached by ``lru_cache``, so a failed probe
     is retried on the next call.
     """
-    from geo2stl import net
     r = net.head(tile_url(lat0, lon0, bucket), timeout=_TIMEOUT_S)
     if r.status_code == 404:
         return False
@@ -144,7 +144,6 @@ def _read_block(lat0, lon0, bucket, bounds, shape) -> np.ndarray:
     env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
                GDAL_HTTP_TIMEOUT=str(_TIMEOUT_S), GDAL_HTTP_MAX_RETRY="2",
                GDAL_HTTP_MULTIPLEX="YES", GDAL_HTTP_VERSION="2", VSI_CACHE="TRUE")
-    from geo2stl import net
     url = tile_url(lat0, lon0, bucket)
     net.check(url)
     with rasterio.Env(**env), rasterio.open("/vsicurl/" + url) as ds:

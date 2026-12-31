@@ -40,7 +40,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 import numpy as np
 
 from city2stl.height import BBox, HeightResult, _resample
-from geo2stl import net
+from geo2stl import google_usage, net
 from geo2stl.cache import (
     make_cache_key,
     read_array_cache,
@@ -699,7 +699,6 @@ class Google3DProvider:
                 )
 
         # Fetch tileset
-        from geo2stl import google_usage
 
         if not google_usage.paid_allowed("tiles_root"):
             google_usage.note_blocked("tiles_root")

@@ -37,9 +37,12 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
 from geo2stl.hydrology import (
     fetch_and_rasterize_hydrology as _fetch_and_rasterize_hydrology,
 )
+from geo2stl.hydrology import order_depth_grid, union_water_surface, water_surface_mask
+from geo2stl.perf import perf_step
 from geo2stl.projections import (
     fit_grid as _fit_grid,
 )
@@ -49,11 +52,21 @@ from geo2stl.projections import (
 from geo2stl.projections import (
     projected_shape as _projected_shape,
 )
+from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 from geo2stl.projections import (
     source_dim as _source_dim,
 )
 from geo2stl.projections import (
     source_shape as _source_shape,
+)
+from geo2stl.water_layers import (
+    RIVER_CARVE_VERSION,
+    RIVER_FETCH,
+    ocean_mask,
+    pool_river_stack,
+    river_carve,
+    river_carve_layers,
+    river_order_grid,
 )
 
 from ._common import _layer_source_dim, logger, router
@@ -83,7 +96,7 @@ def _hydrorivers_layers(north, south, east, west, dim, width_factor, min_order,
     reuses one raster. The cached base covers orders >= min(min_order,
     HYDRO_ORDER_BASE); a lower min order needs (and caches) a finer base.
     """
-    from geo2stl.hydrology import (
+    from geo2stl.hydrology import (  # lazy: patched test_vector_rivers.py
         fetch_hydrorivers,
         grid_pixel_m,
         rasterize_hydrorivers_orders,
@@ -127,7 +140,6 @@ def _hydrorivers_payload(north, south, east, west, dim, depression_m, min_order,
 
     Rasterised at source_dim and projected onto the DEM's exact grid (``dim`` is
     the longest side after projection)."""
-    from geo2stl.hydrology import order_depth_grid, union_water_surface
 
     sdim = _source_dim(dim, (north, south, east, west), projection, maintain_dimensions)
     orders, water, counts = _hydrorivers_layers(
@@ -175,16 +187,10 @@ def _river_print_payload(north, south, east, west, dim, dem_source, river_source
     projected categorically. Adds the Strahler-order grid
     and the open water for the colour-by-order view.
     """
-    from geo2stl.dem import fetch_layer_data, is_shared_base_source, shared_base_grid
-    from geo2stl.hydrology import water_surface_mask
-    from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
-    from geo2stl.water_layers import (
-        RIVER_FETCH,
-        ocean_mask,
-        pool_river_stack,
-        river_carve,
-        river_carve_layers,
-        river_order_grid,
+    from geo2stl.dem import (  # lazy: patched test_copernicus_aws.py
+        fetch_layer_data,
+        is_shared_base_source,
+        shared_base_grid,
     )
 
     bbox = (north, south, east, west)
@@ -359,15 +365,12 @@ async def get_terrain_hydrology(
             # The finished preview is cached too, not only the river carve inside
             # it: a repeat open still re-fetched the DEM and water mask and
             # rebuilt the payload (~3 s for Colombia_2).
-            from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
-            from geo2stl.water_layers import RIVER_CARVE_VERSION
             # v3: carve on the shared grid, pooled per projection (2026-10-14);
             # v2: dim is the longest side after projection (2026-10-13)
             ck = json_cache_key("hydrology", "print", 3, RIVER_CARVE_VERSION, key)
             hit = read_json_cache("hydrology", ck)
             if hit is not None and _print_payload_complete(hit):
                 return hit
-            from geo2stl.perf import perf_step
             with perf_step("rivers_preview", key=ck):
                 payload = _river_print_payload(
                     north, south, east, west, dim, dem_source, river_source, min_order,

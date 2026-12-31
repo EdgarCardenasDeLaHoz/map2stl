@@ -1203,7 +1203,7 @@ def main():
               f"decision={c['decision']}")
 
     try:
-        from tools.ml.eval.scoreboard import record_run
+        from tools.ml.eval.scoreboard import record_run  # lazy: optional tools
         last = cycles_log[-1]
         record_run(
             model_path=str(out_path),

@@ -50,6 +50,9 @@ import shapely
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 
+from city2stl.height.agreement import SAT_MIN_M
+from city2stl.height.providers import co_catastro as cc
+from city2stl.panorama_heights import APPLIED_PREFIXES, MIN_IOU, _keeps, _row_polygon
 from geo2stl.repo_paths import skyline_dir
 
 logger = logging.getLogger(__name__)
@@ -75,13 +78,12 @@ def _stamp(path: Path) -> tuple:
 
 
 def _stereo_ok(method: str, h: float) -> bool:
-    from city2stl.height.agreement import SAT_MIN_M  # noqa: PLC0415
     return method != "stereo" or h >= SAT_MIN_M
 
 
 def _file_points(path: Path) -> list[dict]:
     """``[{lon, lat, readings: [(method, h)]}]`` of one readings file, memoised by stamp."""
-    from city2stl.height.satellite import readings as sr  # noqa: PLC0415
+    from city2stl.height.satellite import readings as sr  # noqa: PLC0415  # lazy: cycle city2stl.cadastre_towers|city2stl.height.satellite
 
     key, stamp = str(path), _stamp(path)
     hit = _POINTS_MEMO.get(key)
@@ -189,7 +191,6 @@ def _geometries(feats: list[dict], idx: list[int]) -> np.ndarray:
 def _near_towers(polys: dict, layer, ds) -> dict:
     """The footprints of *polys* that touch a cadastre polygon with a tower count: only those
     can match a tower (``match_footprints`` takes the largest count of the parts it touches)."""
-    from city2stl.height.providers import co_catastro as cc  # noqa: PLC0415
 
     fl = np.asarray(layer.floors, dtype=float)
     tall = np.flatnonzero(np.isfinite(fl) & (fl > cc.TOWER_FLOORS) & (fl < cc.MAX_FLOORS))
@@ -206,7 +207,6 @@ def image_readings(feats: list[dict], rows=(), points=(), min_iou: float | None 
     """``{feature index: [(method, height_m)]}`` from report rows (footprint IoU >= ``min_iou``),
     stored readings and photo-solve rows (points: the smallest footprint holding them). Readings
     under ``min_m`` are left out, and only footprints near a remaining reading are parsed."""
-    from city2stl.panorama_heights import MIN_IOU, _row_polygon  # noqa: PLC0415
 
     min_iou = MIN_IOU if min_iou is None else min_iou
     items = []   # (kind, anchor (lon, lat), payload, readings)
@@ -277,8 +277,6 @@ def apply_cadastre_towers(buildings: dict, bbox, rows=(), *, points=None, layer=
     the cadastre (default the dataset covering ``bbox`` and its cached layer). ``buildings`` is
     not modified. Summary: ``dataset``, ``candidates`` (footprints with a reading tall enough),
     ``towers`` (of those, matched to a tower count), ``applied``, ``disagree`` and ``error``."""
-    from city2stl.height.providers import co_catastro as cc  # noqa: PLC0415
-    from city2stl.panorama_heights import APPLIED_PREFIXES, _keeps  # noqa: PLC0415
 
     summary: dict[str, Any] = {"dataset": None, "candidates": 0, "towers": 0, "applied": 0,
                                "disagree": 0, "confirmed_by": {}}

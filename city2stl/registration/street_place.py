@@ -669,7 +669,12 @@ def _terrain_tile(lat, lon):
     `geo2stl.cache` (namespace `align_terrain`, kept a year); the raw COP30 GeoTIFF is also kept
     by `geo2stl.opentopo`, so a lost entry is rebuilt without another API call.
     """
-    from geo2stl.cache import NAMESPACE_TTL, make_cache_key, read_array_cache, write_array_cache
+    from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_array_cache
+        NAMESPACE_TTL,
+        make_cache_key,
+        read_array_cache,
+        write_array_cache,
+    )
     NAMESPACE_TTL.setdefault(_TERRAIN_CACHE_NS, 365 * 86400)
     snap = 0.05
     clat, clon = round(lat / snap) * snap, round(lon / snap) * snap
@@ -681,7 +686,7 @@ def _terrain_tile(lat, lon):
     if hit is not None:
         return hit[0]["dem"], tuple(hit[1]["bbox"]), str(hit[1]["source"])
 
-    from geo2stl import dem as geodem
+    from geo2stl import dem as geodem  # lazy: cycle city2stl.registration.street_place|geo2stl
     n, s, e, w = bbox
     dem, source = None, None
     try:
@@ -708,7 +713,7 @@ def map_terrain_wide(bbox, grid):
     if path.exists():
         return np.load(path)
 
-    from geo2stl import dem as geodem
+    from geo2stl import dem as geodem  # lazy: cycle city2stl.registration.street_place|geo2stl
     n, s, e, w = bbox
     dem = np.asarray(geodem.fetch_h5_dem(n, s, e, w, h5_file=_paths.H5_ROOT / "strm_data.h5"),
                      np.float32)

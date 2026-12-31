@@ -17,6 +17,10 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.server.core.dem import tile_store
+from geo2stl import copernicus_aws, idee_mdt
+from geo2stl.dem import DEM_SOURCE_INFO
+
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["diagnostics"])
 
@@ -54,7 +58,7 @@ def _dir_size_mb(path: Path) -> float:
 
 def _auth_summary() -> dict:
     """Key/auth status without importing the auth router's heavy EE check."""
-    from app.server.config import OPENTOPO_API_KEY
+    from app.server.config import OPENTOPO_API_KEY  # lazy: patched test_routes_auth.py
     return {"opentopo_key": bool(OPENTOPO_API_KEY), "earth_engine": None}
 
 
@@ -62,13 +66,10 @@ def _dem_sources() -> dict:
     """Which DEM sources are usable right now."""
     has_key = _auth_summary()["opentopo_key"]
     try:
-        from app.server.config import H5_SRTM_FILE
+        from app.server.config import H5_SRTM_FILE  # lazy: optional app.server.config
         h5_ok = bool(H5_SRTM_FILE and Path(H5_SRTM_FILE).exists())
     except Exception:
         h5_ok = False
-    from app.server.core.dem import tile_store
-    from geo2stl import copernicus_aws, idee_mdt
-    from geo2stl.dem import DEM_SOURCE_INFO
     local = tile_store.status()
     return {
         "local": {"label": "Local SRTM Tiles", "available": local["available"],
@@ -122,7 +123,7 @@ async def diagnostics(request: Request):
     Optional query params ``north/south/east/west`` add a coverage probe for
     the currently-selected region.
     """
-    from app.server.core.storage.cache import CACHE_ROOT
+    from app.server.core.storage.cache import CACHE_ROOT  # lazy: patched conftest.py
     cache_path = Path(CACHE_ROOT)
 
     size_mb, size_complete = await asyncio.to_thread(_dir_size, cache_path)

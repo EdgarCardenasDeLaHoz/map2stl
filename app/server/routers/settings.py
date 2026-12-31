@@ -11,6 +11,7 @@ import logging
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.defaults import region_defaults
 from app.server.core.validation import model_to_dict
 from app.server.schemas import ColormapInfo, DatasetInfo, ProjectionInfo
 
@@ -21,7 +22,6 @@ router = APIRouter(tags=["settings"])
 def _default_region_settings(bbox=None, model_height: float | None = None) -> dict:
     """Return the grouped region settings defaults (``app/defaults.py``; for the region box
     *bbox* ``(north, south, east, west)`` when given: its best DEM source)."""
-    from app.defaults import region_defaults
 
     return region_defaults(bbox, model_height)
 
@@ -48,7 +48,7 @@ def _default_projections() -> list[dict]:
 def _load_projections() -> list[dict]:
     """Load projections from geo2stl; fall back to defaults on failure."""
     try:
-        from geo2stl.projections import get_projection_info
+        from geo2stl.projections import get_projection_info  # lazy: optional geo2stl.projections
 
         info = get_projection_info()
         return [

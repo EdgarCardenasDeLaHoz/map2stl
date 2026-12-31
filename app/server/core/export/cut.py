@@ -33,6 +33,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from app.server.core.dem.dem_cache import normalize_dem_settings
+from geo2stl.geo import GeoGrid
+
 logger = logging.getLogger(__name__)
 
 #: A cut must span at least this many grid cells on each side.
@@ -127,8 +130,7 @@ def _projected_range(height: int, width: int, region: dict, cut: Cut,
                      dem_settings: dict) -> tuple[int, int, int, int] | None:
     """Bounding rows / cols of the cells whose centre is inside the cut, through the
     projection the DEM took. None when the probe cannot reproduce the grid's shape."""
-    from app.server.core.dem.dem_cache import normalize_dem_settings
-    from geo2stl.projections import project_grid
+    from geo2stl.projections import project_grid  # lazy: patched test_cities.py
 
     norm = normalize_dem_settings(dem_settings)
     n, s, e, w = (region[k] for k in _KEYS)
@@ -214,7 +216,6 @@ def cut_size(mm_per_pixel: float, region_bbox: dict, region_shape: tuple[int, in
     print. (The cut's share of the long side, ``cut_cells / region_cells``, cancels:
     the cut has that share of the cells and of the size.)
     """
-    from geo2stl.geo import GeoGrid
     whole = GeoGrid(region_bbox, tuple(region_shape)).m_per_px
     part = GeoGrid(cut_bbox, tuple(cut_shape)).m_per_px
     return float(mm_per_pixel) * whole / part

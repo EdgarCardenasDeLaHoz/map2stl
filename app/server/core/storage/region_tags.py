@@ -18,6 +18,9 @@ import threading
 import uuid
 
 from app.server.core.storage import db as _db
+from city2stl.city_model import trail_kind
+from geo2stl.cache import read_json_cache
+from geo2stl.trails import TRAILS_CACHE_NAMESPACE, trails_cache_key
 
 logger = logging.getLogger(__name__)
 
@@ -84,9 +87,6 @@ def diagonal_km(north: float, south: float, east: float, west: float) -> float:
 
 def _cached_has_ski(row) -> bool:
     """True when the cached trails answer for this bbox holds a ski feature."""
-    from city2stl.city_model import trail_kind
-    from geo2stl.cache import read_json_cache
-    from geo2stl.trails import TRAILS_CACHE_NAMESPACE, trails_cache_key
 
     key = trails_cache_key(row["north"], row["south"], row["east"], row["west"])
     cached = read_json_cache(TRAILS_CACHE_NAMESPACE, key)
@@ -102,7 +102,7 @@ def _cached_has_ski(row) -> bool:
 
 def _count_pistes(row) -> int:
     """Number of piste ways and relations in the bbox (one Overpass count query)."""
-    from geo2stl.osm import overpass_query
+    from geo2stl.osm import overpass_query  # lazy: patched test_registration_init.py
 
     bb = f"({row['south']},{row['west']},{row['north']},{row['east']})"
     q = (f'[out:json][timeout:60];(way["piste:type"]{bb};'

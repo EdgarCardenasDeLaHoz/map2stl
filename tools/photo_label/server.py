@@ -127,6 +127,7 @@ from tiles import (  # noqa: E402,F401
     tiles_upstream_url,
 )
 
+from geo2stl import google_usage  # noqa: E402
 from photo_label.depth import (  # noqa: E402
     depth_compute as api_depth_compute,
 )
@@ -270,7 +271,6 @@ class LabelHandler(BaseHTTPRequestHandler):
                 self._send(200, hit[0], hit[1])
                 return
         if rel == TILES_PREFIX + "root.json":  # opens a billed session; tiles under it are not counted
-            from geo2stl import google_usage
             google_usage.record("tiles_root")
         try:
             resp = tiles.urlopen(urllib.request.Request(url, headers={"User-Agent": "photo-label/1"}), timeout=30)

@@ -76,11 +76,13 @@ from city2stl.cache_policy import (
     CITY_PIPELINE_VERSION,
 )
 from city2stl.fetch import FetchCancelled, OverpassUpstreamError, fetch_osm_data
+from city2stl.height import survey_fill
 from city2stl.height.service import enhance_city_data
 from city2stl.height.survey_fill import fill_layer_heights, fillable
 from city2stl.panorama_heights import apply_heights as _apply_panorama
 from geo2stl.cache import list_osm_cache_params
 from geo2stl.geo import bbox_diagonal_km
+from geo2stl.osm import require_current_data
 
 logger = logging.getLogger(__name__)
 
@@ -181,7 +183,6 @@ def get_city_layers(north: float, south: float, east: float, west: float,
                                ("should_cancel", should_cancel)) if v}
     from contextlib import nullcontext
 
-    from geo2stl.osm import require_current_data
     try:
         # A refresh takes only current data: a lagging mirror's answer fails over.
         with require_current_data() if refresh else nullcontext():
@@ -366,7 +367,6 @@ def with_survey_heights(payload: dict, north: float, south: float, east: float,
     the payload as it was. The payload passed in is not mutated."""
     if not isinstance(payload, dict):
         return payload
-    from city2stl.height import survey_fill
 
     bbox = (north, south, east, west)
     feats = [f for name in survey_fill.FILL_LAYERS if _is_fc(payload.get(name))

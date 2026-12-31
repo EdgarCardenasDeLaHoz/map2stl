@@ -41,7 +41,12 @@ from pathlib import Path
 import numpy as np
 import requests
 
+from geo2stl import cache as geo_cache
 from geo2stl import net
+
+from ._survey import SurveyError, as_nsew, cached_ndsm
+from .lidar_3dep import _is_in_us
+from .lidar_3dep_copc import grid_points_ndsm
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +75,6 @@ def available() -> bool:
 
 def covers(bbox) -> bool:
     """Cheap pre-check: 3DEP is a US programme. The project lookup is the real test."""
-    from .lidar_3dep import _is_in_us
     return _is_in_us(bbox)
 
 
@@ -78,7 +82,6 @@ def covers(bbox) -> bool:
 
 
 def _resources_path() -> Path:
-    from geo2stl import cache as geo_cache
     return Path(geo_cache.CACHE_ROOT) / "usgs_ept" / "resources.geojson"
 
 
@@ -185,7 +188,6 @@ def projects_for_bbox(bbox) -> list[dict]:
     ``PROJECT_YEARS`` edits apply at once."""
     from shapely.geometry import box
 
-    from ._survey import as_nsew
 
     names, urls, geoms, tree, memo = _project_index()
     key = as_nsew(bbox)
@@ -293,7 +295,6 @@ def ndsm_for_bbox(bbox, resolution_m: float = 1.0, project: str | None = None):
     ``(array row0=north, lon/lat Affine)`` on the survey grid, or None when laspy is
     missing, the bbox is outside the US, or no project covers it. Cached per project.
     """
-    from ._survey import as_nsew, cached_ndsm
 
     if not covers(bbox) or not available():
         return None
@@ -310,8 +311,6 @@ def ndsm_for_bbox(bbox, resolution_m: float = 1.0, project: str | None = None):
 def _grid(bbox, res: float, project: str):
     from pyproj import Transformer
 
-    from ._survey import SurveyError
-    from .lidar_3dep_copc import grid_points_ndsm
 
     n, s, e, w = bbox
     base = f"{_BUCKET}/{project}"

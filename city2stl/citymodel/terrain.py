@@ -15,6 +15,7 @@ from rasterio.transform import Affine
 from scipy.ndimage import map_coordinates, median_filter
 from shapely.geometry import Polygon, box
 
+from city2stl import model_cache
 from city2stl.citymodel.scale import (
     PAD_MAX_DROP_MM,
     SOURCE_VERTICAL_STEP_M,
@@ -179,7 +180,6 @@ def terrain_solid(terrain: Terrain, max_error: float = TERRAIN_MAX_ERROR_MM,
     ``cache``: read / write the solid in the ``city_terrain`` disk cache, keyed by
     the heightfield's bytes, ``max_error`` and ``mm_per_px`` (city2stl.model_cache).
     """
-    from city2stl import model_cache
 
     key = model_cache.terrain_key(terrain.z, max_error, terrain.scale.mm_per_px)
     hit = model_cache.read_mesh(model_cache.NS_TERRAIN, key) if cache else None

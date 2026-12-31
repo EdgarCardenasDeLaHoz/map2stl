@@ -28,6 +28,7 @@ from rasterio.transform import from_bounds
 
 from city2stl.heights import parse_length_m
 from geo2stl import cache as _geo_cache
+from geo2stl.osm import configure_osmnx
 
 logger = logging.getLogger(__name__)
 
@@ -209,7 +210,6 @@ HAS_OSMNX = importlib.util.find_spec("osmnx") is not None
 def _ox():
     import osmnx
 
-    from geo2stl.osm import configure_osmnx
     configure_osmnx(osmnx)  # healthy mirror, bounded timeouts, IPv6-capable host pin
     return osmnx
 

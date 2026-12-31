@@ -27,9 +27,11 @@ import logging
 from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
-from app.server.core.registration import plate_registration
+from app.server.core.registration import mesh_import, plate_registration
+from app.server.core.registration.mesh_import import MeshImportError
 from app.server.core.responses import error_response
 from app.server.schemas import CriticScoreRequest, PlateRegistrationStartRequest
+from city2stl.registration import critic
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["registration"])
@@ -102,8 +104,6 @@ async def critic_references(north: float, south: float, east: float, west: float
 
 
 def _score(body: CriticScoreRequest) -> dict:
-    from app.server.core.registration import mesh_import
-    from city2stl.registration import critic
 
     ref_in = body.reference
     if ref_in.kind == "pack":
@@ -133,7 +133,6 @@ def _score(body: CriticScoreRequest) -> dict:
 @router.post("/api/registration/critic/score")
 async def critic_score(body: CriticScoreRequest):
     """Per-building median absolute height error, footprint IoU and a roof summary."""
-    from app.server.core.registration.mesh_import import MeshImportError
     try:
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(None, _score, body)

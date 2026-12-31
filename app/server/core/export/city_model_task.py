@@ -97,6 +97,7 @@ import zipfile
 
 import numpy as np
 from numpy2stl import write3MF
+from numpy2stl.io import write_parts_file
 
 from app.defaults import REGION_DEFAULTS
 from app.server.core.city.city_data import (
@@ -133,7 +134,9 @@ from city2stl.landmarks import (
     reference_landmarks,
 )
 from city2stl.panorama_heights import heights_mode as panorama_mode
+from geo2stl.cache import read_json_cache
 from geo2stl.geo import GeoGrid
+from geo2stl.trails import TRAILS_CACHE_NAMESPACE, OsmTrailsLayer, trails_cache_key
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +180,9 @@ def osm_bbox_for_cut(p: ExportContext, names: list[str], tol: float, min_area: f
     no cache entry can serve - the whole region's (features are clipped to the terrain)."""
     if p.cut is None or not p.region_bbox:
         return p.bbox
-    from app.server.core.city.city_data import lookup_city_layers
+    from app.server.core.city.city_data import (
+        lookup_city_layers,  # lazy: patched test_city_data_cache.py
+    )
     b = p.bbox
     try:
         got, status = lookup_city_layers(b["north"], b["south"], b["east"], b["west"],
@@ -192,8 +197,6 @@ def osm_bbox_for_cut(p: ExportContext, names: list[str], tol: float, min_area: f
 def _trails(bbox: dict, cached_only: bool = False) -> dict | None:
     """Ski + hiking trails for the bbox as one FeatureCollection (OSM, cached 7 days
     by ``geo2stl.trails``). ``cached_only``: None instead of a fetch on a miss."""
-    from geo2stl.cache import read_json_cache
-    from geo2stl.trails import TRAILS_CACHE_NAMESPACE, OsmTrailsLayer, trails_cache_key
 
     box = (bbox["north"], bbox["south"], bbox["east"], bbox["west"])
     if cached_only:
@@ -270,7 +273,6 @@ def wants_ski_trails(data: dict, bbox: dict, dem_values) -> bool:
 
 def _write_viewer_file(model, task: ExportTask) -> None:
     """The model's parts for the Extrude viewer, recorded on the task so the sweep deletes it."""
-    from numpy2stl.io import write_parts_file
     fd, viewer_path = tempfile.mkstemp(suffix=".parts")
     os.close(fd)
     task.viewer_path = viewer_path

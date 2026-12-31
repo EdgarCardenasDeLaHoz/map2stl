@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
+from geo2stl import cache as _gc
 from geo2stl import net
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,6 @@ _LOCK = threading.Lock()
 
 
 def _cache_dir() -> Path:
-    from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
     return Path(_gc.CACHE_ROOT) / "natural_earth"
 
 
@@ -142,7 +142,7 @@ def _burn_lines(mappings: list, shape: tuple[int, int], bounds) -> np.ndarray:
         from affine import Affine
         from rasterio.features import rasterize
     except ImportError:
-        from numpy2stl.raster import burn_polygons
+        from numpy2stl.raster import burn_polygons  # lazy: optional numpy2stl
         return burn_polygons(mappings, (h, w), bounds=(west, south, east, north),
                              values=1.0, mode="max", dtype=np.uint8)
     aff = Affine((east - west) / w, 0.0, west, 0.0, -(north - south) / h, north)

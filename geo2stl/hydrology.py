@@ -24,8 +24,10 @@ from pathlib import Path
 import numpy as np
 from numpy2stl.raster import burn_polygons
 
+from geo2stl import cache as _gc
 from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
+from geo2stl.perf import perf_step
 
 logger = logging.getLogger(__name__)
 
@@ -379,7 +381,6 @@ def _regions_for_bbox(west: float, south: float, east: float, north: float) -> l
 
 def _cache_dir() -> Path:
     """Return (and create) the local HydroRIVERS cache directory."""
-    from geo2stl import cache as _gc  # read at call time: MAP2STL_CACHE / tests move the root
     d = Path(_gc.CACHE_ROOT) / "hydrorivers"
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -711,7 +712,6 @@ def fetch_hydrorivers(
         combined = hit
         logger.info("HydroRIVERS: %d features from memory", len(combined))
     else:
-        from geo2stl.perf import perf_step
         with perf_step("hydrorivers_read", key=list(memo_key)):
             combined = _read_region_parquets(regions, west, south, east, north, tier, _time)
         if combined is None:
@@ -736,7 +736,9 @@ def fetch_hydrorivers(
                 len(combined), effective_min_order)
 
     if min_depth_m > 0:
-        from geo2stl.water_layers import drop_shallow_reaches
+        from geo2stl.water_layers import (  # lazy: cycle geo2stl.hydrology|geo2stl.water_layers
+            drop_shallow_reaches,
+        )
         n_before = len(combined)
         combined = drop_shallow_reaches(combined, min_depth_m, depth_scale)
         logger.info("HydroRIVERS: %d of %d reaches at least %.2f m deep",
@@ -845,7 +847,7 @@ def _burn_orders(shapes, order_arr, wide, dim: int, bounds) -> np.ndarray:
     shapes, order_arr, wide = shapes[idx], order_arr[idx], wide[idx]
     try:
         from affine import Affine
-        from numpy2stl.raster.burn import as_geojson_pairs
+        from numpy2stl.raster.burn import as_geojson_pairs  # lazy: optional numpy2stl
         from rasterio.features import rasterize
     except ImportError:
         return burn_polygons(list(shapes), (dim, dim), bounds=bounds,
@@ -995,13 +997,15 @@ def water_surface_mask(north, south, east, west, shape,
     """
     import cv2 as _cv2
 
-    from geo2stl.water_layers import ocean_mask
+    from geo2stl.water_layers import (  # lazy: cycle geo2stl.hydrology|geo2stl.water_layers
+        ocean_mask,
+    )
 
     h, w = int(shape[0]), int(shape[1])
     masks = []
     try:
-        from geo2stl.geo import bbox_size_m
-        from geo2stl.sat2stl import fetch_water_mask
+        from geo2stl.geo import bbox_size_m  # lazy: optional geo2stl
+        from geo2stl.sat2stl import fetch_water_mask  # lazy: optional geo2stl
 
         wm, ht = bbox_size_m({"north": north, "south": south, "east": east, "west": west})
         if fetch_dim:
@@ -1016,7 +1020,7 @@ def water_surface_mask(north, south, east, west, shape,
     except Exception as exc:   # Earth Engine missing / not authenticated / offline
         logger.warning("water_surface_mask: ESA water unavailable (%s)", exc)
     try:
-        from geo2stl.tiles import stitch_tiles_no_rasterio
+        from geo2stl.tiles import stitch_tiles_no_rasterio  # lazy: optional geo2stl
 
         elev = stitch_tiles_no_rasterio((north, south, east, west))
         if elev is not None and np.size(elev):

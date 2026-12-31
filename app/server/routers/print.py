@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
+from numpy2stl.io import read_parts_file, write3MF
 from pydantic import BaseModel
 
 from app.server.core.export import export_tasks, slicer
@@ -83,7 +84,6 @@ def resolve_mesh(task, piece: str):
     (reads the parts file): call it off the event loop.
     """
     import trimesh
-    from numpy2stl.io import read_parts_file
 
     def _read(path) -> dict:
         return read_parts_file(path) if path and os.path.exists(path) else {}
@@ -185,7 +185,6 @@ async def print_gcode(job_id: str, download: int = 0):
 
 
 def _write_cura_file(mesh, task, piece: str) -> str:
-    from numpy2stl.io import write3MF
     CURA_EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     path = CURA_EXPORT_DIR / f"{_task_name(task)}_{_safe(piece)}.3mf"
     write3MF(str(path), {_safe(piece): (mesh.vertices, mesh.faces)})

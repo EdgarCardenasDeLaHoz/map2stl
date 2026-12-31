@@ -34,7 +34,9 @@ from pathlib import Path
 import numpy as np
 
 from app.server.core.jobs import Job, JobRegistry
+from app.server.core.registration.mesh_import import parse_city_name_from_path
 from city2stl.registration.align_paths import data_dir
+from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +91,6 @@ def pack_for_library_path(rel_path: str) -> str | None:
     miniature pack and vice versa (Paris and Philadelphia have both).  Returns None when
     no pack matches; the panel then asks the user to choose.
     """
-    from app.server.core.registration.mesh_import import parse_city_name_from_path
     folder = Path(rel_path).parts[0] if Path(rel_path).parts else rel_path
     parsed = _norm(parse_city_name_from_path(rel_path))
     if not parsed:
@@ -144,7 +145,6 @@ def placement_geometry(matrix, meta: dict, plate_shape: tuple[int, int],
     width_m = (x1 - x0) * scale * cell
     height_m = (y1 - y0) * scale * cell
     clat, clon = float(lat[4]), float(lon[4])
-    from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
     dlat = 0.5 * height_m / M_PER_DEG_LAT
     dlon = 0.5 * width_m / m_per_deg_lon(clat)
     return {
@@ -186,7 +186,7 @@ def run_plate_registration(slug: str, *, place: bool = True, fix: bool = True,
     ``progress(stage, pct, message)`` is called between steps.  Read-only on disk except
     for the placement's own Overpass / DEM caches.
     """
-    from city2stl.registration import consensus, street_place
+    from city2stl.registration import consensus, street_place  # lazy: startup city2stl.registration
 
     def say(stage, pct, msg):
         if progress is not None:

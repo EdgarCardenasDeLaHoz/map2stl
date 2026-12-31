@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.server.core.responses import error_response
 from app.server.schemas import BoundingBox
+from city2stl.height import HeightResult, merge_height_rasters
 from geo2stl.projections import project_grid as _project_grid
 
 logger = logging.getLogger(__name__)
@@ -89,7 +90,6 @@ async def height_fetch(req: HeightFetchRequest):
     """Fetch and merge building heights from multiple providers."""
     import numpy as np
 
-    from city2stl.height import HeightResult, merge_height_rasters
 
     bbox = (req.north, req.south, req.east, req.west)
     dim = (req.height, req.width)

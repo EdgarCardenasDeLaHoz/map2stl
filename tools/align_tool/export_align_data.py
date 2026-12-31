@@ -102,7 +102,7 @@ def plate_relief(rep):
     low-rise is called ground; clipping the tail first takes Miami from 74% of the best any
     threshold could do to 99%, and moves the cities that have no tail by at most two percent.
     """
-    from numpy2stl.raster.segment import (
+    from numpy2stl.raster.segment import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
         adaptive_residual_threshold,
         terrain_residual,
     )
@@ -392,7 +392,9 @@ def semantic_exclusion(bbox_nsew, matrix, shape_hw):
     """
     import cv2
 
-    from city2stl.osm_raster import get_osm_semantic_masks
+    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        get_osm_semantic_masks,
+    )
 
     sem = get_osm_semantic_masks(bbox_nsew, resolution=RESOLUTION)
     src = (np.asarray(sem["vegetation"], dtype=bool)
@@ -421,7 +423,9 @@ def fetch_sat(bbox_nsew, shape_hw: tuple[int, int]) -> np.ndarray:
     """
     import cv2
 
-    from geo2stl.sat2stl import fetch_satellite_tiles
+    from geo2stl.sat2stl import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        fetch_satellite_tiles,
+    )
 
     north, south, east, west = (float(v) for v in bbox_nsew)
     b64 = fetch_satellite_tiles(north, south, east, west, dim=max(shape_hw))
@@ -437,8 +441,12 @@ def fetch_sat(bbox_nsew, shape_hw: tuple[int, int]) -> np.ndarray:
 def main(only: list[str] | None = None):
     import locate
 
-    from city2stl.osm_raster import get_osm_semantic_masks
-    from city2stl.registration import register_city_stl
+    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        get_osm_semantic_masks,
+    )
+    from city2stl.registration import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        register_city_stl,
+    )
 
     # register_city_stl fetches its buildings through osmnx, whose default
     # Overpass host is unreachable from this machine often enough to lose a

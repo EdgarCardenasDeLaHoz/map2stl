@@ -75,7 +75,14 @@ from geo2stl.dem_sources import (  # noqa: F401 (re-exports)
 from geo2stl.geo import bbox_size_m
 from geo2stl.opentopo import OPENTOPO_DATASETS, fetch_opentopo_dem  # noqa: F401 (re-export)
 from geo2stl.processing import apply_layer_processing, blend_layers, upsample_dem  # noqa: F401
-from geo2stl.projections import project_coordinates
+from geo2stl.projections import (
+    fit_grid,
+    project_coordinates,
+    projected_shape,
+    shared_covers,
+    shared_source_dim,
+    shared_source_shape,
+)
 from geo2stl.sat2stl import fetch_bbox_image
 from geo2stl.sat2stl import get_aquatic_regions as _get_aquatic_regions
 from geo2stl.tiles import stitch_tiles_no_rasterio
@@ -157,7 +164,7 @@ def fetch_layer_data(
 
 
 def _copernicus_fallback_label() -> str:
-    from geo2stl.tiles import get_tile_files
+    from geo2stl.tiles import get_tile_files  # lazy: patched geo2stl.tiles.get_tile_files
     return "the local tile store (GEBCO)" if get_tile_files() else "OpenTopography SRTM15+"
 
 
@@ -182,7 +189,7 @@ def _fetch_copernicus_aws(north, south, east, west, dim, *, api_key=None, notes=
     try:
         return copernicus_aws.fetch_copernicus_aws(north, south, east, west, dim)
     except copernicus_aws.TooManyTiles as exc:
-        from geo2stl.tiles import get_tile_files
+        from geo2stl.tiles import get_tile_files  # lazy: optional geo2stl
         logger.info("COP_AWS refused the box (%s); using a coarser source", exc)
         if notes is not None:
             notes.append(f"Copernicus DEM: box needs {exc.n_tiles:,} tiles "
@@ -224,8 +231,11 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
     on every projection switch. Concurrent callers for one key wait for one read.
     Use only for :func:`is_shared_base_source` sources.
     """
-    from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
-    from geo2stl.projections import fit_grid, shared_source_dim, shared_source_shape
+    from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_array_cache
+        make_cache_key,
+        read_array_cache,
+        write_array_cache,
+    )
 
     bbox = (north, south, east, west)
     sdim = shared_source_dim(dim, bbox, maintain_dimensions)
@@ -253,7 +263,7 @@ def shared_base_grid(source: str, north: float, south: float, east: float, west:
             if cached is not None and cached[0].get("dem") is not None:
                 grid = np.asarray(cached[0]["dem"], dtype=np.float32)
             else:
-                from geo2stl.perf import perf_step
+                from geo2stl.perf import perf_step  # lazy: optional geo2stl
                 with perf_step("shared_base", key=key, src=source, shape=list(shape)):
                     raw = fetch_layer_data(source, north, south, east, west, sdim, options)
                     # float32, as the disk cache stores it: the river carve hashes
@@ -353,7 +363,7 @@ def water_fraction_for_dem(
         logger.warning("water_fraction_for_dem: %s water unavailable (%s)", dataset, exc)
 
     if elevation is not None and np.size(elevation):
-        from geo2stl.water_layers import ocean_mask
+        from geo2stl.water_layers import ocean_mask  # lazy: cycle geo2stl.dem|geo2stl.water_layers
 
         z = np.asarray(elevation, dtype=np.float64)
         if z.shape != (h, w):
@@ -541,7 +551,6 @@ def fetch_dem(
     sat_scale = None
     shared_shape = None
     if shared_dim is not None and not maintain_dimensions:
-        from geo2stl.projections import shared_source_shape
         shared_shape = shared_source_shape(int(shared_dim), bbox_t)
         w_m, h_m = bbox_size_m({"north": north, "south": south, "east": east, "west": west})
         sat_scale = max(10, int(math.ceil(max(w_m, h_m, 1.0) / max(shared_shape))))
@@ -557,7 +566,6 @@ def fetch_dem(
 
     if (source in OPENTOPO_DATASETS or source == copernicus_aws.SOURCE_ID) \
             and shared_shape is not None:
-        from geo2stl.projections import fit_grid, projected_shape, shared_covers
         shape = projected_shape(bbox_t, 'none', dim)
         if shared_covers(shared_shape, shape):
             base = shared_base_grid(source, north, south, east, west, int(shared_dim))

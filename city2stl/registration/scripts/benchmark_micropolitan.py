@@ -20,6 +20,8 @@ import sys
 import time
 from pathlib import Path
 
+from city2stl.registration import register_city_stl
+
 _ROOT = Path("c:/Users/eac84/OneDrive/Documents/Projects/3D Maps/Cities/micropolitan/_extracted")
 
 # region name (for OSM geocode) + approximate tallest-building height (m), the scale
@@ -51,7 +53,6 @@ def _find_stl(folder: str, size: str) -> Path | None:
 
 
 def _run_one(region, stl, tallest_m, method, resolution):
-    from city2stl.registration import register_city_stl
     t0 = time.time()
     rep = register_city_stl(stl_file=str(stl), city_name=region, resolution=resolution,
                             tallest_m=tallest_m, simplify_mode="prism",
@@ -81,7 +82,6 @@ def main(argv=None):
         return 0
 
     if args.reports:
-        from city2stl.registration import register_city_stl
         out_root = Path(args.reports)
         print(f"{'city':<12}{'scale':>8}{'rot':>8}{'IoU':>8}{'r':>7}{'sec':>7}  report")
         for name, (region, folder, tall) in cities.items():

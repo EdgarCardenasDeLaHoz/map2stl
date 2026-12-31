@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING, Union
 
 import numpy as np
 
+from city2stl.height.infill import infill_idw, infill_nearest
+from city2stl.height.stl_import import stl_to_heightmap
+
 if TYPE_CHECKING:
     from ..terrain_session import TerrainSession
 
@@ -51,7 +54,6 @@ class _StlMixin:
             ``self.stl_heightmap`` : (H, W) float32 — height values in mesh units.
             ``self.stl_mask``      : (H, W) bool    — True where surface found.
         """
-        from city2stl.height.stl_import import stl_to_heightmap
 
         target_bbox = bbox or self.bbox
         if not target_bbox:
@@ -124,7 +126,6 @@ class _StlMixin:
         if getattr(self, "stl_heightmap", None) is None:
             raise RuntimeError("Call load_stl() first.")
 
-        from city2stl.height.infill import infill_idw, infill_nearest
 
         hm = self.stl_heightmap
         mask = getattr(self, "stl_mask", None)

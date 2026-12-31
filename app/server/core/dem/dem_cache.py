@@ -42,6 +42,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.defaults import REGION_DEFAULTS, region_defaults
+from app.server.core.storage.cache import make_cache_key
+from geo2stl.projections import source_dim
+
 logger = logging.getLogger(__name__)
 
 # Bump when the *meaning* of a cached entry changes, so stale entries written
@@ -57,7 +61,6 @@ DEM_CACHE_SCHEMA_VERSION = 5
 # (routers/terrain.py) and the reader (core/export/export_params.py) resolve missing
 # fields through here, so "absent" means the same thing on both sides.
 def _dem_setting_defaults() -> dict[str, Any]:
-    from app.defaults import REGION_DEFAULTS
 
     dem, proj = REGION_DEFAULTS["dem"], REGION_DEFAULTS["projection"]
     return {
@@ -102,7 +105,6 @@ _COERCE = {
 def default_source() -> str:
     """The DEM source an absent ``dem_source`` means: what ``/api/settings/default`` gives a
     new region (``defaults.region_defaults``)."""
-    from app.defaults import region_defaults
     return region_defaults()["dem"]["dem_source"]
 
 
@@ -138,8 +140,6 @@ def dem_cache_key(north: float, south: float, east: float, west: float,
     passed through :func:`normalize_dem_settings` first. ``settings["projection"]``
     (default ``"none"``) is read only to work out the sampling size ``sd``.
     """
-    from app.server.core.storage.cache import make_cache_key
-    from geo2stl.projections import source_dim
 
     norm = normalize_dem_settings(settings)
     projection = str((settings or {}).get("projection") or "none")

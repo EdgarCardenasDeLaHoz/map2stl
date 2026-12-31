@@ -182,7 +182,7 @@ def _evaluate_city(
         per_bldg_rows: list[dict] = []
 
         if n_tagged >= 5:
-            from city2stl.roof_classifier import classify_roof_shapes
+            from city2stl.roof_classifier import classify_roof_shapes  # lazy: optional city2stl
 
             # Remove GT tags so classifier must predict them
             stripped_features = _strip_roof_shapes(features_orig)
@@ -288,7 +288,7 @@ def _evaluate_city(
             satellite_rgb_cov = None
 
         if satellite_rgb_cov is not None:
-            from city2stl.roof_classifier import classify_roof_shapes
+            from city2stl.roof_classifier import classify_roof_shapes  # lazy: optional city2stl
 
             height_raster = None
             try:
@@ -375,7 +375,9 @@ def eval_roof_classifier(
         output_dir = REPO_ROOT / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    from app.session.terrain_session import TerrainSession
+    from app.session.terrain_session import (  # lazy: startup app.session.terrain_session
+        TerrainSession,
+    )
 
     session = TerrainSession(port=port)
     if start_server:

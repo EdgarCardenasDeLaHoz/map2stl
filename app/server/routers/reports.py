@@ -79,7 +79,7 @@ def _default_registration_roots() -> dict[str, Path]:
                 path = Path(raw.strip())
                 out[key.strip()] = path if path.is_absolute() else _WORKSPACE / path
         return out
-    from app.server.core.storage.cache import CACHE_ROOT
+    from app.server.core.storage.cache import CACHE_ROOT  # lazy: patched conftest.py
     return {
         "registration": _WORKSPACE / "_reports",               # numpy2stl REPORTS_ROOT
         "registration_regen": _WORKSPACE / "_reports_regen",

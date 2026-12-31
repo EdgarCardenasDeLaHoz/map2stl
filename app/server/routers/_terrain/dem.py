@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from app.server.config import (
     TEST_MODE,
 )
-from app.server.core.dem.dem_cache import dem_cache_key
+from app.server.core.dem.dem_cache import default_source, dem_cache_key
 from app.server.core.dem.dem_store import dem_store
 from app.server.core.responses import error_response
 from app.server.core.storage.cache import read_array_cache, write_array_cache
@@ -37,15 +37,20 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from geo2stl import net
 from geo2stl.dem import (
+    DEM_SOURCE_INFO,
     dem_sampling,
+    regional_dem_source,
 )
+from geo2stl.dem import DEM_SOURCE_INFO as _VALID_DEM_SOURCES  # same set as the session's
 from geo2stl.dem import (
     fetch_dem as _fetch_dem,
 )
 from geo2stl.dem import (
     make_dem_payload as _make_dem_payload,
 )
+from geo2stl.opentopo import OPENTOPO_DATASETS
 from geo2stl.projections import (
     fit_grid as _fit_grid,
 )
@@ -116,8 +121,6 @@ async def get_terrain_dem(
     projection = params.get("projection", "none")
     maintain_dimensions = _parse_bool(params, "maintain_dimensions", False)
     clip_valid_region = _parse_bool(params, "clip_valid_region", True)
-    from app.server.core.dem.dem_cache import default_source
-    from geo2stl.dem import DEM_SOURCE_INFO as _VALID_DEM_SOURCES  # same set as the session's
     dem_source = params.get("dem_source") or default_source()
     if dem_source not in _VALID_DEM_SOURCES:
         return error_response(
@@ -260,7 +263,11 @@ async def get_terrain_dem(
         # Flag DEMs that came back with no real relief (source had no coverage
         # for this bbox) so the client can warn instead of showing a flat map.
         # A box over the dataset's area cap was fetched from a coarser one: say so.
-        from geo2stl.opentopo import OPENTOPO_DATASETS, bbox_area_km2, dataset_for_area
+        from geo2stl.opentopo import (  # lazy: optional geo2stl.opentopo
+            OPENTOPO_DATASETS,
+            bbox_area_km2,
+            dataset_for_area,
+        )
         used = dataset_for_area(dem_source, north, south, east, west)
         if used != dem_source:
             asked, got = OPENTOPO_DATASETS[dem_source], OPENTOPO_DATASETS[used]
@@ -268,7 +275,7 @@ async def get_terrain_dem(
                 f"{asked['label']} covers at most {asked['max_area_km2']:,} km²; this "
                 f"{bbox_area_km2(north, south, east, west):,.0f} km² area uses {got['label']}.")
         if dem_source == "COP_AWS":
-            from geo2stl.dem import copernicus_fallback_note
+            from geo2stl.dem import copernicus_fallback_note  # lazy: optional geo2stl.dem
             _cop_note = copernicus_fallback_note(north, south, east, west)
             if _cop_note and _cop_note not in _water_notes:
                 _water_notes.append(_cop_note)    # a noted DEM is not cached
@@ -359,8 +366,6 @@ def _opentopo_budget_note(dem_source: str) -> str | None:
     The budget is warn-only (geo2stl/net.py): the request is still sent, but OpenTopography
     answers 401 once its 50-calls-a-day limit is used up, so the user is told why.
     """
-    from geo2stl import net
-    from geo2stl.opentopo import OPENTOPO_DATASETS
     if dem_source not in OPENTOPO_DATASETS:
         return None
     entry = net.usage().get(_OPENTOPO_HOST)
@@ -374,7 +379,6 @@ def _source_resolution(dem_source: str, bbox: tuple, dims) -> dict | None:
     """:func:`geo2stl.dem.dem_sampling`, plus ``finer_source`` when a regional ground model
     covers the whole box and is not the one chosen (in Spain, the 5 m lidar ground model
     beats every global DEM). Same rule as the default source."""
-    from geo2stl.dem import DEM_SOURCE_INFO, regional_dem_source
 
     res = dem_sampling(dem_source, bbox, dims)
     if res:

@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 import numpy as np
+from numpy2stl import array_to_mesh, triangles_to_facets, writeSTL
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,6 @@ def savefile(
     Returns:
         Absolute path of the written file.
     """
-    from numpy2stl import array_to_mesh, triangles_to_facets, writeSTL
 
     im = im.copy()
     if im.min() < 0:

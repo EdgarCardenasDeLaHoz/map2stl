@@ -38,6 +38,8 @@ from geo2stl import cache as _geo_cache
 from geo2stl import net
 from geo2stl.geo import m_per_deg_lon
 
+from ._survey import as_nsew, clean_heights, lonlat_grid
+
 logger = logging.getLogger(__name__)
 
 # USGS public 3DEP EPT resource index (project boundaries -> ept.json URLs).
@@ -191,7 +193,6 @@ def ndsm_for_bbox(bbox, resolution_m: float = 1.0):
     grids square (``resolution`` x ``resolution``) and row 0 = south; this picks
     the grid size from the bbox and flips it north-up.
     """
-    from ._survey import as_nsew, clean_heights, lonlat_grid
 
     if not _deps():
         return None

@@ -28,6 +28,8 @@ import os
 import time
 from pathlib import Path
 
+from geo2stl.cache import unlock_fd
+
 logger = logging.getLogger(__name__)
 
 #: Free RAM a heavy job (region PDF, photo profiles, river carve, training) needs to start.
@@ -109,7 +111,6 @@ def release_gpu_lock() -> None:
     global gpu_lock_fd
     if gpu_lock_fd is None:
         return
-    from geo2stl.cache import unlock_fd
     unlock_fd(gpu_lock_fd)
     os.close(gpu_lock_fd)
     gpu_lock_fd = None

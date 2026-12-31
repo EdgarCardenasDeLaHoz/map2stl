@@ -11,6 +11,18 @@ from typing import TYPE_CHECKING, Union
 import numpy as np
 from PIL import Image
 
+from city2stl import roof_model as _roof_model
+from city2stl.height.predict import predict as _predict
+from city2stl.height.tiles import collect_tiles
+from city2stl.height.train import (
+    DEFAULT_CITIES,
+    TrainConfig,
+)
+from city2stl.height.train import (
+    train as _train,
+)
+from geo2stl import cache as _gc
+
 if TYPE_CHECKING:
     from ..terrain_session import TerrainSession
 
@@ -94,7 +106,6 @@ class _RoofMLMixin:
             # The trained model reads its own per-building tiles, so it does
             # not need the city-wide image the signal cascade measures. Only
             # the cascade is blocked without one.
-            from city2stl import roof_model as _roof_model
 
             if not (use_model and _roof_model.load() is not None):
                 logger.warning("⚠️  No satellite image available — call fetch_satellite() first")
@@ -117,7 +128,9 @@ class _RoofMLMixin:
         west = self.bbox["west"]
         bbox = (north, south, east, west)
 
-        from city2stl.roof_classifier import classify_roof_shapes as _classify
+        from city2stl.roof_classifier import (
+            classify_roof_shapes as _classify,  # lazy: patched test_roof_cache.py
+        )
 
         result = _classify(
             self.city_data["buildings"],
@@ -217,7 +230,6 @@ class _RoofMLMixin:
 
         Returns self for chaining.
         """
-        from city2stl.height.predict import predict as _predict
 
         if getattr(self, "satellite", None) is None:
             raise RuntimeError("Call fetch_satellite() before predict_heights().")
@@ -299,14 +311,6 @@ class _RoofMLMixin:
         dict with ``best_val_loss``, ``epochs_trained``, ``n_train``,
         ``n_val``, ``checkpoint``.
         """
-        from city2stl.height.tiles import collect_tiles
-        from city2stl.height.train import (
-            DEFAULT_CITIES,
-            TrainConfig,
-        )
-        from city2stl.height.train import (
-            train as _train,
-        )
 
         cities = cities or ["Barcelona"]
         providers = providers or ["ndsm", "wsf3d"]
@@ -320,7 +324,6 @@ class _RoofMLMixin:
             )
 
         project_root = Path(__file__).resolve().parents[3]
-        from geo2stl import cache as _gc
         tile_dir = Path(_gc.CACHE_ROOT) / "height_tiles"
         default_output = project_root / "models" / "height_unet.pt"
         output_path = Path(output) if output else default_output

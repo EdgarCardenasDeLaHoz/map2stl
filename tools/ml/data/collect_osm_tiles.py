@@ -24,11 +24,20 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
+from numpy2stl.raster import burn_polygons
 
 from app.paths import REPO_ROOT
+from city2stl.height import HeightResult, merge_height_rasters
+from city2stl.height.providers.copernicus import CopernicusProvider
+from city2stl.height.providers.ghsl import GHSLProvider
+from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
+from city2stl.height.providers.ndsm import NDSMProvider
+from city2stl.height.providers.open_buildings import OpenBuildingsProvider
+from city2stl.height.providers.wsf3d import WSF3DProvider
 from city2stl.heights import height_from_tags
 from geo2stl.geo import M_PER_DEG_LAT
 from geo2stl.geo import m_per_deg_lon as _m_per_deg_lon
+from geo2stl.osm import configure_osmnx
 from tools.ml.config import DEFAULT_TILE_SIZE, TRAIN_CITIES  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -41,7 +50,6 @@ def _fetch_buildings_via_osmnx(
     with `height_m` filled from `height`, `building:levels`, or default 10 m."""
     import osmnx as ox
 
-    from geo2stl.osm import configure_osmnx
     configure_osmnx(ox)
     ox_bbox = (west, south, east, north)
     gdf = ox.features_from_bbox(ox_bbox, tags={"building": True})
@@ -78,7 +86,6 @@ def _rasterize_buildings(
 
     Row 0 = north; where footprints overlap the taller one wins.
     """
-    from numpy2stl.raster import burn_polygons
     from shapely.geometry import shape
 
     shapes, heights = [], []
@@ -106,7 +113,9 @@ def _fetch_satellite(
     """Fetch ESRI WMTS RGB tiles, return (3, dim, dim) float32 in [0, 1]."""
     from PIL import Image
 
-    from geo2stl.sat2stl import fetch_satellite_tiles
+    from geo2stl.sat2stl import (  # lazy: patched geo2stl.sat2stl.fetch_satellite_tiles
+        fetch_satellite_tiles,
+    )
 
     sat_b64 = fetch_satellite_tiles(north, south, east, west, dim=dim)
     img = Image.open(BytesIO(base64.b64decode(sat_b64))).convert("RGB")
@@ -137,13 +146,6 @@ def _fetch_provider_label(
                decide whether the tile is worth saving.
     """
     # Lazy imports â€” keeps this module importable on minimal environments
-    from city2stl.height import HeightResult, merge_height_rasters
-    from city2stl.height.providers.copernicus import CopernicusProvider
-    from city2stl.height.providers.ghsl import GHSLProvider
-    from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
-    from city2stl.height.providers.ndsm import NDSMProvider
-    from city2stl.height.providers.open_buildings import OpenBuildingsProvider
-    from city2stl.height.providers.wsf3d import WSF3DProvider
 
     all_providers = {
         "lidar_3dep":     LiDAR3DEPProvider(),

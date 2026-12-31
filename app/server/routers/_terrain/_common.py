@@ -5,6 +5,7 @@ import logging
 import numpy as np
 from fastapi import APIRouter
 
+from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 from geo2stl.projections import (
     source_dim as _source_dim,
 )
@@ -30,7 +31,6 @@ def _layer_source_dim(dim: int, bbox: tuple[float, float, float, float],
     instead of downloading from Earth Engine again (7-12 s on a large box). A
     projection the shared grid cannot cover keeps its own ``source_dim``.
     """
-    from geo2stl.projections import shared_covers, shared_source_dim, shared_source_shape
 
     own = _source_dim(dim, bbox, projection, maintain_dimensions)
     if maintain_dimensions:

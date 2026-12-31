@@ -13,12 +13,23 @@ import numpy as np
 from numpy2stl.raster import burn_polygons
 from pydantic import BaseModel, Field
 
-from app.server.config import MAX_DIM
+from app.server.config import COARSE_MIN_BUILDING_AREA_M2, MAX_DIM
 from app.server.core.city.city_data import read_city_layers_any_tolerance
 from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import model_to_dict
+from app.server.schemas import MergeLayerSpec
+from city2stl.fetch import fetch_osm_lakes
 from city2stl.panorama_heights import signature as panorama_signature
+from geo2stl.dem import register_layer_source
 from geo2stl.geo import m_per_deg_lon
+from geo2stl.perf import perf_step
+from geo2stl.water_layers import (
+    RIVER_FETCH,
+    ocean_mask,
+    pool_deepest,
+    register_water_layer_sources,
+    resize_relative,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +41,6 @@ def register_water_sources() -> None:
     needs the OSM fetch in city2stl, which geo2stl must not import, so the
     server supplies it (``city2stl.fetch.fetch_osm_lakes``, disk-cached).
     """
-    from city2stl.fetch import fetch_osm_lakes
-    from geo2stl.water_layers import register_water_layer_sources
     register_water_layer_sources(fetch_lakes=fetch_osm_lakes)
 
 
@@ -200,7 +209,6 @@ def _rasterize_city(req: CompositeCityRasterRequest) -> dict:
 
     # min_area must match what /api/cities used for this tier, or the cache
     # key (which is hashed from bbox + tol + min_area) will miss entirely.
-    from app.server.config import COARSE_MIN_BUILDING_AREA_M2
     min_area = COARSE_MIN_BUILDING_AREA_M2 if req.detail == "coarse" else 5.0
     osm_data, _osm_key = read_city_layers_any_tolerance(
         N, S, E, W, min_area=min_area, panorama_heights=req.panorama_heights)
@@ -303,7 +311,6 @@ def register_city_layer_sources() -> None:
     pushes them into the registry instead.  Called at import, and safe to call
     again because registering a name replaces it.
     """
-    from geo2stl.dem import register_layer_source
     for channel in _CITY_CHANNELS:
         register_layer_source(f"osm_{channel}",
                               _make_city_layer_source(channel))
@@ -337,7 +344,6 @@ def _composite_cache_key(north: float, south: float, east: float, west: float,
     each layer before blending, so two projections of the same layer stack
     are different grids.
     """
-    from app.server.core.storage.cache import make_cache_key
     # Render each spec to a JSON-serializable form for stable hashing
     spec_dicts = [model_to_dict(spec) for spec in layers]
     return make_cache_key("composite", north, south, east, west,
@@ -451,7 +457,6 @@ def compute_composite_dem(bbox: dict, dim: int, layers: list,
     (cells the ``lakes`` layer carves, or the ``water_esa`` mask covers) on the
     composite grid, so the 3D viewer colours lakes like the Edit map (cached too).
     """
-    from app.server.schemas import MergeLayerSpec
 
     def _result(composite, carve):
         if split_carve:
@@ -473,7 +478,6 @@ def compute_composite_dem(bbox: dict, dim: int, layers: list,
     cache_key = _composite_cache_key(north, south, east, west, dim, specs,
                                      projection, clip_valid,
                                      maintain_dimensions)
-    from geo2stl.perf import perf_step
     with _single_flight(cache_key), perf_step("composite", key=cache_key,
                                               sources=[s.source for s in specs], dim=dim):
         return _composite_for_key(cache_key, specs, north, south, east, west, dim,
@@ -486,9 +490,12 @@ def _composite_for_key(cache_key, specs, north, south, east, west, dim, projecti
     """compute_composite_dem's body, run under its single-flight lock."""
     import cv2 as _cv2
 
-    from app.server.config import TEST_MODE
-    from app.server.core.storage.cache import read_array_cache, write_array_cache
-    from geo2stl.dem import (
+    from app.server.config import TEST_MODE  # lazy: patched test_shared_grid_carve.py
+    from app.server.core.storage.cache import (  # lazy: patched test_registration_street_place.py
+        read_array_cache,
+        write_array_cache,
+    )
+    from geo2stl.dem import (  # lazy: patched test_copernicus_aws.py
         apply_layer_processing,
         blend_layers,
         fetch_layer_data,
@@ -497,7 +504,7 @@ def _composite_for_key(cache_key, specs, north, south, east, west, dim, projecti
         is_terrain_relative_source,
         shared_base_grid,
     )
-    from geo2stl.projections import (
+    from geo2stl.projections import (  # lazy: patched test_cities.py
         fit_grid,
         project_grid,
         projected_shape,
@@ -507,7 +514,6 @@ def _composite_for_key(cache_key, specs, north, south, east, west, dim, projecti
         source_dim,
         source_shape,
     )
-    from geo2stl.water_layers import RIVER_FETCH, pool_deepest, resize_relative
 
     # dim is the longest side after projection (user decision 2026-10-13): every
     # layer is sampled at the plate-carree size that projects to it and
@@ -642,7 +648,6 @@ def _composite_for_key(cache_key, specs, north, south, east, west, dim, projecti
         # Rivers and lakes cut land only: carve that reaches the open sea (river
         # mouths, coast-hugging reaches) dents the sea floor along the shore and
         # leaves a ring around the coast once subtracted.
-        from geo2stl.water_layers import ocean_mask
         sea = ocean_mask(terrain)
         if sea.any():
             carve = np.where(sea, 0.0, carve)

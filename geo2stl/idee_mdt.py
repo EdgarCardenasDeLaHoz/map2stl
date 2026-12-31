@@ -35,6 +35,8 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
+from geo2stl.perf import perf_step
+from geo2stl.raster import _fit_shape, read_geotiff
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +89,7 @@ def covers_whole_box(north: float, south: float, east: float, west: float) -> bo
     if not covers(north, south, east, west):
         return False
     try:
-        from geo2stl.borders import land_share_by_country
+        from geo2stl.borders import land_share_by_country  # lazy: optional geo2stl
         shares = land_share_by_country(north, south, east, west)
     except Exception as exc:  # noqa: BLE001 - no borders file: be conservative
         logger.warning("IDEE MDT coverage check skipped (%s); not the default here", exc)
@@ -148,12 +150,10 @@ def _raw(cov: str, north: float, south: float, east: float, west: float) -> np.n
     CACHE_PATH.mkdir(parents=True, exist_ok=True)
     tif = CACHE_PATH / f"{_key(cov, north, south, east, west)}.tif"
     if not tif.exists():
-        from geo2stl.perf import perf_step
         logger.info("Fetching IDEE MDT %s bbox=(%s,%s,%s,%s)", cov, north, south, east, west)
         with perf_step("idee_mdt_download", coverage=cov, bbox=[north, south, east, west]):
             blob = _request(cov, north, south, east, west)
         _geo_cache.atomic_write(tif, lambda f: f.write(blob))
-    from geo2stl.raster import read_geotiff
     try:
         q = read_geotiff(tif, dtype=np.float32)[0]
     except Exception as exc:  # noqa: BLE001 - a corrupt cached file must not be trusted again
@@ -213,7 +213,6 @@ def fetch_idee_mdt(north: float, south: float, east: float, west: float, dim: in
     """Ground elevation (metres, float64) over the box, longer side *dim* px, bilinear."""
     from scipy.ndimage import zoom
 
-    from geo2stl.raster import _fit_shape
 
     grid = native_grid(north, south, east, west)
     rows, cols = _fit_shape(grid.shape[0], grid.shape[1], dim)

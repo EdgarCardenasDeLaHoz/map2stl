@@ -205,7 +205,9 @@ _mesh_cache: dict[tuple[str, int], np.ndarray] = {}
 def _heightmap(stl_path, resolution: int) -> np.ndarray:
     key = (str(stl_path), resolution)
     if key not in _mesh_cache:
-        from numpy2stl.stl2numpy.heightmap import mesh_to_heightmap
+        from numpy2stl.stl2numpy.heightmap import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+            mesh_to_heightmap,
+        )
         hm = mesh_to_heightmap(str(stl_path), resolution=resolution, isotropic=True,
                                row0="south")
         _mesh_cache[key] = np.asarray(hm["heightmap"], dtype=np.float64)
@@ -328,7 +330,7 @@ def dem_window(bbox, grid: int) -> np.ndarray | None:
     try:
         import cv2
 
-        from geo2stl.dem import fetch_h5_dem
+        from geo2stl.dem import fetch_h5_dem  # lazy: optional geo2stl
         h5 = H5_ROOT / "strm_data.h5"
         if not h5.exists():
             return None
@@ -385,7 +387,9 @@ def solve_center(
     real figure anywhere from 1651 m to 2269 m, so it is searched over together
     with the position.
     """
-    from city2stl.osm_raster import tight_bbox_from_extent
+    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        tight_bbox_from_extent,
+    )
 
     if seed is None:
         seed = seed_center(region)
@@ -544,7 +548,10 @@ def seed_center(region: str) -> tuple[float, float]:
     `get_city_center_point` geocodes "Downtown {region}" and falls back to the bounding
     box midpoint itself, so this is strictly better informed than what it replaces.
     """
-    from city2stl.osm_raster import get_city_bbox, get_city_center_point
+    from city2stl.osm_raster import (  # lazy: unknown unimportable standalone: ModuleNotFoundError: No module named 'paths'
+        get_city_bbox,
+        get_city_center_point,
+    )
     point = get_city_center_point(region)
     if point is not None:
         return (float(point[0]), float(point[1]))

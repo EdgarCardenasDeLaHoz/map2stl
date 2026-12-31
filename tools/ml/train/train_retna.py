@@ -363,7 +363,7 @@ def main():
     print(f"Best   : val_loss={best_loss:.4f} at epoch {best_epoch}")
 
     try:
-        from tools.ml.eval.scoreboard import record_run
+        from tools.ml.eval.scoreboard import record_run  # lazy: optional tools
         best_metrics = next(h for h in history if h["epoch"] == best_epoch)
         record_run(
             model_path=str(out_path),

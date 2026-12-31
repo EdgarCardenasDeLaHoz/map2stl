@@ -48,9 +48,13 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
+from numpy2stl.raster import burn_polygons
 
+from geo2stl import cache as _gc
 from geo2stl import net
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_SPHERE, m_per_deg_lon
+from geo2stl.perf import perf_step
+from geo2stl.polygon_fill import burn_polygons_max, burn_segment_buffers_max
 
 logger = logging.getLogger(__name__)
 
@@ -532,7 +536,6 @@ def _carve_chunk(lines, ok, radius, snap_r, reach_order, vals, orders, ctx=None)
     """
     import shapely
 
-    from geo2stl.polygon_fill import burn_polygons_max, burn_segment_buffers_max
     dem, width_m, height_m, h, w, px_m = ctx
     lines = np.asarray(lines, dtype=object)
     if len(lines) and isinstance(lines[0], (bytes, bytearray)):
@@ -610,7 +613,6 @@ def _carve_warm() -> None:
     import shapely  # noqa: F401
     import skimage.graph  # noqa: F401
 
-    import geo2stl.polygon_fill  # noqa: F401
 
 
 def start_carve_pool():
@@ -737,7 +739,6 @@ def natural_earth_river_features(north: float, south: float, east: float, west: 
 
     gdf = _NE_MEMO.get(scale_m)
     if gdf is None:
-        from geo2stl import cache as _gc
         name = f"ne_{scale_m}m_rivers_lake_centerlines.zip"
         path = Path(_gc.CACHE_ROOT) / "natural_earth" / name
         if not path.exists():
@@ -769,7 +770,11 @@ def river_carve_layers(name, fetch, north, south, east, west, dim, options, base
     """
     import hashlib
 
-    from geo2stl.cache import make_cache_key, read_array_cache, write_array_cache
+    from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_array_cache
+        make_cache_key,
+        read_array_cache,
+        write_array_cache,
+    )
 
     shape = base.shape if base is not None else bbox_grid_shape(north, south, east, west, dim)
     min_order = int(options.get("min_order", 1))
@@ -809,7 +814,6 @@ def river_carve_layers(name, fetch, north, south, east, west, dim, options, base
         hit = cached(b)
         if hit is not None:
             return hit[0]["orders"], hit[0]["stack"]
-        from geo2stl.perf import perf_step
         _, width_m, height_m = _metric_frame(north, south, east, west)
         pool = start_carve_pool() if width_m * height_m / 1e6 >= CARVE_PREWARM_KM2 else None
         try:
@@ -880,7 +884,7 @@ def _river_source(name: str, fetch):
 
 
 def _fetch_hydrorivers(north, south, east, west, options):
-    from geo2stl import hydrology
+    from geo2stl import hydrology  # lazy: cycle geo2stl.water_layers|geo2stl
     floor = float(options.get("min_depth_m", 0.0))
     # The depth floor only when one is set (vector rivers), so the raster carve's
     # call stays the plain one.
@@ -945,7 +949,6 @@ def lake_depth_grid(features, north: float, south: float, east: float, west: flo
     grid, SRTM noise over the water came back as 0.1-0.5 mm of relief on the
     printed lake (F-REGION step 4). ``smooth`` <= 1 uses the raw grid.
     """
-    from numpy2stl.raster import burn_polygons
     from shapely.affinity import affine_transform
     from shapely.geometry import shape as _shape
 
@@ -1147,7 +1150,9 @@ def make_lakes_source(fetch_features, water_mask=None):
             # never finished; Lake George took 4+ min): use the open-water mask instead.
             mask_fn = water_mask
             if mask_fn is None:
-                from geo2stl.hydrology import water_surface_mask as mask_fn
+                from geo2stl.hydrology import (  # lazy: cycle geo2stl.water_layers|geo2stl.hydrology
+                    water_surface_mask as mask_fn,
+                )
             water = mask_fn(north, south, east, west, base.shape)
             if water is None:
                 logger.info("lakes layer: no open-water mask for this box; left out")
@@ -1165,7 +1170,7 @@ def make_lakes_source(fetch_features, water_mask=None):
 def register_water_layer_sources(fetch_lakes=None) -> None:
     """Register ``hydrorivers`` and ``natural_earth_rivers`` (and ``lakes`` when
     a lake fetcher is given) with :func:`geo2stl.dem.register_layer_source`."""
-    from geo2stl.dem import register_layer_source
+    from geo2stl.dem import register_layer_source  # lazy: cycle geo2stl.water_layers|geo2stl.dem
 
     register_layer_source("hydrorivers", hydrorivers_layer)
     register_layer_source("natural_earth_rivers", natural_earth_rivers_layer)

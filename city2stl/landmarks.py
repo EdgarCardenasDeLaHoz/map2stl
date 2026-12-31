@@ -73,9 +73,13 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+from numpy2stl.core.extrude import close_surface, orient_ccw, prism
+from numpy2stl.io.readers import load_trimesh
+from numpy2stl.processing.boolean import from_manifold, to_manifold
 from rasterio.transform import Affine
 from shapely.geometry import Polygon
 
+from city2stl.heights import min_height_from_tags, parse_length_m
 from geo2stl.geo import M_PER_DEG_SPHERE
 
 logger = logging.getLogger(__name__)
@@ -336,8 +340,6 @@ def load_mesh(path: str | Path):
     and duplicate faces dropped, small holes filled and normals made consistent.
     """
     import trimesh
-    from numpy2stl.io.readers import load_trimesh
-    from numpy2stl.processing.boolean import to_manifold
 
     try:
         mesh = load_trimesh(str(path))
@@ -434,7 +436,7 @@ def resolve_overrides(specs: dict | None, features: list[dict], *,
 
 
 def _resolve_ndsm(oid: str, spec: dict, feats: list[dict], fetch) -> LandmarkOverride:
-    from city2stl.height.providers import survey
+    from city2stl.height.providers import survey  # lazy: startup city2stl.height.providers.survey
 
     fetch = fetch or survey.ndsm_for_bbox
     bbox = footprint_bbox(feats, NDSM_MARGIN_M)
@@ -529,8 +531,6 @@ def mesh_solid(ov: LandmarkOverride, footprint: Polygon, terrain, z_floor: float
                ground_hi: float, z_per_m: float, osm_height_m: float | None) -> Mesh:
     """The override mesh placed on ``footprint`` (model mm), unioned with its skirt."""
     import manifold3d as mf
-    from numpy2stl.core.extrude import prism
-    from numpy2stl.processing.boolean import from_manifold, to_manifold
 
     spec = ov.spec
     v = np.asarray(ov.mesh.vertices, dtype=np.float64)
@@ -662,10 +662,11 @@ def ndsm_solid(ov: LandmarkOverride, footprint: Polygon, terrain, z_floor: float
     For a ``reference`` override the cells below the unit's open cutoff (courtyards) are
     cut out of the solid, and ``exclude`` (kept OSM buildings) is subtracted from it.
     """
-    from numpy2stl.core.extrude import close_surface, orient_ccw
     from scipy.ndimage import map_coordinates
 
-    from city2stl.city_model import triangulate_polygon
+    from city2stl.city_model import (  # lazy: cycle city2stl.landmarks|city2stl.city_model
+        triangulate_polygon,
+    )
 
     arr, t, k, off = _crop(ov, footprint.bounds, terrain)
     h, w = arr.shape
@@ -741,7 +742,6 @@ def scale_heights(props: dict, k: float) -> dict:
     ``min_height``) and a numeric ``roof:height``. ``height_source`` becomes
     ``"landmark"``.
     """
-    from city2stl.heights import min_height_from_tags, parse_length_m
 
     out = dict(props)
     out["height_m"] = (_height(props) or DEFAULT_HEIGHT_M) * k

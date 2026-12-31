@@ -27,6 +27,9 @@ import logging
 import sys
 
 import numpy as np
+from numpy2stl.registration.align import apply_transform, decompose_matrix, register
+
+from city2stl.registration import register_city_stl
 
 logging.basicConfig(level=logging.WARNING)  # quiet — we print our own table
 
@@ -48,9 +51,7 @@ def main(argv=None):
     p.add_argument("--z-axis", type=int, default=2)
     args = p.parse_args(argv)
 
-    from numpy2stl.registration.align import apply_transform, decompose_matrix, register
 
-    from city2stl.registration import register_city_stl
 
     region = args.region
     parts = region.split(",")

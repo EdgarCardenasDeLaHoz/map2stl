@@ -25,6 +25,7 @@ import math
 import pathlib
 
 import numpy as np
+from numpy2stl.raster import burn_polygons
 
 from city2stl.registration import osm_water as _ow
 from geo2stl.geo import M_PER_DEG_LAT as M_PER_DEG
@@ -56,7 +57,7 @@ def elements(selector: str, bbox, cache_dir: pathlib.Path, kind: str, nodes: boo
 
 def _nodes(selector: str, bbox):
     """Overpass nodes for one selector (trees are points)."""
-    from geo2stl.osm import overpass_query
+    from geo2stl.osm import overpass_query  # lazy: patched geo2stl.osm.overpass_query
     N, S, E, W = bbox
     query = (f"[out:json][timeout:{_ow.OVERPASS_TIMEOUT_S}];"
              f"node{selector}({S},{W},{N},{E});out;")
@@ -151,7 +152,6 @@ def points(els, radius_of):
 
 def coverage(geoms, bbox, grid, ss=SS):
     """Fraction of each cell covered, row 0 south (the plate rasters' orientation)."""
-    from numpy2stl.raster import burn_polygons
     N, S, E, W = bbox
     g = grid * ss
     arr = burn_polygons(geoms, (g, g), bounds=(W, S, E, N), values=1.0, dtype=np.uint8)

@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+from numpy2stl.raster import fill_nan
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +179,6 @@ def infill_nearest(heightmap: np.ndarray) -> np.ndarray:
         Fully filled copy (no NaN where a neighbour exists); all zeros when
         every pixel is NaN.
     """
-    from numpy2stl.raster import fill_nan
 
     result = heightmap.astype(np.float32)
     if np.isnan(result).all():

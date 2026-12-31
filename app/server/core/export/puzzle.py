@@ -67,6 +67,7 @@ from numpy2stl.applications.puzzle import (
     underside_marks,
     validate_edges,
 )
+from numpy2stl.io import write_parts_file
 from numpy2stl.processing.boolean import cut_jigsaw, mesh_volume
 
 MAX_PIECES = 64
@@ -417,7 +418,6 @@ def write_pieces_file(pieces: dict, path: str) -> list[dict]:
     """Write ``{key: (vertices, faces)}`` as one parts file; return ``[{key, bbox_mm}]``."""
     from types import SimpleNamespace
 
-    from numpy2stl.io import write_parts_file
     write_parts_file({k: SimpleNamespace(vertices=v, faces=f) for k, (v, f) in pieces.items()},
                      path)
     out = []

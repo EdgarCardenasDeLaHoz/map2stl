@@ -27,6 +27,7 @@ from contextlib import closing
 from pathlib import Path
 
 import geo2stl.cache as _gc
+from city2stl import roof_model
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,6 @@ def model_id(path: str | None = None) -> str:
     """A short content hash of the checkpoint at *path* (default ``roof_model.MODEL_PATH``),
     computed once per file size and mtime."""
     if path is None:
-        from city2stl import roof_model
         path = roof_model.MODEL_PATH
     st = os.stat(path)
     k = (path, st.st_size, st.st_mtime_ns)

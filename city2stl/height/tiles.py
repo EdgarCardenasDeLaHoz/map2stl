@@ -14,6 +14,12 @@ from pathlib import Path
 
 import numpy as np
 
+from city2stl.height import merge_height_rasters
+from city2stl.height.providers.copernicus import CopernicusProvider
+from city2stl.height.providers.ghsl import GHSLProvider
+from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
+from city2stl.height.providers.ndsm import NDSMProvider
+from city2stl.height.providers.wsf3d import WSF3DProvider
 from city2stl.height.train import (
     DEFAULT_CITIES,
     MAX_NAN_FRAC,
@@ -55,14 +61,10 @@ def collect_tiles(
     -------
     List of Paths to collected .npz tile files.
     """
-    from city2stl.height import merge_height_rasters
-    from city2stl.height.providers.copernicus import CopernicusProvider
-    from city2stl.height.providers.ghsl import GHSLProvider
-    from city2stl.height.providers.google_3d import Google3DProvider
-    from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
-    from city2stl.height.providers.ndsm import NDSMProvider
-    from city2stl.height.providers.wsf3d import WSF3DProvider
-    from geo2stl.opentopo import get_api_key
+    from city2stl.height.providers.google_3d import (  # lazy: patched city2stl.height.providers.google_3d.Google3DProvider
+        Google3DProvider,
+    )
+    from geo2stl.opentopo import get_api_key  # lazy: patched geo2stl.opentopo.get_api_key
 
     _prov_map = {
         "wsf3d":       WSF3DProvider(),

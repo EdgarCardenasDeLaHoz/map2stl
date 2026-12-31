@@ -38,7 +38,10 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 
+from city2stl import roof_cache, roof_tiles
+from geo2stl import imagery
 from geo2stl.geo import M_PER_DEG_SPHERE, m_per_deg_lon
+from geo2stl.imagery import TILE_SIZE as T
 
 logger = logging.getLogger(__name__)
 
@@ -101,8 +104,6 @@ def _tile(tx: int, ty: int):
     """One decoded zoom-18 tile (uint8 RGB) from the disk cache, or None when not cached."""
     from PIL import Image
 
-    from city2stl import roof_tiles
-    from geo2stl import imagery
 
     k = (tx, ty)
     hit = _TILES.get(k)
@@ -126,7 +127,6 @@ def _tile(tx: int, ty: int):
 def crop(x0: float, y0: float, x1: float, y1: float):
     """``(rgb, ox, oy)``: the cached imagery over global pixels [x0, x1) x [y0, y1) (integers
     ``ox``, ``oy`` give the crop's origin), or None when a tile under it is not on disk."""
-    from geo2stl.imagery import TILE_SIZE as T
 
     ox, oy = int(math.floor(x0)), int(math.floor(y0))
     ex, ey = int(math.ceil(x1)), int(math.ceil(y1))
@@ -417,7 +417,6 @@ def courtyard_candidates(rgb: np.ndarray, poly: Polygon, m_per_px: float) -> lis
 # ------------------------------------------------------------------ geometry <-> pixels
 
 def _ring_px(ring_ll) -> np.ndarray:
-    from geo2stl import imagery
     a = np.asarray(ring_ll, dtype=np.float64)
     gx = np.array([imagery.lon_to_global_px(x, ZOOM) for x in a[:, 0]])
     gy = np.array([imagery.lat_to_global_px(y, ZOOM) for y in a[:, 1]])
@@ -425,7 +424,6 @@ def _ring_px(ring_ll) -> np.ndarray:
 
 
 def _px_ring_to_ll(ring_px) -> list[list[float]]:
-    from geo2stl import imagery
     return [list(imagery.global_px_to_lonlat(float(x), float(y), ZOOM)) for x, y in ring_px]
 
 
@@ -462,7 +460,6 @@ class Site:
 def open_site(geometry: dict) -> Site | None:
     """The cached imagery around a Polygon feature, or None (not a polygon, too big, a tile
     is not on disk)."""
-    from geo2stl import imagery
     px = footprint_px(geometry)
     if px is None:
         return None
@@ -557,8 +554,8 @@ def lidar_check(ndsm, geometry: dict, hole_ll) -> tuple[bool, float | None]:
 def survey_ndsm(bbox):
     """The survey nDSM for ``bbox`` as ``survey_fill`` reads it (disk-cached), or None."""
     try:
-        from city2stl.height import survey_fill
-        from city2stl.height.providers.survey import ndsm_for_bbox
+        from city2stl.height import survey_fill  # lazy: optional city2stl
+        from city2stl.height.providers.survey import ndsm_for_bbox  # lazy: optional city2stl
         src = survey_fill.source_for(bbox)
         res = survey_fill.fill_resolution(bbox)
         if src is None or res is None:
@@ -615,7 +612,6 @@ def measure_missing(feats: list[dict], shapes: dict[int, str], progress=None) ->
 
 def apply(fc: dict, bbox: tuple, *, ndsm="auto", progress=None) -> tuple[dict | None, dict]:
     """``(changed collection or None, stats)``; never raises. See the module docstring."""
-    from city2stl import roof_cache
 
     feats = fc.get("features") or []
     stats = {"enabled": {"ridge": EMIT_RIDGE, "hip": EMIT_HIP, "courtyards": EMIT_COURTYARDS},

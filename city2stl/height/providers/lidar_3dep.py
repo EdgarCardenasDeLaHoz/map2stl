@@ -38,6 +38,7 @@ from ._cache import (
     register_ttl,
     write_height_result,
 )
+from ._survey import intersects
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,6 @@ US_EXTENTS: dict[str, tuple[float, float, float, float]] = {
 
 def _is_in_us(bbox: BBox | dict) -> bool:
     """True when ``bbox`` (an ``(n, s, e, w)`` tuple or a ``{north, ...}`` dict) overlaps the US."""
-    from ._survey import intersects
     return intersects(bbox, list(US_EXTENTS.values()))
 
 

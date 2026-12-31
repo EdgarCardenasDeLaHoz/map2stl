@@ -27,6 +27,8 @@ import pickle
 import time
 from pathlib import Path
 
+from city2stl import roof_cache
+from city2stl import roof_imagery as ri
 from geo2stl.geo import M_PER_DEG_SPHERE, m_per_deg_lon
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,12 +38,11 @@ RIDGE_MIN_AREA = 150.0
 
 
 def _guard():
-    from city2stl.resources import scratch_guard
+    from city2stl.resources import scratch_guard  # lazy: patched city2stl.resources.scratch_guard
     scratch_guard(max_workers=2)
 
 
 def load_buildings():
-    from city2stl import roof_cache
     feats = json.load(gzip.open(OSM))["buildings"]["features"]
     model = roof_cache.model_id()
     hits = roof_cache.lookup([roof_cache.feature_key(f, model) for f in feats])
@@ -167,7 +168,6 @@ def to_local(ring_ll, ref, kx):
 # --------------------------------------------------------------------------- measure
 
 def measure_all(out, limit=0):
-    from city2stl import roof_imagery as ri
     feats, shapes = load_buildings()
     nd = load_ndsm()
     idx = [i for i, f in enumerate(feats)
@@ -231,7 +231,6 @@ def _ang(a, b):
 def report(raw):
     import numpy as np
 
-    from city2stl import roof_imagery as ri
     rows = pickle.load(open(raw, "rb"))
     print(f"{len(rows)} footprints, {sum(1 for r in rows if r['m'] is None)} without tiles")
     # registration

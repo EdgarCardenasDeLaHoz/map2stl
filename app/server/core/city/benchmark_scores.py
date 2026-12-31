@@ -28,6 +28,7 @@ import threading
 import time
 from pathlib import Path
 
+from geo2stl import google_usage
 from skyline import benchmark as bm
 from skyline import benchmark_geometry as bm_geo
 from skyline import tier_display as td
@@ -413,7 +414,6 @@ def gap_for(region: str, heights_from: str) -> dict | None:
 
 def tiles_usage() -> dict:
     """3D Tiles root requests this month, from the shared paid-request counter."""
-    from geo2stl import google_usage
 
     row = google_usage.month_counts()["tiles_root"]
     return {"value": row["count"], "limit": TILES_ROOT_CAP, "month": google_usage.current_month()}

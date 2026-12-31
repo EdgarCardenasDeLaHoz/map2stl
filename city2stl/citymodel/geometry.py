@@ -34,6 +34,7 @@ from city2stl.citymodel.scale import (
     Mesh,
 )
 from city2stl.citymodel.terrain import Terrain
+from city2stl.heights import is_low_default_footprint
 from city2stl.roofs import building_solids
 
 logger = logging.getLogger(__name__)
@@ -560,7 +561,6 @@ def is_open_enclosure(poly, props: dict, inner) -> bool:
     more than half built over is a building. Granada Alcazaba: 9 towers on 23.5 % of
     4098 m2 and the rest a 3 m slab over what is a plaza.
     """
-    from city2stl.heights import is_low_default_footprint
 
     if not is_low_default_footprint(props) or poly.area <= 0:
         return False
@@ -614,7 +614,6 @@ def assemble_parts(polys: list[Polygon], props: list[dict]) -> tuple[list, list,
         mean_width = 2.0 * area_p / shapely.length(pieces)
     good = ((shapely.get_type_id(pieces) == 3) & (area_p >= MIN_FOOTPRINT_MM2)
             & (mean_width >= MIN_LEFTOVER_WIDTH_MM))
-    from city2stl.heights import is_low_default_footprint
 
     open_k = {k for k in outl.tolist() if is_low_default_footprint(props[k])
               and is_open_enclosure(arr[k], props[k], part_arr[pj[oi == k]])}

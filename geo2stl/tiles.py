@@ -11,6 +11,8 @@ from collections import OrderedDict
 import numpy as np
 from skimage import io
 
+from geo2stl.perf import perf_step
+
 logger = logging.getLogger(__name__)
 
 tile_list_cache: list | None = None
@@ -117,7 +119,6 @@ def stitch_tiles_no_rasterio(target_bbox):
             _STITCH_MEMO.move_to_end(key)
             hit = _STITCH_MEMO[key]
             return None if hit is None else hit.copy()
-        from geo2stl.perf import perf_step
         with perf_step("stitch", bbox=list(key)):
             out = _stitch_tiles(target_bbox)
         _STITCH_MEMO[key] = out

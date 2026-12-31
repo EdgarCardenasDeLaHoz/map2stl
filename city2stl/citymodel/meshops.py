@@ -9,6 +9,7 @@ import manifold3d as mf
 import numpy as np
 import trimesh
 from numpy2stl.processing.boolean import from_manifold, to_manifold
+from numpy2stl.processing.simplify import simplify_mesh_surfaces
 
 from city2stl.citymodel.scale import Mesh
 
@@ -88,7 +89,6 @@ def lossless_simplify(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
     Flat roofs, walls, the base and flat ground collapse to few triangles; the
     result keeps only original vertices. Returns the input if the check fails.
     """
-    from numpy2stl.processing.simplify import simplify_mesh_surfaces
 
     v = np.asarray(mesh.vertices)
     f0 = np.asarray(mesh.faces)

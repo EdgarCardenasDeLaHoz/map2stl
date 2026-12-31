@@ -26,6 +26,8 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
+from geo2stl import google_usage, net
+
 router = APIRouter()
 
 MAX_EVENTS = 1000
@@ -86,7 +88,6 @@ def usage_status():
 
 @router.get("/api/usage/google")
 def usage_google():
-    from geo2stl import google_usage
 
     month = google_usage.current_month()
     counts = google_usage.month_counts(month)
@@ -96,6 +97,5 @@ def usage_google():
 
 @router.get("/api/usage/net")
 def usage_net():
-    from geo2stl import net
 
     return {"hosts": net.usage(), "warnings": net.budget_warnings(), "offline": net.is_offline()}

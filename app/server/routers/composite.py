@@ -44,7 +44,7 @@ from app.server.core.dem.composite import (
     _city_raster_arrays,
     compute_composite_dem,
 )
-from app.server.core.validation import run_sync
+from app.server.core.validation import b64_encode, run_sync
 from app.server.schemas import MergeRequest
 
 logger = logging.getLogger(__name__)
@@ -73,7 +73,7 @@ async def get_city_raster(req: CompositeCityRasterRequest):
     out = await run_sync(_city_raster_arrays, req)
 
     if req.projection != "none" or req.dim:
-        from geo2stl.projections import project_grid
+        from geo2stl.projections import project_grid  # lazy: patched test_cities.py
         for name in _CITY_CHANNELS:
             out[name] = project_grid(
                 out[name], req.north, req.south, req.east, req.west,
@@ -101,7 +101,6 @@ async def merge_dem_layers(req: MergeRequest):
     3D preview / export endpoints when ``composite_layers`` is included
     in those requests.
     """
-    from app.server.core.validation import b64_encode
 
     if not req.layers:
         return JSONResponse(content={"error": "At least one layer required"}, status_code=422)

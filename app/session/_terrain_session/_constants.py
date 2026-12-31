@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from app.defaults import region_defaults
+
 logger = logging.getLogger("app.session.terrain_session")
 
 _ALLOWED_HTTP_METHODS = {"get", "post", "put", "delete", "patch"}
@@ -46,7 +48,6 @@ def default_settings(base: str | None = None, timeout: float | tuple = (0.5, 2.0
             _SERVER_DEFAULTS[base] = got
         if _SERVER_DEFAULTS[base]:
             return copy.deepcopy(_SERVER_DEFAULTS[base])
-    from app.defaults import region_defaults
 
     return region_defaults()
 

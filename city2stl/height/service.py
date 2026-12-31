@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from city2stl.height import BUILDING_RESOLUTION_LIMIT_M, merge_height_rasters
+from city2stl.height.providers import lidar_3dep_copc
 from city2stl.height.providers.copernicus import CopernicusProvider
 from city2stl.height.providers.gba import GBAProvider
 from city2stl.height.providers.ghsl import GHSLProvider
@@ -34,6 +35,7 @@ from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
 from city2stl.height.providers.ndsm import NDSMProvider
 from city2stl.height.providers.open_buildings import OpenBuildingsProvider
 from city2stl.height.providers.wsf3d import WSF3DProvider
+from city2stl.height.survey_fill import fill_default_heights
 from city2stl.heights import enhance_buildings_with_raster
 
 logger = logging.getLogger(__name__)
@@ -247,7 +249,6 @@ def _enhance_from_lidar(features: list[dict], bbox: tuple) -> dict | None:
     US, reader not installed) or failed outright; either way the raster
     providers still run for every building left on ``default``.
     """
-    from city2stl.height.providers import lidar_3dep_copc
 
     if not (lidar_3dep_copc.covers(bbox) and lidar_3dep_copc.available()):
         return None
@@ -284,7 +285,6 @@ def _enhance_from_survey(payload: dict, bbox: tuple) -> dict | None:
     no validated survey over the bbox). Never raises: a failing survey leaves the
     buildings on ``default`` for the raster providers.
     """
-    from city2stl.height.survey_fill import fill_default_heights
 
     try:
         fc, stats = fill_default_heights(payload["buildings"], bbox)

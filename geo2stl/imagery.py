@@ -37,6 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl import cache as _geo_cache
+from geo2stl import net
 from geo2stl.geo import EARTH_CIRCUMFERENCE_M, bbox_size_m
 
 logger = logging.getLogger(__name__)
@@ -150,7 +151,6 @@ def choose_zoom(
 
 def new_session(user_agent: str = USER_AGENT):
     """A ``requests.Session`` with the project User-Agent (one per thread)."""
-    from geo2stl import net  # noqa: PLC0415
     return _UserAgentSession(net.session(""), user_agent)
 
 

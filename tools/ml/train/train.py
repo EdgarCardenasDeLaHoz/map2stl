@@ -657,8 +657,8 @@ def train_unet(
     Returns the same result dict as ``train_v3``.
     """
     _require_torch()
-    from tools.ml.data.datasets import make_height_loaders
-    from tools.ml.models import HeightUNet
+    from tools.ml.data.datasets import make_height_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import HeightUNet  # lazy: startup tools.ml.models
 
     cfg = config or TrainConfig()
     device = torch.device(
@@ -905,8 +905,8 @@ def train_v3(
     n_iters : Refinement iterations per forward pass.  Default 2.
     """
     _require_torch()
-    from tools.ml.data.datasets import make_height_loaders
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import make_height_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     cfg = config or TrainConfig(task="height")
     device = _resolve_device(cfg.device)
@@ -1110,7 +1110,7 @@ def train_v3(
 
     # Record run on the unified scoreboard so we can compare across architectures.
     try:
-        from tools.ml.eval.scoreboard import record_run
+        from tools.ml.eval.scoreboard import record_run  # lazy: optional tools
         # Pull best epoch's full metric set from history
         best_entry = next(
             (h for h in reversed(history) if h.get("epoch") == best_epoch),
@@ -1172,8 +1172,8 @@ def train_shape(
     dict with best_val_acc, best_epoch, per_class_acc, model_path, history.
     """
     _require_torch()
-    from tools.ml.data.datasets import make_roof_loaders
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import make_roof_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     cfg = config or TrainConfig(task="shape")
     device = _resolve_device(cfg.device)
@@ -1427,8 +1427,8 @@ def train_height(
     dict with best_val_loss, model_path, history.
     """
     _require_torch()
-    from tools.ml.data.datasets import make_height_loaders
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import make_height_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     cfg = config or TrainConfig(task="height")
     device = _resolve_device(cfg.device)

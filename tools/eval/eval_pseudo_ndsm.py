@@ -90,7 +90,7 @@ def _building_coverage(
       mean_height_m, p50_height_m, p90_height_m
     """
     try:
-        from numpy2stl.raster import burn_polygons
+        from numpy2stl.raster import burn_polygons  # lazy: optional numpy2stl
         from shapely.geometry import shape
     except ImportError:
         print("  ⚠️  rasterio/shapely not available — skipping per-building stats")
@@ -159,7 +159,9 @@ def eval_pseudo_ndsm(
         output_dir = REPO_ROOT / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    from app.session.terrain_session import TerrainSession
+    from app.session.terrain_session import (  # lazy: startup app.session.terrain_session
+        TerrainSession,
+    )
 
     session = TerrainSession(port=port)
     if start_server:

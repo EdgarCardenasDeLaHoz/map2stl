@@ -25,6 +25,8 @@ import os
 import tempfile
 import zipfile
 
+from geo2stl.geo import GeoGrid
+
 SCHEMA = 1
 RECIPE_PATH_IN_3MF = "Metadata/map2stl_recipe.json"
 
@@ -41,7 +43,6 @@ def build_recipe(data: dict, ctx, fmt: str, z_mm: float | None = None) -> dict:
     ``settings`` is the body's ``region_settings`` when it carries them, else the body's own
     settings (without the grid and handles). ``z_mm`` is the model height when known.
     """
-    from geo2stl.geo import GeoGrid
     region_bbox = ctx.region_bbox or ctx.bbox
     region_name = data.get("region_name") or data.get("name") or "terrain"
     settings = data.get("region_settings")

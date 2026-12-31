@@ -264,8 +264,8 @@ def smoke_test_height(epochs: int = 15, device: str = "cpu") -> dict:
 
     Returns the final history list.
     """
-    from tools.ml.models import HeightUNet
-    from tools.ml.train.train import _unet_loss
+    from tools.ml.models import HeightUNet  # lazy: startup tools.ml.models
+    from tools.ml.train.train import _unet_loss  # lazy: startup tools.ml.train.train
 
     print("=== HeightUNet smoke test (synthetic data) ===")
     train_loader, val_loader = make_sim_height_loaders(
@@ -320,7 +320,7 @@ def smoke_test_seg(epochs: int = 10, device: str = "cpu") -> dict:
     """
     import torch.nn.functional as F
 
-    from tools.ml.models import HeightUNet
+    from tools.ml.models import HeightUNet  # lazy: startup tools.ml.models
 
     print("=== HeightUNet mask-head smoke test (segmentation) ===")
     train_loader, val_loader = make_sim_seg_loaders(

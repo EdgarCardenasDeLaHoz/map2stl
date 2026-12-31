@@ -13,6 +13,9 @@ from fastapi.responses import JSONResponse
 # config.json lives at the map2stl root (tile_store.CONFIG_PATH); every write goes
 # through tile_store.update_config, the one locked, atomic writer.
 from app.server.core.dem import tile_store
+from app.server.core.validation import run_sync
+from city2stl.height.service import set_opentopo_api_key
+from geo2stl import opentopo
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["auth"])
@@ -25,14 +28,12 @@ def _apply_opentopo_key(key: str) -> bool:
     providers and ``config.OPENTOPO_API_KEY`` (read by the status endpoints)
     keep their own copies. Returns True once the geo2stl key is set.
     """
-    from geo2stl import opentopo
     opentopo.set_api_key(key)
     try:
-        from app.server import config as _config
+        from app.server import config as _config  # lazy: optional app.server
         _config.OPENTOPO_API_KEY = key
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("Could not rebind config.OPENTOPO_API_KEY: %s", exc)
-    from city2stl.height.service import set_opentopo_api_key
     set_opentopo_api_key(key)
     return True
 
@@ -42,7 +43,7 @@ def _check_earth_engine() -> dict:
         # Route through the memoized initializer (geo2stl/sat2stl.py) so
         # polling /api/auth/status doesn't itself pay the ~3-4s EE-init tax
         # on every call when EE isn't authenticated.
-        from geo2stl.sat2stl import initialize_earth_engine
+        from geo2stl.sat2stl import initialize_earth_engine  # lazy: optional geo2stl.sat2stl
         initialize_earth_engine()
         return {"authenticated": True, "error": None}
     except Exception as exc:
@@ -53,7 +54,7 @@ def _check_earth_engine() -> dict:
 
 
 def _check_opentopo() -> dict:
-    from app.server.config import OPENTOPO_API_KEY
+    from app.server.config import OPENTOPO_API_KEY  # lazy: patched test_routes_auth.py
     has_key = bool(OPENTOPO_API_KEY)
     return {"authenticated": has_key, "error": None if has_key else "No API key configured"}
 
@@ -131,7 +132,6 @@ async def browse_tile_store():
     desktop app. The dialog blocks until the user answers it, so it runs in the
     executor rather than on the event loop.
     """
-    from app.server.core.validation import run_sync
 
     try:
         result = await run_sync(tile_store.pick_folder)
@@ -197,7 +197,9 @@ async def complete_earth_engine_auth(body: dict = Body(...)):
         await asyncio.to_thread(_ee_auth_flow.save_code, code)
         _ee_auth_flow = None
 
-        from geo2stl.sat2stl import reset_earth_engine_status_cache
+        from geo2stl.sat2stl import (
+            reset_earth_engine_status_cache,  # lazy: optional geo2stl.sat2stl
+        )
         reset_earth_engine_status_cache()
 
         # Confirm it actually works before telling the client "authenticated".

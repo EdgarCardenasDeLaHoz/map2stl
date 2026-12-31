@@ -27,14 +27,32 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+from numpy2stl import array_to_mesh, write3MF, writeOBJ
+from numpy2stl.processing.decimate import heightfield_tin_budget
 from starlette.background import BackgroundTask
 
 from app.server.core.export.export_params import (
     ExportContext,
     _parse_export_params,
 )
-from app.server.core.export.export_tasks import ExportTask
+from app.server.core.export.export_tasks import ExportTask, new_pieces_path
+from app.server.core.export.puzzle import fit_test_mesh
 from app.server.core.export.recipe import build_recipe, embed_in_3mf, recipe_bytes, recipe_header
+from city2stl.city_model import (
+    build_on_terrain,
+    choose_scale,
+    prepare_dem,
+    terrain_tolerance,
+    welded_watertight,
+)
+from geo2stl.water_layers import (
+    RIVER_FETCH,
+    min_carve_depth_m,
+    ocean_mask,
+    reach_carve_depth_m,
+    reach_print_depth_mm,
+    river_size_m,
+)
 
 if TYPE_CHECKING:
     from city2stl.city_model import ModelScale
@@ -177,13 +195,6 @@ def river_features(p: ExportContext, field: TerrainField) -> tuple[dict, dict]:
 
     import shapely
 
-    from geo2stl.water_layers import (
-        RIVER_FETCH,
-        min_carve_depth_m,
-        reach_carve_depth_m,
-        reach_print_depth_mm,
-        river_size_m,
-    )
 
     t0 = time.perf_counter()
     rule = {"ref_m": field.river_ref_m, "river_depth_mm": p.river_depth_mm,
@@ -256,7 +267,6 @@ def _prepare_dem_array(p: ExportContext, masks: dict | None = None,
     (``p.lake_carve_m``) is applied; the reference depth and the viewer's water
     still come from the whole carve, so the vector rivers cut by the same rule.
     """
-    from city2stl.city_model import choose_scale, prepare_dem
 
     im = np.array(p.dem_values, dtype=np.float64).reshape(p.height, p.width)
     im = prepare_dem(im, p.median_size)
@@ -278,7 +288,6 @@ def _prepare_dem_array(p: ExportContext, masks: dict | None = None,
             applied = carve if same else minimum_filter(applied, size=width_px, mode="nearest")
     still = p.still_water if p.still_water is not None and p.still_water.shape == im.shape else None
     if masks is not None and ((carve is not None and (carve < 0).any()) or still is not None):
-        from geo2stl.water_layers import ocean_mask
         water = np.zeros(im.shape)
         if carve is not None and (carve < 0).any():
             deep = float(np.percentile(-carve[carve < 0], 99.5, method="lower"))
@@ -361,7 +370,6 @@ def _grid_mesh(im: np.ndarray, mm_per_pixel: float = 1.0) -> tuple:
     one unit below the surface minimum, which made the base thickness setting
     inert - every solid came out ``model_height + 1`` mm tall.
     """
-    from numpy2stl import array_to_mesh
     vertices, faces = array_to_mesh(im, floor_val=0.0)
     vertices, faces = _north_up(vertices, faces, im.shape[0])
     return _scale_xy(vertices, mm_per_pixel), faces
@@ -408,7 +416,6 @@ def _prepare_export_mesh(p: ExportContext, data: dict, progress=None):
     when ``p.vector_rivers`` (:func:`mesh_terrain_stage`). The city export calls
     :func:`terrain_stage` and ``build_on_terrain`` itself to add its layers.
     """
-    from city2stl.city_model import build_on_terrain
 
     field, layers = mesh_terrain_stage(p, data)
     if progress:
@@ -423,7 +430,6 @@ def _prepare_export_mesh(p: ExportContext, data: dict, progress=None):
 
 
 def _watertight(mesh) -> bool:
-    from city2stl.city_model import welded_watertight
     return welded_watertight(mesh)
 
 
@@ -592,7 +598,6 @@ def generate_stl(data: dict):
 def generate_obj(data: dict):
     """Generate an OBJ file from DEM data. Returns a FastAPI FileResponse."""
     from fastapi.responses import FileResponse, JSONResponse
-    from numpy2stl import writeOBJ
 
     p = _parse_export_params(data)
     if not p.dem_values or not p.height or not p.width:
@@ -622,7 +627,6 @@ def generate_obj(data: dict):
 def generate_3mf(data: dict):
     """Generate a 3MF file from DEM data. Returns a FastAPI FileResponse."""
     from fastapi.responses import FileResponse, JSONResponse
-    from numpy2stl import write3MF
 
     p = _parse_export_params(data)
     if not p.dem_values or not p.height or not p.width:
@@ -760,9 +764,7 @@ def _preview_mesh(im: np.ndarray, scale: ModelScale, solid: bool = True) -> tupl
     bottom fanned from its centre - one triangle per border edge instead of a
     copy of the top. Returns (vertices [col, row, z_mm] in pixel units, faces, info).
     """
-    from numpy2stl.processing.decimate import heightfield_tin_budget
 
-    from city2stl.city_model import terrain_tolerance
 
     h, w = im.shape
     stride = max(1, math.ceil(math.sqrt(h * w / PREVIEW_MAX_PIXELS)))
@@ -831,7 +833,6 @@ def generate_fit_test(data: dict):
     built with the request's knob shape, corner radius and chamfer."""
     from fastapi.responses import FileResponse
 
-    from app.server.core.export.puzzle import fit_test_mesh
 
     temp_path = _write_mesh(fit_test_mesh(puzzle_spec(data)), ".stl")
     return FileResponse(
@@ -867,9 +868,11 @@ def generate_puzzle(data: dict, task: ExportTask) -> None:
     """
     import zipfile
 
-    from app.server.core.export.export_tasks import new_pieces_path
-    from app.server.core.export.puzzle import Heightfield, choose_method, cut_to_zip
-    from city2stl.city_model import build_on_terrain, terrain_tolerance
+    from app.server.core.export.puzzle import (  # lazy: patched test_export_cancel.py
+        Heightfield,
+        choose_method,
+        cut_to_zip,
+    )
 
     p = _parse_export_params(data)
     if not p.dem_values or not p.height or not p.width:

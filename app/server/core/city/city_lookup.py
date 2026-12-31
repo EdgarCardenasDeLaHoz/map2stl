@@ -349,7 +349,9 @@ def read_city_layers_any_tolerance(north: float, south: float, east: float, west
     """
     # Looked up on the entry module at call time (a cycle otherwise), so the patches tests
     # put on ``city_data.with_survey_heights`` keep this read offline.
-    from app.server.core.city import city_data
+    from app.server.core.city import (
+        city_data,  # lazy: cycle app.server.core.city.city_lookup|app.server.core.city
+    )
 
     for cand in _candidates(north, south, east, west, _ANY_TOLERANCE_M, min_area):
         # Not _usable(): an older payload (e.g. without height sources) still

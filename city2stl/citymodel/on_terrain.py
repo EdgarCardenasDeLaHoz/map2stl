@@ -15,6 +15,7 @@ import shapely.geometry
 import trimesh
 from shapely.geometry import Polygon
 
+from city2stl import model_cache as mc
 from city2stl.citymodel.build import (
     _canopy_solid,
     _clear_canopy_under,
@@ -38,8 +39,8 @@ from city2stl.citymodel.scale import (
 )
 from city2stl.citymodel.terrain import Terrain, prepare_dem, terrain_solid
 from city2stl.citymodel.trails import filter_trails
-from city2stl.heights import min_height_from_tags
-from city2stl.landmarks import LandmarkPlan
+from city2stl.heights import is_low_default_footprint, min_height_from_tags
+from city2stl.landmarks import REPLACE_OVERLAP, LandmarkPlan
 from geo2stl.geo import bbox_diagonal_km
 
 logger = logging.getLogger(__name__)
@@ -137,8 +138,6 @@ def drop_building_copies(feats: list[dict], cover: shapely.STRtree | None) -> tu
     as ``city2stl.landmarks.LandmarkPlan.take``. ``cover`` comes from
     :func:`building_cover`. Returns the kept features and how many were dropped.
     """
-    from city2stl.heights import is_low_default_footprint
-    from city2stl.landmarks import REPLACE_OVERLAP
 
     if cover is None or not feats:
         return feats, 0
@@ -308,7 +307,6 @@ def build_on_terrain(
     built but still say where the town is); the trails report carries
     ``trails_kept`` / ``trails_dropped``.
     """
-    from city2stl import model_cache as mc
 
     def _step(frac: float, message: str) -> None:
         if progress is not None:
@@ -505,7 +503,7 @@ def assemble_model(ground_m: mf.Manifold, adds: dict[str, mf.Manifold],
 
 def _read_model(key: str) -> tuple[trimesh.Trimesh, dict, dict] | None:
     """(merged, parts, report fields) from the ``city_models`` cache, or None."""
-    from geo2stl.cache import read_array_cache
+    from geo2stl.cache import read_array_cache  # lazy: patched geo2stl.cache.read_array_cache
 
     got = read_array_cache("city_models", key)
     if got is None:
@@ -522,7 +520,7 @@ def _read_model(key: str) -> tuple[trimesh.Trimesh, dict, dict] | None:
 
 
 def _write_model(key: str, merged: trimesh.Trimesh, parts: dict, rep: dict) -> None:
-    from geo2stl.cache import write_array_cache
+    from geo2stl.cache import write_array_cache  # lazy: patched geo2stl.cache.write_array_cache
 
     names = ["__merged__", *parts]
     meshes = [merged, *parts.values()]

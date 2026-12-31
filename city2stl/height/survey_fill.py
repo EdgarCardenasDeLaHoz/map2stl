@@ -76,6 +76,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from city2stl.height.providers._survey import M_PER_DEG_LAT, MAX_GRID_SIDE, as_nsew
+from city2stl.heights import _ENCLOSURE_HISTORIC, parse_length_m
 from geo2stl.geo import M_PER_DEG_SPHERE as _M_PER_DEG
 
 logger = logging.getLogger(__name__)
@@ -115,7 +117,9 @@ FILL_SOURCES: tuple[FillSource, ...] = (FillSource("cnig_mdsn", fallback="rediam
 
 
 def _providers():
-    from city2stl.height.providers.survey import PROVIDERS
+    from city2stl.height.providers.survey import (  # lazy: startup city2stl.height.providers.survey
+        PROVIDERS,
+    )
     return PROVIDERS
 
 
@@ -133,7 +137,6 @@ def fill_resolution(bbox) -> float | None:
     """Grid cell size (m) for ``bbox``: :data:`FILL_RESOLUTION_M`, coarser in 0.5 m
     steps when the bbox would exceed the survey grid limit, or None above
     :data:`MAX_FILL_RESOLUTION_M`."""
-    from city2stl.height.providers._survey import M_PER_DEG_LAT, MAX_GRID_SIDE, as_nsew
 
     n, s, e, w = as_nsew(bbox)
     side = max((n - s) * M_PER_DEG_LAT,
@@ -208,7 +211,6 @@ def footprint_stats(arr: np.ndarray, transform, geoms: dict[int, object],
 
 def _raw_tag_is_bulk(props: dict) -> bool:
     """True when a raw ``height`` / ``building:height`` property says exactly 10 m."""
-    from city2stl.heights import parse_length_m
 
     for key in ("height", "building:height"):
         h = parse_length_m(props.get(key))
@@ -264,7 +266,6 @@ def is_landmark(props: dict | None, layer: str = "buildings", has_parts: bool = 
       ``building=castle``, a ``castle_type``, or the ``fortifications`` layer;
     - any named building with a ``historic`` tag or ``tourism=attraction``.
     """
-    from city2stl.heights import _ENCLOSURE_HISTORIC
 
     props = props or {}
     if has_parts or layer in ("towers", "churches", "fortifications"):
@@ -364,7 +365,9 @@ def _burn_stats(arr, transform, polys: dict, parts: set, q: Mapping | None = Non
 
 
 def fetch_default(name: str, bbox, resolution_m: float):
-    from city2stl.height.providers.survey import ndsm_for_bbox
+    from city2stl.height.providers.survey import (  # lazy: startup city2stl.height.providers.survey
+        ndsm_for_bbox,
+    )
     return ndsm_for_bbox(name, bbox, resolution_m)
 
 

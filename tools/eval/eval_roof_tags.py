@@ -20,6 +20,8 @@ import logging
 import sys
 from dataclasses import dataclass, field
 
+from geo2stl.osm import configure_osmnx
+
 logging.basicConfig(level=logging.WARNING, format="%(message)s")
 logger = logging.getLogger(__name__)
 
@@ -80,7 +82,6 @@ def _evaluate_city(city: str, bbox: tuple, verbose: bool = False) -> CityResult:
         result.error = "osmnx not installed"
         return result
 
-    from geo2stl.osm import configure_osmnx
     configure_osmnx(ox)
     north, south, east, west = bbox
     ox_bbox = (west, south, east, north)
@@ -121,7 +122,7 @@ def _evaluate_city(city: str, bbox: tuple, verbose: bool = False) -> CityResult:
 
     # Height source analysis (how many have explicit height vs levels vs nothing)
     try:
-        from city2stl.heights import fill_heights
+        from city2stl.heights import fill_heights  # lazy: optional city2stl
         gdf_h = fill_heights(gdf.copy(), default_m=10.0, lo=3.0, hi=300.0,
                               levels_col="building:levels")
         if "height_source" in gdf_h.columns:

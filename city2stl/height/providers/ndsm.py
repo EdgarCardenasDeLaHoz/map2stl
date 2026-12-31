@@ -23,7 +23,7 @@ import logging
 
 import numpy as np
 
-from city2stl.height import BBox, HeightResult
+from city2stl.height import BBox, HeightResult, _resample
 from geo2stl import copernicus_aws, opentopo
 
 from ._cache import (
@@ -96,7 +96,6 @@ class NDSMProvider:
 
     def fetch_heights(self, bbox: BBox, dim: tuple[int, int]) -> HeightResult:
         """Fetch nDSM for *bbox*, resample to *dim* = (H, W)."""
-        from city2stl.height import _resample
 
         north, south, east, west = bbox
         cache_key = make_cache_key("ndsm", north, south, east, west,

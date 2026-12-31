@@ -90,7 +90,7 @@ def tile_count() -> int:
     the fetch will actually use, cache and all.
     """
     try:
-        from geo2stl.tiles import get_tile_files
+        from geo2stl.tiles import get_tile_files  # lazy: optional geo2stl.tiles
         return len(get_tile_files())
     except Exception:
         # An unreadable store is an unavailable store; that is what the caller
@@ -184,7 +184,7 @@ def _reset_geo2stl_cache() -> None:
     folder would need a server restart to take effect.
     """
     try:
-        from geo2stl import tiles as _tiles
+        from geo2stl import tiles as _tiles  # lazy: optional geo2stl
         _tiles.tile_list_cache = None
     except Exception:
         logger.exception("could not reset the geo2stl tile cache")

@@ -471,7 +471,10 @@ def compute_library_heightmap(
     Cache key covers the file's relative path (not upload_id, which doesn't
     apply here) plus all parameters that affect the output.
     """
-    from app.server.core.storage.cache import read_array_cache, write_array_cache
+    from app.server.core.storage.cache import (  # lazy: patched test_registration_street_place.py
+        read_array_cache,
+        write_array_cache,
+    )
 
     _check_grid_size(bbox, resolution_m)
 

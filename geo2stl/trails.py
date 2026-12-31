@@ -25,7 +25,7 @@ from numpy2stl.raster import burn_polygons
 from geo2stl import net
 from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
-from geo2stl.osm import use_overpass_endpoint
+from geo2stl.osm import guard_osmnx_responses, use_overpass_endpoint
 
 logger = logging.getLogger(__name__)
 
@@ -365,7 +365,6 @@ class OsmTrailsLayer(TrailsLayerBase):
         except ImportError:
             logger.warning("osmnx is not installed; OSM trails unavailable")
             return {}
-        from geo2stl.osm import guard_osmnx_responses
         guard_osmnx_responses(ox)
 
         endpoints = self._endpoints()
@@ -428,7 +427,9 @@ class OsmTrailsLayer(TrailsLayerBase):
         Returns ``[None]`` when the probe is unavailable or every mirror is down,
         which means "use whatever osmnx is configured with and try once".
         """
-        from geo2stl.osm import healthy_overpass_endpoints
+        from geo2stl.osm import (  # lazy: patched geo2stl.osm.healthy_overpass_endpoints
+            healthy_overpass_endpoints,
+        )
         healthy = healthy_overpass_endpoints()
         return list(healthy) if healthy else [None]
 

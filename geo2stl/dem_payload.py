@@ -12,6 +12,7 @@ from pathlib import Path
 
 import cv2 as _cv2
 import numpy as np
+from numpy2stl import array_to_mesh, triangles_to_facets, writeSTL
 
 from geo2stl.processing import upsample_dem
 from geo2stl.projections import project_grid
@@ -79,7 +80,6 @@ def create_dem_model(im: np.ndarray, **kwargs) -> list:
     Returns a list of dicts with keys ``vertices``, ``faces``, ``name``.
     Extra *kwargs* are forwarded to :func:`numpy2stl.array_to_mesh`.
     """
-    from numpy2stl import array_to_mesh
 
     # array_to_mesh accepts kwargs like mask_val, solid, walls, floor, floor_val
     mesh_kwargs = {k: v for k, v in kwargs.items()
@@ -106,12 +106,13 @@ def process_region(
     Returns:
         Absolute path of the written STL file.
     """
-    from numpy2stl import triangles_to_facets, writeSTL
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    from geo2stl.dem import make_dem_image  # dem imports this module
+    from geo2stl.dem import (  # lazy: cycle geo2stl.dem_payload|geo2stl.dem
+        make_dem_image,  # dem imports this module
+    )
 
     im = make_dem_image(bbox, **processing_kwargs)
     models = create_dem_model(im, **processing_kwargs)

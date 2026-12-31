@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from app.server.config import (
     TEST_MODE,
 )
+from app.server.core.dem.river_lines import river_lines_payload
 from app.server.core.inflight import dedupe
 from app.server.core.responses import error_response
 from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
@@ -37,6 +38,7 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from geo2stl.borders import borders_grid
 from geo2stl.geo import bbox_size_m
 from geo2stl.projections import (
     project_grid as _project_grid,
@@ -83,7 +85,6 @@ async def get_terrain_borders(
     projects to ``dim``) is cached per box and size; the projection is applied per
     request onto the DEM's exact grid, nearest-neighbour (the codes are classes).
     """
-    from geo2stl.borders import borders_grid
 
     params = request.query_params
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west
@@ -147,7 +148,6 @@ async def get_terrain_river_lines(
 
     Work and encoding: ``app/server/core/dem/river_lines.py::river_lines_payload``.
     """
-    from app.server.core.dem.river_lines import river_lines_payload
 
     params = request.query_params
     north, south, east, west = bbox.north, bbox.south, bbox.east, bbox.west

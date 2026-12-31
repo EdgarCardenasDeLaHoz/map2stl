@@ -32,8 +32,15 @@ from pathlib import Path
 
 from app.paths import REPO_ROOT
 from app.server.core.jobs import Job
+from city2stl import resources
 from geo2stl import google_usage
 from geo2stl.repo_paths import skyline_dir
+from skyline import streetview_io as sv
+from skyline.config import SkylineConfig
+from skyline.report_index import read_sidecar
+from skyline.service import run_region as _run
+from skyline.streetview_io import parse_streetview_url
+from skyline.tier_display import TIER_COLORS, TIER_LABELS, row_tier, tier_counts
 
 PANOS_STEP_DEG = 30.0          # the pipeline's spin step (orchestrator.spin_step_deg)
 WARN_SHARE = 0.8               # confirm in red above this share of the monthly cap
@@ -100,7 +107,6 @@ def _header(heights: Path) -> dict | None:
         hit = _header_cache.get(key)
         if hit and hit[0] == mtime:
             return hit[1]
-    from skyline.report_index import read_sidecar
 
     side = read_sidecar(heights.parent)
     if side is not None and isinstance(side.get("tier_counts"), dict):
@@ -114,7 +120,6 @@ def _header(heights: Path) -> dict | None:
         data = json.loads(heights.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    from skyline.tier_display import tier_counts
 
     buildings = data.get("buildings") or []
     head = {"n_buildings": len(buildings),
@@ -171,7 +176,6 @@ def next_report_name(region: str) -> str:
 
 def map_payload(region_dir: str) -> dict | None:
     """Footprints of one report for the page's map: compact rows, coordinates to 5 decimals."""
-    from skyline.tier_display import TIER_COLORS, TIER_LABELS, row_tier
 
     if region_dir != Path(region_dir).name:
         return None
@@ -215,9 +219,8 @@ def _spin_params(heading, pitch, fov, size, *, pano_id, lat, lon) -> dict:
 
 def seed_points(region: str) -> list[dict]:
     """The panoramas a run would use: ``{lat, lon, pitch, fov, pano_id}`` per seed."""
-    from skyline import seed_selection
-    from skyline.region_data import load_site_seed_urls
-    from skyline.streetview_io import parse_streetview_url
+    from skyline import seed_selection  # lazy: startup skyline
+    from skyline.region_data import load_site_seed_urls  # lazy: startup skyline.region_data
 
     resolved: dict = {}
     try:
@@ -249,7 +252,7 @@ def seed_points(region: str) -> list[dict]:
 
 def auto_points(region: str) -> list[dict]:
     """The auto-proposed viewpoints a run screens and may use (``runs/auto_proposals``)."""
-    from skyline import seed_selection
+    from skyline import seed_selection  # lazy: startup skyline
 
     try:
         doc = json.loads((seed_selection.PROPOSALS_DIR / f"{region.lower()}.json")
@@ -296,7 +299,6 @@ def report_panoramas(region: str) -> tuple[int, str | None]:
 
 def estimate(region: str) -> dict:
     """Cost of a run before it starts. See the module doc for what is (not) counted."""
-    from skyline import streetview_io as sv
 
     w, h = sv.default_streetview_image_size()
     size = f"{w}x{h}"
@@ -362,7 +364,6 @@ _STEP_OF = {"OSM fetch": 1, "Screen locations (Street View)": 2, "Auto-replace b
 def gpu_state(running: bool, step: int) -> str:
     """'in use' while this process holds the machine GPU lock; 'waiting' during detection
     without it (another process has the card, or this run freed it between panoramas)."""
-    from city2stl import resources
 
     if not running:
         return "idle"
@@ -377,8 +378,6 @@ def run_region(job, region: str, name: str, *, allow_paid: bool, runner=None) ->
     ``runner`` replaces the pipeline (``region_pdf._run_pipeline``; tests). Returns the job
     result; a cancel ends the job as cancelled and returns ``{}``.
     """
-    from skyline.config import SkylineConfig
-    from skyline.service import run_region as _run
 
     def cb(label, done, total):
         if job.cancel_event.is_set():

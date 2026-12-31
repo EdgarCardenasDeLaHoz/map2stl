@@ -25,6 +25,7 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
+from geo2stl.perf import perf_step
 from geo2stl.raster import read_geotiff
 
 logger = logging.getLogger(__name__)
@@ -189,7 +190,6 @@ def fetch_opentopo_dem(
     if not cache_file.exists():
         logger.info(
             f"Fetching OpenTopography DEM: {demtype} bbox=({north},{south},{east},{west})")
-        from geo2stl.perf import perf_step
         with perf_step("opentopo_download", demtype=demtype, bbox=[north, south, east, west]):
             blob = request_geotiff(demtype, north, south, east, west, api_key=api_key)
             _geo_cache.atomic_write(cache_file, lambda f: f.write(blob))

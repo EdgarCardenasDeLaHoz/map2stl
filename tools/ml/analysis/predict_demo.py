@@ -32,9 +32,14 @@ def predict_and_plot(
     import torch
     from PIL import Image
 
-    from geo2stl.sat2stl import fetch_satellite_tiles
-    from tools.ml.data.collect_osm_tiles import _fetch_buildings_via_osmnx, _rasterize_buildings
-    from tools.ml.models import RoofNetV2
+    from geo2stl.sat2stl import (  # lazy: patched geo2stl.sat2stl.fetch_satellite_tiles
+        fetch_satellite_tiles,
+    )
+    from tools.ml.data.collect_osm_tiles import (  # lazy: startup tools.ml.data.collect_osm_tiles
+        _fetch_buildings_via_osmnx,
+        _rasterize_buildings,
+    )
+    from tools.ml.models import RoofNetV2  # lazy: startup tools.ml.models
 
     # 1. Fetch satellite RGB
     print("Fetching satellite...")

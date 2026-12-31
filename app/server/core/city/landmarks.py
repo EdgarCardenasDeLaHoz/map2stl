@@ -24,6 +24,7 @@ import numpy as np
 from app.server.core.registration import mesh_import
 from app.server.core.storage.db import get_db, init_db
 from city2stl import landmarks as lm
+from city2stl.city_model import build_on_terrain, choose_scale
 from geo2stl.geo import bbox_size_m
 
 logger = logging.getLogger(__name__)
@@ -51,7 +52,9 @@ def validate_spec(spec: dict) -> dict:
     if kind == "mesh" and not spec.get("upload_id"):
         raise lm.LandmarkError("a mesh override needs the upload_id of an uploaded mesh")
     if kind == "ndsm":
-        from city2stl.height.providers.survey import PROVIDERS
+        from city2stl.height.providers.survey import (
+            PROVIDERS,  # lazy: startup city2stl.height.providers.survey
+        )
         provider = str(spec.get("provider") or "auto")
         if provider != "auto" and provider not in PROVIDERS:
             raise lm.LandmarkError(f"unknown nDSM provider {provider!r}")
@@ -116,7 +119,6 @@ def preview(buildings: dict, osm_id: str, spec: dict | None) -> dict:
     True scale, no slenderness cap (so spires show as tagged); the plinth is 2 mm.
     Returns ``{vertices, faces, size_mm, mm_per_m, report}``.
     """
-    from city2stl.city_model import build_on_terrain, choose_scale
 
     feats = (buildings or {}).get("features") or []
     own = lm.landmark_features(feats, osm_id)

@@ -40,6 +40,7 @@ from pathlib import Path
 
 import numpy as np
 
+from city2stl.height.agreement import agree
 from geo2stl.cache import atomic_write_json
 
 from .weights import GEOPOSE_MIN_M, MIN_CONF, MULTIVIEW_MIN_CONF, TALL_M
@@ -91,7 +92,6 @@ class SatReading:
 
 
 def _agree(a: float, b: float) -> bool:
-    from city2stl.height.agreement import agree
 
     return agree(a, b, rel=AGREE)   # the larger <= 1.25x the smaller, as the tiers (2026-10-23)
 
@@ -166,7 +166,7 @@ def footprint_readings(*, lean: dict | None = None, shadows: dict | None = None,
         by["multiview"] = SatReading("multiview", float(mv["height_m"]), float(mv["conf"]),
                                      n_scenes=int(mv.get("n_pairs") or 0))
     if geopose and geopose.get("h_m") and geopose["h_m"] >= GEOPOSE_MIN_M:
-        from .geopose import to_reading  # noqa: PLC0415 - keeps torch-free imports light
+        from .geopose import to_reading  # noqa: PLC0415 - keeps torch-free imports light  # lazy: cycle city2stl.height.satellite.readings|.geopose
 
         by["geopose"] = to_reading(geopose, ref_scene)
     if "lean" in by and "shadow" in by and by["lean"].height_m >= 40.0 \

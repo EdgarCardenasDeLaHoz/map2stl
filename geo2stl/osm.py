@@ -20,6 +20,8 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from geo2stl import net
+
 logger = logging.getLogger(__name__)
 
 # Overpass base URLs (osmnx appends /interpreter automatically).
@@ -57,7 +59,6 @@ def healthy_overpass_endpoints() -> list[str]:
     overpass-api.de answers a bare ``python-requests`` user agent with 406, so
     the canonical instance was otherwise marked unhealthy on every fetch.
     """
-    from geo2stl import net
 
     try:
         import osmnx as ox
@@ -300,7 +301,6 @@ def configure_osmnx(ox=None, query_timeout_s: float = 180) -> str | None:
     endpoints = healthy_overpass_endpoints() or unconfirmed_overpass_endpoints()
     if not endpoints:
         return None
-    from geo2stl import net
     net.check(endpoints[0])
     use_overpass_endpoint(ox, endpoints[0], query_timeout_s)
     return endpoints[0]
@@ -471,7 +471,6 @@ def overpass_query(
     *total_timeout_s*, when set, is a wall-clock budget for the whole call: each attempt
     is capped to what is left and no new attempt starts once it is spent.
     """
-    from geo2stl import net
 
     headers = {"User-Agent": user_agent} if user_agent else {}
     attempts = max(1, int(attempts))

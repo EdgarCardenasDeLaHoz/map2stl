@@ -14,6 +14,12 @@ from typing import Any
 import numpy as np
 
 from app.defaults import REGION_DEFAULTS
+from app.server.core.dem.dem_cache import dem_cache_key, normalize_dem_settings
+from app.server.core.export.cut import crop_grid, cut_filename, cut_size, parse_cut
+from city2stl.city_model import AUTO_TRUE_SCALE_MAX_KM
+from geo2stl.geo import bbox_diagonal_km, bbox_size_m
+from geo2stl.projections import largest_valid_rect
+from geo2stl.water_layers import RIVER_FETCH
 
 _EXPORT_DEFAULTS = REGION_DEFAULTS["export"]
 
@@ -30,9 +36,10 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
 
     Returns ``(dem_values_list, height, width)``, or ``None`` on a cache miss.
     """
-    from app.server.core.dem.dem_cache import dem_cache_key
-    from app.server.core.dem.dem_store import DemGone, dem_store
-    from app.server.core.storage.cache import read_array_cache
+    from app.server.core.dem.dem_store import DemGone, dem_store  # lazy: patched test_dem_store.py
+    from app.server.core.storage.cache import (
+        read_array_cache,  # lazy: patched test_registration_street_place.py
+    )
 
     gone = None
     if data.get("dem_id"):
@@ -78,8 +85,7 @@ def resolve_dem(data: dict) -> tuple[list, int, int] | None:
     # was looking at whenever a projection was selected, which is the default.
     # ``target_dim`` gives the same exact shape the route returned: ``dim`` is
     # the longest side after projection (user decision 2026-10-13).
-    from app.server.core.dem.dem_cache import normalize_dem_settings
-    from geo2stl.projections import project_grid
+    from geo2stl.projections import project_grid  # lazy: patched test_cities.py
     projection = dem.get("projection") or "none"
     norm = normalize_dem_settings(dem)
     clip = dem.get("clip_valid_region", True)
@@ -128,7 +134,6 @@ def resolve_vector_rivers(value, bbox: dict | None) -> bool:
         return False
     if not bbox:
         return False
-    from geo2stl.geo import bbox_size_m
     return max(bbox_size_m(bbox)) / 1000.0 >= VECTOR_RIVERS_AUTO_MIN_SIDE_KM
 
 
@@ -171,7 +176,7 @@ def check_dem_grid(dem_values, height, width, max_dim: int | None = None) -> Non
     if dem_values is None or len(dem_values) == 0:
         return
     if max_dim is None:
-        from app.server.config import MAX_DIM as max_dim
+        from app.server.config import MAX_DIM as max_dim  # lazy: patched test_export.py
     try:
         h, w = int(height), int(width)
     except (TypeError, ValueError):
@@ -281,7 +286,9 @@ class ExportContext:
             water["need_lake_carve"] = True
         if composite_layers and data.get("bbox"):
             try:
-                from app.server.core.dem.composite import compute_composite_dem
+                from app.server.core.dem.composite import (
+                    compute_composite_dem,  # lazy: optional app.server.core.dem.composite
+                )
                 dim = int(data.get("composite_dim") or dem_settings.get("dim") or 600)
                 composite, carve = compute_composite_dem(
                     data["bbox"], dim, composite_layers,
@@ -309,7 +316,10 @@ class ExportContext:
 
         bbox = data.get("bbox") or None
         if not bbox and data.get("dem_id"):
-            from app.server.core.dem.dem_store import DemGone, dem_store
+            from app.server.core.dem.dem_store import (  # lazy: patched test_dem_store.py
+                DemGone,
+                dem_store,
+            )
             try:
                 bbox = dem_store.get(data["dem_id"])[1]
             except DemGone:
@@ -320,7 +330,6 @@ class ExportContext:
         # F-CUT: crop the region's grid to the active cut (before the wings crop, which
         # then works on the cut piece). mm_per_pixel is corrected so mm per metre stays the
         # region's (cut.cut_size); "auto" vertical scale is decided on the whole region.
-        from app.server.core.export.cut import crop_grid, cut_filename, cut_size, parse_cut
         cut = parse_cut(data, bbox)
         mm_per_pixel = float(data.get("mm_per_pixel", _EXPORT_DEFAULTS["mm_per_pixel"]))
         z_mode = str(data.get("z_mode", _EXPORT_DEFAULTS["z_mode"]))
@@ -334,8 +343,6 @@ class ExportContext:
                 arr = np.maximum(arr, 0.0)
             region_relief = float(arr.max() - arr.min()) if arr.size else None
             if z_mode == "auto":
-                from city2stl.city_model import AUTO_TRUE_SCALE_MAX_KM
-                from geo2stl.geo import bbox_diagonal_km
                 z_mode = "true" if bbox_diagonal_km(bbox) < AUTO_TRUE_SCALE_MAX_KM else "fit"
             dem_values, height, width, bbox, carve_m = crop_grid(
                 dem_values, height, width, region_bbox, cut, dem_settings, water, carve_m)
@@ -400,7 +407,6 @@ def _crop_wings(dem_values, height: int, width: int, bbox: dict | None,
     """
     import numpy as np
 
-    from geo2stl.projections import largest_valid_rect
 
     if not height or not width or len(dem_values) != height * width:
         return dem_values, height, width, bbox
@@ -430,7 +436,6 @@ def _spec_field(spec, name: str):
 
 
 def _river_sources() -> frozenset:
-    from geo2stl.water_layers import RIVER_FETCH
     return frozenset(RIVER_FETCH)
 
 

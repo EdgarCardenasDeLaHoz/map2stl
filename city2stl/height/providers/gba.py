@@ -203,7 +203,7 @@ def _fetch_buildings_for_bbox(bbox: BBox, dim: tuple[int, int]) -> np.ndarray | 
     """
     try:
         import pyarrow.dataset as ds
-        from numpy2stl.raster import burn_polygons
+        from numpy2stl.raster import burn_polygons  # lazy: optional numpy2stl
         from pyarrow.fs import S3FileSystem
         from shapely import wkb as shapely_wkb
     except ImportError as exc:

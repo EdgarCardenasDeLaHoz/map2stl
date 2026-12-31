@@ -419,7 +419,10 @@ def fetch_layer(ds: CadastreDataset | str = "cartagena", refresh: bool = False,
     """The cleaned layer of *ds* (memory, then the disk cache, then range reads of the zip).
     ``cached_only``: never fetch; None when neither memory nor the disk cache holds it (a city
     read must not start a 25 MB download)."""
-    from geo2stl.cache import read_array_cache, write_array_cache
+    from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_array_cache
+        read_array_cache,
+        write_array_cache,
+    )
 
     ds = DATASETS[ds] if isinstance(ds, str) else ds
     if not refresh and ds.name in _LAYERS:

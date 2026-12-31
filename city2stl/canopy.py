@@ -72,10 +72,18 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 import shapely
+from numpy2stl.core.extrude import close_surface, orient_ccw
+from numpy2stl.processing.decimate import heightfield_tin
 from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as ndi
 from shapely.geometry import Polygon
+
+from city2stl import model_cache as mc
+from city2stl.height.providers._survey import M_PER_DEG_LAT, MAX_GRID_SIDE, SurveyError
+from geo2stl import cache as gc
+from geo2stl.cache import make_cache_key
+from geo2stl.imagery import choose_zoom, lat_to_global_px, lon_to_global_px, tile_range
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +152,6 @@ class CanopyLayer:
 
     def digest(self) -> str:
         """Cache key part: the raster, its grid and every parameter."""
-        from city2stl import model_cache as mc
 
         return mc.digest(CANOPY_VERSION, "canopy", np.nan_to_num(self.height_m, nan=-1.0),
                          list(self.transform)[:6], round(self.mm_per_m, 9), self.params.__dict__)
@@ -177,7 +184,6 @@ class CanopyFetch:
 def _grid_resolution_m(bbox: dict, native_m: float) -> float:
     """``native_m``, or coarser when the box at ``native_m`` is over the survey grid cap
     (Breckenridge, 8.2 x 8.9 km at 1 m, is 8164 x 8906 cells against 4096 a side)."""
-    from city2stl.height.providers._survey import M_PER_DEG_LAT, MAX_GRID_SIDE
 
     lat = math.radians((bbox["north"] + bbox["south"]) / 2)
     side_m = max((bbox["north"] - bbox["south"]) * M_PER_DEG_LAT,
@@ -186,7 +192,7 @@ def _grid_resolution_m(bbox: dict, native_m: float) -> float:
 
 
 def _default_ndsm(bbox: dict, providers: Sequence[str]):
-    from city2stl.height.providers import survey
+    from city2stl.height.providers import survey  # lazy: startup city2stl.height.providers.survey
 
     for name in providers:
         p = survey.PROVIDERS.get(name)
@@ -204,10 +210,7 @@ def _default_fingerprint(bbox: dict, providers: Sequence[str]):
     import glob
     import os
 
-    from city2stl.height.providers import survey
-    from geo2stl import cache as gc
-    from geo2stl.cache import make_cache_key
-    from geo2stl.imagery import choose_zoom, tile_range
+    from city2stl.height.providers import survey  # lazy: startup city2stl.height.providers.survey
 
     n, s, e, w = (bbox[k] for k in ("north", "south", "east", "west"))
     found = []
@@ -234,7 +237,6 @@ def _default_fingerprint(bbox: dict, providers: Sequence[str]):
 
 
 def _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fingerprint) -> str:
-    from city2stl import model_cache as mc
 
     return mc.digest(mc.MODEL_CACHE_VERSION, CANOPY_VERSION, "canopy_layer",
                      {k: float(bbox[k]) for k in ("north", "south", "east", "west")},
@@ -243,7 +245,7 @@ def _layer_key(bbox, buildings_fc, green_fc, mm_per_m, preview, providers, p, fi
 
 
 def _layer_read(key: str, p: CanopyParams, preview: bool) -> CanopyLayer | None:
-    from geo2stl.cache import read_array_cache
+    from geo2stl.cache import read_array_cache  # lazy: patched geo2stl.cache.read_array_cache
 
     got = read_array_cache(NS_CANOPY, key)
     if got is None:
@@ -258,7 +260,7 @@ def _layer_read(key: str, p: CanopyParams, preview: bool) -> CanopyLayer | None:
 
 
 def _layer_write(key: str, layer: CanopyLayer) -> None:
-    from geo2stl.cache import write_array_cache
+    from geo2stl.cache import write_array_cache  # lazy: patched geo2stl.cache.write_array_cache
 
     write_array_cache(NS_CANOPY, key, {"height_m": layer.height_m},
                       {"transform": list(layer.transform)[:6], "mm_per_m": layer.mm_per_m,
@@ -266,7 +268,10 @@ def _layer_write(key: str, layer: CanopyLayer) -> None:
 
 
 def _default_rgb(bbox: dict):
-    from geo2stl.imagery import default_tile_cache_dir, fetch_rgb
+    from geo2stl.imagery import (  # lazy: patched geo2stl.imagery.fetch_rgb
+        default_tile_cache_dir,
+        fetch_rgb,
+    )
 
     return fetch_rgb(bbox, target_m_per_px=RGB_TARGET_M_PER_PX, cache_dir=default_tile_cache_dir())
 
@@ -277,7 +282,6 @@ def _default_rgb(bbox: dict):
 
 def cell_size_m(transform: Affine, bbox_lat: float) -> tuple[float, float]:
     """(metres per row, metres per column) of a lon/lat grid at latitude ``bbox_lat``."""
-    from city2stl.height.providers._survey import M_PER_DEG_LAT
 
     return (abs(transform.e) * M_PER_DEG_LAT,
             abs(transform.a) * M_PER_DEG_LAT * float(np.cos(np.radians(bbox_lat))))
@@ -297,7 +301,6 @@ def exg_on_grid(rgb: np.ndarray, meta: dict, shape: tuple[int, int], transform: 
                 ) -> np.ndarray:
     """Excess green ``2g - r - b`` (chromaticity-normalised) of a Web Mercator image, sampled
     at the cell centres of a lon/lat grid. NaN where the image does not reach."""
-    from geo2stl.imagery import lat_to_global_px, lon_to_global_px
 
     c = rgb.astype(np.float32)
     total = np.maximum(c.sum(axis=2), 1.0)
@@ -515,7 +518,6 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     Off (falsy, ``reason`` set) when no vegetation-capable survey covers the box, when
     neither OSM green nor an image gives a vegetation signal, or when nothing survives.
     """
-    from city2stl.height.providers._survey import SurveyError
 
     t0 = time.perf_counter()
     fetch = fetch or CanopyFetch()
@@ -523,7 +525,6 @@ def canopy_layer(bbox: dict, buildings_fc: dict | None, green_fc: dict | None, s
     p = p.preview() if preview else p
     mm_per_m = float(scale.mm_per_px / scale.m_per_px)
     off = CanopyLayer(preview=preview, params=p, mm_per_m=mm_per_m)
-    from city2stl import model_cache as mc
 
     use_cache = mc.enabled() and fetch.fingerprint is not None
 
@@ -662,7 +663,6 @@ def _canopy_polygons(layer: CanopyLayer, terrain, snap_mm: float, clear
 
 def _tin_vertices(field_mm: np.ndarray, p: CanopyParams) -> np.ndarray:
     """Pixel (col, row) of the adaptive TIN's vertices over a height field in mm."""
-    from numpy2stl.processing.decimate import heightfield_tin
 
     idx, _ = heightfield_tin(field_mm, p.tin_tol_mm, seed_step=p.seed_step)
     rows, cols = np.divmod(idx, field_mm.shape[1])
@@ -678,10 +678,11 @@ def canopy_solids(layer: CanopyLayer, terrain, z_mm_per_m: float,
     (model mm) cut from the outlines first. Returns (meshes, counts); ``counts`` has
     ``cleared_near_walls_m2`` when ``clear`` is given.
     """
-    from numpy2stl.core.extrude import close_surface, orient_ccw
     from scipy.ndimage import map_coordinates
 
-    from city2stl.city_model import triangulate_polygon
+    from city2stl.city_model import (  # lazy: cycle city2stl.canopy|city2stl.city_model
+        triangulate_polygon,
+    )
 
     p = layer.params
     if abs(terrain.mm_per_m - layer.mm_per_m) > 1e-6 * layer.mm_per_m:

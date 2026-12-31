@@ -7,6 +7,14 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from city2stl.height import HeightResult, merge_height_rasters
+from city2stl.height.providers.copernicus import CopernicusProvider
+from city2stl.height.providers.ghsl import GHSLProvider
+from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
+from city2stl.height.providers.ndsm import NDSMProvider
+from city2stl.height.providers.open_buildings import OpenBuildingsProvider
+from city2stl.height.providers.wsf3d import WSF3DProvider
+from city2stl.heights import enhance_buildings_with_raster
 from geo2stl.opentopo import get_api_key
 
 if TYPE_CHECKING:
@@ -52,14 +60,9 @@ class _HeightsMixin:
         if providers is None:
             providers = ["wsf3d", "google3d"]
 
-        from city2stl.height import HeightResult, merge_height_rasters
-        from city2stl.height.providers.copernicus import CopernicusProvider
-        from city2stl.height.providers.ghsl import GHSLProvider
-        from city2stl.height.providers.google_3d import Google3DProvider
-        from city2stl.height.providers.lidar_3dep import LiDAR3DEPProvider
-        from city2stl.height.providers.ndsm import NDSMProvider
-        from city2stl.height.providers.open_buildings import OpenBuildingsProvider
-        from city2stl.height.providers.wsf3d import WSF3DProvider
+        from city2stl.height.providers.google_3d import (
+            Google3DProvider,  # lazy: patched test_session_e2e.py
+        )
 
         north = self.bbox["north"]
         south = self.bbox["south"]
@@ -168,7 +171,6 @@ class _HeightsMixin:
             logger.warning("⚠️  No building heights available — skipping enrichment")
             return self
 
-        from city2stl.heights import enhance_buildings_with_raster
 
         north = self.bbox["north"]
         south = self.bbox["south"]

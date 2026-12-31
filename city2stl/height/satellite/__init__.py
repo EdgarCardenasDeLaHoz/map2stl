@@ -18,6 +18,8 @@ Not the old ``height/providers/shadow_height.py`` (removed 2026-10-28).
 
 from __future__ import annotations
 
+from geo2stl.imagery import lat_to_global_px, lon_to_global_px
+
 
 def footprints_from_records(records, z: int = 18) -> list[dict]:
     """Measurement footprints from skyline ``BuildingRecord`` s (or any objects with
@@ -26,7 +28,6 @@ def footprints_from_records(records, z: int = 18) -> list[dict]:
     levels height, else None), ``src``, ``lat``, ``lon``."""
     import numpy as np  # noqa: PLC0415
 
-    from geo2stl.imagery import lat_to_global_px, lon_to_global_px  # noqa: PLC0415
 
     out = []
     for r in records:

@@ -197,7 +197,9 @@ def train(
             "Install with: pip install torch torchvision timm"
         ) from exc
 
-    from city2stl.height.predict import _build_unet
+    from city2stl.height.predict import (  # lazy: patched city2stl.height.predict._build_unet
+        _build_unet,
+    )
 
     cfg = config or TrainConfig()
     torch.manual_seed(cfg.seed)

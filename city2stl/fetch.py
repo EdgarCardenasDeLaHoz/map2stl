@@ -504,7 +504,7 @@ _LAYER_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="osm-layer-bg
 
 def _fetch_and_cache_layer(key: str, layer: str, north: float, south: float, east: float,
                            west: float) -> dict:
-    from geo2stl.cache import write_osm_cache
+    from geo2stl.cache import write_osm_cache  # lazy: patched geo2stl.cache.write_osm_cache
     try:
         fc = fetch_osm_data(north, south, east, west, [layer])[layer]
         if not fc.get("error"):
@@ -531,7 +531,10 @@ def _cached_layer(namespace: str, layer: str, north: float, south: float, east: 
     """One OSM polygon layer for a bbox, disk-cached under its own key (*namespace*),
     shared by callers asking at once; raises :class:`TimeoutError` after *wait* s while
     the fetch goes on and caches its result."""
-    from geo2stl.cache import make_cache_key, read_osm_cache
+    from geo2stl.cache import (  # lazy: patched geo2stl.cache.read_osm_cache
+        make_cache_key,
+        read_osm_cache,
+    )
 
     key = make_cache_key(f"{namespace}_{_layer_fingerprint(layer)}", north, south, east, west)
     cached = read_osm_cache(key)

@@ -59,7 +59,7 @@ class _FetchMixin:
         """
         self._require_attribute("dem", "fetch_dem")
 
-        from app.session.viz import plot_data
+        from app.session.viz import plot_data  # lazy: startup app.session.viz
         H, W = self.dem["dimensions"]
         grid = self._decode_grid_response(self.dem, "dem_values_b64", "dem_values", H, W)
 

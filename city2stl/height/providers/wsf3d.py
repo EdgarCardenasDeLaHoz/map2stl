@@ -28,6 +28,8 @@ from geo2stl.cache import (
 )
 from geo2stl.raster import read_geotiff
 
+from . import wsf3d_global
+
 logger = logging.getLogger(__name__)
 
 _BASE_URL = "https://download.geoservice.dlr.de/WSF3D/files/tiles"
@@ -261,7 +263,6 @@ def _global_result(bbox: BBox, dim: tuple[int, int]) -> HeightResult:
     truncated range response -- degrades to the empty raster the caller used to get, because a
     coarse fallback that raises would take down the whole height merge.
     """
-    from . import wsf3d_global
 
     if not wsf3d_global.available():
         logger.debug("WSF3D global mosaic needs tifffile + imagecodecs; not installed")

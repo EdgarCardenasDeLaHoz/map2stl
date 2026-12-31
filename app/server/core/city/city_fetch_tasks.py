@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
+from app.server.core.city import city_data
 from app.server.core.jobs import Job, JobRegistry
 from city2stl.fetch import FetchCancelled
 from city2stl.panorama_heights import heights_mode as panorama_mode
@@ -76,7 +77,6 @@ def start_city_fetch(north: float, south: float, east: float, west: float,
     second Overpass fetch for the same data (the client asks from several places).
     """
     # Late import: tests patch app.server.core.city.city_data.fetch_osm_data.
-    from app.server.core.city import city_data
 
     params = {"north": north, "south": south, "east": east, "west": west,
               "layers": list(layers), "simplify_tolerance": simplify_tolerance,

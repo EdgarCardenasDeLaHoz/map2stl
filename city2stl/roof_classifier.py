@@ -76,6 +76,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from city2stl import roof_model as _roof_model
 from geo2stl.geo import M_PER_DEG_LAT
 
 logger = logging.getLogger(__name__)
@@ -751,7 +752,7 @@ def _load_roof_checkpoint(path: str) -> object | None:
     try:
         import torch
 
-        from city2stl.roof_nets import RoofNetV2
+        from city2stl.roof_nets import RoofNetV2  # lazy: optional city2stl
 
         state = torch.load(str(ckpt), map_location="cpu", weights_only=True)
         if isinstance(state, dict) and "model_state_dict" in state:
@@ -972,7 +973,6 @@ def classify_roof_shapes(
 
     trained = None
     if use_model:
-        from city2stl import roof_model as _roof_model
 
         trained = _roof_model.load()
         if trained is None:
@@ -1022,7 +1022,7 @@ def classify_roof_shapes(
         # tiles.  Warming the cache concurrently first turns the round-trip
         # latency from per-building into per-city.
         try:
-            from city2stl import roof_tiles as _roof_tiles
+            from city2stl import roof_tiles as _roof_tiles  # lazy: optional city2stl
             _roof_tiles.prefetch_bbox(north, south, east, west,
                                       zoom=trained.zoom,
                                       log=lambda m: logger.info("roof tiles: %s", m))

@@ -16,6 +16,7 @@ from numpy2stl.core.extrude import prism, prisms
 from numpy2stl.processing.boolean import from_manifold, to_manifold, union
 from shapely.geometry import Polygon
 
+from city2stl import model_cache as mc
 from city2stl.citymodel.geometry import (
     _is_flowing_water,
     _part_height_m,
@@ -56,7 +57,6 @@ def _polygon_constants() -> dict:
 
 def _polygons_key(name: str, features: list[dict], style: LayerStyle, terrain: Terrain,
                   features_digest: str | None = None) -> str:
-    from city2stl import model_cache as mc
 
     return mc.polygons_key(name, features_digest or mc.digest(features), terrain.bbox,
                            terrain.scale, terrain.z.shape, style, _polygon_constants())
@@ -72,7 +72,6 @@ def layer_polygons(name: str, features: list[dict], style: LayerStyle, terrain: 
     polygons depend on (``city2stl.model_cache.polygons_key``); ``cache=False``
     (or ``MAP2STL_CITY_CACHE=0``) computes without reading or writing.
     """
-    from city2stl import model_cache as mc
 
     key = _polygons_key(name, features, style, terrain, features_digest)
     use = cache and mc.enabled()
@@ -329,7 +328,6 @@ def _layer_solid(name: str, feats: list[dict], style: LayerStyle, terrain: Terra
     features inside them), nothing otherwise. A buildings hit restores the
     plan's footprints and report, which later layers and the report read.
     """
-    from city2stl import model_cache as mc
 
     t0 = time.perf_counter()
     fd = mc.digest(feats)
@@ -376,7 +374,7 @@ def _wall_keepout(layers_geojson: dict, styles: dict, terrain: Terrain, cache: b
     """The 2D zone (model mm) where canopy is removed: the footprints of the enabled
     ``TREE_CLEAR_LAYERS`` as printed (walls widened to the minimum width), grown by
     ``canopy.wall_clearance_mm``. None when no such layer is on the model."""
-    from city2stl import canopy as cn
+    from city2stl import canopy as cn  # lazy: cycle city2stl.citymodel.build|city2stl
 
     polys: list = []
     for name in TREE_CLEAR_LAYERS:
@@ -397,8 +395,7 @@ def _canopy_solid(canopy, terrain: Terrain, style: LayerStyle, terrain_digest: s
 
     ``clear``: the keep-out from :func:`_wall_keepout`, cut from the canopy in 2D.
     """
-    from city2stl import canopy as cn
-    from city2stl import model_cache as mc
+    from city2stl import canopy as cn  # lazy: cycle city2stl.citymodel.build|city2stl
 
     clear_key = shapely.to_wkb(clear).hex() if clear is not None else ""
     key = (mc.digest(mc.MODEL_CACHE_VERSION, "trees", cn.CANOPY_VERSION, canopy.digest(),
@@ -427,7 +424,6 @@ def _clear_canopy_under(u: mf.Manifold, key: str, feats: list[dict], style: Laye
     height and subtracted from the canopy (the canopy mask itself is not touched).
     Returns (solid, cache key) -- the key covers the canopy key and the footprints.
     """
-    from city2stl import model_cache as mc
 
     polys, _props, _counts, pkey = layer_polygons("trails", feats, style, terrain, cache)
     if not polys:

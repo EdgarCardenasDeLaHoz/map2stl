@@ -14,11 +14,15 @@ import numpy as np
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
 from app.server.core.city import city_fetch_tasks
+from app.server.core.city import landmarks as lm_core
 from app.server.core.city.city_data import (
     city_cache_state,
+    coarse_min_area,
     get_city_layers,
     read_city_layers_any_tolerance,
+    roof_shapes_for_scale,
 )
 from app.server.core.responses import error_response
 from app.server.core.storage.cache import CACHE_ROOT
@@ -30,6 +34,8 @@ from app.server.schemas import (
     LandmarkPreviewRequest,
     LandmarksRequest,
 )
+from city2stl.heights import enhance_buildings_with_raster
+from city2stl.landmarks import LandmarkError, list_landmarks
 from city2stl.panorama_heights import find_reports, photo_rows
 from city2stl.rasterize import rasterize_city_data as _rasterize_city_data
 
@@ -62,8 +68,6 @@ def _resolve_city_request(city_req: CityRequest):
 
     Returns ``(layers, min_area, diag_km, None)`` or ``(None, None, None, error_response)``.
     """
-    from app.server.config import MAX_BBOX_DIAGONAL_KM_COARSE
-    from app.server.core.city.city_data import coarse_min_area
 
     north, south, east, west = city_req.north, city_req.south, city_req.east, city_req.west
     layers = city_req.layers or ["buildings", "roads", "waterways"]
@@ -125,7 +129,6 @@ async def get_city_data(city_req: CityRequest):
 def _roof_mode(city_req) -> str:
     """The request's roof_shapes, turned off when the model's scale (``mm_per_m``, sent by
     the Edit panel) is too fine for a roof to print (city_data.roof_shapes_for_scale)."""
-    from app.server.core.city.city_data import roof_shapes_for_scale
     return roof_shapes_for_scale(city_req.roof_shapes, city_req.mm_per_m or 0.0)[0]
 
 
@@ -222,7 +225,7 @@ async def get_city_raster(req: CityRasterRequest):
     import hashlib
 
     clip_valid_region = bool(req.clip_valid_region)
-    from geo2stl.projections import project_grid, source_dim
+    from geo2stl.projections import project_grid, source_dim  # lazy: patched test_cities.py
 
     # req.dim is the longest side after projection (user decision 2026-10-13):
     # rasterise at the plate-carree size that projects to it, then project onto
@@ -437,7 +440,7 @@ def _raster_wire_payload(result: dict) -> dict:
 @router.get("/api/cities/google3d-available")
 async def google3d_available():
     """Check if Google 3D Tiles API key is configured."""
-    from city2stl.height.providers.google_3d import get_api_key
+    from city2stl.height.providers.google_3d import get_api_key  # lazy: patched test_google_3d.py
     return JSONResponse(content={"available": get_api_key() is not None})
 
 
@@ -451,8 +454,10 @@ async def enhance_heights(req: EnhanceHeightsRequest):
     """
     import numpy as np
 
-    from city2stl.height.providers.google_3d import Google3DProvider, get_api_key
-    from city2stl.heights import enhance_buildings_with_raster
+    from city2stl.height.providers.google_3d import (  # lazy: patched test_google_3d.py
+        Google3DProvider,
+        get_api_key,
+    )
 
     if not get_api_key():
         return error_response(
@@ -520,9 +525,9 @@ async def enhance_heights(req: EnhanceHeightsRequest):
 async def list_city_landmarks(req: LandmarksRequest):
     """Notable buildings in the posted buildings layer (``city2stl.landmarks.list_landmarks``),
     the nDSM survey sources covering them, and the region's stored overrides."""
-    from app.server.core.city import landmarks as lm_core
-    from city2stl.height.providers.survey import available_for_bbox
-    from city2stl.landmarks import list_landmarks
+    from city2stl.height.providers.survey import (
+        available_for_bbox,  # lazy: startup city2stl.height.providers.survey
+    )
 
     feats = (req.buildings or {}).get("features") or []
     items = await run_sync(list_landmarks, feats, req.tallest_n)
@@ -543,7 +548,9 @@ async def list_city_landmarks(req: LandmarksRequest):
 @router.get("/api/cities/survey-sources")
 async def survey_sources(north: float, south: float, east: float, west: float):
     """Surveyed nDSM providers and whether each covers the bbox (no network)."""
-    from city2stl.height.providers.survey import available_for_bbox
+    from city2stl.height.providers.survey import (
+        available_for_bbox,  # lazy: startup city2stl.height.providers.survey
+    )
     return JSONResponse(content={"sources": available_for_bbox((north, south, east, west))})
 
 
@@ -551,8 +558,6 @@ async def survey_sources(north: float, south: float, east: float, west: float):
 async def preview_city_landmark(req: LandmarkPreviewRequest):
     """One landmark alone as the City Model would build it with ``override`` applied:
     ``{vertices, faces, size_mm, mm_per_m, report}`` (flat lists for three.js)."""
-    from app.server.core.city import landmarks as lm_core
-    from city2stl.landmarks import LandmarkError
 
     try:
         out = await run_sync(lm_core.preview, req.buildings, req.osm_id, req.override)

@@ -32,6 +32,27 @@ import math
 import time
 
 import numpy as np
+from numpy2stl.processing.decimate import heightfield_tin
+
+from app.server.core.city import city_data
+from app.server.core.city.city_data import merge_layer_data
+from app.server.core.export.export import puzzle_spec, terrain_stage
+from app.server.core.export.export_params import ExportContext
+from app.server.core.export.puzzle import (
+    DEFAULT_KNOB_SHAPE,
+    MAX_PIECES,
+    choose_method,
+    grid_edges,
+    knob_size,
+)
+from city2stl.city_model import (
+    Terrain,
+    filter_trails,
+    layer_preflight,
+    resolve_layers,
+    terrain_tolerance,
+)
+from city2stl.panorama_heights import heights_mode as panorama_mode
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +111,6 @@ def _terrain_faces_estimate(z: np.ndarray, tol: float) -> tuple[int, int]:
     grid gives the order of magnitude; the strided TIN misses fine detail,
     which ``sqrt(stride)`` roughly makes up for (within ~40 % on real DEMs).
     """
-    from numpy2stl.processing.decimate import heightfield_tin
 
     h, w = z.shape
     stride = max(1, math.ceil(math.sqrt(h * w / FACE_EST_MAX_PIXELS)))
@@ -110,9 +130,9 @@ def _cached_layers(bbox: dict, names: list[str], data: dict) -> tuple[dict, list
     Reads the entry the build would (``city_model_task.city_osm_params``), or
     derives it from a finer / enclosing one exactly as the build would
     (``city_data.lookup_city_layers``)."""
-    from app.server.core.city import city_data
-    from app.server.core.export.city_model_task import city_osm_params
-    from city2stl.panorama_heights import heights_mode as panorama_mode
+    from app.server.core.export.city_model_task import (
+        city_osm_params,  # lazy: cycle app.server.core.export.preflight|app.server.core.export.city_model_task
+    )
 
     tol, min_area = city_osm_params(data)
     cached, status = city_data.lookup_city_layers(
@@ -141,23 +161,9 @@ def _fits(w: float, d: float, bed: tuple[float, float]) -> bool:
 
 def preflight(data: dict) -> dict:
     """The pre-flight report for an export request (see the module docstring)."""
-    from app.server.core.city.city_data import merge_layer_data
-    from app.server.core.export.city_model_task import OSM_LAYERS, normalize_request
-    from app.server.core.export.export import puzzle_spec, terrain_stage
-    from app.server.core.export.export_params import ExportContext
-    from app.server.core.export.puzzle import (
-        DEFAULT_KNOB_SHAPE,
-        MAX_PIECES,
-        choose_method,
-        grid_edges,
-        knob_size,
-    )
-    from city2stl.city_model import (
-        Terrain,
-        filter_trails,
-        layer_preflight,
-        resolve_layers,
-        terrain_tolerance,
+    from app.server.core.export.city_model_task import (  # lazy: cycle app.server.core.export.preflight|app.server.core.export.city_model_task
+        OSM_LAYERS,
+        normalize_request,
     )
 
     t0 = time.perf_counter()
@@ -214,7 +220,9 @@ def preflight(data: dict) -> dict:
         if "trails" in enabled and "trails" not in layers:
             # Counted only when already cached (never fetched here), filtered as the
             # build filters them (city_model.filter_trails).
-            from app.server.core.export.city_model_task import _trails
+            from app.server.core.export.city_model_task import (
+                _trails,  # lazy: cycle app.server.core.export.preflight|app.server.core.export.city_model_task
+            )
 
             got = _trails(p.bbox, cached_only=True)
             if got is None:

@@ -94,7 +94,9 @@ class OSMReference:
         return osm_raster.get_osm_semantic_masks(target, resolution=resolution)
 
     def ndsm(self, target: Any, resolution: int) -> np.ndarray | None:
-        from city2stl.height.providers.lidar_3dep_ept import get_ndsm
+        from city2stl.height.providers.lidar_3dep_ept import (  # lazy: patched city2stl.height.providers.lidar_3dep_ept.get_ndsm
+            get_ndsm,
+        )
         return get_ndsm(osm_raster.resolve_bbox(target), resolution=resolution)
 
     def m_per_unit(self, stl_z_max: float) -> float | None:

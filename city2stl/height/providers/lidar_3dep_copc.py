@@ -46,6 +46,9 @@ import requests
 
 from geo2stl import net
 
+from ._survey import SurveyError, as_nsew, cached_ndsm, clean_heights, lonlat_grid
+from .lidar_3dep import _is_in_us as in_us
+
 logger = logging.getLogger(__name__)
 
 _STAC_SEARCH = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
@@ -85,7 +88,6 @@ def available() -> bool:
 
 
 def _is_in_us(bbox) -> bool:
-    from .lidar_3dep import _is_in_us as in_us
     return in_us(bbox)
 
 
@@ -292,7 +294,6 @@ def ndsm_for_bbox(bbox, resolution_m: float = 1.0):
     missing, the bbox is outside the US, or no 3DEP tile covers it. See
     ``city2stl.height.providers._survey`` for the contract.
     """
-    from ._survey import cached_ndsm
 
     if not covers(bbox) or not available():
         return None
@@ -303,7 +304,6 @@ def ndsm_for_bbox(bbox, resolution_m: float = 1.0):
 def _grid_ndsm(bbox, res: float):
     from pyproj import Transformer
 
-    from ._survey import SurveyError, as_nsew, lonlat_grid
 
     n, s, e, w = as_nsew(bbox)
     lonlat_grid((n, s, e, w), res)   # an oversized grid fails now, not after the download
@@ -348,7 +348,6 @@ def grid_points_ndsm(chunks, bbox, res: float, max_height_m: float = _MAX_HEIGHT
     (``lidar_3dep_ept_laspy``). ``(array row0=north, Affine)``, or None when there is no
     ground or no return lands in the bbox.
     """
-    from ._survey import as_nsew, clean_heights, lonlat_grid
 
     n, s, e, w = as_nsew(bbox)
     h, wd, transform = lonlat_grid(bbox, res)

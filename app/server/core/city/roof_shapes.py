@@ -102,7 +102,7 @@ def builtup_for_scale(layers_req, mm_per_m: float) -> bool:
 def _imagery_id() -> str:
     """Version and settings of the imagery pass, part of the memo key; "" when it cannot load."""
     try:
-        from city2stl import roof_imagery
+        from city2stl import roof_imagery  # lazy: optional city2stl
         return f"{roof_imagery.IMAGERY_VERSION}:{roof_imagery.settings_id()}"
     except Exception:  # noqa: BLE001 - imagery detail is optional
         return ""
@@ -114,7 +114,7 @@ def _add_imagery(fc: dict, hit: tuple, bbox: tuple) -> tuple[dict | None, dict]:
     Never raises; with every imagery switch off the input comes back unchanged."""
     new_fc, stats = hit
     try:
-        from city2stl import roof_imagery
+        from city2stl import roof_imagery  # lazy: optional city2stl
         res, istats = roof_imagery.apply(new_fc or fc, bbox)
     except Exception as exc:  # noqa: BLE001 - imagery detail is optional
         return new_fc, {**stats, "imagery": {"reason": f"{type(exc).__name__}: {exc}"}}
@@ -159,8 +159,10 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
     stats: dict = {"mode": "auto", "total": len(feats), "classified": 0, "cached": 0,
                    "unchanged": 0, "skipped": 0, "by_shape": {}}
     try:
-        from city2stl import roof_cache, roof_model
-        from city2stl.roof_classifier import classify_roof_shapes
+        from city2stl import roof_cache, roof_model  # lazy: optional city2stl
+        from city2stl.roof_classifier import (
+            classify_roof_shapes,  # lazy: optional city2stl.roof_classifier
+        )
 
         try:
             model = roof_cache.model_id()
@@ -196,7 +198,7 @@ def _classify_buildings(fc: dict, bbox: tuple, progress=None) -> tuple[dict | No
             # Breckenridge's 7 untagged buildings were all declined with every tile cached,
             # so the old "at least one answered" rule re-ran them on every build. An outage
             # (tiles missing, nothing answered) still stores nothing.
-            from city2stl import roof_tiles
+            from city2stl import roof_tiles  # lazy: optional city2stl
             rows += [(keys[i], "", None, _NEGATIVE_SOURCE) for i in miss
                      if i not in answered and (answered or _tiles_settled(feats[i], roof_tiles))]
             roof_cache.store(rows)

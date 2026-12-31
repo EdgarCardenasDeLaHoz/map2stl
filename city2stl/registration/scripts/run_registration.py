@@ -22,6 +22,8 @@ import logging
 import sys
 from pathlib import Path
 
+from city2stl.registration import register_city_stl
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  %(levelname)-7s  %(name)s  %(message)s",
@@ -143,7 +145,6 @@ def main(argv=None):
     logger.info("Z axis    : %d", args.z_axis)
     logger.info("Output    : %s", out_dir or "(default runs/ folder)")
 
-    from city2stl.registration import register_city_stl
 
     if args.scale is not None:
         logger.info("Scale     : %.4f (manual override)", args.scale)

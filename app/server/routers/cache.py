@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import JSONResponse
 
 from app.server.config import CACHE_CLEAR_INTERVAL, CACHE_DIRS, CACHE_MAX_FILES
+from app.server.core.storage.cache import clear_bbox_cache, prune_all_caches
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cache"])
@@ -104,7 +105,6 @@ async def clear_region_cache(
     Expects bbox query params: north, south, east, west. Entries that record no
     bbox are left alone and reported under ``skipped_no_bbox``.
     """
-    from app.server.core.storage.cache import clear_bbox_cache
 
     results = await asyncio.to_thread(clear_bbox_cache, north, south, east, west)
     return JSONResponse(content={
@@ -126,7 +126,6 @@ async def prune_cache_endpoint(
     ``count_cap``) would remove and their ``bytes``. ``dry_run=false`` deletes and
     returns the files deleted per namespace.
     """
-    from app.server.core.storage.cache import prune_all_caches
 
     results = await asyncio.to_thread(prune_all_caches, dry_run)
     return JSONResponse(content={"status": "success", "dry_run": dry_run,

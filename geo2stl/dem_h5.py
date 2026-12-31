@@ -20,6 +20,7 @@ import numpy as np
 
 from geo2stl.dem_sources import DEM_SOURCE_INFO
 from geo2stl.opentopo import fetch_opentopo_dem
+from geo2stl.projections import fit_grid
 
 logger = logging.getLogger(__name__)
 
@@ -71,10 +72,11 @@ def _h5_fill_source(north, south, east, west, shape, api_key):
     """
     import time
 
-    from geo2stl import dem as _dem  # fetch_local_dem lives there (dem imports this module)
-    from geo2stl.opentopo import dataset_for_area
-    from geo2stl.projections import fit_grid
-    from geo2stl.tiles import get_tile_files
+    from geo2stl import (  # lazy: cycle geo2stl.dem_h5|geo2stl
+        dem as _dem,  # fetch_local_dem lives there (dem imports this module)
+    )
+    from geo2stl.opentopo import dataset_for_area  # lazy: patched geo2stl.opentopo.dataset_for_area
+    from geo2stl.tiles import get_tile_files  # lazy: patched geo2stl.tiles.get_tile_files
 
     reasons = []
     if get_tile_files():
@@ -322,7 +324,7 @@ def fetch_esa_water_layer(
     composite lowered lakes and rivers but not the sea, and every river mouth
     became a notch in the coast.
     """
-    from geo2stl.hydrology import water_surface_mask
+    from geo2stl.hydrology import water_surface_mask  # lazy: cycle geo2stl.dem_h5|geo2stl.hydrology
 
     lat_span, lon_span = abs(north - south), abs(east - west)
     if lat_span >= lon_span:

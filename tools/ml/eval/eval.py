@@ -99,8 +99,8 @@ def evaluate_shape_model(
     if not _TORCH_AVAILABLE:
         raise ImportError("PyTorch required")
 
-    from tools.ml.data.datasets import make_roof_loaders
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import make_roof_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     if device == "auto":
         if torch.cuda.is_available():
@@ -182,8 +182,8 @@ def evaluate_height_model(
     if not _TORCH_AVAILABLE:
         raise ImportError("PyTorch required")
 
-    from tools.ml.data.datasets import make_height_loaders
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import make_height_loaders  # lazy: startup tools.ml.data.datasets
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     if device == "auto":
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -387,8 +387,11 @@ def plot_sample_predictions(
         raise ImportError("PyTorch required")
     import matplotlib.pyplot as plt
 
-    from tools.ml.data.datasets import RoofCropDataset, build_transforms
-    from tools.ml.models import build_model
+    from tools.ml.data.datasets import (  # lazy: startup tools.ml.data.datasets
+        RoofCropDataset,
+        build_transforms,
+    )
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
 
     data_root = Path(data_dir)
     if not data_root.is_absolute():

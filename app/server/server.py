@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+import geo2stl.cache as _gc
 from app.server.core.dem.dem_store import DemGone
 from app.server.core.storage.cache import prune_all_caches
 from app.server.routers.auth import router as _auth_router
@@ -41,6 +42,7 @@ from app.server.routers.settings import router as _settings_router
 from app.server.routers.skyline import router as _skyline_router
 from app.server.routers.terrain import router as _terrain_router
 from app.server.routers.usage import router as _usage_router
+from geo2stl.perf import perf_step
 
 # Configure logging to write to a file — use an absolute path so the log
 # file never lands inside a directory watched by uvicorn's auto-reloader.
@@ -74,7 +76,6 @@ def _remove_old_dem_spill_dir() -> None:
         return
     import shutil
 
-    import geo2stl.cache as _gc
     old = Path(_gc.CACHE_ROOT) / "dem_handles"
     if old.is_dir():
         shutil.rmtree(old, ignore_errors=True)
@@ -104,7 +105,9 @@ async def _lifespan(app):
                 logger.warning(
                     f"Startup cache maintenance failed (non-fatal): {e}")
         try:
-            from app.server.core.onedrive_check import log_onedrive_problems
+            from app.server.core.onedrive_check import (
+                log_onedrive_problems,  # lazy: optional app.server.core.onedrive_check
+            )
             log_onedrive_problems(Path(__file__).resolve().parents[2])
         except Exception as e:
             logger.warning(f"Startup OneDrive check failed (non-fatal): {e}")
@@ -265,7 +268,6 @@ async def _perf_request(request: Request, call_next):
     path = request.url.path
     if not path.startswith("/api/") or path == "/api/usage":
         return await call_next(request)
-    from geo2stl.perf import perf_step
     with perf_step("request", method=request.method, path=path,
                    query=str(request.url.query)) as info:
         response = await call_next(request)

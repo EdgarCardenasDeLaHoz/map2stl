@@ -53,7 +53,7 @@ def _resolve_paths(checkpoint: str, tiles: str) -> tuple[Path, Path]:
 
 
 def _load_model(checkpoint: Path, arch: str, n_iters: int):
-    from tools.ml.models import build_model
+    from tools.ml.models import build_model  # lazy: startup tools.ml.models
     model = build_model(arch=arch, pretrained=False)
     state = torch.load(str(checkpoint), map_location="cpu", weights_only=True)
     sd = state.get("model_state_dict", state)
@@ -320,7 +320,7 @@ def main():
     n_params = sum(p.numel() for p in model.parameters())
     print(f"Model: {args.arch}, {n_params:,} params")
 
-    from tools.ml.data.datasets import make_height_loaders
+    from tools.ml.data.datasets import make_height_loaders  # lazy: startup tools.ml.data.datasets
     tile_paths = sorted(tdir.glob("*.npz"))
     if not tile_paths:
         raise SystemExit(f"no tiles in {tdir}")

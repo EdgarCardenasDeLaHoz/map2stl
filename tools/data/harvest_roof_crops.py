@@ -214,7 +214,9 @@ def harvest_roof_crops(
 
     manifest_path = out_root / "manifest.csv"
 
-    from app.session.terrain_session import TerrainSession
+    from app.session.terrain_session import (  # lazy: startup app.session.terrain_session
+        TerrainSession,
+    )
 
     session = TerrainSession(port=port)
     if start_server:

@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+from numpy2stl.raster import burn_polygons
 
 from city2stl.registration.align_paths import WATER_CACHE
 from city2stl.registration.correlate import edges
@@ -343,7 +344,6 @@ def rasterize(geoms: list, bbox, grid: int) -> np.ndarray:
     is what `mesh_to_heightmap` produces, so the result is flipped to match the
     plate raster -- the same correction `osm_raster._rasterize_buildings` makes.
     """
-    from numpy2stl.raster import burn_polygons
 
     N, S, E, W = bbox
     arr = burn_polygons(geoms, (grid, grid), bounds=(W, S, E, N), values=1.0,

@@ -50,6 +50,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .scene import mpp
+
 log = logging.getLogger(__name__)
 
 Z = 18
@@ -142,7 +144,7 @@ class TorchPredictor:
 def _resolve_device(device: str | None, need_gb: float) -> str:
     if device == "cpu":
         return "cpu"
-    from city2stl.resources import wait_for_gpu  # noqa: PLC0415
+    from city2stl.resources import wait_for_gpu  # noqa: PLC0415  # lazy: patched city2stl.resources.wait_for_gpu
 
     if not wait_for_gpu(need_gb):
         raise GpuUnavailable("no CUDA GPU; Geopose does not run on the CPU (device='cpu' to "
@@ -165,7 +167,7 @@ def load_predictor(name: str, device: str | None = None) -> TorchPredictor:
     dev = _resolve_device(device, spec.vram_gb)
     import torch  # noqa: PLC0415
 
-    from . import geopose_nets as gn  # noqa: PLC0415
+    from . import geopose_nets as gn  # noqa: PLC0415  # lazy: startup city2stl.height.satellite.geopose_nets
 
     sd = torch.load(path, map_location="cpu", weights_only=True)
     if isinstance(sd, dict) and "model" in sd and isinstance(sd["model"], dict):
@@ -300,7 +302,6 @@ def heights_for_footprints(src, footprints, *, predictor=None, backend: str | No
     height within 35 % (False: the roof was not found at the lean; treat the height as weak).
     Footprints with no usable pixels are absent. Frees the GPU cache when it loaded the model.
     """
-    from .scene import mpp  # noqa: PLC0415
 
     fps = [f for f in footprints if f.get("P") and f.get("bb")]
     if not fps:
@@ -327,7 +328,7 @@ def heights_for_footprints(src, footprints, *, predictor=None, backend: str | No
         agl[~have] = np.nan
     finally:
         if own and getattr(predictor, "device", "") == "cuda":
-            from city2stl.resources import free_gpu_cache  # noqa: PLC0415
+            from city2stl.resources import free_gpu_cache  # noqa: PLC0415  # lazy: optional city2stl
 
             free_gpu_cache()
 
@@ -360,7 +361,7 @@ def heights_for_footprints(src, footprints, *, predictor=None, backend: str | No
 def to_reading(res: dict, scene: str | None = None):
     """The ``geopose`` ``SatReading`` of one :func:`heights_for_footprints` result (conf
     :data:`GEOPOSE_CONF`; backend and lean in ``extra``)."""
-    from .readings import SatReading  # noqa: PLC0415
+    from .readings import SatReading  # noqa: PLC0415  # lazy: cycle city2stl.height.satellite.geopose|.readings
 
     extra = {"backend": res["backend"], "consistent": bool(res.get("consistent", True))}
     if res.get("lean_dx") is not None:

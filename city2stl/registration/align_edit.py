@@ -17,6 +17,9 @@ import os
 import re
 
 import numpy as np
+from numpy2stl.raster import building_edges
+from numpy2stl.registration.align.metrics import tolerant_iou
+from numpy2stl.registration.align.transform import apply_transform
 
 from city2stl.registration.align_paths import data_dir, ground_truth_dir
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, bbox_size_m
@@ -244,9 +247,6 @@ def api_refine(body: dict) -> dict:
     more useful than a confident no-op.
     """
     import cv2
-    from numpy2stl.raster import building_edges
-    from numpy2stl.registration.align.metrics import tolerant_iou
-    from numpy2stl.registration.align.transform import apply_transform
 
     slug = str(body["slug"])
     init = np.asarray(body["matrix"], dtype=np.float64)
@@ -349,7 +349,7 @@ def api_refetch(body: dict) -> dict:
     footprint, centred on it, so the correct alignment is "OSM centred on the
     STL frame at scale = fit_scale" -- which is what the client resets to.
     """
-    from city2stl.osm_raster import (
+    from city2stl.osm_raster import (  # lazy: patched city2stl.osm_raster.get_osm_building_heightmap
         get_osm_building_heightmap,
         get_osm_semantic_masks,
     )
@@ -419,7 +419,9 @@ def fetch_sat(bbox_nsew, shape_hw):
     """
     import cv2
 
-    from geo2stl.sat2stl import fetch_satellite_tiles
+    from geo2stl.sat2stl import (  # lazy: patched geo2stl.sat2stl.fetch_satellite_tiles
+        fetch_satellite_tiles,
+    )
 
     north, south, east, west = (float(v) for v in bbox_nsew)
     b64 = fetch_satellite_tiles(north, south, east, west, dim=max(shape_hw))
@@ -440,9 +442,6 @@ def api_score(body: dict) -> dict:
     the plate's outline from the map's".
     """
     import cv2
-    from numpy2stl.raster import building_edges
-    from numpy2stl.registration.align.metrics import tolerant_iou
-    from numpy2stl.registration.align.transform import apply_transform
 
     slug = str(body["slug"])
     M = np.asarray(body["matrix"], dtype=np.float64)

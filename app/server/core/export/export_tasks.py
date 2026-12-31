@@ -147,13 +147,18 @@ def new_pieces_path(task: ExportTask) -> str:
 def start_export_task(data: dict, fmt: str) -> str:
     """Start an export in a background thread. Returns task_id."""
     # Lazy imports to avoid circular dependency with export.py
-    from app.server.core.export.export import _run_export_pipeline, generate_puzzle
+    from app.server.core.export.export import (  # lazy: cycle app.server.core.export.export_tasks|app.server.core.export.export
+        _run_export_pipeline,
+        generate_puzzle,
+    )
 
     def work(task: ExportTask) -> None:
         if fmt == "puzzle":
             generate_puzzle(data, task)
         elif fmt == "city":
-            from app.server.core.export.city_model_task import run_city_model
+            from app.server.core.export.city_model_task import (
+                run_city_model,  # lazy: cycle app.server.core.export.export_tasks|app.server.core.export.city_model_task
+            )
             run_city_model(data, task)
         else:
             _run_export_pipeline(data, fmt, task)

@@ -14,6 +14,8 @@ from app.server.config import (
     OPENTOPO_DATASETS,
     TEST_MODE,
 )
+from app.server.core.dem import tile_store
+from app.server.core.dem.landcover import refine_land_cover
 from app.server.core.responses import error_response
 from app.server.core.storage.cache import make_cache_key, read_array_cache, write_array_cache
 from app.server.core.validation import (
@@ -38,6 +40,7 @@ from app.server.core.validation import (
 from app.server.core.validation import (
     validate_dim as _validate_dim,
 )
+from geo2stl import copernicus_aws, idee_mdt
 from geo2stl import opentopo as _opentopo
 from geo2stl.dem import (
     DEM_SOURCE_INFO,
@@ -284,7 +287,6 @@ async def get_terrain_esa_land_cover(
                 projection, clip_valid_region, categorical=True,
                 maintain_dimensions=maintain_dimensions, target_dim=dim)
             if refine:
-                from app.server.core.dem.landcover import refine_land_cover
                 esa, extra["refined"] = refine_land_cover(
                     esa, north, south, east, west, dim=dim, projection=projection,
                     clip_valid_region=clip_valid_region,
@@ -473,7 +475,6 @@ async def get_terrain_sources():
     # The local tile store is only "available" if it actually has tiles: with an
     # empty or missing folder the fetch quietly returns zeros and exports a flat
     # slab, so reporting it as ready is worse than reporting nothing at all.
-    from app.server.core.dem import tile_store
     local_status = tile_store.status()
     # resolution_m is kept for older clients; native_resolution_m comes from
     # geo2stl.dem.DEM_SOURCE_INFO, the table the DEM response's sampling uses.
@@ -490,7 +491,6 @@ async def get_terrain_sources():
          "note": "High-fidelity SRTM3 from local strm_data.h5 — best for regions < 15 km."},
     ]
     has_key = bool(_opentopo.get_api_key())
-    from geo2stl import copernicus_aws
     sources.append({
         "id": copernicus_aws.SOURCE_ID, "label": copernicus_aws.LABEL,
         "provider": "AWS Open Data", "resolution_m": copernicus_aws.RESOLUTION_M,
@@ -504,7 +504,6 @@ async def get_terrain_sources():
             "native_resolution_m": DEM_SOURCE_INFO[demtype]["native_resolution_m"],
             "requires_api_key": True, "available": has_key,
         })
-    from geo2stl import idee_mdt
     sources.append({
         "id": idee_mdt.SOURCE_ID, "label": idee_mdt.LABEL, "provider": "IDEE",
         "resolution_m": idee_mdt.RESOLUTION_M,

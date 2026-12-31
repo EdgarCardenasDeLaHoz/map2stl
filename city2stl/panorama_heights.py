@@ -58,6 +58,8 @@ import shapely
 from shapely.geometry import Point, Polygon, box
 from shapely.strtree import STRtree
 
+from city2stl.height.providers.co_catastro import dataset_for
+from city2stl.report_sidecar import read_sidecar
 from geo2stl.repo_paths import skyline_dir
 
 logger = logging.getLogger(__name__)
@@ -195,7 +197,6 @@ def _head(heights: Path) -> dict:
 def _sidecar(report_dir: Path) -> dict | None:
     """The report's ``report_summary.json`` (``city2stl.report_sidecar.read_sidecar``):
     None when absent, of another schema, or older than ``heights.json``."""
-    from city2stl.report_sidecar import read_sidecar  # noqa: PLC0415
     return read_sidecar(report_dir)
 
 
@@ -364,8 +365,7 @@ def heights_mode(value) -> str | list[str]:
 def _tower_parts(bbox) -> list[str]:
     """The stored readings files :mod:`city2stl.cadastre_towers` reads, where a cadastre covers
     the bbox: a new reading can confirm a tower."""
-    from city2stl.cadastre_towers import readings_files  # noqa: PLC0415
-    from city2stl.height.providers.co_catastro import dataset_for  # noqa: PLC0415
+    from city2stl.cadastre_towers import readings_files  # noqa: PLC0415  # lazy: patched city2stl.cadastre_towers.readings_files
 
     if dataset_for(_bbox4(bbox)) is None:
         return []
@@ -490,7 +490,7 @@ def apply_heights(buildings: dict, bbox, mode="auto", *, reports_dir: Path | Non
     summary.update(applied)
     towers = 0
     try:
-        from city2stl.cadastre_towers import apply_cadastre_towers  # noqa: PLC0415
+        from city2stl.cadastre_towers import apply_cadastre_towers  # noqa: PLC0415  # lazy: optional city2stl
         out, summary["cadastre_towers"] = apply_cadastre_towers(out, _bbox4(bbox), rows)
         towers = summary["cadastre_towers"]["applied"]   # a layer not cached: its own "error"
     except Exception as exc:  # noqa: BLE001 - extra heights must not fail a city read
