@@ -287,7 +287,7 @@ def plate_buildings(solid_stl, span_m: float, resolution: int = PLATE_RASTER) ->
     rises from 9 of 16 to 13, and the Boston miniature stays 10 m out.
     """
     from numpy2stl.raster.segment import (
-        _adaptive_residual_threshold,
+        adaptive_residual_threshold,
         terrain_residual,
     )
 
@@ -296,7 +296,7 @@ def plate_buildings(solid_stl, span_m: float, resolution: int = PLATE_RASTER) ->
                                     cell_size_m=float(span_m) / resolution)
     if not valid.any():
         return (np.isfinite(hm) & (hm > 0)).astype(np.float32)
-    thr, _ = _adaptive_residual_threshold(resid[valid], "multiotsu_p85")
+    thr, _ = adaptive_residual_threshold(resid[valid], "multiotsu_p85")
     return (valid & (resid > thr)).astype(np.float32)
 
 

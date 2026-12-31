@@ -245,7 +245,7 @@ def api_refine(body: dict) -> dict:
     """
     import cv2
     from numpy2stl.raster import building_edges
-    from numpy2stl.registration.align.metrics import _tolerant_iou
+    from numpy2stl.registration.align.metrics import tolerant_iou
     from numpy2stl.registration.align.transform import apply_transform
 
     slug = str(body["slug"])
@@ -264,7 +264,7 @@ def api_refine(body: dict) -> dict:
     def score(M) -> float:
         aligned = apply_transform(source, M, output_shape=target.shape)
         a_edge = building_edges(aligned, source="stl", allow_forced_split=False)
-        return float(_tolerant_iou(a_edge, t_edge, tol_px=2))
+        return float(tolerant_iou(a_edge, t_edge, tol_px=2))
 
     init_scale = math.hypot(init[0, 0], init[1, 0])
     init_rot = math.degrees(math.atan2(init[1, 0], init[0, 0]))
@@ -441,7 +441,7 @@ def api_score(body: dict) -> dict:
     """
     import cv2
     from numpy2stl.raster import building_edges
-    from numpy2stl.registration.align.metrics import _tolerant_iou
+    from numpy2stl.registration.align.metrics import tolerant_iou
     from numpy2stl.registration.align.transform import apply_transform
 
     slug = str(body["slug"])
@@ -453,7 +453,7 @@ def api_score(body: dict) -> dict:
     t_edge = building_edges(target, source="osm", allow_forced_split=False)
     aligned = apply_transform(source, M, output_shape=target.shape)
     a_edge = building_edges(aligned, source="stl", allow_forced_split=False)
-    iou = float(_tolerant_iou(a_edge, t_edge, tol_px=2))
+    iou = float(tolerant_iou(a_edge, t_edge, tol_px=2))
     cell = float(load_meta(slug).get("cell_size_m") or 1.0)
     gap = None
     a_mask = np.asarray(a_edge, dtype=bool)

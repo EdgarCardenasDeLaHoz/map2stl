@@ -845,7 +845,7 @@ def _burn_orders(shapes, order_arr, wide, dim: int, bounds) -> np.ndarray:
     shapes, order_arr, wide = shapes[idx], order_arr[idx], wide[idx]
     try:
         from affine import Affine
-        from numpy2stl.raster.burn import _as_geojson_pairs
+        from numpy2stl.raster.burn import as_geojson_pairs
         from rasterio.features import rasterize
     except ImportError:
         return burn_polygons(list(shapes), (dim, dim), bounds=bounds,
@@ -855,7 +855,7 @@ def _burn_orders(shapes, order_arr, wide, dim: int, bounds) -> np.ndarray:
         return np.zeros((dim, dim), dtype=np.uint8)
     pairs = []
     for group in (~wide, wide):
-        pairs += _as_geojson_pairs(list(zip(shapes[group], order_arr[group].tolist(), strict=True)))
+        pairs += as_geojson_pairs(list(zip(shapes[group], order_arr[group].tolist(), strict=True)))
     west, south, east, north = (float(v) for v in bounds)
     aff = Affine((east - west) / dim, 0.0, west, 0.0, -(north - south) / dim, north)
     return rasterize(pairs, out_shape=(dim, dim), transform=aff, fill=0,

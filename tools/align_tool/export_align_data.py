@@ -103,7 +103,7 @@ def plate_relief(rep):
     threshold could do to 99%, and moves the cities that have no tail by at most two percent.
     """
     from numpy2stl.raster.segment import (
-        _adaptive_residual_threshold,
+        adaptive_residual_threshold,
         terrain_residual,
     )
 
@@ -118,7 +118,7 @@ def plate_relief(rep):
         render = np.asarray(rep.stl_heightmap, dtype=np.float64)
         return {"buildings": render, "absolute": absolute, "residual": None,
                 "threshold": None, "label": None}
-    thr, label = _adaptive_residual_threshold(resid[valid], "multiotsu_p85")
+    thr, label = adaptive_residual_threshold(resid[valid], "multiotsu_p85")
     out = np.where(valid & (resid > thr), resid, np.nan)
     print("    plate segmentation: %s thr=%.3f  coverage %.3f"
           % (label, thr, float(np.isfinite(out).mean())), flush=True)

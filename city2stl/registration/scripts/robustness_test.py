@@ -48,7 +48,7 @@ def main(argv=None):
     p.add_argument("--z-axis", type=int, default=2)
     args = p.parse_args(argv)
 
-    from numpy2stl.registration.align import _decompose_matrix, apply_transform, register
+    from numpy2stl.registration.align import apply_transform, decompose_matrix, register
 
     from city2stl.registration import register_city_stl
 
@@ -92,7 +92,7 @@ def main(argv=None):
         moved = apply_transform(orig, M_p, orig.shape)
         try:
             res = register(moved, osm, known_scale=None, scale_search=0.35)
-            rec_scale, rec_rot = _decompose_matrix(res["transform"])
+            rec_scale, rec_rot = decompose_matrix(res["transform"])
         except Exception as exc:
             print(f"{label:<12} FAILED: {exc}")
             continue

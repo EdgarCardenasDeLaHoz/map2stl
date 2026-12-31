@@ -13,14 +13,7 @@ SKIP_IMPORTERS = ("skyline",)
 
 # Shrink-only: (importer, owner module, private name) rows still owed a public name.
 # numpy2stl rows go in step 3/4 (its own repo first).
-ALLOWED = {
-    # numpy2stl (steps 3 and 4)
-    ("city2stl/registration/align_edit.py", "numpy2stl.registration.align.metrics", "_tolerant_iou"),
-    ("city2stl/registration/scripts/robustness_test.py", "numpy2stl.registration.align", "_decompose_matrix"),
-    ("geo2stl/hydrology.py", "numpy2stl.raster.burn", "_as_geojson_pairs"),
-    ("tools/align_tool/export_align_data.py", "numpy2stl.raster.segment", "_adaptive_residual_threshold"),
-    ("tools/align_tool/locate_buildings.py", "numpy2stl.raster.segment", "_adaptive_residual_threshold"),
-}
+ALLOWED: set[tuple[str, str, str]] = set()
 
 
 def _is_private(name: str) -> bool:
