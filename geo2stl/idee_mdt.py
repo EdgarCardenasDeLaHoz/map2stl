@@ -35,6 +35,7 @@ import numpy as np
 
 from geo2stl import cache as _geo_cache
 from geo2stl import net
+from geo2stl.errors import InputError
 from geo2stl.perf import perf_step
 from geo2stl.raster import _fit_shape, read_geotiff
 
@@ -61,8 +62,9 @@ CACHE_PATH: Path = _geo_cache.CACHE_ROOT / "idee_mdt"
 NOTE = "Spain only (mainland, Balearics, Canaries). Free lidar ground model, 5 m up to ~20 km boxes."
 
 
-class OutsideCoverage(RuntimeError):
+class OutsideCoverage(RuntimeError, InputError):
     """The box is not in Spain, where the model has data."""
+    http_status = 400
 
 
 def covers(north: float, south: float, east: float, west: float) -> bool:

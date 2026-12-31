@@ -24,6 +24,7 @@ from numpy2stl.raster import burn_polygons
 
 from geo2stl import net
 from geo2stl.cache import json_cache_key, read_json_cache, write_json_cache
+from geo2stl.errors import UpstreamError
 from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
 from geo2stl.osm import guard_osmnx_responses, use_overpass_endpoint
 
@@ -113,7 +114,7 @@ def trails_cache_key(north: float, south: float, east: float, west: float,
 _OVERPASS_REQUEST_TIMEOUT_S = 180
 
 
-class TrailsUpstreamError(RuntimeError):
+class TrailsUpstreamError(RuntimeError, UpstreamError):
     """Every trail provider failed to answer.
 
     Distinct from a region that genuinely has no trails in it. The two used to
@@ -121,6 +122,7 @@ class TrailsUpstreamError(RuntimeError):
     empty grids and the same "no trails found" message as a stretch of open
     desert - which is a wrong answer rather than a missing one.
     """
+    http_status = 502
 
 
 class TrailsLayerBase:

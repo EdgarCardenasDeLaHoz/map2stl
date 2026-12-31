@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from geo2stl import cache as _geo_cache
 from geo2stl import settings as _settings
+from geo2stl.errors import UnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +32,9 @@ OFFLINE_ENV = "MAP2STL_OFFLINE"
 WINDOW_S = 24 * 3600.0
 
 
-class NetworkDisabled(RuntimeError):
+class NetworkDisabled(RuntimeError, UnavailableError):
     """A network call was refused because ``MAP2STL_OFFLINE`` is set."""
+    http_status = 503
 
 
 @dataclass(frozen=True)
@@ -61,8 +63,9 @@ POLICIES: dict[str, HostPolicy] = {
 }
 
 
-class BudgetExceeded(RuntimeError):
+class BudgetExceeded(RuntimeError, UnavailableError):
     """A host's daily budget is spent and its policy blocks."""
+    http_status = 503
 
 
 # --- seams (tests patch these) -------------------------------------------------------------
