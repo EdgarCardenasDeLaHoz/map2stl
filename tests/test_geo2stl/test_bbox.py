@@ -42,10 +42,7 @@ def test_bad_boxes_raise_like_the_request_schema(n, s, e, w):
     from app.server.schemas import BoundingBox
     with pytest.raises(ValueError):
         BBox(n, s, e, w)
-    # The schema's north > south validator never fires (it runs on ``north``, before ``south``
-    # is parsed), so only the range checks are compared; BBox is the stricter of the two.
-    in_range = (-90 <= n <= 90 and -90 <= s <= 90 and -180 <= e <= 180 and -180 <= w <= 180)
-    if not in_range and n == n:
+    if n == n:  # NaN is refused by the field bounds as well
         with pytest.raises(ValidationError):
             BoundingBox(north=n, south=s, east=e, west=w)
 

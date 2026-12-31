@@ -8,33 +8,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from geo2stl.geo import BBox
-
-# Pydantic V2: use field_validator + @classmethod; V1: fall back to validator
-try:
-    from pydantic import field_validator as _fv
-
-    def _north_validator_fn(cls, v, info):
-        data = getattr(info, "data", {}) or {}
-        if "south" in data and v <= data["south"]:
-            raise ValueError("north must be greater than south")
-        return v
-
-    _north_validator = classmethod(
-        _fv("north", mode="after")(_north_validator_fn))
-except Exception:
-    from pydantic import validator as _v  # type: ignore
-
-    def _north_validator_fn(cls, v, values):  # type: ignore[no-redef]
-        if "south" in values and v <= values["south"]:
-            raise ValueError("north must be greater than south")
-        return v
-
-    _north_validator = classmethod(
-        _v("north", allow_reuse=True)(_north_validator_fn))  # type: ignore
-
 
 # ---------------------------------------------------------------------------
 # Shared base
@@ -51,7 +27,12 @@ class BoundingBox(BaseModel):
     west:  float = Field(..., ge=-180, le=180,
                          description="Western longitude bound")
 
-    north_gt_south = _north_validator
+    @model_validator(mode="after")
+    def north_gt_south(self):
+        """An inverted box is never valid input (422)."""
+        if self.north <= self.south:
+            raise ValueError("north must be greater than south")
+        return self
 
     @property
     def bbox(self) -> BBox:
@@ -91,7 +72,7 @@ class RegionCreate(BoundingBox):
     tags_auto: list[str] | None = Field(None, description="Tags added by detection (subset of tags)")
     tags_removed: list[str] | None = Field(None, description="Tags the user removed; detection never re-adds")
 
-    @_fv("west", mode="after")
+    @field_validator("west", mode="after")
     @classmethod
     def _east_gt_west(cls, v, info):
         """A box crossing the antimeridian (east <= west) is refused when it is saved: every

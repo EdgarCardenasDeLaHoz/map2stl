@@ -44,6 +44,7 @@ from typing import Any
 
 from app.defaults import REGION_DEFAULTS, region_defaults
 from app.server.core.storage.cache import make_cache_key
+from geo2stl.geo import BBox
 from geo2stl.projections import source_dim
 
 logger = logging.getLogger(__name__)
@@ -130,6 +131,11 @@ def normalize_dem_settings(settings: dict | None) -> dict[str, Any]:
                          name, value, default)
             out[name] = default
     return out
+
+
+def dem_cache_key_bbox(bbox: BBox, settings: dict | None) -> str:
+    """:func:`dem_cache_key` for a :class:`~geo2stl.geo.BBox` (same key)."""
+    return dem_cache_key(bbox.north, bbox.south, bbox.east, bbox.west, settings)
 
 
 def dem_cache_key(north: float, south: float, east: float, west: float,
