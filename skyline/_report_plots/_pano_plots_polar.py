@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from skyline.region_types import BAD_GEOMETRY
+
 if TYPE_CHECKING:
     from ..region_types import SeedViewRegistration
 import logging
@@ -36,7 +38,8 @@ def _draw_pano_bboxes_inplace(
         import cv2  # noqa: PLC0415
 
         from ..region_config import _SEGMENT_PALETTE  # noqa: PLC0415
-    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+    except Exception as exc:  # noqa: BLE001 reason: pano bbox overlay failed; logged at debug
+        logger.debug("pano bbox overlay failed: %s", exc)
         return
     if not png_path.exists():
         return
@@ -103,7 +106,8 @@ def _draw_pano_north_line_inplace(
     try:
         import cv2  # noqa: PLC0415
         import numpy as np  # noqa: PLC0415
-    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+    except Exception as exc:  # noqa: BLE001 reason: pano north-line overlay failed; logged at debug
+        logger.debug("pano north-line overlay failed: %s", exc)
         return
     try:
         headings = np.asarray(headings_per_col)
@@ -278,7 +282,7 @@ def _render_pano_minimap_polar_png(
                             ax.add_patch(MPLPolygon(
                                 pts, closed=True, color=rgba, zorder=zorder,
                                 linewidth=0.0))
-                except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+                except BAD_GEOMETRY:
                     continue
 
         _draw_osm_layer((osm_data.get("waterways", {}) or {}).get("features"),
@@ -318,7 +322,7 @@ def _render_pano_minimap_polar_png(
                             zorder=1, linewidth=0.0,
                         )
                         ax.add_patch(poly)
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+            except BAD_GEOMETRY:
                 continue
 
         # Matched footprints in seed_index colours. Skip towers past

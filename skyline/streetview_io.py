@@ -12,6 +12,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -183,8 +184,8 @@ def parse_streetview_url(url: str) -> tuple[float, float, float, float, float, s
                 elif tag == "t":
                     pitch = 90.0 - val
             return lat, lon, heading % 360.0, fov, pitch, pano_id
-        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: Street View URL segment parse failed; logged at debug
+            logging.getLogger(__name__).debug("Street View URL segment parse failed: %s", exc)
 
     try:
         parsed = urlparse(text)
@@ -195,7 +196,8 @@ def parse_streetview_url(url: str) -> tuple[float, float, float, float, float, s
         fov = float(qs.get("fov", ["80"])[0])
         pitch = float(qs.get("pitch", ["0"])[0])
         return lat, lon, heading, fov, pitch, pano_id
-    except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
+    except Exception as exc:  # noqa: BLE001 reason: Street View URL parse failed; logged at debug
+        logging.getLogger(__name__).debug("Street View URL parse failed: %s", exc)
         return None
 
 def _streetview_signing_enabled() -> bool:

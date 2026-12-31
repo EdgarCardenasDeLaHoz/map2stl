@@ -166,7 +166,8 @@ def _render_view_depth_png(out_path: Path, sv: SeedViewRegistration) -> bool:
         try:
             import matplotlib.pyplot as plt  # noqa: PLC0415
             cmap = plt.get_cmap("turbo")
-        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+        except Exception as exc:  # noqa: BLE001 reason: colormap lookup for the view depth png failed; logged at debug
+            logger.debug("colormap lookup for the view depth png failed: %s", exc)
             cmap = None
         depth_rel = predict_pano_depth(np.asarray(img))
         # Normalise to [0, 1] for the colormap.
@@ -325,8 +326,8 @@ def _render_view_reconstruction_png(
                             ax.add_patch(MPP(
                                 pts_cart, closed=True, color=grey_rgba,
                                 zorder=0, linewidth=0.0))
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
-                pass
+            except Exception as exc:  # noqa: BLE001 reason: grey context footprints in the reconstruction plot failed; logged at debug
+                logger.debug("grey context footprints in the reconstruction plot failed: %s", exc)
 
         # Connect each matched pair with a thin line so the reviewer
         # can see depth-vs-OSM disagreement at a glance.

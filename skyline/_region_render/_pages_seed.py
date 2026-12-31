@@ -379,7 +379,7 @@ def _render_seed_view_page(
                     0.5 * (float(seg.get("x_left", 0))
                            + float(seg.get("x_right", 0))),
                 ))
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+            except (TypeError, ValueError, KeyError):
                 continue
             if peak_x < 0 or peak_x >= coverage.size:
                 continue

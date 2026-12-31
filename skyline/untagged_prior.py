@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG
+from skyline.region_types import BAD_GEOMETRY
 
 TRAIN_CSV = Path(__file__).resolve().parent / "data" / "untagged_prior_train.csv"
 TAGGED_SOURCES = ("osm_tag", "osm_levels")
@@ -128,7 +129,7 @@ def rows_from_records(records) -> list[dict]:
         try:
             ring = list(r.geometry.exterior.coords)
             _, perim, nv = ring_metrics(ring)
-        except Exception:  # noqa: BLE001 - a record without a polygon gets a neutral shape
+        except BAD_GEOMETRY: # noqa: BLE001 - a record without a polygon gets a neutral shape
             perim, nv = 4.0 * math.sqrt(max(r.area_m2, 1.0)), 4
         rows.append({"lat": r.centroid_lat, "lon": r.centroid_lon, "area_m2": r.area_m2,
                      "perimeter_m": perim, "n_vertices": nv, "osm_tag_m": r.height_tag_m,

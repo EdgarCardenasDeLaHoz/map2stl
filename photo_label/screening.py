@@ -2,6 +2,7 @@
 photos. Job state lives on the region's `Config`."""
 from __future__ import annotations
 
+import logging
 import threading
 import traceback
 from pathlib import Path
@@ -33,14 +34,15 @@ def screen_region(cfg: Config) -> None:
         try:
             import torch
             gpu = bool(torch.cuda.is_available())
-        except Exception:  # noqa: BLE001 - no torch means no SegFormer either
+        except (ImportError, RuntimeError): # noqa: BLE001 - no torch means no SegFormer either
             gpu = False
         # the aspect rule is free; only the rest needs SegFormer
         pending = []
         for p in todo:
             try:
                 res = photo_screen.screen_photo(p, labels=False, geometry=poses[p][1], known_pose=poses[p][0])
-            except Exception:  # noqa: BLE001 - an unreadable photo is skipped
+            except Exception as exc:  # noqa: BLE001 reason: screening one photo failed; logged at debug
+                logging.getLogger(__name__).debug("screening one photo failed: %s", exc)
                 res = None
             if res is None:
                 pending.append(p)
@@ -74,8 +76,8 @@ def screen_region(cfg: Config) -> None:
             try:
                 from city2stl.resources import free_gpu_cache
                 free_gpu_cache()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001 reason: GPU cache release after screening failed; logged at debug
+                logging.getLogger(__name__).debug("GPU cache release after screening failed: %s", exc)
 
 
 def _pose_geometry(p: Path, cfg: Config) -> tuple[bool, dict | None]:
@@ -84,7 +86,8 @@ def _pose_geometry(p: Path, cfg: Config) -> tuple[bool, dict | None]:
     None for a cylindrical strip, without a DEM, or when projecting fails."""
     try:
         c = pano_seed(p, cfg)
-    except Exception:  # noqa: BLE001 - unknown pose: screen it like any photo
+    except Exception as exc:  # noqa: BLE001 reason: pano seed for a photo failed; logged at debug
+        logging.getLogger(__name__).debug("pano seed for a photo failed: %s", exc)
         return False, None
     if c is None:
         return False, None

@@ -24,6 +24,8 @@ import itertools
 import json
 from pathlib import Path
 
+from skyline.region_types import BAD_GEOMETRY
+
 from .camera_solver import Obs, Pose, solve_pose
 
 MAX_COMBOS = 64
@@ -44,7 +46,7 @@ def building_index(features: list[dict]) -> dict[str, list[tuple[float, float]]]
             continue
         try:
             c = shape(f["geometry"]).centroid
-        except Exception:  # noqa: BLE001 - a broken geometry is just not indexed
+        except BAD_GEOMETRY: # noqa: BLE001 - a broken geometry is just not indexed
             continue
         out.setdefault(name, []).append((c.y, c.x))
     return out

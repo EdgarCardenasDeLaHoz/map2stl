@@ -228,8 +228,8 @@ def _wikimedia_search(city_name: str, max_photos: int = 3) -> list[dict]:
                 if url:
                     results.append({"url": url, "lat": None, "lon": None,
                                     "title": title})
-        except Exception:  # noqa: BLE001 reason: per-item fetch or parse; one bad item must not lose the batch or run
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: Wikimedia image info request failed; logged at debug
+            logger.debug("Wikimedia image info request failed: %s", exc)
         if len(results) >= max_photos:
             break
     return results

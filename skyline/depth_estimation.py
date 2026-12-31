@@ -83,7 +83,8 @@ def depth_anything_raw(view_rgb: np.ndarray, device: str = "cpu") -> np.ndarray:
                 d.astype(np.float32),
                 (view_rgb.shape[1], view_rgb.shape[0]),
                 interpolation=cv2.INTER_LINEAR)
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except Exception as exc:  # noqa: BLE001 reason: depth resize failed; the unresized map is returned; logged at debug
+            logger.debug("depth resize failed; the unresized map is returned: %s", exc)
             d = np.asarray(d, dtype=np.float32)
     return d.astype(np.float32)
 
@@ -150,7 +151,8 @@ def predict_pano_depth_tiled(
                 d = cv2.resize(
                     d.astype(np.float32), (tile_size, H),
                     interpolation=cv2.INTER_LINEAR)
-            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+            except Exception as exc:  # noqa: BLE001 reason: tile depth resize failed; the unresized tile is used; logged at debug
+                logger.debug("tile depth resize failed; the unresized tile is used: %s", exc)
                 d = np.asarray(d, dtype=np.float32)
         depth_sum[:, x: x + tile_size] += d.astype(np.float32) * taper_2d
         weight_sum[:, x: x + tile_size] += taper_2d

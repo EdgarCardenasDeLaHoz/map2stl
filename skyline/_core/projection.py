@@ -7,6 +7,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from skyline.region_types import BAD_GEOMETRY
+
 # F-CLEAN14: the F-SKY12 depth except-branches reference ``logger`` but the
 # module never defined one (latent NameError, only reachable on a depth-module
 # failure). Defined here so those branches log instead of crashing.
@@ -34,7 +36,7 @@ def _building_vertices_lonlat(building: BuildingRecord) -> list[tuple[float, flo
     try:
         coords = list(geom.exterior.coords)
         return [(float(p[0]), float(p[1])) for p in coords]
-    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+    except BAD_GEOMETRY:
         return []
 
 def _project_building(

@@ -115,7 +115,7 @@ def _seed_multiview_registration(
         try:
             _resolve_cache = json.loads(
                 _resolve_cache_path.read_text(encoding="utf-8"))
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except (OSError, ValueError):
             _resolve_cache = {}
 
     def _cache_save() -> None:
@@ -123,7 +123,7 @@ def _seed_multiview_registration(
             _resolve_cache_path.parent.mkdir(parents=True, exist_ok=True)
             _resolve_cache_path.write_text(
                 json.dumps(_resolve_cache, indent=2), encoding="utf-8")
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except OSError:
             pass
 
     def _seed_cache_key(s: SkylinePoint) -> str:
@@ -155,8 +155,8 @@ def _seed_multiview_registration(
                         score=seed.score, fov=seed.fov,
                         pitch=seed.pitch, pano_id=cached_pano,
                     )
-            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
-                pass
+            except Exception as exc:  # noqa: BLE001 reason: cached pano id lookup failed; logged at debug
+                logger.debug("cached pano id lookup failed: %s", exc)
 
         if bound is None and seed.pano_id:
             probe = _streetview_image(
@@ -175,7 +175,8 @@ def _seed_multiview_registration(
                         fov=seed.fov, pitch=seed.pitch,
                         pano_id=None, radius_m=r,
                     )
-                except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+                except Exception as exc:  # noqa: BLE001 reason: Street View metadata for a candidate failed; logged at debug
+                    logger.debug("Street View metadata for a candidate failed: %s", exc)
                     continue
                 if str(meta.get("status")) != "OK":
                     continue

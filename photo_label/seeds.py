@@ -56,7 +56,7 @@ def photo_focal_35mm(photo_path) -> float | None:
         with Image.open(photo_path) as im:
             f = im.getexif().get_ifd(0x8769).get(41989)
         return float(f) if f and float(f) > 0 else None
-    except Exception:  # noqa: BLE001 - no EXIF, unreadable, not a JPEG: no focal hint
+    except (OSError, ValueError, KeyError, TypeError, AttributeError): # noqa: BLE001 - no EXIF, unreadable, not a JPEG: no focal hint
         return None
 
 

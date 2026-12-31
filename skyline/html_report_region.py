@@ -718,8 +718,8 @@ def write_region_report(
                         pano_rgb_path, pano_segments_for_overlay)
                     _draw_pano_north_line_inplace(pano_rgb_path, _hpc)
                     pano_rels["pano_rgb"] = f"assets/pano/{slug}_pano.png"
-                except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
-                    pass
+                except Exception as exc:  # noqa: BLE001 reason: SegFormer pano overlay failed; logged at debug
+                    logger.debug("SegFormer pano overlay failed: %s", exc)
                 # SegFormer 4-class pano overlay (free; reuses cached masks).
                 # The anchor_offset must match what ``_build_and_detect_pano``
                 # used or the mask is shifted relative to the RGB.

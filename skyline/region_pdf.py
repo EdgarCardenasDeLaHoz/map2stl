@@ -56,6 +56,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from skyline.region_types import BAD_GEOMETRY
+
 from ._core.height import TAGGED_SOURCES, untagged_fallback, withhold_untagged_street_view
 from ._core.tiers import selection_reason, tier_counts, tier_fields
 from ._core.timing import _StepTimer
@@ -234,7 +236,7 @@ def _write_heights_json(
             ring = list(rec.geometry.exterior.coords)
             row["footprint_lonlat"] = [[round(x, 6), round(y, 6)]
                                        for x, y in ring]
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except BAD_GEOMETRY:
             row["footprint_lonlat"] = None
     # every OSM-tagged building, measured or not: its tag is the published height
     # (SKYLINE_PREFER_TAGS), so the data product is complete where the tags are. Cartagena
@@ -247,7 +249,7 @@ def _write_heights_json(
             continue
         try:
             ring = [[round(x, 6), round(y, 6)] for x, y in rec.geometry.exterior.coords]
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except BAD_GEOMETRY:
             continue
         sat_rs = (satellite or {}).get(rec.feature_id) or []
         sat_readings = []

@@ -43,7 +43,8 @@ def _multires_sam_instances(
     """
     try:
         from mobile_sam import SamPredictor, sam_model_registry  # noqa: PLC0415
-    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+    except Exception as exc:  # noqa: BLE001 reason: MobileSAM import for multires failed; logged at debug
+        logger.debug("MobileSAM import for multires failed: %s", exc)
         return [], 0.0
     ckpt = _cfg().mobilesam_checkpoint
     if not Path(ckpt).is_file():
@@ -174,8 +175,8 @@ def _split_by_depth_discontinuity(
                 cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2)),
             )
             out = cut_mask.astype(bool)
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: depth-discontinuity step failed; logged at debug
+            logger.debug("depth-discontinuity step failed: %s", exc)
     return out
 
 
@@ -480,7 +481,8 @@ def _pano_sliding_window_split(
                 if peaks.size:
                     peaks = peaks[(peaks >= margin)
                                   & (peaks <= grad.size - margin)]
-            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+            except Exception as exc:  # noqa: BLE001 reason: sliding-window peak finding failed; logged at debug
+                logger.debug("sliding-window peak finding failed: %s", exc)
                 peaks = np.empty(0, dtype=np.int64)
             if peaks.size == 0:
                 depth_split.append(s)

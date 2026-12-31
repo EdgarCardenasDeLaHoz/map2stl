@@ -55,7 +55,7 @@ def list_photos(cfg: Config, include_bad: bool = False) -> list[dict]:
             continue
         try:
             w, h = image_size(p)
-        except Exception:  # noqa: BLE001 - an unreadable image is just not listed
+        except (OSError, ValueError): # noqa: BLE001 - an unreadable image is just not listed
             continue
         out.append({"path": rel, "w": w, "h": h, **({"bad": True} if bad else {}),
                     **({"projection": "pano_cylindrical"} if is_seed_strip(p) else {})})

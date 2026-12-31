@@ -5,6 +5,7 @@ report module to time its steps.
 """
 from __future__ import annotations
 
+import logging
 import sys
 import time
 from contextlib import contextmanager
@@ -17,7 +18,7 @@ def _rss_gb() -> float | None:
         import psutil
 
         return psutil.Process().memory_info().rss / 2**30
-    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+    except (ImportError, OSError):
         return None
 
 
@@ -30,8 +31,8 @@ def _mem(m0: float | None) -> str:
     try:
         if torch is not None and torch.cuda.is_available() and torch.cuda.is_initialized():
             out += f", gpu reserved {torch.cuda.memory_reserved() / 2**30:.2f} GB"
-    except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
-        pass
+    except Exception as exc:  # noqa: BLE001 reason: GPU memory probe failed; logged at debug
+        logging.getLogger(__name__).debug("GPU memory probe failed: %s", exc)
     return out
 
 

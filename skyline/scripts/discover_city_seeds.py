@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 from pathlib import Path
 
@@ -48,7 +49,8 @@ def _geocode(name: str, key: str) -> tuple[float, float] | None:
     try:
         r = requests.get(_GEOCODE_URL, params={"address": name, "key": key},
                          timeout=20).json()
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 reason: geocoding request failed; logged at debug
+        logging.getLogger(__name__).debug("geocoding request failed: %s", exc)
         return None
     if r.get("status") != "OK" or not r.get("results"):
         return None

@@ -64,6 +64,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from geo2stl.geo import M_PER_DEG_SPHERE, m_per_deg_lon
+from skyline.region_types import BAD_GEOMETRY
 
 from .skyline_match import BIN_DEG, N_BINS, PhotoProfile, Towers, predicted_outline
 
@@ -322,7 +323,7 @@ def untagged_table(features: list[dict], min_area_m2: float = 150.0,
             continue
         try:
             g = shape(f["geometry"])
-        except Exception:  # noqa: BLE001
+        except BAD_GEOMETRY: # noqa: BLE001
             continue
         if g.is_empty or g.geom_type not in ("Polygon", "MultiPolygon"):
             continue

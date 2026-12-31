@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import logging
 
 import numpy as np
 
@@ -132,8 +133,8 @@ def _build_osm_nearest_per_degree(
                 if np.any(~np.isnan(win)):
                     filt[i] = float(np.nanmedian(win))
             out = filt
-        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
-            pass
+        except Exception as exc:  # noqa: BLE001 reason: median smoothing of the OSM-nearest curve failed; logged at debug
+            logging.getLogger(__name__).debug("median smoothing of the OSM-nearest curve failed: %s", exc)
     return out
 
 def _bearing_xcorr_offset(

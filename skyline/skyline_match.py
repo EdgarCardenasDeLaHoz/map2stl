@@ -44,6 +44,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from geo2stl.geo import M_PER_DEG_SPHERE as M_PER_DEG_LAT
+from skyline.region_types import BAD_GEOMETRY
 
 BIN_DEG = 0.1
 N_BINS = int(round(360 / BIN_DEG))
@@ -100,7 +101,7 @@ def tower_table(features: list[dict], min_height_m: float = 40.0,
             continue
         try:
             g = shape(f["geometry"])
-        except Exception:  # noqa: BLE001
+        except BAD_GEOMETRY: # noqa: BLE001
             continue
         g = g if g.geom_type == "Polygon" else max(g.geoms, key=lambda q: q.area)
         rows.append((np.asarray(g.exterior.coords)[:, :2], float(h), str(p.get("name") or "")))

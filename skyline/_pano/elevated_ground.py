@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from skyline.region_types import BAD_GEOMETRY
+
 from .. import footprint_detect as fd
 from .._core.types import BuildingRecord
 from ..region_types import SkylinePoint
@@ -295,7 +297,7 @@ def ground_layers(osm: dict, bbox, region_name: str) -> dict:
         try:
             roads.append((shape(f["geometry"]),
                           float(p.get("road_width_m") or ROAD_WIDTH_M.get(hw, 6.0))))
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except BAD_GEOMETRY:
             continue
 
     def shapes(feats):
@@ -303,7 +305,7 @@ def ground_layers(osm: dict, bbox, region_name: str) -> dict:
         for f in feats:
             try:
                 out.append(shape(f["geometry"]))
-            except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+            except BAD_GEOMETRY:
                 continue
         return out
 

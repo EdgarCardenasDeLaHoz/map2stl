@@ -33,6 +33,7 @@ import numpy as np
 
 from city2stl.heights import height_from_tags
 from geo2stl.geo import EARTH_RADIUS_M
+from skyline.region_types import BAD_GEOMETRY
 from skyline.report_render import page
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -233,7 +234,7 @@ def _crop_footprint(sat_img: np.ndarray,
         if x1 <= x0 or y1 <= y0:
             return None
         return sat_img[y0:y1, x0:x1]
-    except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+    except BAD_GEOMETRY:
         return None
 
 
@@ -370,7 +371,7 @@ def _sat_overlay_png_b64(sat_img: np.ndarray,
             pts = [(x * sx, y * sy) for x, y in pts_raw]
             if len(pts) >= 3:
                 draw.polygon(pts, fill=color, outline=(255, 255, 255, 60))
-        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+        except BAD_GEOMETRY:
             pass
 
     base_rgba = base.convert("RGBA")

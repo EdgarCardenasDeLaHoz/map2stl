@@ -81,7 +81,7 @@ def _build_and_detect_pano(
         # Late import — vegetation mask is opt-in (F-SKY18).
         try:
             from .._core.segmentation import _neural_vegetation_mask  # noqa: PLC0415
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except ImportError:
             _neural_vegetation_mask = None
         with _sub("pano mask assembly (SegFormer cache hits/misses)"):
           # Batch the stitch_source label_maps through SegFormer in ONE
@@ -105,7 +105,8 @@ def _build_and_detect_pano(
             if _neural_vegetation_mask is not None:
                 try:
                     vmask = _neural_vegetation_mask(img)
-                except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+                except Exception as exc:  # noqa: BLE001 reason: vegetation mask for one view failed; logged at debug
+                    logger.debug("vegetation mask for one view failed: %s", exc)
                     vmask = None
             spin_views_for_pano.append({
                 "image": img,
@@ -129,7 +130,8 @@ def _build_and_detect_pano(
             from .._core.pano import stitch_pano_mask_channel as _stitch_chan_xc  # noqa: PLC0415
             pano_veg_arr_xc = _stitch_chan_xc(
                 spin_views_for_pano, seed.fov, spin_step_deg, "vegetation_mask")
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except Exception as exc:  # noqa: BLE001 reason: pano vegetation channel (xcorr) failed; logged at debug
+            logger.debug("pano vegetation channel (xcorr) failed: %s", exc)
             pano_veg_arr_xc = None
         if pano_bmask.shape[1] != pano_img.shape[1]:
             raise ValueError(
@@ -598,7 +600,8 @@ def _build_and_detect_pano(
             from .._core.pano import stitch_pano_mask_channel  # noqa: PLC0415
             pano_veg_arr = stitch_pano_mask_channel(
                 spin_views_for_pano, seed.fov, spin_step_deg, "vegetation_mask")
-        except Exception:  # noqa: BLE001 reason: optional model or diagnostic stage; the run continues without it
+        except Exception as exc:  # noqa: BLE001 reason: pano vegetation channel failed; logged at debug
+            logger.debug("pano vegetation channel failed: %s", exc)
             pano_veg_arr = None
 
         footprint_overlap = matched_footprint_overlap(

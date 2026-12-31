@@ -9,6 +9,7 @@ import matplotlib.patches as mpatches
 import numpy as np
 
 from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
+from skyline.region_types import BAD_GEOMETRY
 
 from ..config import current as _cfg
 from ..region_config import (
@@ -530,7 +531,7 @@ def _draw_view_minimap(
                 continue
             try:
                 xs_b, ys_b = geom.exterior.xy
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+            except BAD_GEOMETRY:
                 continue
             _sat_polys.append(mpatches.Polygon(
                 np.column_stack([list(xs_b), list(ys_b)]), closed=True))
@@ -560,7 +561,7 @@ def _draw_view_minimap(
                 continue
             try:
                 xs, ys = geom.exterior.xy
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+            except BAD_GEOMETRY:
                 continue
             color = tuple(
                 c / 255.0 for c in _SEGMENT_PALETTE[seg_idx % len(_SEGMENT_PALETTE)])
@@ -729,7 +730,7 @@ def _draw_view_minimap(
                 xs, ys = geom.exterior.xy
                 bbox_lons.extend(float(x) for x in xs)
                 bbox_lats.extend(float(y) for y in ys)
-            except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+            except BAD_GEOMETRY:
                 continue
 
     use_auto_zoom = len(bbox_lons) > 1  # more than just the seed

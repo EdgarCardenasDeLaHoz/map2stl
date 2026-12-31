@@ -31,6 +31,7 @@ defaults (roll 0, not fitted) reproduce the level-photo solution exactly.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 from dataclasses import dataclass, replace
@@ -441,7 +442,8 @@ def solve_terrain_once(dem, labels: list[dict], w: int, h: int, seed: dict | Non
         try:
             r = least_squares(resid, p0, bounds=(lo_b, hi_b), loss="soft_l1", f_scale=4,
                               x_scale=xs, max_nfev=500)
-        except Exception:  # noqa: BLE001 - a failed start is just skipped
+        except Exception as exc:  # noqa: BLE001 reason: one terrain least-squares start failed; logged at debug
+            logging.getLogger(__name__).debug("one terrain least-squares start failed: %s", exc)
             continue
         c = float(np.median(np.abs(r.fun[:2 * len(labels)])))
         if best is None or c < best[0]:

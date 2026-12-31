@@ -176,7 +176,8 @@ def _render_pano_bearing_scan_png(
             return False
         try:
             depth = predict_pano_depth(np.asarray(pano_result.pano_image))
-        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+        except Exception as exc:  # noqa: BLE001 reason: pano depth for the bearing scan failed; logged at debug
+            logger.debug("pano depth for the bearing scan failed: %s", exc)
             return False
 
     fig = None
@@ -458,7 +459,8 @@ def _render_pano_depth_png(
         try:
             import matplotlib.pyplot as plt  # noqa: PLC0415
             cmap = plt.get_cmap("turbo")
-        except Exception:  # noqa: BLE001 reason: report rendering is best-effort; one plot or page must not lose the run
+        except Exception as exc:  # noqa: BLE001 reason: colormap lookup for the pano depth png failed; logged at debug
+            logger.debug("colormap lookup for the pano depth png failed: %s", exc)
             cmap = None
         depth_rel = getattr(pano_result, "pano_depth", None)
         if depth_rel is None:
