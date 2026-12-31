@@ -207,7 +207,8 @@ async def get_terrain_water_mask(
             write_array_cache("water", _water_cache_key,
                               {"water_mask": water_mask.astype(np.float32),
                                "esa": img.astype(np.float32)},
-                              {"shape": list(water_mask.shape)})
+                              {"shape": list(water_mask.shape),
+                               "bbox": [west, south, east, north]})
             return _water_payload(water_mask, img, resolution_m=sat_scale)
 
         return JSONResponse(content=await run_sync(_water_store))

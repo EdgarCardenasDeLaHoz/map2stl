@@ -387,7 +387,7 @@ def test_failing_optional_layer_is_skipped_not_fatal(composite_env, monkeypatch)
             split_carve=True, warnings=warnings)
         assert np.allclose(base, 200.0) and carve.min() < 0      # rivers still there
         assert len(warnings) == 1 and "unit_needs_ee" in warnings[0]
-        assert len(written) == 1 and written[0][3] == {"skipped": warnings}
+        assert len(written) == 1 and written[0][3]["skipped"] == warnings and "bbox" in written[0][3]
 
         import time as _time
         arrays = {k: v for k, v in written[0][2].items()}

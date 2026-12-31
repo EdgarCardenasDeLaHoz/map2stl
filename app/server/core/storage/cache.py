@@ -40,14 +40,21 @@ from geo2stl.cache import (  # noqa: F401
     read_osm_cache,
     write_osm_cache,
 )
+from geo2stl.cache_registry import (
+    CACHES,
+    DEFAULT_MAX_ENTRIES,
+    MANUAL,
+    ON_WRITE,
+    CacheSpec,
+    spec_for,
+)
 
 logger = logging.getLogger(__name__)
 
-MAX_ENTRIES_PER_NAMESPACE = 200
-
-# Namespaces holding live handles, not regenerable cache: no entry cap (only the TTL
-# prunes them) and never deleted by clear_bbox_cache. See core/dem/dem_store.py.
-UNCAPPED_NAMESPACES = frozenset({"dem_handle"})
+# Fallback for a namespace no spec declares; declared ones take TTL, cap and prune rule
+# from ``geo2stl.cache_registry.CACHES`` (``max_entries=None`` there means uncapped).
+MAX_ENTRIES_PER_NAMESPACE = DEFAULT_MAX_ENTRIES
+_UNDECLARED_TTL_S = 7 * 86400
 
 # zlib level for array cache writes. Level 1 on a 1360x1600 float32 DEM: 0.22 s and
 # 4.82 MB, against np.savez_compressed's level 6 at 1.14 s and 4.68 MB. ``None``
@@ -161,7 +168,7 @@ def _is_orphan(stem: str, names: set[str]) -> bool:
 
 
 def prune_cache(namespace: str, ttl_seconds: int | None = None,
-                max_entries: int = MAX_ENTRIES_PER_NAMESPACE,
+                max_entries: int | None = None,
                 max_bytes: int | None = None,
                 dry_run: bool = False) -> int | dict[str, int]:
     """Delete stale, orphaned or excess entries from ``CACHE_ROOT/namespace``.
@@ -172,9 +179,9 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
     1. ``.tmp`` files and orphan halves (:func:`_is_orphan`) older than
        ``ORPHAN_GRACE_SECONDS``;
     2. entries whose newest file is older than the TTL (*ttl_seconds*, else
-       ``NAMESPACE_TTL``, else 7 days);
-    3. oldest entries until at most *max_entries* remain and, when *max_bytes*
-       is given, their total size is at most *max_bytes*.
+       the namespace's registry spec, else 7 days);
+    3. oldest entries until at most *max_entries* (else the spec's cap; a spec with no
+       cap keeps everything) remain and, when *max_bytes* is given, their total size is at most *max_bytes*.
 
     Only plain files directly inside the namespace directory are touched.
     Returns the number of files deleted. With *dry_run* nothing is deleted and
@@ -185,10 +192,13 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
     if not d.is_dir():
         return {"orphan": 0, "ttl": 0, "count_cap": 0, "bytes": 0} if dry_run else 0
 
-    ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
-        namespace, 7 * 86400)
-    if namespace in UNCAPPED_NAMESPACES:
-        max_entries = 1 << 60       # live handles: only the TTL (and a byte cap) apply
+    spec = spec_for(namespace)
+    ttl = ttl_seconds
+    if ttl is None:
+        ttl = spec.ttl_s if spec is not None and spec.ttl_s is not None else _UNDECLARED_TTL_S
+    if max_entries is None:
+        max_entries = ((spec.max_entries if spec.max_entries is not None else 1 << 60)
+                       if spec is not None else MAX_ENTRIES_PER_NAMESPACE)
     now = time.time()
     deleted = 0
     by_reason = {"orphan": 0, "ttl": 0, "count_cap": 0, "bytes": 0}
@@ -257,21 +267,62 @@ def prune_cache(namespace: str, ttl_seconds: int | None = None,
     return deleted
 
 
-def prune_all_caches(dry_run: bool = False) -> dict[str, Any]:
-    """Prune all known namespaces. Returns {namespace: deleted_count}.
+def _tree_bytes(path: Path) -> int:
+    """Total size of a file, or of every file under a folder (0 when missing)."""
+    try:
+        if path.is_file():
+            return path.stat().st_size
+        return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
+    except OSError:
+        return 0
 
-    With *dry_run* nothing is deleted and each value is the by-reason split from
-    :func:`prune_cache` (``orphan``, ``ttl``, ``count_cap``, ``bytes``); the upload
-    namespace reports ``{"ttl": n, "bytes": 0}``.
 
-    Only the namespaces in ``NAMESPACE_TTL``: ``esa_lc``, ``ee``, ``ndsm``,
-    and others have no TTL and are never pruned (giving every
-    namespace a TTL and a byte ceiling is plan F-DATADIR's job).
+def _spec_dirs(spec: CacheSpec) -> list[tuple[str, Path | None]]:
+    """``(namespace, folder)`` pairs a spec covers under ``CACHE_ROOT``.
+
+    A family expands to the directories whose name resolves to *it* (so an exact row or a
+    longer family keeps its own folders). An outside-root spec resolves only ``~`` paths;
+    other markers (``$ALIGN_TOOL``) give ``None``.
     """
-    results: dict[str, int] = {}
-    for ns in list(NAMESPACE_TTL.keys()):
-        results[ns] = prune_cache(ns, dry_run=dry_run)
-    results[UPLOAD_NAMESPACE] = prune_upload_dirs(dry_run=dry_run)
+    if spec.outside_root:
+        loc = spec.location or ""
+        return [(spec.name, Path(loc).expanduser() if loc.startswith("~") else None)]
+    if spec.is_family:
+        root = _gc.CACHE_ROOT
+        if not root.is_dir():
+            return []
+        return [(d.name, d) for d in sorted(root.iterdir())
+                if d.is_dir() and spec_for(d.name) is spec]
+    return [(spec.name, _gc.CACHE_ROOT / (spec.location or spec.name))]
+
+
+def prune_all_caches(dry_run: bool = False) -> dict[str, Any]:
+    """Prune every cache declared in ``geo2stl.cache_registry.CACHES``.
+
+    Returns ``{namespace: deleted_count}``. ``ttl_cap`` / ``ttl_only`` rows go through
+    :func:`prune_cache` (wildcard rows expand to the folders on disk) and the uploads row
+    through :func:`prune_upload_dirs`. ``manual`` and ``on_write`` rows are never deleted.
+
+    With *dry_run* nothing is deleted and each value is the by-reason split (``orphan``,
+    ``ttl``, ``count_cap``, ``bytes``); ``manual`` / ``on_write`` rows report
+    ``{"policy": ..., "bytes": size}`` (sized by walking the tree, which is why that only
+    happens here and never in the startup prune), and the uploads row reports
+    ``{"ttl": n, "bytes": 0}``.
+    """
+    results: dict[str, Any] = {}
+    for spec in CACHES:
+        if spec.prune in (MANUAL, ON_WRITE):
+            if spec.name == "library_sessions":
+                continue                  # pruned with the uploads row (its sub-folders)
+            for ns, path in _spec_dirs(spec):
+                results[ns] = ({"orphan": 0, "ttl": 0, "count_cap": 0,
+                                "bytes": _tree_bytes(path) if path is not None else 0,
+                                "policy": spec.prune} if dry_run else 0)
+        elif spec.kind == "uploads":
+            results[spec.name] = prune_upload_dirs(dry_run=dry_run)
+        else:
+            for ns, _ in _spec_dirs(spec):
+                results[ns] = prune_cache(ns, dry_run=dry_run)
     return results
 
 
@@ -280,8 +331,10 @@ def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
 
     Reads the ``{key}.params.json`` sidecar (osm) or the ``{key}.json`` metadata
     sidecar (array entries) and accepts ``north/south/east/west`` at top level or
-    under ``bbox``. Entries that record no bbox (their key is an opaque hash)
-    give None.
+    under ``bbox`` (``bbox_format="dict"``), or ``bbox`` as a ``[west, south, east,
+    north]`` list (``"wsen_list"``). Entries that record no bbox (their key is an opaque
+    hash) give None, and so does an all-zero box: bbox-less test-mode writers store
+    ``[0, 0, 0, 0]``, which would match nothing or everything near the origin.
     """
     for p in paths:
         if not (p.name.endswith(".params.json") or p.name.endswith(".json")):
@@ -292,12 +345,18 @@ def _entry_bbox(paths: list[Path]) -> tuple[float, float, float, float] | None:
             continue
         if not isinstance(meta, dict):
             continue
-        box = meta.get("bbox") if isinstance(meta.get("bbox"), dict) else meta
+        raw = meta.get("bbox")
         try:
-            return (float(box["north"]), float(box["south"]),
-                    float(box["east"]), float(box["west"]))
+            if isinstance(raw, (list, tuple)):
+                w, s_, e, n = (float(v) for v in raw)        # wsen_list
+                out = (n, s_, e, w)
+            else:
+                box = raw if isinstance(raw, dict) else meta
+                out = (float(box["north"]), float(box["south"]),
+                       float(box["east"]), float(box["west"]))
         except (KeyError, TypeError, ValueError):
             continue
+        return None if not any(out) else out
     return None
 
 
@@ -314,8 +373,8 @@ def clear_bbox_cache(north: float, south: float,
     """Delete cached entries whose recorded bbox intersects the given one.
 
     Cache keys are MD5 hashes, so the bbox is read from each entry's sidecar
-    (:func:`_entry_bbox`: osm ``.params.json``, array ``.json`` metadata). Entries
-    that record no bbox are left alone and counted as skipped; ``.tmp`` files are
+    (:func:`_entry_bbox`: osm ``.params.json``, array ``.json`` metadata) for the
+    registry specs with ``bbox_clear``. Entries that record no bbox are left alone and counted as skipped; ``.tmp`` files are
     never touched. Blocking: call from a worker thread.
 
     Returns ``{"deleted": {namespace: files}, "skipped_no_bbox": {namespace: files}}``.
@@ -324,9 +383,9 @@ def clear_bbox_cache(north: float, south: float,
     deleted: dict[str, int] = {}
     skipped: dict[str, int] = {}
 
-    for ns in list(NAMESPACE_TTL.keys()):
-        if ns in UNCAPPED_NAMESPACES:      # an open region's dem_id must keep working
-            continue
+    # Only specs declared bbox_clear; dem_handle stays out (an open region's dem_id must
+    # keep working).
+    for ns in [c.name for c in CACHES if c.bbox_clear and not c.is_family]:
         d = _gc.CACHE_ROOT / ns
         if not d.is_dir():
             continue
@@ -365,7 +424,7 @@ UPLOAD_NAMESPACE = "mesh_imports"
 def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None,
                       dry_run: bool = False) -> int | dict[str, int]:
     """Delete upload directories under *root* (default ``CACHE_ROOT/mesh_imports``)
-    whose newest file is older than the TTL (``NAMESPACE_TTL['mesh_imports']``,
+    whose newest file is older than the TTL (the ``mesh_imports`` registry spec,
     else 7 days). Whole directories go, like entries in :func:`prune_cache`.
     ``library_sessions`` (keyed scratch, not uploads) is pruned by the same age rule.
     Returns the number of directories removed; with *dry_run* it deletes nothing
@@ -375,8 +434,9 @@ def prune_upload_dirs(root: Path | None = None, ttl_seconds: int | None = None,
     base = root if root is not None else _gc.CACHE_ROOT / UPLOAD_NAMESPACE
     if not base.is_dir():
         return {"ttl": 0, "bytes": 0} if dry_run else 0
-    ttl = ttl_seconds if ttl_seconds is not None else NAMESPACE_TTL.get(
-        UPLOAD_NAMESPACE, 7 * 86400)
+    spec = spec_for(UPLOAD_NAMESPACE)
+    ttl = ttl_seconds if ttl_seconds is not None else (
+        spec.ttl_s if spec is not None and spec.ttl_s is not None else _UNDECLARED_TTL_S)
     now = time.time()
 
     def _newest(d: Path) -> float:

@@ -66,7 +66,7 @@ def test_clear_region_only_intersecting(client, tmp_data_dir):
     assert r.status_code == 200
     body = r.json()
     assert body["by_namespace"] == {"osm": 2}
-    assert body["skipped_no_bbox"] == {"opentopo": 1}
+    assert body["skipped_no_bbox"] == {}      # opentopo is not bbox_clear: never walked
     assert not (root / "osm" / "near.json.gz").exists()
     assert (root / "osm" / "far.json.gz").exists()
     assert (root / "opentopo" / "abc.tif").exists()

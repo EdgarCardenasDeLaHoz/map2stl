@@ -63,12 +63,14 @@ def _manual(name, owner, kind, description, *, location=None):
 
 CACHES: tuple[CacheSpec, ...] = (
     # -- terrain / DEM arrays (app routers, geo2stl) ----------------------------------------
-    _ttl("dem", "app/server/routers/_terrain/dem.py", "array", 30, "Fetched DEM grids per bbox"),
+    _ttl("dem", "app/server/routers/_terrain/dem.py", "array", 30, "Fetched DEM grids per bbox",
+         bbox_clear=True, bbox_format="wsen_list"),
     _ttl("dem_handle", "app/server/core/dem/dem_store.py::NAMESPACE", "array", 7,
          "Grids behind a dem_id; never bbox-cleared", cap=None, prune=TTL_ONLY),
     _ttl("composite", "app/server/core/dem/composite.py", "array", 30,
-         "City rasters tied to OSM data"),
-    _ttl("water", "app/server/routers/_terrain/layers.py", "array", 14, "Water masks"),
+         "City rasters tied to OSM data", bbox_clear=True, bbox_format="wsen_list"),
+    _ttl("water", "app/server/routers/_terrain/layers.py", "array", 14, "Water masks",
+         bbox_clear=True, bbox_format="wsen_list"),
     _ttl("satellite", "(no writer found)", "array", 14, "Satellite arrays (legacy)"),
     _ttl("shared_base", "geo2stl/dem.py::shared_base_grid", "array", 30,
          "Shared base elevation grids"),
