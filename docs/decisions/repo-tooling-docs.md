@@ -2,6 +2,16 @@
 
 Repo names and layout, venvs, test markers, agent scripts, where docs and plans live, and the align tool's pack lookup. Related: [architecture.md](architecture.md).
 
+### 2026-12-31 — Browser suite runs in CI; up to three agents, each in its own worktree
+- **Decision:**
+  - `.github/workflows/ci.yml` gains an `e2e` job (Windows, test-mode server) that runs `tests/e2e` except `test_visual.py`. Locally only the smoke tests run per batch; the full suite, with the pixel baselines, runs before a risky client push.
+  - Up to three implementation agents may run at once, each in its own git worktree under `~/worktrees/`, merged by the main thread. Full suites still run one at a time.
+  - F-PREVIEWREUSE step 4 (warm the terrain solid after a preview) and F-UXREVIEW step 10 (build the settings regrouping from the review's mockups) are pre-approved, so they do not stop the batch run.
+- **Why:** the full browser suite takes about 14 minutes of local CPU per client batch and blocks every other test run; the shared worktree forced agents onto disjoint files. The PC has 4 cores and 24 GB, so three agents is the ceiling.
+- **Rejected:** pixel baselines in CI (they are rendered on the dev PC's GPU and fonts and would differ); three agents in one shared worktree (one agent's broken edit fails another's tests).
+- **Supersedes / superseded by:** relaxes the 2026-10-17 "at most two implementation agents" rule in the global CLAUDE.md for this project's batch runs.
+- **Source:** user decisions 2026-12-31.
+
 ### 2026-12-23 — Every on-disk cache follows MAP2STL_CACHE
 - **Decision:** cache folders are built from `geo2stl.cache.CACHE_ROOT`, read at call time:
   HydroRIVERS (`geo2stl/hydrology.py::_cache_dir`), Natural Earth

@@ -74,3 +74,44 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  e2e:
+    # Browser suite (tests/e2e) on the hermetic test-mode server. Windows like the dev PCs.
+    # Pixel baselines (test_visual.py) are rendered on the dev PC's GPU and fonts, so they
+    # stay a local check; everything else (a11y, workflows, interactions) runs here.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: map2stl
+      - uses: actions/checkout@v7
+        with:
+          repository: EdgarCardenasDeLaHoz/numpy2stl
+          path: numpy2stl
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            map2stl/requirements.txt
+            map2stl/pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: map2stl/package-lock.json
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -c map2stl/requirements.txt -e numpy2stl -e "map2stl[dev]"
+          python -m playwright install chromium
+      - name: Build client
+        working-directory: map2stl
+        run: |
+          npm ci
+          npm run build
+      - name: E2E
+        working-directory: map2stl
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest tests/e2e -o addopts="" -q -p no:cacheprovider --ignore=tests/e2e/test_visual.py --junitxml=e2e-report.xml
