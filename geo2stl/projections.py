@@ -27,7 +27,7 @@ source resolution.
 
 import numpy as np
 
-from geo2stl.geo import M_PER_DEG_LAT, m_per_deg_lon
+from geo2stl.geo import M_PER_DEG_LAT, NSEW, m_per_deg_lon
 from geo2stl.proj._base import EARTH_RADIUS, ProjectionType  # noqa: F401 (re-exports)
 from geo2stl.proj.conic import (  # noqa: F401 (re-exports)
     _CONIC_AZIMUTHAL,
@@ -74,7 +74,7 @@ from geo2stl.proj.sampling import _sample_axis, _sample_grid, _take_lerp  # noqa
 
 def project_coordinates(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     projection: ProjectionType = 'cosine',
     maintain_dimensions: bool = True,
     fill_value: float = np.nan,

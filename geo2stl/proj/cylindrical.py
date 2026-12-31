@@ -7,14 +7,14 @@ Split out of geo2stl/projections.py. ``_project_cosine`` lives here (not in the 
 import cv2
 import numpy as np
 
-from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ
+from geo2stl.geo import M_PER_DEG_LAT, M_PER_DEG_LON_EQ, NSEW
 from geo2stl.proj import sampling
 from geo2stl.proj._base import EARTH_RADIUS
 
 
 def _project_cosine(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,
@@ -137,7 +137,7 @@ def _gall_y(lat_deg):
 
 def _project_cylindrical_y(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,
@@ -196,7 +196,7 @@ def _project_cylindrical_y(
 
 def _project_mercator(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,
@@ -266,7 +266,7 @@ def _project_mercator(
 
 def _project_equidistant(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,
@@ -316,7 +316,7 @@ def _project_equidistant(
 
 def _project_lambert(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,
@@ -376,7 +376,7 @@ def _project_lambert(
 
 def _project_sinusoidal(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     maintain_dimensions: bool,
     fill_value: float,
     metadata: dict,

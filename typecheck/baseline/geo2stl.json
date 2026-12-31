@@ -242,13 +242,13 @@
  {
   "file": "geo2stl/proj/conic.py",
   "rule": "reportArgumentType",
-  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"tuple[float, float, float, float]\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"__init__\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
   "count": 1
  },
  {
   "file": "geo2stl/proj/conic.py",
   "rule": "reportArgumentType",
-  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"tuple[float, float, float, float]\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
   "count": 2
  },
  {
@@ -272,7 +272,7 @@
  {
   "file": "geo2stl/proj/info.py",
   "rule": "reportArgumentType",
-  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"tuple[float, float, float, float]\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
+  "message": "Argument of type \"tuple[float, ...]\" cannot be assigned to parameter \"bbox\" of type \"NSEW\" in function \"_conic_azimuthal_model\"\n\u00c2\u00a0\u00c2\u00a0\"tuple[float, ...]\" is not assignable to \"tuple[float, float, float, float]\"\n\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0\u00c2\u00a0Tuple size mismatch; expected 4 but received indeterminate",
   "count": 1
  },
  {

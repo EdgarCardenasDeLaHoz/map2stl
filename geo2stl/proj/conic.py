@@ -6,6 +6,7 @@ Split out of geo2stl/projections.py.
 import numpy as np
 from scipy import ndimage
 
+from geo2stl.geo import NSEW
 from geo2stl.proj.cylindrical import _project_equidistant
 
 # Neither has a rectangular outline, so (like sinusoidal) the output raster is the
@@ -20,7 +21,7 @@ _EXTENT_SAMPLES = 1001
 _MAX_LAT = 89.9
 
 
-def lcc_parameters(bbox: tuple[float, float, float, float]) -> tuple[float, float] | None:
+def lcc_parameters(bbox: NSEW) -> tuple[float, float] | None:
     """Standard parallels ``(lat1, lat2)`` in degrees for the Lambert Conformal Conic:
     south + span/6 and north - span/6. None when the cone is undefined, in which case
     ``lcc`` behaves like ``equidistant`` (same shape, same sampling): the bbox straddles
@@ -46,7 +47,7 @@ class _ConicAzimuthalModel:
     """Forward/inverse of a spherical LAEA or LCC (unit sphere) plus the projected
     extent ``(x0, x1, y0, y1)`` of the bbox. Angles in degrees at the interface."""
 
-    def __init__(self, bbox: tuple[float, float, float, float], projection: str):
+    def __init__(self, bbox: NSEW, projection: str):
         north, south, east, west = (float(v) for v in bbox)
         self.projection = projection
         self.lat0 = np.radians((north + south) / 2.0)
@@ -112,7 +113,7 @@ class _ConicAzimuthalModel:
 _MODEL_CACHE: dict = {}
 
 
-def _conic_azimuthal_model(bbox: tuple[float, float, float, float],
+def _conic_azimuthal_model(bbox: NSEW,
                            projection: str) -> _ConicAzimuthalModel:
     key = (tuple(float(v) for v in bbox), projection)
     model = _MODEL_CACHE.get(key)
@@ -123,7 +124,7 @@ def _conic_azimuthal_model(bbox: tuple[float, float, float, float],
     return model
 
 
-def projected_fraction(bbox: tuple[float, float, float, float], projection: str,
+def projected_fraction(bbox: NSEW, projection: str,
                        lat, lon):
     """Where ``(lat, lon)`` lands in the ``laea`` / ``lcc`` raster, as fractions
     ``(fx, fy)`` of its width and height (x 0 = west edge, y 0 = north edge)."""
@@ -135,7 +136,7 @@ def projected_fraction(bbox: tuple[float, float, float, float], projection: str,
 
 def _project_conic_azimuthal(
     mat: np.ndarray,
-    bbox: tuple[float, float, float, float],
+    bbox: NSEW,
     projection: str,
     maintain_dimensions: bool,
     fill_value: float,

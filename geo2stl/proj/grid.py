@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from scipy import ndimage
 
+from geo2stl.geo import NSEW
 from geo2stl.proj._base import ProjectionType
 from geo2stl.proj.info import expected_aspect_ratio, get_projection_info
 
@@ -121,7 +122,7 @@ def largest_valid_rect(grid: np.ndarray, max_cells: int = 512) -> tuple[int, int
     return r0, r1, c0, c1
 
 
-def projected_shape(bbox: tuple[float, float, float, float],
+def projected_shape(bbox: NSEW,
                     projection: ProjectionType,
                     dim: int,
                     maintain_dimensions: bool = False) -> tuple[int, int]:
@@ -144,7 +145,7 @@ def projected_shape(bbox: tuple[float, float, float, float],
 
 
 def source_dim(dim: int,
-               bbox: tuple[float, float, float, float],
+               bbox: NSEW,
                projection: ProjectionType,
                maintain_dimensions: bool = False) -> int:
     """Longest side of the plate-carree (equal-angle) grid to sample for a
@@ -171,7 +172,7 @@ def source_dim(dim: int,
 
 
 def source_shape(dim: int,
-                 bbox: tuple[float, float, float, float],
+                 bbox: NSEW,
                  projection: ProjectionType,
                  maintain_dimensions: bool = False) -> tuple[int, int]:
     """``(rows, cols)`` of the equal-angle grid whose longest side is
@@ -191,7 +192,7 @@ SHARED_SOURCE_MAX_SIDE = 3.0
 
 
 def shared_source_dim(dim: int,
-                      bbox: tuple[float, float, float, float],
+                      bbox: NSEW,
                       maintain_dimensions: bool = False) -> int:
     """Longest side of one equal-angle grid fine enough for every projection.
 
@@ -215,7 +216,7 @@ def shared_source_dim(dim: int,
 
 
 def shared_source_shape(dim: int,
-                        bbox: tuple[float, float, float, float],
+                        bbox: NSEW,
                         maintain_dimensions: bool = False) -> tuple[int, int]:
     """``(rows, cols)`` of the :func:`shared_source_dim` grid."""
     return projected_shape(bbox, 'none', shared_source_dim(dim, bbox, maintain_dimensions))
@@ -243,7 +244,7 @@ def fit_grid(arr: np.ndarray, shape: tuple[int, int], categorical: bool = False)
     return out.astype(arr.dtype, copy=False) if arr.dtype != out.dtype else out
 
 
-def verify_layer_alignment(shapes: dict, bbox: tuple[float, float, float, float],
+def verify_layer_alignment(shapes: dict, bbox: NSEW,
                            projection: ProjectionType,
                            maintain_dimensions: bool,
                            rtol: float = 0.02) -> None:
