@@ -38,6 +38,8 @@ import numpy as np
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from app.api_models.composite import CompositeCityRaster, DemMerge
+from app.api_models.errors import ApiError
 from app.server.core.dem.composite import (
     _CITY_CHANNELS,
     CompositeCityRasterRequest,
@@ -49,11 +51,12 @@ from app.server.schemas import MergeRequest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["composite"])
+_ERR = {"model": ApiError}
 
 
 
 
-@router.post("/api/composite/city-raster")
+@router.post("/api/composite/city-raster", responses={200: {"model": CompositeCityRaster}})
 async def get_city_raster(req: CompositeCityRasterRequest):
     """
     Rasterize OSM features to height-delta grids using PIL.
@@ -92,7 +95,8 @@ async def get_city_raster(req: CompositeCityRasterRequest):
 # DEM layer merge: the pipeline is in app/server/core/dem/composite.py (export shares it).
 
 
-@router.post("/api/composite/dem-merge")
+@router.post("/api/composite/dem-merge",
+             responses={200: {"model": DemMerge}, 422: _ERR, 500: _ERR})
 async def merge_dem_layers(req: MergeRequest):
     """
     Merge multiple elevation/mask layers into one composite DEM.

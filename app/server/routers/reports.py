@@ -37,6 +37,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, Response
 
+from app.api_models.reports import HeightsSummary, RegistrationInventory, ReportsIndex
 from app.server import settings as _settings
 from app.server.core.city.skyline_runs import REPORT_ROOTS as _ROOTS
 from skyline.report_index import parse_pano_rows, read_sidecar, seed_source, stat
@@ -363,7 +364,7 @@ def _build_inventory() -> dict:
     }
 
 
-@router.get("/api/reports/index")
+@router.get("/api/reports/index", responses={200: {"model": ReportsIndex}, 500: {"description": "The inventory could not be built"}})
 async def reports_index():
     """Everything the browser page needs, in one request."""
     try:
@@ -373,7 +374,9 @@ async def reports_index():
         raise HTTPException(status_code=500, detail=f"Report inventory failed: {e}") from e
 
 
-@router.get("/api/reports/heights/{region_dir}")
+@router.get("/api/reports/heights/{region_dir}",
+            responses={200: {"model": HeightsSummary}, 404: {"description": "Unknown report"},
+                       500: {"description": "heights.json is unreadable"}})
 async def reports_heights(region_dir: str):
     """Summary of one region's ``heights.json`` — the per-building metrics are large.
 
@@ -564,7 +567,8 @@ def _build_registration_inventory() -> dict:
     }
 
 
-@router.get("/api/reports/registration")
+@router.get("/api/reports/registration",
+            responses={200: {"model": RegistrationInventory}, 500: {"description": "The inventory could not be built"}})
 async def reports_registration():
     """Registration reports and align-tool packs, scanned on each request (read-only)."""
     try:

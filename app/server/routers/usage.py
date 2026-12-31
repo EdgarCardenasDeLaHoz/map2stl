@@ -25,10 +25,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app.api_models.errors import ApiError
+from app.api_models.usage import GoogleUsage, NetUsage, UsageStatus, UsageWritten
 from app.server import settings as _settings
 from geo2stl import google_usage, net
 
 router = APIRouter(tags=["usage"])
+_ERR = {"model": ApiError}
 
 MAX_EVENTS = 1000
 MAX_BYTES = 512_000
@@ -52,7 +55,7 @@ def _scrub(ev: dict) -> dict:
     return ev
 
 
-@router.post("/api/usage")
+@router.post("/api/usage", responses={200: {"model": UsageWritten}, 400: _ERR, 413: _ERR})
 async def post_usage(request: Request):
     """Record one client usage event in the usage log."""
     if not enabled():
@@ -79,7 +82,7 @@ async def post_usage(request: Request):
     return {"written": len(lines), "enabled": True}
 
 
-@router.get("/api/usage/status")
+@router.get("/api/usage/status", responses={200: {"model": UsageStatus}})
 def usage_status():
     """Summary of recorded usage and the current provider budgets."""
     d = usage_dir()
@@ -88,7 +91,7 @@ def usage_status():
             "files": [{"name": f.name, "bytes": f.stat().st_size} for f in files]}
 
 
-@router.get("/api/usage/google")
+@router.get("/api/usage/google", responses={200: {"model": GoogleUsage}})
 def usage_google():
 
     """Google provider request counts and estimated cost."""
@@ -98,7 +101,7 @@ def usage_google():
             "kinds": {k: {**v, "label": google_usage.LABELS[k]} for k, v in counts.items()}}
 
 
-@router.get("/api/usage/net")
+@router.get("/api/usage/net", responses={200: {"model": NetUsage}})
 def usage_net():
 
     """Outbound network request counts per host."""

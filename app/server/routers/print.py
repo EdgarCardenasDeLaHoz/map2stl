@@ -22,11 +22,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from numpy2stl.io import read_parts_file, write3MF
 from pydantic import BaseModel
 
+from app.api_models.errors import ApiError
+from app.api_models.print import CuraOpened, PrintProfiles, PrintSliceStarted, PrintStatus
 from app.server.core.export import export_tasks, slicer
 from app.server.core.jobs import Job, JobRegistry
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["print"])
+_ERR = {"model": ApiError}
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 CURA_EXPORT_DIR = _REPO_ROOT / "exports" / "cura"
@@ -109,7 +112,8 @@ def _find_task(task_id: str):
     return task
 
 
-@router.post("/api/print/slice")
+@router.post("/api/print/slice",
+             responses={200: {"model": PrintSliceStarted}, 400: _ERR, 404: _ERR, 501: _ERR})
 async def print_slice(body: SliceRequest):
     """Start slicing *piece* ("model" or a piece key) of a finished export task.
     ``{job_id}``; 404 unknown/unfinished task, 400 unknown piece, 501 Cura not installed."""
@@ -151,7 +155,7 @@ async def print_slice(body: SliceRequest):
     return {"job_id": job.task_id}
 
 
-@router.get("/api/print/profiles")
+@router.get("/api/print/profiles", responses={200: {"model": PrintProfiles}})
 async def print_profiles():
     """``{default, profiles: [{id, label, note}]}``: the print profiles the slice accepts."""
     return {"default": slicer.DEFAULT_PRINT_PROFILE,
@@ -159,7 +163,7 @@ async def print_profiles():
                          for k, v in slicer.PRINT_PROFILES.items()]}
 
 
-@router.get("/api/print/status/{task_id}")
+@router.get("/api/print/status/{task_id}", responses={200: {"model": PrintStatus}, 404: _ERR})
 async def print_status(task_id: str):
     """``{status, progress, message, done, error, piece, stats?}``; ``stats`` (when done) is
     ``{print_time_s, filament_mm, filament_g, layer_count, seconds}``."""
@@ -169,7 +173,8 @@ async def print_status(task_id: str):
     return job.snapshot()
 
 
-@router.get("/api/print/gcode/{task_id}")
+@router.get("/api/print/gcode/{task_id}",
+            responses={200: {"content": {"text/plain": {}}}, 404: _ERR, 409: _ERR})
 async def print_gcode(task_id: str, download: int = 0):
     """The gcode of a finished slice as ``text/plain`` (the job stays); ``?download=1`` makes it
     an attachment named ``<name>_<piece>.gcode``."""
@@ -191,7 +196,8 @@ def _write_cura_file(mesh, task, piece: str) -> str:
     return str(path)
 
 
-@router.post("/api/print/open-in-cura")
+@router.post("/api/print/open-in-cura",
+             responses={200: {"model": CuraOpened}, 400: _ERR, 403: _ERR, 404: _ERR, 500: _ERR, 501: _ERR})
 async def print_open_in_cura(body: SliceRequest, request: Request):
     """Write the piece/model as 3MF to ``exports/cura/`` and start the Cura app on it.
     ``{path}``; 403 unless the request is from localhost, 404/400 as for slice, 501 no Cura."""

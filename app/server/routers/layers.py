@@ -18,6 +18,16 @@ import numpy as np
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import JSONResponse
 
+from app.api_models.errors import ApiError
+from app.api_models.layers import (
+    MeshAutoRegistered,
+    MeshDeleted,
+    MeshHeightmap,
+    MeshLibrary,
+    MeshLocationUpdated,
+    MeshRegistered,
+    MeshUploaded,
+)
 from app.server.core.registration import mesh_import
 from app.server.core.responses import error_response
 from app.server.core.validation import b64_encode
@@ -32,6 +42,7 @@ from app.server.schemas import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["layers"])
+_ERR = {"model": ApiError}
 
 
 def _b64_mask(mask: np.ndarray) -> str:
@@ -96,7 +107,8 @@ async def _register_response(
     })
 
 
-@router.post("/api/layers/mesh/upload")
+@router.post("/api/layers/mesh/upload",
+             responses={200: {"model": MeshUploaded}, 400: _ERR, 413: _ERR, 500: _ERR})
 async def upload_mesh(file: UploadFile = File(...)):
     """Accept an STL/OBJ upload (<=200MB), store it, return an upload_id."""
     try:
@@ -117,7 +129,8 @@ async def upload_mesh(file: UploadFile = File(...)):
         return error_response(f"Upload failed: {e}", status=500)
 
 
-@router.post("/api/layers/mesh/{upload_id}/heightmap")
+@router.post("/api/layers/mesh/{upload_id}/heightmap",
+             responses={200: {"model": MeshHeightmap}, 400: _ERR, 500: _ERR})
 async def mesh_heightmap(upload_id: str, body: MeshHeightmapRequest):
     """Convert the uploaded mesh to a heightmap for the given bbox."""
     bbox = {"north": body.north, "south": body.south,
@@ -137,7 +150,8 @@ async def mesh_heightmap(upload_id: str, body: MeshHeightmapRequest):
     return _heightmap_response(heightmap, mask, body)
 
 
-@router.post("/api/layers/mesh/{upload_id}/register")
+@router.post("/api/layers/mesh/{upload_id}/register",
+             responses={200: {"model": MeshRegistered}, 400: _ERR, 500: _ERR})
 async def mesh_register(upload_id: str, body: MeshRegisterRequest):
     """Fit a 2D affine from clicked point pairs and warp the mesh heightmap
     onto the reference canvas's pixel grid.
@@ -152,7 +166,7 @@ async def mesh_register(upload_id: str, body: MeshRegisterRequest):
     return await _register_response(cache, f"upload_id={upload_id}", body)
 
 
-@router.delete("/api/layers/mesh/{upload_id}")
+@router.delete("/api/layers/mesh/{upload_id}", responses={200: {"model": MeshDeleted}, 400: _ERR})
 async def delete_mesh(upload_id: str):
     """Remove a stored mesh upload."""
     try:
@@ -172,7 +186,8 @@ def _auto_register_response(result: dict) -> JSONResponse:
     return JSONResponse(content=result)
 
 
-@router.post("/api/layers/mesh/{upload_id}/auto-register")
+@router.post("/api/layers/mesh/{upload_id}/auto-register",
+             responses={200: {"model": MeshAutoRegistered}, 400: _ERR, 500: _ERR})
 async def mesh_auto_register(upload_id: str, body: MeshAutoRegisterRequest):
     """Attempt automatic geocode + OSM registration for an uploaded mesh,
     then match/create a saved region for its bbox.
@@ -204,7 +219,7 @@ async def mesh_auto_register(upload_id: str, body: MeshAutoRegisterRequest):
 # Mesh library — pre-existing STL/OBJ sets on disk (config.MICROPOLITAN_STL_DIR)
 # ---------------------------------------------------------------------------
 
-@router.get("/api/layers/mesh/library")
+@router.get("/api/layers/mesh/library", responses={200: {"model": MeshLibrary}})
 async def list_mesh_library():
     """List STL/OBJ files under the configured mesh library dir, grouped by city.
 
@@ -219,7 +234,8 @@ async def list_mesh_library():
         return JSONResponse(content={"cities": [], "configured": False, "note": str(e)})
 
 
-@router.post("/api/layers/mesh/library/{rel_path:path}/location")
+@router.post("/api/layers/mesh/library/{rel_path:path}/location",
+             responses={200: {"model": MeshLocationUpdated}, 400: _ERR})
 async def set_mesh_library_location(rel_path: str, body: MeshLibrarySetLocationRequest):
     """Persist a bbox for a library mesh file (and, by default, its city siblings)."""
     bbox = {"north": body.north, "south": body.south,
@@ -234,7 +250,8 @@ async def set_mesh_library_location(rel_path: str, body: MeshLibrarySetLocationR
         return error_response(str(e), status=400)
 
 
-@router.post("/api/layers/mesh/library/{rel_path:path}/heightmap")
+@router.post("/api/layers/mesh/library/{rel_path:path}/heightmap",
+             responses={200: {"model": MeshHeightmap}, 400: _ERR, 500: _ERR})
 async def library_mesh_heightmap(rel_path: str, body: MeshLibraryHeightmapRequest):
     """Compute (or fetch cached) heightmap for a library mesh file + bbox."""
     bbox = {"north": body.north, "south": body.south,
@@ -254,7 +271,8 @@ async def library_mesh_heightmap(rel_path: str, body: MeshLibraryHeightmapReques
     return _heightmap_response(heightmap, mask, body)
 
 
-@router.post("/api/layers/mesh/library/{rel_path:path}/register")
+@router.post("/api/layers/mesh/library/{rel_path:path}/register",
+             responses={200: {"model": MeshRegistered}, 400: _ERR, 500: _ERR})
 async def library_mesh_register(rel_path: str, body: MeshRegisterRequest):
     """Fit a 2D affine from clicked point pairs and warp the library mesh's
     most recently computed heightmap onto the reference canvas's pixel grid."""
@@ -262,7 +280,8 @@ async def library_mesh_register(rel_path: str, body: MeshRegisterRequest):
     return await _register_response(cache, f"rel_path={rel_path}", body)
 
 
-@router.post("/api/layers/mesh/library/{rel_path:path}/auto-register")
+@router.post("/api/layers/mesh/library/{rel_path:path}/auto-register",
+             responses={200: {"model": MeshAutoRegistered}, 400: _ERR, 500: _ERR})
 async def library_mesh_auto_register(rel_path: str, body: MeshAutoRegisterRequest):
     """Attempt automatic geocode + OSM registration for a library mesh file,
     then match/create a saved region for its bbox. See mesh_auto_register's

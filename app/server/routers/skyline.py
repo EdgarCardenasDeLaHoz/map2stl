@@ -19,6 +19,8 @@ import re
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.api_models.errors import ApiError
+from app.api_models.skyline import SkylineEstimate, SkylineMap, SkylineReports, SkylineRun
 from app.server.core import jobs
 from app.server.core.city import skyline_runs
 from app.server.core.jobs import JobRegistry
@@ -30,6 +32,7 @@ def status_body(job) -> dict:
 
 
 router = APIRouter(tags=["skyline"])
+_ERR = {"model": ApiError}
 _jobs = JobRegistry("skyline", ttl=900)
 
 
@@ -45,7 +48,8 @@ def _clean_region(region: str) -> str:
     return region
 
 
-@router.get("/api/skyline/regions/{region}/reports")
+@router.get("/api/skyline/regions/{region}/reports",
+            responses={200: {"model": SkylineReports}, 400: _ERR})
 async def region_reports(region: str):
     """List the skyline reports saved for a region."""
     region = _clean_region(region)
@@ -53,7 +57,8 @@ async def region_reports(region: str):
             "next_report": skyline_runs.next_report_name(region)}
 
 
-@router.get("/api/skyline/reports/{region_dir}/map")
+@router.get("/api/skyline/reports/{region_dir}/map",
+            responses={200: {"model": SkylineMap}, 404: _ERR})
 async def report_map(region_dir: str):
     """Map image of one skyline report."""
     payload = skyline_runs.map_payload(region_dir)
@@ -62,13 +67,13 @@ async def report_map(region_dir: str):
     return payload
 
 
-@router.get("/api/skyline/estimate")
+@router.get("/api/skyline/estimate", responses={200: {"model": SkylineEstimate}, 400: _ERR})
 async def run_estimate(region: str):
     """Estimate the cost and size of a skyline run before starting it."""
     return skyline_runs.estimate(_clean_region(region))
 
 
-@router.post("/api/skyline/runs")
+@router.post("/api/skyline/runs", responses={200: {"model": SkylineRun}, 400: _ERR, 409: _ERR})
 async def start_run(req: RunRequest):
     """Start a skyline run as a background task."""
     region = _clean_region(req.region)
@@ -92,7 +97,7 @@ async def start_run(req: RunRequest):
     return {"task_id": job.task_id, **job.snapshot()}
 
 
-@router.get("/api/skyline/runs/{task_id}")
+@router.get("/api/skyline/runs/{task_id}", responses={200: {"model": SkylineRun}, 404: _ERR})
 async def run_status(task_id: str):
     """Status of a skyline run background task."""
     job = _jobs.get(task_id)

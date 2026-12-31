@@ -17,6 +17,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.api_models.diagnostics import Diagnostics
 from app.server.core.dem import tile_store
 from geo2stl.dem_registry import DEM_SOURCES
 
@@ -102,7 +103,7 @@ def _coverage_probe(request: Request) -> dict | None:
     }
 
 
-@router.get("/api/diagnostics")
+@router.get("/api/diagnostics", responses={200: {"model": Diagnostics}})
 async def diagnostics(request: Request):
     """Return a server status snapshot for the Diagnostics panel.
 

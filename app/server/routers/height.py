@@ -12,8 +12,10 @@ import asyncio
 import logging
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from app.api_models.errors import ApiError
+from app.api_models.height import HeightFetch, HeightSourcesResponse, ProviderInfo
 from app.server.core.responses import error_response
 from app.server.schemas import BoundingBox
 from city2stl.height import HeightResult, merge_height_rasters
@@ -22,6 +24,7 @@ from geo2stl.projections import project_grid as _project_grid
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/height", tags=["height"])
+_ERR = {"model": ApiError}
 
 
 # ── Request / response models ───────────────────────────────────
@@ -29,17 +32,6 @@ router = APIRouter(prefix="/api/height", tags=["height"])
 class HeightSourcesRequest(BoundingBox):
     """Check which height providers cover this bbox."""
     pass
-
-
-class ProviderInfo(BaseModel):
-    name: str
-    covers: bool
-    confidence: float
-    resolution_m: float
-
-
-class HeightSourcesResponse(BaseModel):
-    providers: list[ProviderInfo]
 
 
 class HeightFetchRequest(BoundingBox):
@@ -85,7 +77,8 @@ async def height_sources(req: HeightSourcesRequest):
     )
 
 
-@router.post("/fetch")
+@router.post("/fetch", response_model=HeightFetch, response_model_exclude_unset=True,
+             responses={404: _ERR, 502: _ERR})
 async def height_fetch(req: HeightFetchRequest):
     """Fetch and merge building heights from multiple providers."""
     import numpy as np

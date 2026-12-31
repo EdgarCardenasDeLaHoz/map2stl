@@ -19,6 +19,14 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.api_models.benchmark import (
+    BenchmarkGapResponse,
+    BenchmarkRegionDetail,
+    BenchmarkRegions,
+    BenchmarkScoreJob,
+    BenchmarkUsage,
+)
+from app.api_models.errors import ApiError
 from app.server.core.city import benchmark_scores as scores
 from app.server.core.jobs import Job, JobRegistry
 
@@ -29,6 +37,7 @@ def status_body(job: Job) -> dict:
 
 
 router = APIRouter(tags=["benchmark"])
+_ERR = {"model": ApiError}
 _jobs = JobRegistry("benchmark", ttl=900)
 
 
@@ -38,13 +47,14 @@ class ScoreRequest(BaseModel):
     allow_paid_fetches: bool = False
 
 
-@router.get("/api/benchmark/regions")
+@router.get("/api/benchmark/regions", responses={200: {"model": BenchmarkRegions}})
 async def list_regions():
     """List the benchmark regions with their stored scores."""
     return {"regions": scores.list_regions()}
 
 
-@router.get("/api/benchmark/regions/{region}")
+@router.get("/api/benchmark/regions/{region}",
+            responses={200: {"model": BenchmarkRegionDetail}, 404: _ERR})
 async def region_detail(region: str):
     """Scores and metadata for one benchmark region."""
     detail = scores.region_detail(region)
@@ -53,7 +63,8 @@ async def region_detail(region: str):
     return detail
 
 
-@router.get("/api/benchmark/regions/{region}/gap")
+@router.get("/api/benchmark/regions/{region}/gap",
+            responses={200: {"model": BenchmarkGapResponse}, 404: _ERR})
 async def region_gap(region: str, heights_from: str = "latest"):
     """Gap between the current height model and the benchmark reference for one region."""
     if scores.region_detail(region) is None:
@@ -61,7 +72,7 @@ async def region_gap(region: str, heights_from: str = "latest"):
     return {"gap": scores.gap_for(region, heights_from)}
 
 
-@router.post("/api/benchmark/score")
+@router.post("/api/benchmark/score", responses={200: {"model": BenchmarkScoreJob}, 404: _ERR})
 async def start_score(req: ScoreRequest):
     """Start a background task that scores the height model against the benchmark."""
     if scores.region_detail(req.region) is None:
@@ -84,7 +95,7 @@ async def start_score(req: ScoreRequest):
     return status_body(job)
 
 
-@router.get("/api/benchmark/usage")
+@router.get("/api/benchmark/usage", responses={200: {"model": BenchmarkUsage}})
 async def usage():
     """Provider request budget used by benchmark scoring."""
     return scores.tiles_usage()
