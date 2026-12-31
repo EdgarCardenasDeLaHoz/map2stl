@@ -61,7 +61,7 @@ function _setStatusSuffix(base, suffix) {
 function _cancelFullTask() {
     const id = _full.taskId;
     _full.taskId = null;
-    if (id) fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+    if (id) fetch(`/api/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
 }
 
 /** Drop the background City Model build: a running poll returns on its next tick. */
@@ -158,7 +158,7 @@ function _followFullModel(id, key) {
                 while (!over) {
                     await new Promise(r => setTimeout(r, 1000));
                     if (_full.key !== key) return end(resolve, false);
-                    see(await fetch(`/api/export/status/${id}`).then(r => (r.ok ? r.json() : null)));
+                    see(await fetch(`/api/jobs/${id}`).then(r => (r.ok ? r.json() : null)));
                 }
             } catch (e) { end(reject, e); }
         };
@@ -176,7 +176,7 @@ async function _runFullModel(key) {
         if (!start.ok) throw new Error(`HTTP ${start.status}`);
         const { task_id: id } = await start.json();
         if (_full.key !== key) {                               // superseded while the request was in flight
-            fetch(`/api/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }).catch(() => {});
+            fetch(`/api/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
             return;
         }
         _full.taskId = id;

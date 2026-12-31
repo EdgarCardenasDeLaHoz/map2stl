@@ -29,6 +29,7 @@ from app.api_models.benchmark import (
 from app.api_models.errors import Problem
 from app.server.core.city import benchmark_scores as scores
 from app.server.core.jobs import Job, JobRegistry
+from app.server.core.responses import accepted
 
 
 def status_body(job: Job) -> dict:
@@ -72,7 +73,8 @@ async def region_gap(region: str, heights_from: str = "latest"):
     return {"gap": scores.gap_for(region, heights_from)}
 
 
-@router.post("/api/benchmark/score", responses={200: {"model": BenchmarkScoreJob}, 404: _ERR})
+@router.post("/api/benchmark/score", status_code=202,
+             responses={202: {"model": BenchmarkScoreJob}, 404: _ERR})
 async def start_score(req: ScoreRequest):
     """Start a background task that scores the height model against the benchmark."""
     if scores.region_detail(req.region) is None:
@@ -92,7 +94,7 @@ async def start_score(req: ScoreRequest):
         job.finish("done", "Scored")
 
     job = _jobs.start(lambda tid: Job(task_id=tid, params=params), work, join_identical=params)
-    return status_body(job)
+    return accepted(status_body(job))
 
 
 @router.get("/api/benchmark/usage", responses={200: {"model": BenchmarkUsage}})

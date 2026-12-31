@@ -25,7 +25,7 @@ tool's Google 3D proxy and render-based registration are not exposed.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -40,6 +40,7 @@ from app.api_models.photo import (
 )
 from app.server.core.jobs import Job, JobRegistry
 from app.server.core.registration import photo_solve as ps
+from app.server.core.responses import locate
 from geo2stl import google_usage
 
 router = APIRouter(tags=["photo"])
@@ -115,6 +116,12 @@ def _photo(r: str, path: str) -> None:
 def status_body(job: Job) -> dict:
     """The photo job status body (also streamed by ``/api/jobs/{id}/events``)."""
     return {**job.snapshot(), "result": job.result if job.status == "done" else None}
+
+
+def _started(response: Response, body: dict) -> dict:
+    """A job start: ``202`` is the route's status, ``Location`` points at the shared job API."""
+    locate(response, body["task_id"])
+    return body
 
 
 def _start(op: str, params: dict, run) -> dict:
@@ -230,14 +237,14 @@ def footprints(region: str, lat: float, lon: float, radius_m: float = 1500.0):
     return ps.footprints(region, lat, lon, min(max(radius_m, 50.0), 6000.0))
 
 
-@router.post("/api/photo/regions/{region}/register",
-             responses={200: {"model": PhotoJob}, **_NO_REGION})
-def register(region: str, req: RegisterIn):
+@router.post("/api/photo/regions/{region}/register", status_code=202,
+             responses={202: {"model": PhotoJob}, **_NO_REGION})
+def register(region: str, req: RegisterIn, response: Response):
     """Register a photo against the region model."""
     _region(region)
     _photo(region, req.photo)
-    return _start("register", {"region": region, "photo": req.photo, "refresh": req.refresh},
-                  lambda job: ps.candidates(region, req.photo, req.refresh, job.update))
+    return _started(response, _start("register", {"region": region, "photo": req.photo, "refresh": req.refresh},
+                                     lambda job: ps.candidates(region, req.photo, req.refresh, job.update)))
 
 
 @router.post("/api/photo/regions/{region}/screen",
@@ -272,12 +279,13 @@ def save_heights(region: str, req: HeightsIn):
         raise HTTPException(404, str(exc)) from exc
 
 
-@router.post("/api/photo/regions/{region}/commons",
-             responses={200: {"model": PhotoJob}, **_NO_REGION})
-def commons(region: str):
+@router.post("/api/photo/regions/{region}/commons", status_code=202,
+             responses={202: {"model": PhotoJob}, **_NO_REGION})
+def commons(region: str, response: Response):
     """Search Wikimedia Commons for photos of a region."""
     _region(region)
-    return _start("commons", {"region": region}, lambda job: {"photos": ps.commons_search(region)})
+    return _started(response, _start("commons", {"region": region},
+                                     lambda job: {"photos": ps.commons_search(region)}))
 
 
 @router.post("/api/photo/regions/{region}/commons/add",

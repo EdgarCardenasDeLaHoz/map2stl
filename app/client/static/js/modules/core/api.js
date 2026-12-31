@@ -318,8 +318,8 @@ export const api = (() => {
         /** POST /api/cities/start — background fetch; → status (task_id, layers, mirror…) */
         start: (body) => _fetch('/api/cities/start', _json(body)),
 
-        /** GET /api/cities/status/{id} */
-        status: (taskId) => _fetch(`/api/cities/status/${encodeURIComponent(taskId)}`),
+        /** GET /api/jobs/{id} (the job API; /api/cities/status/{id} is its deprecated alias) */
+        status: (taskId) => _fetch(`/api/jobs/${encodeURIComponent(taskId)}`),
 
         /** GET /api/cities/result/{id} — the POST /api/cities payload once done */
         result: (taskId) => _fetch(`/api/cities/result/${encodeURIComponent(taskId)}`),
@@ -449,8 +449,8 @@ export const api = (() => {
         match: (relPath) => _fetch(`/api/registration/match?rel_path=${encodeURIComponent(relPath)}`),
         /** POST /api/registration/plate/start {slug, place, fix, rel_path} -> task snapshot */
         start: (body) => _fetch('/api/registration/plate/start', _json(body)),
-        /** GET /api/registration/plate/status/{id} -> task snapshot (result when done) */
-        status: (taskId) => _fetch(`/api/registration/plate/status/${encodeURIComponent(taskId)}`),
+        /** GET /api/jobs/{id} -> task snapshot (result when done) */
+        status: (taskId) => _fetch(`/api/jobs/${encodeURIComponent(taskId)}`),
         /** POST /api/registration/plate/cancel/{id} */
         cancel: (taskId) => _fetch(
             `/api/registration/plate/cancel/${encodeURIComponent(taskId)}`, { method: 'POST' }),

@@ -487,7 +487,7 @@ async function _pollTaskLoop(task_id, startedAt, signal, onTick) {
         if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
         let pollResp = null;
         try {
-            pollResp = await fetch(`/api/export/status/${encodeURIComponent(task_id)}`, { signal });
+            pollResp = await fetch(`/api/jobs/${encodeURIComponent(task_id)}`, { signal });
         } catch (e) {
             if (e.name === 'AbortError') throw e;
             console.warn('[export] status poll failed:', e);   // a blip counts toward the stall
@@ -570,7 +570,7 @@ function _pollTask(task_id, startedAt, signal, onTick) {
             if (checking || now - lastSeen < STREAM_IDLE_CHECK_MS) { see(null, now); return; }
             checking = true;
             try {
-                const r = await fetch(`/api/export/status/${encodeURIComponent(task_id)}`, { signal });
+                const r = await fetch(`/api/jobs/${encodeURIComponent(task_id)}`, { signal });
                 if (over) return;
                 if (r.status === 404) {
                     return end(reject, new Error('The export task is gone (was the server restarted?). '
@@ -620,7 +620,7 @@ export function splitBodyKey() {
 async function _reusableSplitTask(body, signal) {
     if (!_splitTask.taskId || _splitTask.bodyKey !== bodyHash(JSON.stringify(body))) return null;
     try {
-        const r = await fetch(`/api/export/status/${encodeURIComponent(_splitTask.taskId)}`, { signal });
+        const r = await fetch(`/api/jobs/${encodeURIComponent(_splitTask.taskId)}`, { signal });
         const st = r.ok ? await r.json() : null;
         if (st?.status === 'complete') return _splitTask.taskId;
     } catch (e) {

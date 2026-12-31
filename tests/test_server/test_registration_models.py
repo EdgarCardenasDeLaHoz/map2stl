@@ -39,6 +39,6 @@ def test_task_and_references_payloads(client, pack_dir):  # noqa: F811
 def test_schema_documents_the_routes(client):
     ops = client.get("/openapi.json").json()["paths"]
     start = ops["/api/registration/plate/start"]["post"]["responses"]
-    assert start["200"]["content"]["application/json"]["schema"]["$ref"].endswith("/PlateRegistrationTask")
+    assert start["202"]["content"]["application/json"]["schema"]["$ref"].endswith("/PlateRegistrationTask")
     assert "404" in start
     assert "400" in ops["/api/registration/critic/score"]["post"]["responses"]

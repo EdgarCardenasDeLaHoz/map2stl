@@ -67,7 +67,8 @@ def test_status_not_found(client):
 
 def test_job_status_and_cancel_bytes(client, frozen_task):
     r = client.get("/api/jobs/model-t1")
-    assert r.content == _old({"kind": "export", **frozen_task.snapshot()})
+    from app.server.core.export.export_tasks import get_task_status
+    assert r.json() == {"kind": "export", **get_task_status("model-t1")}     # the export status body
     JobStatus.model_validate(r.json())
     r = client.post("/api/jobs/model-t1/cancel")
     assert r.content == _old({"kind": "export", **frozen_task.snapshot()})

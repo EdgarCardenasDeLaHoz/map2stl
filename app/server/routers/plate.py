@@ -19,13 +19,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.api_models.errors import Problem
 from app.api_models.plate import PlateDetail, PlateJob, PlateList, PlateSaved, PlateScore
 from app.server.core.registration import plate_align as pa
+from app.server.core.responses import locate
 
 router = APIRouter(tags=["plate"])
 _ERR = {"model": Problem}
@@ -87,21 +88,27 @@ async def save(slug: str, req: SaveRequest):
     return pa.save_placement(slug, req.payload)
 
 
-@router.post("/api/plate/plates/{slug}/refine", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
-async def refine(slug: str, req: MatrixRequest):
+@router.post("/api/plate/plates/{slug}/refine", response_model=PlateJob, status_code=202,
+             responses={404: _ERR}, **_MODEL)
+async def refine(slug: str, req: MatrixRequest, response: Response):
     """Refine a plate registration."""
     _need(slug)
-    return pa.snapshot(pa.start_refine(slug, req.matrix))
+    job = pa.start_refine(slug, req.matrix)
+    locate(response, job.task_id)
+    return pa.snapshot(job)
 
 
-@router.post("/api/plate/plates/{slug}/refetch", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
-async def refetch(slug: str, req: RefetchRequest):
+@router.post("/api/plate/plates/{slug}/refetch", response_model=PlateJob, status_code=202,
+             responses={404: _ERR}, **_MODEL)
+async def refetch(slug: str, req: RefetchRequest, response: Response):
     """Refetch the source data of a plate."""
     _need(slug)
-    return pa.snapshot(pa.start_refetch(slug, req.matrix, req.margin, req.center))
+    job = pa.start_refetch(slug, req.matrix, req.margin, req.center)
+    locate(response, job.task_id)
+    return pa.snapshot(job)
 
 
-@router.get("/api/plate/jobs/{task_id}", response_model=PlateJob, responses={404: _ERR}, **_MODEL)
+@router.get("/api/plate/jobs/{task_id}", response_model=PlateJob, deprecated=True, responses={404: _ERR}, **_MODEL)
 async def job(task_id: str):
     """Status of a plate background job."""
     j = pa.jobs.get(task_id)

@@ -37,7 +37,7 @@ from app.api_models.registration import (
 )
 from app.server.core.registration import mesh_import, plate_registration
 from app.server.core.registration.mesh_import import MeshImportError
-from app.server.core.responses import error_response
+from app.server.core.responses import accepted, error_response
 from app.server.schemas import CriticScoreRequest, PlateRegistrationStartRequest
 from city2stl.registration import critic
 
@@ -59,18 +59,18 @@ async def registration_match(rel_path: str = Query(..., min_length=1)):
                          "slug": plate_registration.pack_for_library_path(rel_path)})
 
 
-@router.post("/api/registration/plate/start",
-             responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
+@router.post("/api/registration/plate/start", status_code=202,
+             responses={202: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_start(body: PlateRegistrationStartRequest):
     """Start a plate registration (placement + verdict) in the background."""
     if not any(p["slug"] == body.slug for p in plate_registration.list_packs()):
         return error_response(f"Unknown pack {body.slug!r}", status=404)
     task = plate_registration.start_task(body.slug, place=body.place, fix=body.fix,
                                          rel_path=body.rel_path)
-    return JSONResponse(task.snapshot())
+    return accepted(task.snapshot())
 
 
-@router.get("/api/registration/plate/status/{task_id}",
+@router.get("/api/registration/plate/status/{task_id}", deprecated=True,
             responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_status(task_id: str):
     """Status of a plate-registration background task."""
@@ -80,7 +80,7 @@ async def registration_plate_status(task_id: str):
     return JSONResponse(task.snapshot())
 
 
-@router.post("/api/registration/plate/cancel/{task_id}",
+@router.post("/api/registration/plate/cancel/{task_id}", deprecated=True,
              responses={200: {"model": PlateRegistrationTask}, 404: _ERR})
 async def registration_plate_cancel(task_id: str):
     """Cancel a running plate-registration background task."""

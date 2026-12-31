@@ -49,7 +49,7 @@ def test_start_reports_layers_then_result_matches_sync_payload(client, tmp_data_
 
     with patch("app.server.core.city.city_data.fetch_osm_data", side_effect=fake_fetch):
         start = client.post("/api/cities/start", json={**BBOX, "layers": LAYERS})
-        assert start.status_code == 200
+        assert start.status_code == 202
         body = start.json()
         assert body["status"] in ("running", "done")
         # The task runs in the background: when it has already reached the

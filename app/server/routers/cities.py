@@ -37,7 +37,7 @@ from app.server.core.city.city_data import (
     read_city_layers_any_tolerance,
     roof_shapes_for_scale,
 )
-from app.server.core.responses import error_response
+from app.server.core.responses import accepted, error_response
 from app.server.core.storage.cache import CACHE_ROOT
 from app.server.core.validation import b64_encode, run_sync, validate_bbox_diagonal
 from app.server.schemas import (
@@ -184,8 +184,8 @@ async def city_height_reports(north: float, south: float, east: float, west: flo
         return error_response(f"Height reports failed: {exc}")
 
 
-@router.post("/api/cities/start",
-             responses={200: {"model": CityFetchStatus}, 400: _ERR})
+@router.post("/api/cities/start", status_code=202,
+             responses={202: {"model": CityFetchStatus}, 400: _ERR})
 async def start_city_fetch(city_req: CityRequest):
     """Start the ``POST /api/cities`` fetch in the background.
 
@@ -201,10 +201,10 @@ async def start_city_fetch(city_req: CityRequest):
         roof_shapes=_roof_mode(city_req), panorama_heights=city_req.panorama_heights,
         coarse_min_area=min_area if city_req.detail == "coarse" else None,
         refresh=city_req.refresh)
-    return JSONResponse(content=task.snapshot())
+    return accepted(task.snapshot())
 
 
-@router.get("/api/cities/status/{task_id}",
+@router.get("/api/cities/status/{task_id}", deprecated=True,
              responses={200: {"model": CityFetchStatus}, 404: _ERR})
 async def city_fetch_status(task_id: str):
     """``{task_id, status: running|done|error|cancelled, layers: [{name, state}],
@@ -228,7 +228,7 @@ async def city_fetch_result(task_id: str):
     return JSONResponse(content=task.result)
 
 
-@router.post("/api/cities/cancel/{task_id}",
+@router.post("/api/cities/cancel/{task_id}", deprecated=True,
              responses={200: {"model": CityFetchStatus}, 404: _ERR})
 async def cancel_city_fetch(task_id: str):
     """Cancel a running fetch; returns its status. Layers already being fetched
