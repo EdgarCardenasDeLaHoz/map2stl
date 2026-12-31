@@ -13,6 +13,7 @@
 // All application state lives on the reactive Proxy created by modules/state.js.
 // Modules can subscribe via window.appState.on('key', fn).
 // Do NOT reassign window.appState — that would destroy the Proxy and its listeners.
+import { EV, events } from './modules/core/events.js';
 if (!window.appState?.set) window.appState = {};   // fallback if state.js not loaded
 
 // Map & globe instances (set once during init by vue/explore/leafletMap.ts)
@@ -129,7 +130,7 @@ function clearLayerCache() {
     window.clearAllLayerBuffers?.();
 
     // Update status indicators
-    window['events']?.emit(window.EV?.STATUS_UPDATE);
+    events.emit(EV.STATUS_UPDATE);
 }
 
 /**
@@ -242,7 +243,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 });
 
 // Backward-compat aliases — modules should prefer window.appState.xxx directly.
-window.getCoordinatesData = () => window.appState.coordinatesData;
 window.getBoundingBox = () => window.appState.boundingBox;
 
 window.setCoordinatesData = (d) => { window.appState.coordinatesData = d; };

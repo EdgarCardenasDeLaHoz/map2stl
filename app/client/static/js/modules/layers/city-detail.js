@@ -14,6 +14,7 @@
  * cells of `thing_valid` in output/detail_study/shared/alhambra_grids.npz placed with that
  * folder's `bbox` (thingiverse_to_geo.json carries the STL → lon/lat transform), rounded out.
  */
+import { api } from '../core/api.js';
 export const ALHAMBRA_BBOX = Object.freeze({ north: 37.1777, south: 37.1744, east: -3.5850, west: -3.5931 });
 
 /** Do two {north,south,east,west} boxes overlap? False when either is missing. */
@@ -102,7 +103,7 @@ export async function surveyCoverageReady(bbox, getSources) {
 
 /** The `sources` of GET /api/cities/survey-sources for a box (the getSources of surveyCoverage). */
 export async function fetchSurveySources(b) {
-    const { data } = await window.api.cities.surveySources(
+    const { data } = await api.cities.surveySources(
         new URLSearchParams({ north: b.north, south: b.south, east: b.east, west: b.west }));
     return data?.sources;
 }

@@ -1,12 +1,13 @@
 /**
  * main-vue.ts — Vue 3 + Pinia entry point.
  *
- * Loaded BEFORE main.js in index.html (both are type="module" so both defer,
- * but script order within deferred modules is preserved by the browser).
+ * The only script index.html loads for the app (one module graph, F-GLOBALS step 1).
  *
  * Stage 1: mounts App.vue into #vue-app (empty shell).
- * Stage 2: Pinia store created; appState bridge installed after DOMContentLoaded
- *          so that all existing JS modules can finish their own init first.
+ * Stage 2: imports the legacy modules (main.js) after the mount, so their module-level
+ *          code runs in the same bundle as the Vue code: one copy of each module.
+ * Stage 3: Pinia store created; appState bridge installed once the legacy modules have
+ *          run their init, before their DOMContentLoaded handlers.
  */
 import { createApp, markRaw, watch } from 'vue';
 import { createPinia } from 'pinia';
@@ -27,12 +28,11 @@ app.component('ModelScorePanel', ModelScorePanel);
 
 app.mount('#vue-app');
 
-// ─── 2. appState bridge (installed after modules have all run their init) ─────
+// ─── 2. appState bridge (installed after the legacy modules have all run their init) ─
 //
-// Both <script type="module"> tags are deferred and execute in document order.
-// vue-main.js runs first, then main.js.  main.js imports state.js which creates
-// window.appState.  By the time DOMContentLoaded fires all module-level code in
-// main.js has already run, so window.appState has all its initial values set.
+// Step 3 below imports main.js, which imports state.js, which creates window.appState.
+// Once that import resolves, all module-level code in main.js has run, so
+// window.appState has all its initial values set.
 //
 // Strategy:
 //   a) Snapshot the current window.appState (the hand-rolled Proxy from state.js)
@@ -138,21 +138,23 @@ function installAppStateBridge(): void {
     console.log('[vue] appState bridge installed — backed by Pinia store');
 }
 
-// Wait until after all JS module init code has run before installing the bridge.
-// DOMContentLoaded fires after all deferred <script type="module"> module-level
-// code has executed, so this handler runs after state.js has created window.appState.
-document.addEventListener('DOMContentLoaded', () => {
-    // Install the bridge immediately (no setTimeout) so that subsequent
-    // DOMContentLoaded handlers in app.js, composite-dem.js, city-overlay.js etc.
-    // register their appState.on(...) listeners against the Pinia-backed bridge.
-    // app.js will set its initial values through the bridge (into Pinia) afterward.
+// Import the legacy modules after the mount (a static import is hoisted and would run them
+// before the Vue app exists). Their DOMContentLoaded handlers (app.js, dem-main.js ...) must
+// run after the bridge is installed, so the bridge goes in first; when the browser has
+// already fired DOMContentLoaded by the time the import resolves, replay it once for them.
+let domReady = document.readyState === 'complete';
+document.addEventListener('DOMContentLoaded', () => { domReady = true; }, { once: true });
+
+// The legacy modules (import, save-new-region, Edit's save) reload the saved regions through
+// this name; the list, the boxes and the table all rebuild from the Pinia store.
+(window as any).loadCoordinates = () => useRegionsStore().load();
+
+// (Promise chain, not top-level await: the build target does not allow it.)
+import('../main.js').then(() => {
     installAppStateBridge();
     // Components that register with appState (the Explore map: setMap, setPreloadedLayer ...)
     // wait for this: before it, those writes would go to the discarded pre-bridge proxy.
     (window as any).__map2stlBridgeReady = true;
     window.dispatchEvent(new Event('map2stl:bridge-ready'));
+    if (domReady) document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
 });
-
-// The legacy modules (import, save-new-region, Edit's save) reload the saved regions through
-// this name; the list, the boxes and the table all rebuild from the Pinia store.
-(window as any).loadCoordinates = () => useRegionsStore().load();

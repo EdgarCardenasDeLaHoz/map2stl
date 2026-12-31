@@ -52,6 +52,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { placeCaption } from '../../../modules/map/landmarks.js';
+import { newRegion } from '../../../modules/map/new-region.js';
 
 type Box = { north: number; south: number; east: number; west: number };
 type Place = { name: string; display_name: string; lat: number; lon: number; class?: string; type?: string };
@@ -111,9 +112,9 @@ async function onState(e: Event) {
   }
 }
 
-function drawOwn() { w.newRegion?.startDraw(); }
-function makeHere() { w.newRegion?.fromSuggestion(); }
-function cancel() { w.newRegion?.cancel(); }
+function drawOwn() { newRegion.startDraw(); }
+function makeHere() { newRegion.fromSuggestion(); }
+function cancel() { newRegion.cancel(); }
 async function newGroup() {
   label.value = '';
   addingGroup.value = true;
@@ -123,7 +124,7 @@ async function newGroup() {
 async function save() {
   if (saving.value || !name.value.trim()) return;
   saving.value = true;
-  try { await w.newRegion?.save(name.value, label.value); } finally { saving.value = false; }
+  try { await newRegion.save(name.value, label.value); } finally { saving.value = false; }
 }
 
 onMounted(() => {

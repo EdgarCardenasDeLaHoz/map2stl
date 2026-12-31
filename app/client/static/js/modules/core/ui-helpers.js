@@ -21,6 +21,8 @@
 // HTML ESCAPING
 // ============================================================
 
+import { TOAST_MAX_VISIBLE } from './constants.js';
+import { EV, events } from './events.js';
 const _HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /**
@@ -29,10 +31,10 @@ const _HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "
  * @param {*} value
  * @returns {string}
  */
-window.escapeHtml = function escapeHtml(value) {
+export function escapeHtml(value) {
     if (value == null) return '';
     return String(value).replace(/[&<>"']/g, (c) => _HTML_ESCAPES[c]);
-};
+}
 
 // ============================================================
 // TOAST NOTIFICATIONS
@@ -46,15 +48,12 @@ window.escapeHtml = function escapeHtml(value) {
  * @param {number} duration - Total on-screen time in milliseconds
  * @returns {string}
  */
-window.toastAnimation = function toastAnimation(duration) {
+export function toastAnimation(duration) {
     const total = Number.isFinite(duration) && duration > 0 ? duration : 3000;
     const fadeMs = Math.min(300, total / 2);
     const delayMs = Math.max(0, total - fadeMs);
     return `slideIn 0.3s ease, fadeOut ${fadeMs / 1000}s ease ${delayMs / 1000}s forwards`;
-};
-
-/** Most toasts on screen at once; older ones are dropped (see toastDropIndex). */
-window.TOAST_MAX_VISIBLE = 3;
+}
 
 /**
  * Which toast to drop when more than `max` are shown: the oldest non-error one,
@@ -64,11 +63,11 @@ window.TOAST_MAX_VISIBLE = 3;
  * @param {number} [max=window.TOAST_MAX_VISIBLE]
  * @returns {number}
  */
-window.toastDropIndex = function toastDropIndex(types, max = window.TOAST_MAX_VISIBLE) {
+export function toastDropIndex(types, max = TOAST_MAX_VISIBLE) {
     if (types.length <= max) return -1;
     const i = types.findIndex((t) => t !== 'error');
     return i === -1 ? 0 : i;
-};
+}
 
 /** Panels the toast stack must not cover: the left sidebar and the right settings panels. */
 const TOAST_AVOID = '#sidebar, .dem-right-panel';
@@ -87,7 +86,7 @@ const _closedErrors = new Set();
  * @param {number} [minW=240] - narrowest usable lane, px
  * @returns {{center: number, width: number}} lane centre x and stack max-width, px
  */
-window.toastLane = function toastLane(viewportW, panels, maxW = 440, gutter = 16, minW = 240) {
+export function toastLane(viewportW, panels, maxW = 440, gutter = 16, minW = 240) {
     const spans = panels
         .map((r) => [Math.max(0, r.left), Math.min(viewportW, r.right)])
         .filter(([a, b]) => b > a)
@@ -101,7 +100,7 @@ window.toastLane = function toastLane(viewportW, panels, maxW = 440, gutter = 16
     const free = best ? best[1] - best[0] - 2 * gutter : 0;
     if (free < minW) return { center: viewportW / 2, width: Math.min(maxW, viewportW - 2 * gutter) };
     return { center: (best[0] + best[1]) / 2, width: Math.min(maxW, free) };
-};
+}
 
 let _toastObserver = null;
 
@@ -111,7 +110,7 @@ function _placeToasts(container) {
         const panels = Array.from(document.querySelectorAll(TOAST_AVOID))
             .map((el) => el.getBoundingClientRect())
             .filter((r) => r.width > 0 && r.height > 0);
-        const { center, width } = window.toastLane(window.innerWidth, panels);
+        const { center, width } = toastLane(window.innerWidth, panels);
         container.style.left = `${center}px`;
         container.style.maxWidth = `${width}px`;
     };
@@ -122,6 +121,10 @@ function _placeToasts(container) {
     }
     if (_toastObserver) document.querySelectorAll(TOAST_AVOID).forEach((el) => _toastObserver.observe(el));
 }
+
+/** Observers of every toast shown (usage-log.js records them); register with onToast(). */
+const _toastListeners = [];
+export function onToast(fn) { _toastListeners.push(fn); }
 
 /**
  * Show a toast in the stack at the bottom centre of the main view (#toastContainer).
@@ -143,7 +146,8 @@ function _placeToasts(container) {
  * @returns {HTMLElement|undefined} the toast element (the one already shown for a
  *   repeat; undefined for a closed error)
  */
-window.showToast = function showToast(message, type = 'info', duration = 3000) {
+export function showToast(message, type = 'info', duration = 3000) {
+    for (const fn of _toastListeners) fn(message, type, duration);
     const container = document.getElementById('toastContainer');
     if (!container) return undefined;
 
@@ -187,16 +191,16 @@ window.showToast = function showToast(message, type = 'info', duration = 3000) {
     });
 
     toast.append(icon, msg, close);
-    toast.style.animation = persist ? 'slideIn 0.3s ease' : window.toastAnimation(duration);
+    toast.style.animation = persist ? 'slideIn 0.3s ease' : toastAnimation(duration);
     container.appendChild(toast);
 
     const shown = Array.from(container.children);
-    const drop = window.toastDropIndex(shown.map((el) => el.dataset.type || 'info'));
+    const drop = toastDropIndex(shown.map((el) => el.dataset.type || 'info'));
     if (drop >= 0) shown[drop].remove();
 
     if (!persist) setTimeout(() => toast.remove(), duration);
     return toast;
-};
+}
 
 // ============================================================
 // COLLAPSIBLE SECTIONS
@@ -207,7 +211,7 @@ window.showToast = function showToast(message, type = 'info', duration = 3000) {
  * Also reinitialises the curve canvas if it was hidden.
  * @param {HTMLElement} header - The collapsible section header element
  */
-window.toggleCollapsible = function toggleCollapsible(header) {
+export function toggleCollapsible(header) {
     const section = header.closest('.collapsible-section');
     if (section) {
         const wasCollapsed = section.classList.contains('collapsed');
@@ -233,7 +237,7 @@ window.toggleCollapsible = function toggleCollapsible(header) {
             }, 50);
         }
     }
-};
+}
 
 // ============================================================
 // LAYER STATUS
@@ -245,18 +249,18 @@ window.toggleCollapsible = function toggleCollapsible(header) {
  * @param {string|string[]} layer - Layer name(s): 'dem', 'water', 'landCover'
  * @param {'empty'|'loading'|'loaded'|'error'} status - New status value
  */
-window.setLayerStatus = function setLayerStatus(layer, status) {
+export function setLayerStatus(layer, status) {
     if (window.appState?.layerStatus) {
         const layers = Array.isArray(layer) ? layer : [layer];
         layers.forEach(l => { window.appState.layerStatus[l] = status; });
     }
-    window.events?.emit(window.EV?.STATUS_UPDATE);
-};
+    events.emit(EV.STATUS_UPDATE);
+}
 
 /**
  * Sync all layer status badge elements in the DOM from window.appState.layerStatus.
  */
-window.updateLayerStatusUI = function updateLayerStatusUI() {
+export function updateLayerStatusUI() {
     const layerStatus = window.appState?.layerStatus || {};
 
     // Update strip button status dots
@@ -269,14 +273,14 @@ window.updateLayerStatusUI = function updateLayerStatusUI() {
             if (s !== 'empty') dot.classList.add(s);
         }
     });
-};
+}
 
 /**
  * Update layer status indicator UI — updates both the new tab-status indicators
  * and the legacy badge system.
  */
-window.updateLayerStatusIndicators = function updateLayerStatusIndicators() {
-    window.updateLayerStatusUI();
+export function updateLayerStatusIndicators() {
+    updateLayerStatusUI();
 
     const layerStatus = window.appState?.layerStatus || {};
     const statusIcons = {
@@ -305,7 +309,7 @@ window.updateLayerStatusIndicators = function updateLayerStatusIndicators() {
         badge.textContent = statusIcons[status];
         badge.title = status;
     });
-};
+}
 
 // ============================================================
 // SHARED FETCH HELPERS
@@ -319,7 +323,7 @@ window.updateLayerStatusIndicators = function updateLayerStatusIndicators() {
  * @param {object|null} selectedRegion
  * @returns {{ north, south, east, west }|null}
  */
-window.getBboxCoords = function getBboxCoords(boundingBox, selectedRegion) {
+export function getBboxCoords(boundingBox, selectedRegion) {
     if (boundingBox) {
         const b = typeof boundingBox.getBounds === 'function'
             ? boundingBox.getBounds()
@@ -333,7 +337,7 @@ window.getBboxCoords = function getBboxCoords(boundingBox, selectedRegion) {
         };
     }
     return null;
-};
+}
 
 /**
  * Read the current projection + maintain_dimensions UI state, shared by
@@ -344,24 +348,24 @@ window.getBboxCoords = function getBboxCoords(boundingBox, selectedRegion) {
  * the legacy fixed-canvas-shape behavior via #paramMaintainDimensions.
  * @returns {{projection: string, maintainDimensions: boolean, clipValidRegion: boolean}}
  */
-window.getProjectionParams = function getProjectionParams() {
+export function getProjectionParams() {
     return {
         projection: document.getElementById('paramProjection')?.value || 'none',
         maintainDimensions: document.getElementById('paramMaintainDimensions')?.checked ?? false,
         clipValidRegion: document.getElementById('paramClipNans')?.checked ?? true,
     };
-};
+}
 
 /**
  * Replace the contents of a container element with a plain error paragraph.
  * @param {string} containerId - ID of the container element
  * @param {string} msg         - Error message (will be prefixed with "Error: ")
  */
-window.showErrInEl = function showErrInEl(containerId, msg) {
+export function showErrInEl(containerId, msg) {
     const p = document.createElement('p');
     p.textContent = `Error: ${msg}`;
     document.getElementById(containerId)?.replaceChildren(p);
-};
+}
 
 // ============================================================
 // BINARY TRANSPORT HELPERS
@@ -399,71 +403,71 @@ function _decodeGrid(b64, arr, dtype = 'float32') {
 }
 
 /** Satellite overlay values from /api/terrain/dem (`sat_values` list from older servers). */
-window.decodeSatValues = function decodeSatValues(data) {
+export function decodeSatValues(data) {
     return _decodeGrid(data.sat_values_b64, data.sat_values);
-};
+}
 
-window.decodeDemValues = function decodeDemValues(data) {
+export function decodeDemValues(data) {
     return _decodeGrid(data.dem_values_b64, data.dem_values);
-};
+}
 
 /** City raster values: `values_b64` from /api/cities/raster (plain `values` from older servers). */
-window.decodeRasterValues = function decodeRasterValues(data) {
+export function decodeRasterValues(data) {
     return _decodeGrid(data.values_b64, data.values);
-};
+}
 
 /** Borders grid from /api/terrain/borders (0 none, 1 state line, 2 country border). */
-window.decodeBordersGrid = function decodeBordersGrid(data) {
+export function decodeBordersGrid(data) {
     return _decodeGrid(data.grid_values_b64, data.grid_values);
-};
+}
 
-window.decodeWaterMask = function decodeWaterMask(data) {
+export function decodeWaterMask(data) {
     return _decodeGrid(data.water_mask_values_b64, data.water_mask_values, data.water_mask_dtype);
-};
+}
 
-window.decodeEsaValues = function decodeEsaValues(data) {
+export function decodeEsaValues(data) {
     return _decodeGrid(data.esa_values_b64, data.esa_values, data.esa_dtype);
-};
+}
 
-window.decodeHydrologyValues = function decodeHydrologyValues(data) {
+export function decodeHydrologyValues(data) {
     return _decodeGrid(data.river_grid_values_b64, data.river_grid_values);
-};
+}
 
 /** Strahler order per pixel of a HydroRIVERS response (0 none, order_water_code = open water). */
-window.decodeHydrologyOrders = function decodeHydrologyOrders(data) {
+export function decodeHydrologyOrders(data) {
     return data?.order_grid_b64 ? _decodeGrid(data.order_grid_b64, null) : null;
-};
+}
 
-window.decodeSkiTrailValues = function decodeSkiTrailValues(data) {
+export function decodeSkiTrailValues(data) {
     return _decodeGrid(data.ski_grid_values_b64, data.ski_grid_values);
-};
+}
 
-window.decodeHikingTrailValues = function decodeHikingTrailValues(data) {
+export function decodeHikingTrailValues(data) {
     return _decodeGrid(data.hiking_grid_values_b64, data.hiking_grid_values);
-};
+}
 
 // Interiors of trail features mapped as closed ways — ski-area and piste
 // polygons. Display only: they tint the overlay and never reach the DEM.
-window.decodeSkiAreaValues = function decodeSkiAreaValues(data) {
+export function decodeSkiAreaValues(data) {
     return _decodeGrid(data.ski_area_grid_values_b64, data.ski_area_grid_values);
-};
+}
 
-window.decodeHikingAreaValues = function decodeHikingAreaValues(data) {
+export function decodeHikingAreaValues(data) {
     return _decodeGrid(data.hiking_area_grid_values_b64, data.hiking_area_grid_values);
-};
+}
 
 // Piste grade per pixel, as an index into the response's `difficulty_classes`
 // (0 = no usable `piste:difficulty` tag). Sent as float32 like every other grid
 // so it can share this decoder; the values are small integers, so nothing is
 // lost, but a reader must treat them as classes and never interpolate them.
-window.decodeSkiDifficultyValues = function decodeSkiDifficultyValues(data) {
+export function decodeSkiDifficultyValues(data) {
     return _decodeGrid(data.ski_difficulty_grid_values_b64,
                        data.ski_difficulty_grid_values);
-};
+}
 
-window.decodeMeshValues = function decodeMeshValues(data) {
+export function decodeMeshValues(data) {
     return _decodeGrid(data.mesh_values_b64, data.mesh_values);
-};
+}
 
 /**
  * Decode a base64 packed-bool mask (1 byte/px, 1=valid, 0=invalid).
@@ -471,12 +475,12 @@ window.decodeMeshValues = function decodeMeshValues(data) {
  * @param {string} b64
  * @returns {Uint8Array}
  */
-window.decodeMeshMask = function decodeMeshMask(b64) {
+export function decodeMeshMask(b64) {
     const bin = atob(b64);
     const buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     return buf;
-};
+}
 
 /**
  * Schedule a STACKED_UPDATE event on the next animation frame.
@@ -485,28 +489,17 @@ window.decodeMeshMask = function decodeMeshMask(b64) {
  * five or six in a row, each a full stack redraw at up to 3x density).
  */
 let _stackUpdateFrame = 0;
-window.emitStackUpdate = function emitStackUpdate() {
+export function emitStackUpdate() {
     if (_stackUpdateFrame) return;
     _stackUpdateFrame = requestAnimationFrame(() => {
         _stackUpdateFrame = 0;
-        window.events?.emit(window.EV?.STACKED_UPDATE);
+        events.emit(EV.STACKED_UPDATE);
     });
-};
+}
 
 // ============================================================
 // SHARED CONSTANTS
 // ============================================================
-
-/** Metres per degree of longitude at the equator. */
-window.GEO_M_PER_DEG_LON = 111320;
-/** Metres per degree of latitude (roughly constant). */
-window.GEO_M_PER_DEG_LAT = 110540;
-
-/**
- * CSS selector for the primary DEM canvas inside #demImage.
- * Excludes overlay canvases (gridlines, city, water, sat).
- */
-window.DEM_CANVAS_SELECTOR = 'canvas:not(.dem-gridlines-overlay):not(.city-dem-overlay):not(.water-dem-overlay):not(.sat-dem-overlay)';
 
 // ============================================================
 // COLOR LUT BUILDER
@@ -530,13 +523,13 @@ window.DEM_CANVAS_SELECTOR = 'canvas:not(.dem-gridlines-overlay):not(.city-dem-o
  * @param {string} [layerKey] e.g. 'city', 'composite'
  * @returns {string} colormap name (e.g. 'terrain')
  */
-window.getLayerColormap = function getLayerColormap(layerKey) {
+export function getLayerColormap(layerKey) {
     const demCm = document.getElementById('demColormap')?.value || 'terrain';
     if (!layerKey) return demCm;
     const own = document.getElementById(`${layerKey}Colormap`)?.value;
     if (!own || own === 'inherit') return demCm;
     return own;
-};
+}
 
 /**
  * Grid size a layer is fetched at: its own resolution control, but never below the
@@ -546,13 +539,13 @@ window.getLayerColormap = function getLayerColormap(layerKey) {
  * @param {number} [fallback=600] when neither control has a number
  * @returns {number}
  */
-window.layerResolution = function layerResolution(id, fallback = 600) {
+export function layerResolution(id, fallback = 600) {
     const own = parseInt(document.getElementById(id)?.value, 10) || 0;
     const dem = parseInt(document.getElementById('paramDim')?.value, 10) || 0;
     return Math.min(2000, Math.max(own, dem) || fallback);
-};
+}
 
-window.buildColorLUT = function buildColorLUT(colormap, size = 1024) {
+export function buildColorLUT(colormap, size = 1024) {
     const lut = new Uint8Array(size * 3);
     const maxIdx = size - 1;
     for (let i = 0; i < size; i++) {
@@ -563,7 +556,7 @@ window.buildColorLUT = function buildColorLUT(colormap, size = 1024) {
         lut[i * 3 + 2] = Math.round((b || 0) * 255);
     }
     return lut;
-};
+}
 
 // Listen for STATUS_UPDATE events (replaces scattered direct calls)
-window.events?.on(window.EV?.STATUS_UPDATE, () => window.updateLayerStatusIndicators());
+events.on(EV.STATUS_UPDATE, () => updateLayerStatusIndicators());

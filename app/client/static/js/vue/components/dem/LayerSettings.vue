@@ -71,6 +71,7 @@ import CityFetchProgress from './CityFetchProgress.vue';
 import DemSamplingInfo from './DemSamplingInfo.vue';
 import { notApplicableReason } from './layerApplicability';
 import { useAppStore } from '../../stores/app';
+import { CITY_COARSE_MAX_DIAG_KM } from '../../../modules/core/constants.js';
 
 const store = useEditLayersStore();
 const panel = useEditPanelStore();
@@ -95,7 +96,7 @@ const appStore = useAppStore();
 /** Why this layer's settings do not apply to the open region ('' when they do). */
 const notApplicable = computed(() => {
   void store.tick;
-  return notApplicableReason(layer.value.id, appStore.selectedRegion as any, (window as any).CITY_COARSE_MAX_DIAG_KM);
+  return notApplicableReason(layer.value.id, appStore.selectedRegion as any, CITY_COARSE_MAX_DIAG_KM);
 });
 
 /** The layer's own status line from its loader (the old Fetch section's status element). */

@@ -72,6 +72,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
 import { bboxSizeKm, formatBboxSize, parseBbox } from '../../modules/regions/region-geometry.js';
 import { restoreBox, setBoxPreview } from './exploreMap';
+import { showToast } from '../../modules/core/ui-helpers.js';
 
 const store = useRegionsStore();
 const name = ref('');
@@ -153,9 +154,9 @@ async function save() {
   const oldName = store.editingName;
   if (!oldName || saving.value) return;
   const newName = name.value.trim();
-  if (!newName) { (window as any).showToast?.('Name is required', 'error'); nameEl.value?.focus(); return; }
+  if (!newName) { showToast('Name is required', 'error'); nameEl.value?.focus(); return; }
   const b = box.value;
-  if (!b) { (window as any).showToast?.('Fix the bounds before saving', 'error'); return; }
+  if (!b) { showToast('Fix the bounds before saving', 'error'); return; }
   addTag(tagInput.value);   // a tag typed but not yet confirmed with Enter
   tagInput.value = '';
   saving.value = true;

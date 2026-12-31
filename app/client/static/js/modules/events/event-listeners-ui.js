@@ -9,6 +9,10 @@
  *   window._setupSettingsJsonToggle()
  */
 
+import { EV, events } from '../core/events.js';
+import { emitStackUpdate } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 window._setupResizablePanel = function _setupResizablePanel() {
     const resizeHandle = document.getElementById('settingsPanelResizeHandle');
     const rightPanel = document.getElementById('demRightPanel');
@@ -31,7 +35,7 @@ window._setupResizablePanel = function _setupResizablePanel() {
         if (!rafPending) {
             rafPending = true;
             requestAnimationFrame(() => {
-                window.events?.emit(window.EV?.STACKED_UPDATE);
+                events.emit(EV.STACKED_UPDATE);
                 if (window.appState.lastDemData?.values?.length) window.recolorDEM?.();
                 rafPending = false;
             });
@@ -44,7 +48,7 @@ window._setupResizablePanel = function _setupResizablePanel() {
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
         try { localStorage.setItem('map2stl_settingsPanelWidth', rightPanel.offsetWidth); } catch (_) { /* best-effort; failure is non-fatal */ }
-        window.emitStackUpdate();
+        emitStackUpdate();
     });
     try {
         const savedW = localStorage.getItem('map2stl_settingsPanelWidth');
@@ -91,22 +95,22 @@ window._setupSettingsJsonToggle = function _setupSettingsJsonToggle() {
         const btn = document.getElementById('clearRegionCacheBtn');
         const bbox = window.getCurrentBboxObject?.();
         if (!bbox || !bbox.north) {
-            window.showToast?.('No region loaded', 'warning');
+            showToast('No region loaded', 'warning');
             return;
         }
         btn.disabled = true;
         btn.textContent = '⏳ Clearing…';
         try {
-            const { data, error } = await window.api.cache.clearRegion(bbox);
+            const { data, error } = await api.cache.clearRegion(bbox);
             if (error) {
-                window.showToast?.(`Cache clear failed: ${error}`, 'error');
+                showToast(`Cache clear failed: ${error}`, 'error');
             } else {
                 const n = data?.files_deleted ?? 0;
                 const kept = Object.values(data?.skipped_no_bbox ?? {}).reduce((a, b) => a + b, 0);
-                window.showToast?.(`Cleared ${n} cached files for this region` + (kept ? ` (${kept} files with no recorded region were kept)` : ''), 'success');
+                showToast(`Cleared ${n} cached files for this region` + (kept ? ` (${kept} files with no recorded region were kept)` : ''), 'success');
             }
         } catch (e) {
-            window.showToast?.(`Cache clear error: ${e.message}`, 'error');
+            showToast(`Cache clear error: ${e.message}`, 'error');
         } finally {
             btn.disabled = false;
             btn.textContent = '🗑️';

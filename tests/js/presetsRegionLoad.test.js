@@ -6,6 +6,15 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
+const h = vi.hoisted(() => ({ api: null, toasts: null }));
+vi.mock('../../app/client/static/js/modules/core/api.js', () => ({
+    api: new Proxy({}, { get: (_t, k) => h.api[k] }),
+}));
+vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', async (orig) => ({
+    ...(await orig()),
+    showToast: (m, t) => h.toasts.push([m, t]),
+}));
+
 let els, win, api, toasts;
 
 function el(value = '') {
@@ -20,9 +29,9 @@ async function load() {
         settings: { default: vi.fn(async () => ({ data: { settings: {} }, error: null })) },
         regions: { getSettings: vi.fn(), saveSettings: vi.fn(async () => ({ data: {}, error: null })) },
     };
+    h.api = api; h.toasts = toasts;
     win = {
-        api, appState: { selectedRegion: { name: 'A' }, demParams: {} },
-        showToast: (m, t) => toasts.push([m, t]),
+        appState: { selectedRegion: { name: 'A' }, demParams: {} },
         addEventListener() {},
     };
     globalThis.window = win;

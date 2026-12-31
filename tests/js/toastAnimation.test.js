@@ -2,13 +2,14 @@ import { describe, it, expect, beforeAll } from 'vitest';
 
 // The toast fade used to be a fixed CSS timer (gone after ~3 s whatever
 // duration showToast was given). The fade timing now comes from
-// window.toastAnimation(duration) so it ends when the toast is removed.
+// toastAnimation(duration) so it ends when the toast is removed.
 let toastAnimation;
+let toastDropIndex;
+let toastLane;
 
 beforeAll(async () => {
     globalThis.window = globalThis.window || {};
-    await import('../../app/client/static/js/modules/core/ui-helpers.js');
-    toastAnimation = globalThis.window.toastAnimation;
+    ({ toastAnimation, toastDropIndex, toastLane } = await import('../../app/client/static/js/modules/core/ui-helpers.js'));
 });
 
 /** Parse "fadeOut <dur>s ease <delay>s" into ms. */
@@ -46,7 +47,7 @@ describe('toastAnimation', () => {
 // Toast stack (UI audit 2026-09-30): at most 3 on screen; the oldest
 // non-error toast is dropped first, errors only when all are errors.
 describe('toastDropIndex', () => {
-    const drop = (types) => globalThis.window.toastDropIndex(types, 3);
+    const drop = (types) => toastDropIndex(types, 3);
 
     it('drops nothing up to the limit', () => {
         expect(drop([])).toBe(-1);
@@ -66,7 +67,7 @@ describe('toastDropIndex', () => {
 // The stack sat at the window's centre and covered the Extrude panel's view
 // checkboxes (1014 px window, right panel from 686 px).
 describe('toastLane', () => {
-    const lane = (...a) => globalThis.window.toastLane(...a);
+    const lane = (...a) => toastLane(...a);
 
     it('centres in the window when no panel is shown', () => {
         expect(lane(1014, [])).toEqual({ center: 507, width: 440 });

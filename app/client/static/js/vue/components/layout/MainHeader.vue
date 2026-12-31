@@ -325,6 +325,7 @@ import {
 import {
   missingSources, bannerText, isDismissed, dismiss,
 } from '../../../modules/ui/keys-banner.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
 
 const store = useAppStore();
 const helpOpen = ref(false);
@@ -632,7 +633,7 @@ function jsonApply() {
   try {
     (window as any).applyAllSettings?.(JSON.parse(jsonText.value));
     jsonError.value = '';
-    (window as any).showToast?.('Settings applied from JSON', 'success');
+    showToast('Settings applied from JSON', 'success');
   } catch (e: any) {
     jsonError.value = 'Invalid JSON: ' + e.message;
   }

@@ -1,17 +1,15 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 
-// ui-helpers.js is a side-effect module that attaches helpers to window.*.
-// Only definitions run at import time, so a bare window stub is enough.
+// escapeHtml is an export of ui-helpers.js. Only definitions run at import time, so a bare window stub is enough.
 let escapeHtml;
 
 beforeAll(async () => {
     globalThis.window = globalThis.window || {};
-    await import('../../app/client/static/js/modules/core/ui-helpers.js');
-    escapeHtml = globalThis.window.escapeHtml;
+    ({ escapeHtml } = await import('../../app/client/static/js/modules/core/ui-helpers.js'));
 });
 
 describe('escapeHtml', () => {
-    it('is exposed on window', () => {
+    it('is exported', () => {
         expect(typeof escapeHtml).toBe('function');
     });
 

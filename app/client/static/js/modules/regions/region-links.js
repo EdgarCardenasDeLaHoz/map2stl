@@ -19,6 +19,8 @@
  */
 
 /** Link tab name → `switchView` view name. */
+import { EV, events } from '../core/events.js';
+import { showToast } from '../core/ui-helpers.js';
 export const TAB_VIEWS = { explore: 'map', globe: 'globe', edit: 'dem', extrude: 'model' };
 const VIEW_TABS = Object.fromEntries(Object.entries(TAB_VIEWS).map(([t, v]) => [v, t]));
 
@@ -85,7 +87,7 @@ async function openRegionFromLocation() {
     const regions = window.getCoordinatesData?.() || [];
     const index = findRegionIndex(regions, link.region);
     if (index < 0) {
-        window.showToast?.(`No saved region is called "${link.region}"`, 'error');
+        showToast(`No saved region is called "${link.region}"`, 'error');
         _syncHash();   // put the open region's link back
         return false;
     }
@@ -106,8 +108,8 @@ async function openRegionFromLocation() {
 }
 if (typeof window !== 'undefined') {   // the pure helpers above are also imported by Node tests
     window.openRegionFromLocation = openRegionFromLocation;
-    window.events?.on?.(window.EV?.REGION_SELECTED, _syncHash);
-    window.events?.on?.(window.EV?.VIEW_CHANGED, _syncHash);
+    events.on?.(EV.REGION_SELECTED, _syncHash);
+    events.on?.(EV.VIEW_CHANGED, _syncHash);
     // A link pasted into the address bar of an open page (replaceState does not fire this).
     window.addEventListener('hashchange', () => { openRegionFromLocation(); });
 }

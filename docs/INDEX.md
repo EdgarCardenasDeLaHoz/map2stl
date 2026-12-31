@@ -98,7 +98,7 @@ Paths in this part are relative to `map2stl/`.
 ### Frontend by view (`app/client/static/js/`)
 - Markup is Vue (`vue/components/{layout,sidebar,views,dem,shared}/`); behaviour is mostly ES modules (`modules/`).
   - Control ids are the interface between them: grep an `id=` before renaming it.
-  - `.vue`/`.ts` edits need `npm run build`; `modules/**` is served raw.
+  - every JS/`.vue`/`.ts` edit, `modules/**` included, needs `npm run build` (one bundle: `vue/main-vue.ts` imports `main.js` after mounting).
 - Explore: `modules/map/`, `modules/regions/`, `app/client/static/js/vue/components/views/LandmarkSearch.vue`.
   - Region tags / ski filter: list filter `vue/explore/regionList.ts::regionMatchesCategory` (+ `continentPool`; category state `vue/stores/regions.ts::setCategory`, menu `vue/explore/RegionList.vue` `#coordCategoryFilter`), editor chips `vue/explore/RegionEditor.vue` (tags / tags_auto / tags_removed); Printed chip and "differs" test `modules/regions/printed-models.js::printedDiff` (list row in `vue/explore/RegionList.vue`, header chip `vue/components/layout/MainHeader.vue::printedChip`), Find ski areas `vue/components/layout/MainHeader.vue::startDetectSki` ("?" menu > Region tags).
 - Edit: `modules/dem/`, `modules/layers/`, `modules/ui/`, `vue/components/dem/`.

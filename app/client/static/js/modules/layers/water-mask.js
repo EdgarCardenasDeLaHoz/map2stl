@@ -1,4 +1,8 @@
-﻿/**
+﻿import { waterMaskCache } from '../core/cache.js';
+import { decodeEsaValues, decodeWaterMask, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus, showErrInEl } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
+/**
  * modules/water-mask.js — Water mask fetch, render, land cover editor.
  *
  * Imported by main.js.
@@ -68,7 +72,7 @@ function _resampleNearest(src, srcH, srcW, dstH, dstW) {
  * Uses `window.waterMaskCache` to avoid redundant requests. Stores result
  * in module-scope `lastWaterMaskData` (and mirrors to `window.appState`).
  */
-async function loadWaterMask() {
+export async function loadWaterMask() {
     if (_waterMaskAbortController) _waterMaskAbortController.abort();
     _waterMaskAbortController = new AbortController();
     const signal = _waterMaskAbortController.signal;
@@ -76,7 +80,7 @@ async function loadWaterMask() {
     const boundingBox = window.getBoundingBox?.();
     const selectedRegion = window.appState.selectedRegion;
 
-    const bbox = window.getBboxCoords(boundingBox, selectedRegion);
+    const bbox = getBboxCoords(boundingBox, selectedRegion);
     if (!bbox) {
         document.getElementById('waterMaskImage').innerHTML = '<p>Please select a region first.</p>';
         return;
@@ -84,33 +88,33 @@ async function loadWaterMask() {
     const { north, south, east, west } = bbox;
 
     // waterResolution is the authoritative control in the Water section.
-    const dim = window.layerResolution('waterResolution');
+    const dim = layerResolution('waterResolution');
 
     const waterDataset = document.getElementById('waterDataset')?.value || 'esa';
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';
     const cacheKey = { ...bbox, dim, dataset: waterDataset, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans };
 
-    const cachedData = window.waterMaskCache.get(cacheKey);
+    const cachedData = waterMaskCache.get(cacheKey);
     if (cachedData) {
         _setLastWaterMaskData(cachedData);
         window.appState.layerBboxes.water = bbox;
-        window.setLayerStatus('water', 'loaded');
+        setLayerStatus('water', 'loaded');
         renderWaterMask(cachedData);
-        window.emitStackUpdate();
+        emitStackUpdate();
         document.getElementById('waterMaskStats').innerHTML =
             `Water pixels: ${cachedData.water_pixels} / ${cachedData.total_pixels} (${cachedData.water_percentage.toFixed(1)}%) <span style="color:#4CAF50;font-size:11px;">[CACHED]</span>`;
-        window.showToast('Water mask loaded from cache', 'success');
+        showToast('Water mask loaded from cache', 'success');
         return;
     }
 
     const params = new URLSearchParams({ north, south, east, west, dim, dataset: waterDataset, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans });
 
-    window.setLayerStatus('water', 'loading');
+    setLayerStatus('water', 'loading');
 
     document.getElementById('waterMaskImage').innerHTML = '<div class="loading"><span class="spinner"></span>Loading water mask from Earth Engine...</div>';
-    window.showToast('Loading water mask from Earth Engine...', 'info');
+    showToast('Loading water mask from Earth Engine...', 'info');
 
     try {
         // Dedupe against any concurrent caller wanting this same bbox+params
@@ -119,44 +123,44 @@ async function loadWaterMask() {
         // The shared fetch takes no per-caller signal: aborting it would fail the other
         // caller (the combined layer) and hand a newer call of this one the aborted promise.
         // Each caller instead ignores a result that arrives after it was superseded.
-        const { data, error: wmErr } = await window.waterMaskCache.dedupe(
-            cacheKey, () => window.api.dem.waterMask(params).then((res) => {
-                if (!res.error && res.data && !res.data.error) window.waterMaskCache.set(cacheKey, res.data);
+        const { data, error: wmErr } = await waterMaskCache.dedupe(
+            cacheKey, () => api.dem.waterMask(params).then((res) => {
+                if (!res.error && res.data && !res.data.error) waterMaskCache.set(cacheKey, res.data);
                 return res;
             }));
         if (signal.aborted) return;
         if (wmErr) {
-            window.showErrInEl('waterMaskImage', wmErr);
-            window.setLayerStatus('water', 'error');
-            window.showToast('Failed to load water mask: ' + wmErr, 'error');
+            showErrInEl('waterMaskImage', wmErr);
+            setLayerStatus('water', 'error');
+            showToast('Failed to load water mask: ' + wmErr, 'error');
             return;
         }
         if (data.error) {
-            window.showErrInEl('waterMaskImage', data.error);
-            window.setLayerStatus('water', 'error');
-            window.showToast('Failed to load water mask: ' + data.error, 'error');
+            showErrInEl('waterMaskImage', data.error);
+            setLayerStatus('water', 'error');
+            showToast('Failed to load water mask: ' + data.error, 'error');
             return;
         }
 
-        window.waterMaskCache.set(cacheKey, data);
+        waterMaskCache.set(cacheKey, data);
         _setLastWaterMaskData(data);
 
         window.appState.layerBboxes.water = bbox;
-        window.setLayerStatus('water', 'loaded');
+        setLayerStatus('water', 'loaded');
 
         renderWaterMask(data);
-        window.emitStackUpdate();
+        emitStackUpdate();
 
         document.getElementById('waterMaskStats').innerHTML =
             `Water pixels: ${data.water_pixels} / ${data.total_pixels} (${data.water_percentage.toFixed(1)}%)`;
-        window.showToast('Water mask loaded', 'success');
+        showToast('Water mask loaded', 'success');
 
     } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Error loading water mask:', error);
-        window.showErrInEl('waterMaskImage', error.message);
-        window.setLayerStatus('water', 'error');
-        window.showToast('Failed to load water mask', 'error');
+        showErrInEl('waterMaskImage', error.message);
+        setLayerStatus('water', 'error');
+        showToast('Failed to load water mask', 'error');
     }
 }
 
@@ -181,15 +185,15 @@ async function loadEsaLandCover() {
 
     const boundingBox = window.getBoundingBox?.();
     const selectedRegion = window.appState.selectedRegion;
-    const bbox = window.getBboxCoords(boundingBox, selectedRegion);
+    const bbox = getBboxCoords(boundingBox, selectedRegion);
     if (!bbox) {
-        window.showToast?.('Please select a region first.', 'warning');
+        showToast('Please select a region first.', 'warning');
         return;
     }
     const { north, south, east, west } = bbox;
 
-    const dim = window.layerResolution('esaResolution');
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const dim = layerResolution('esaResolution');
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';
 
@@ -198,41 +202,41 @@ async function loadEsaLandCover() {
 
     // A water mask loaded for this box, size and projection already carries the ESA grid
     // (raw, so only when not sharpening).
-    const reused = refine ? null : window.waterMaskCache?.findEsa({
+    const reused = refine ? null : waterMaskCache.findEsa({
         ...bbox, dim, projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans,
     });
 
-    window.setLayerStatus?.('landCover', 'loading');
-    if (!reused) window.showToast('Loading ESA land cover...', 'info');
+    setLayerStatus('landCover', 'loading');
+    if (!reused) showToast('Loading ESA land cover...', 'info');
 
     try {
         const { data, error: esaErr } = reused
             ? { data: reused, error: null }
-            : await window.api.dem.esaLandCover(params, signal);
+            : await api.dem.esaLandCover(params, signal);
         // A newer load aborted this one: the api wrapper reports that as an error
         // string, not an AbortError, and it toasted "signal is aborted" on every reload.
         if (esaErr && signal?.aborted) return;
         if (esaErr) {
-            window.setLayerStatus?.('landCover', 'error');
-            window.showToast('Failed to load ESA land cover: ' + esaErr, 'error');
+            setLayerStatus('landCover', 'error');
+            showToast('Failed to load ESA land cover: ' + esaErr, 'error');
             return;
         }
 
         window.appState.layerBboxes.landCover = bbox;
         window.appState.lastEsaData = data;
-        window.setLayerStatus?.('landCover', 'loaded');
+        setLayerStatus('landCover', 'loaded');
 
         renderEsaLandCover(data);
-        window.emitStackUpdate();
+        emitStackUpdate();
         const osm = data.refined?.osm || '';
-        window.showToast(osm.startsWith('pending')
+        showToast(osm.startsWith('pending')
             ? 'Land cover loaded; OSM land use is still loading, reload in a minute'
             : 'ESA land cover loaded', osm.startsWith('pending') ? 'info' : 'success');
     } catch (error) {
         if (error.name === 'AbortError') return;
         console.error('Error loading ESA land cover:', error);
-        window.setLayerStatus?.('landCover', 'error');
-        window.showToast('Failed to load ESA land cover', 'error');
+        setLayerStatus('landCover', 'error');
+        showToast('Failed to load ESA land cover', 'error');
     }
 }
 
@@ -246,7 +250,7 @@ async function loadEsaLandCover() {
  */
 function renderWaterMask(data) {
     const container = document.getElementById('waterMaskImage');
-    const values = window.decodeWaterMask(data);
+    const values = decodeWaterMask(data);
     const h = data.water_mask_dimensions[0];
     const w = data.water_mask_dimensions[1];
 
@@ -279,7 +283,7 @@ function renderWaterMask(data) {
     container.appendChild(canvas);
     canvas.style.width = '100%';
     canvas.style.height = 'auto';
-    window.emitStackUpdate();
+    emitStackUpdate();
 }
 
 /**
@@ -287,7 +291,7 @@ function renderWaterMask(data) {
  */
 function renderEsaLandCover(data) {
     const container = document.getElementById('satelliteImage');
-    const values = window.decodeEsaValues(data);
+    const values = decodeEsaValues(data);
     const h = data.esa_dimensions[0];
     const w = data.esa_dimensions[1];
 
@@ -320,14 +324,14 @@ function renderEsaLandCover(data) {
     // Persist ESA data so recoloring works even after clearLayerCache nulls lastWaterMaskData
     window.appState._lastEsaRenderData = data;
 
-    window.emitStackUpdate();
+    emitStackUpdate();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Combined view
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function renderCombinedView() {
+export async function renderCombinedView() {
     const container = document.getElementById('combinedImage');
     const lastDemData = window.appState.lastDemData;
 
@@ -353,7 +357,7 @@ async function renderCombinedView() {
     const waterScale = 0.05;   // no control sets it
     const opacityVal = window.getWaterOpacity?.() ?? 0.7;
     const wmDims = lastWaterMaskData?.water_mask_dimensions;
-    const wmRaw = lastWaterMaskData ? window.decodeWaterMask(lastWaterMaskData) : null;
+    const wmRaw = lastWaterMaskData ? decodeWaterMask(lastWaterMaskData) : null;
     // DEM and water mask are fetched independently (different resolution
     // algorithms — DEM resizes to `dim` on its longest axis, water mask
     // derives a metres-per-pixel Earth Engine scale from `dim`) and are only
@@ -446,9 +450,9 @@ function setupLandCoverEditor() {
         const esaData = window.appState.lastEsaData || lastWaterMaskData || window.appState._lastEsaRenderData;
         if (esaData?.esa_values) {
             renderEsaLandCover(esaData);
-            window.showToast('Land cover colors applied', 'success');
+            showToast('Land cover colors applied', 'success');
         } else {
-            window.showToast('No land cover data loaded', 'warning');
+            showToast('No land cover data loaded', 'warning');
         }
     });
 
@@ -461,7 +465,7 @@ function setupLandCoverEditor() {
         renderLandCoverLegend();
         const esaData = window.appState.lastEsaData || lastWaterMaskData || window.appState._lastEsaRenderData;
         if (esaData?.esa_values) renderEsaLandCover(esaData);
-        window.showToast('Land cover colors reset to defaults', 'info');
+        showToast('Land cover colors reset to defaults', 'info');
     });
 }
 
@@ -486,9 +490,7 @@ function _setLastWaterMaskData(data) {
 // Expose on window
 // ─────────────────────────────────────────────────────────────────────────────
 
-window.loadWaterMask = loadWaterMask;
 window.loadEsaLandCover = loadEsaLandCover;
 window.renderEsaLandCover = renderEsaLandCover;
-window.renderCombinedView = renderCombinedView;
 window.setupWaterMaskListeners = setupWaterMaskListeners;
 window.clearLastWaterMaskData = () => { lastWaterMaskData = null; window.appState.lastWaterMaskData = null; };

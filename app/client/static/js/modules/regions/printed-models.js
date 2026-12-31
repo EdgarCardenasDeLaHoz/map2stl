@@ -91,9 +91,8 @@ export function printedDiffTitle(entry, diff) {
     return lines.join('\n');
 }
 
-// The request state lives on window, not in this module: the bundler can emit this module
-// into more than one entry (main.js and vue-main.js), and each copy would otherwise fetch.
-const _shared = (window.__printedModelsShared ||= { timer: null, promise: null });
+// One module graph (vue-main.js imports main.js), so this state exists once.
+const _shared = { timer: null, promise: null };
 
 /** Forget the loaded report so the next loadPrintedModels() asks the server again. */
 export function invalidatePrintedModels() {

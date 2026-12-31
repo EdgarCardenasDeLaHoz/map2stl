@@ -23,6 +23,7 @@
 import { formatBboxDims, bboxSizeKm, placeBox } from '../regions/region-geometry.js';
 import { bedFitMm } from '../export/print-scale.js';
 import { bedAspect, readBedPreference } from './bed-preference.js';
+import { EV, events } from '../core/events.js';
 
 const ACCENT = '#0a84ff';
 
@@ -134,7 +135,7 @@ function _makePending(layer) {
     const box = _boxOf(layer.getBounds());
     _tag(layer, box);
     window.setBoundingBox?.(layer.getBounds());
-    window.events?.emit(window.EV?.BBOX_CHANGED, box);
+    events.emit(EV.BBOX_CHANGED, box);
     _state = { phase: 'pending', place: _state.place, box };
     _emit();
 }
@@ -161,7 +162,7 @@ function _onEdited(e) {
     const box = _boxOf(_pending.getBounds());
     _tag(_pending, box);
     window.setBoundingBox?.(_pending.getBounds());
-    window.events?.emit(window.EV?.BBOX_CHANGED, box);
+    events.emit(EV.BBOX_CHANGED, box);
     _state = { ..._state, box };
     _emit();
 }
@@ -215,7 +216,7 @@ function _wire() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _wire);
 else setTimeout(_wire, 0);
 
-window.newRegion = {
+export const newRegion = {
     suggest, startDraw, fromSuggestion, onCreated, cancel, save, requestSave, sizeText,
     get phase() { return _state.phase; },
 };

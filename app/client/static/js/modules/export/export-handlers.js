@@ -51,6 +51,10 @@ import { bodyHash } from './pieces-utils.js';
 import { selectedDemSource } from '../dem/dem-source.js';
 import { parseBedSize } from './print-scale.js';
 import { cutFilename, decodeRecipeHeader, getActiveCut, sidecarName, withCut } from './cut-state.js';
+import { CITY_COARSE_MAX_DIAG_KM } from '../core/constants.js';
+import { getProjectionParams } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -130,12 +134,12 @@ function _fileStem() {
  * loaded before that snapshot existed, and its defaults are kept in step
  * with DEM_SETTING_DEFAULTS on the server.
  */
-function _demSettings() {
+export function _demSettings() {
     const snapshot = window.appState?.lastDemRequest;
     const bbox = snapshot?.bbox || window.appState?.currentDemBbox
         || window.appState?.selectedRegion || {};
     const p = window.appState?.demParams || {};
-    const proj = window.getProjectionParams();
+    const proj = getProjectionParams();
     const settings = {
         // Preferred by the server; bbox + dem below are the fallback for a DEM
         // loaded before handles existed, and are still needed by composite exports.
@@ -411,7 +415,7 @@ function _cityExtra() {
 function exportPuzzle() {
     const extra = _puzzleExtra();
     if (extra.split_cols * extra.split_rows > 64) {
-        window.showToast?.('Too many pieces (max 64 total)', 'warning');
+        showToast('Too many pieces (max 64 total)', 'warning');
         return;
     }
     return _asyncExport('puzzle', extra, `${_fileStem()}_puzzle.zip`);
@@ -419,7 +423,7 @@ function exportPuzzle() {
 
 async function exportCityModel() {
     if (!window.appState?.lastDemRequest?.dem_id) {
-        window.showToast?.('Load the DEM first', 'warning');
+        showToast('Load the DEM first', 'warning');
         return;
     }
     // _cityExtra reads the survey coverage synchronously: make sure the answer is in.
@@ -445,7 +449,7 @@ async function runPreflight(format = 'city') {
         return { data: null, error: 'Load a DEM first - the pre-flight uses the model the preview shows.' };
     }
     const extra = format === 'puzzle' ? _puzzleExtra() : _cityExtra();
-    return window.api.export.preflight(withCut({ format, ..._exportParams(), ...extra }, { settings: true }));
+    return api.export.preflight(withCut({ format, ..._exportParams(), ...extra }, { settings: true }));
 }
 
 /** POST /api/export/start with `body`; resolves to the task id. */
@@ -522,7 +526,7 @@ function _splitBody() {
 function _isCityBox() {
     const b = window.appState?.currentDemBbox || window.appState?.selectedRegion;
     if (!b) return false;
-    return window.haversineDiagKm(b.north, b.south, b.east, b.west) <= (window.CITY_COARSE_MAX_DIAG_KM ?? 25);
+    return window.haversineDiagKm(b.north, b.south, b.east, b.west) <= (CITY_COARSE_MAX_DIAG_KM ?? 25);
 }
 
 /** The finished split task the Pieces and Print views use: {taskId, bodyKey}, or null (none, or downloaded). */
@@ -568,7 +572,7 @@ function cancelSplitForView() {
  */
 async function runSplitForView() {
     if (!window.appState?.lastDemRequest?.dem_id) {
-        window.showToast?.('Load the DEM first', 'warning');
+        showToast('Load the DEM first', 'warning');
         return false;
     }
     _splitAbort?.abort();
@@ -602,7 +606,7 @@ async function runSplitForView() {
         if (e.name === 'AbortError') { _emit('pieces-failed', { message: 'Cancelled' }); return false; }
         console.error('split for view error:', e);
         _emit('pieces-failed', { message: e.message });
-        window.showToast?.(`Split failed: ${e.message}`, 'error', 6000);
+        showToast(`Split failed: ${e.message}`, 'error', 6000);
         return false;
     } finally {
         if (_splitAbort === abort) _splitAbort = null;
@@ -658,10 +662,10 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         if (faceCount) {
             const faces = `${parseInt(faceCount).toLocaleString()} faces`;
             const quality = isWatertight ? 'watertight' : 'NOT watertight';
-            window.showToast(`${format.toUpperCase()} ready - ${faces}, ${quality}`,
+            showToast(`${format.toUpperCase()} ready - ${faces}, ${quality}`,
                 isWatertight ? 'success' : 'warning', 5000);
         } else {
-            window.showToast(`${format.toUpperCase()} ready`, 'success');
+            showToast(`${format.toUpperCase()} ready`, 'success');
         }
         if (_exportAbort === abort) pr.done('Complete!');
     } catch (e) {
@@ -669,14 +673,14 @@ async function _asyncExport(format, extra = {}, fileName = null) {
         if (_exportAbort !== abort) return;
         if (e.name === 'AbortError') {
             pr.set(0, 'Export cancelled.');
-            window.showToast?.('Export cancelled', 'info');
+            showToast('Export cancelled', 'info');
             return;
         }
         console.error(`${format} export error:`, e);
         // Both surfaces: the bar (persistent, next to the button that failed)
         // and a toast (visible even if the user has switched tabs).
         pr.error(`${format.toUpperCase()} export failed: ${e.message}`);
-        window.showToast?.(`${format.toUpperCase()} export failed: ${e.message}`, 'error', 6000);
+        showToast(`${format.toUpperCase()} export failed: ${e.message}`, 'error', 6000);
     } finally {
         if (_exportAbort === abort) {
             _setCancelVisible(false);
@@ -691,25 +695,25 @@ async function _asyncExport(format, extra = {}, fileName = null) {
 
 function downloadSTL() {
     if (!window.appState?.generatedModelData) {
-        window.showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
+        showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
     _asyncExport('stl');
 }
 
 function downloadModel(format) {
     if (!window.appState?.generatedModelData) {
-        window.showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
+        showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
     _asyncExport(format);
 }
 
 function downloadCrossSection() {
     if (!window.appState?.generatedModelData) {
-        window.showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
+        showToast('Load a DEM first - the 3D preview builds from it, and export needs that preview.', 'warning'); return;
     }
     const cutAxis = document.getElementById('crossSectionAxis')?.value || 'lat';
     const cutValue = parseFloat(document.getElementById('crossSectionValue')?.value);
-    if (isNaN(cutValue)) { window.showToast('Enter a cut coordinate first', 'warning'); return; }
+    if (isNaN(cutValue)) { showToast('Enter a cut coordinate first', 'warning'); return; }
     const thickness = _numOr(document.getElementById('crossSectionThickness')?.value, 5, true);
     const statusEl = document.getElementById('crossSectionStatus');
     if (statusEl) statusEl.textContent = 'Generating…';
@@ -743,12 +747,12 @@ function downloadCrossSection() {
             const axis = cutAxis === 'lat' ? `lat${cutValue.toFixed(4)}` : `lon${cutValue.toFixed(4)}`;
             _triggerDownload(blob, `${name}_cross_${axis}.stl`);
             if (statusEl) statusEl.textContent = 'Downloaded.';
-            window.showToast('Cross-section STL ready', 'success');
+            showToast('Cross-section STL ready', 'success');
         })
         .catch(e => {
             console.error('Cross-section error:', e);
             if (statusEl) statusEl.textContent = 'Error: ' + e.message;
-            window.showToast('Cross-section error: ' + e.message, 'error');
+            showToast('Cross-section error: ' + e.message, 'error');
         });
 }
 
@@ -772,15 +776,14 @@ async function downloadFitTest() {
             throw new Error(err.error || `HTTP ${resp.status}`);
         }
         _triggerDownload(await resp.blob(), 'puzzle_fit_test.stl');
-        window.showToast?.('Fit test ready: print it, then use the clearance that fits', 'success', 5000);
+        showToast('Fit test ready: print it, then use the clearance that fits', 'success', 5000);
     } catch (e) {
         console.error('Fit test error:', e);
-        window.showToast?.('Fit test failed: ' + e.message, 'error', 6000);
+        showToast('Fit test failed: ' + e.message, 'error', 6000);
     }
 }
 
 window._setExportButtonsEnabled = _setExportButtonsEnabled;
-window._demSettings = _demSettings;
 window.downloadSTL = downloadSTL;
 window.downloadModel = downloadModel;
 window.downloadCrossSection = downloadCrossSection;

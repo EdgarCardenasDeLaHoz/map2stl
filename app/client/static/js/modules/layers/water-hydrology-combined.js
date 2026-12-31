@@ -34,6 +34,10 @@ import {
 import {
   riverPixelColor, riverEdgeMask, orderColor, RIVER_EDGE_RGB, RIVER_EDGE_ALPHA,
 } from './river-style.js';
+import { waterMaskCache } from '../core/cache.js';
+import { decodeHydrologyOrders, decodeHydrologyValues, decodeWaterMask, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Module-scope state
@@ -81,7 +85,7 @@ window.rerenderWaterHydrology = function rerenderWaterHydrology() {
   const canvas = renderWaterHydrologyCombined(last.waterData, last.hydroData);
   if (canvas) window.appState.waterHydrologyCanvas = canvas;
   _renderOrderLegend(last.hydroData);
-  window.emitStackUpdate?.();
+  emitStackUpdate();
 };
 document.addEventListener('change', (e) => {
   if (e.target?.id === 'hydroColorMode') window.rerenderWaterHydrology();
@@ -89,9 +93,9 @@ document.addEventListener('change', (e) => {
 
 function renderWaterHydrologyCombined(waterData, hydroData) {
   // Decode the water mask array
-  const waterValues = waterData ? window.decodeWaterMask?.(waterData) : null;
+  const waterValues = waterData ? decodeWaterMask(waterData) : null;
   // Decode the hydrology values array
-  const hydroValues = hydroData ? window.decodeHydrologyValues?.(hydroData) : null;
+  const hydroValues = hydroData ? decodeHydrologyValues(hydroData) : null;
 
   if (!waterValues && !hydroValues) {
     console.warn('No water or hydrology data to render');
@@ -161,7 +165,7 @@ function renderWaterHydrologyCombined(waterData, hydroData) {
     const minD = hydroData.depression_m || -5.0;
     const byOrder = _hydroColorMode() === 'order';
     // Orders also in Depth mode: they tell open water from rivers.
-    const orders = window.decodeHydrologyOrders?.(hydroData) || null;
+    const orders = decodeHydrologyOrders(hydroData) || null;
     const waterCode = hydroData.order_water_code ?? 100;
 
     // Read current pixels (water already rendered) so hydrology can blend on top.
@@ -220,9 +224,9 @@ window.loadWaterHydrology = async function loadWaterHydrology({ grid: nextGrid =
   const boundingBox = window.getBoundingBox?.();
   const selectedRegion = window.appState?.selectedRegion;
 
-  const coords = window.getBboxCoords(boundingBox, selectedRegion);
+  const coords = getBboxCoords(boundingBox, selectedRegion);
   if (!coords) {
-    window.showToast?.('Select a region before loading hydrology.', 'warning');
+    showToast('Select a region before loading hydrology.', 'warning');
     return;
   }
   const { north, south, east, west } = coords;
@@ -232,15 +236,15 @@ window.loadWaterHydrology = async function loadWaterHydrology({ grid: nextGrid =
   if (!grid) {
     const statusEl = document.getElementById('waterHydrologyStatus');
     if (statusEl) statusEl.textContent = NEED_DEM_MESSAGE;
-    window.showToast?.(NEED_DEM_MESSAGE, 'warning');
+    showToast(NEED_DEM_MESSAGE, 'warning');
     return;
   }
 
-  const waterDim = window.layerResolution('waterResolution');
+  const waterDim = layerResolution('waterResolution');
   const waterDataset = document.getElementById('waterDataset')?.value || 'esa';
   const river = readHydrologyRiverControls();
   const depthScale = readRiverDepthScale();
-  const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+  const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
 
   // Build stable key for in-flight dedupe
   const inflightKey = JSON.stringify({
@@ -297,7 +301,7 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
     loadBtn.textContent = '⏳ Loading rivers…';
   }
 
-  window.setLayerStatus?.('waterHydrology', 'loading');
+  setLayerStatus('waterHydrology', 'loading');
 
   try {
     // Fetch water and hydrology in parallel, passing projection and clip_valid_region.
@@ -313,7 +317,7 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
       dim: waterDim, dataset: waterDataset,
       projection, maintain_dimensions: maintainDims, clip_valid_region: clipNans,
     };
-    const cachedWater = window.waterMaskCache?.get(waterCacheKey);
+    const cachedWater = waterMaskCache.get(waterCacheKey);
     const waterParams = new URLSearchParams({
       north, south, east, west, dim: waterDim, dataset: waterDataset
     });
@@ -324,18 +328,18 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
     }
     const waterPromise = cachedWater
       ? Promise.resolve({ data: cachedWater, error: null })
-      : window.waterMaskCache.dedupe(waterCacheKey, () =>
+      : waterMaskCache.dedupe(waterCacheKey, () =>
           // No per-caller signal: the request is shared with water-mask.js, and aborting
           // it for one caller would fail the other. `signal.aborted` is checked below.
-          window.api.dem.waterMask(waterParams).then(res => {
+          api.dem.waterMask(waterParams).then(res => {
             if (!res.error && res.data && !res.data.error) {
-              window.waterMaskCache?.set(waterCacheKey, res.data);
+              waterMaskCache.set(waterCacheKey, res.data);
             }
             return res;
           })
         );
 
-    const hydroPromise = window.api.dem.hydrology(hydroParams, signal);
+    const hydroPromise = api.dem.hydrology(hydroParams, signal);
 
     const [waterRes, hydroRes] = await Promise.all([waterPromise, hydroPromise]);
     // Superseded: api.js turns the AbortError into {error}, which must not show as a failure
@@ -344,8 +348,8 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
 
     if (waterRes.error || hydroRes.error) {
       const err = waterRes.error || hydroRes.error;
-      window.showToast?.('Failed to load: ' + err, 'error');
-      window.setLayerStatus?.('waterHydrology', 'error');
+      showToast('Failed to load: ' + err, 'error');
+      setLayerStatus('waterHydrology', 'error');
       if (statusEl) statusEl.textContent = 'Error: ' + err;
       return;
     }
@@ -362,20 +366,20 @@ async function _performCombinedLoad(north, south, east, west, waterDim, waterDat
     }
     _renderOrderLegend(hydroData);
 
-    window.setLayerStatus?.('waterHydrology', 'loaded');
-    window.emitStackUpdate?.();
+    setLayerStatus('waterHydrology', 'loaded');
+    emitStackUpdate();
 
     const waterPct = waterData?.water_percentage?.toFixed(1) || '?';
     if (statusEl) {
       statusEl.textContent = `✓ Hydrology loaded | Water: ${waterPct}% | Source: ${hydroSource}`;
     }
-    window.showToast?.('Hydrology loaded', 'success');
+    showToast('Hydrology loaded', 'success');
     return true;
 
   } catch (err) {
     if (err.name !== 'AbortError') {
-      window.showToast?.('Load failed: ' + err.message, 'error');
-      window.setLayerStatus?.('waterHydrology', 'error');
+      showToast('Load failed: ' + err.message, 'error');
+      setLayerStatus('waterHydrology', 'error');
       if (statusEl) statusEl.textContent = 'Error: ' + err.message;
     }
   } finally {
@@ -403,10 +407,10 @@ window.clearWaterHydrology = function clearWaterHydrology() {
   const statusEl = document.getElementById('waterHydrologyStatus');
   if (statusEl) statusEl.textContent = '';
 
-  window.setLayerStatus?.('waterHydrology', 'empty');
+  setLayerStatus('waterHydrology', 'empty');
   // Next frame, not now: loadDEM clears this on every reload, and a synchronous full stack
   // redraw there cost a long task before the DEM request went out.
-  window.emitStackUpdate?.();
+  emitStackUpdate();
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

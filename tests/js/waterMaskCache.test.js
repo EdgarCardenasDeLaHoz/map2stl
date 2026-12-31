@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 
-// cache.js is a side-effect module that attaches window.waterMaskCache.
+// cache.js exports waterMaskCache.
 let cache;
 
 beforeAll(async () => {
     globalThis.window = globalThis.window || {};
-    await import('../../app/client/static/js/modules/core/cache.js');
-    cache = globalThis.window.waterMaskCache;
+    ({ waterMaskCache: cache } = await import('../../app/client/static/js/modules/core/cache.js'));
 });
 
 beforeEach(() => {

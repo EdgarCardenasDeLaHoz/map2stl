@@ -28,6 +28,10 @@
 
 import { projectedFrac } from './graticule.js';
 import { readGridSettings, explicitStepDeg, capStep, autoDegreeStep, withAlpha } from './grid-options.js';
+import { DEM_CANVAS_SELECTOR } from '../core/constants.js';
+import { EV, events } from '../core/events.js';
+import { emitStackUpdate } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gridlines overlay
@@ -45,7 +49,7 @@ function drawGridlinesOverlay(containerId = 'demImage') {
     const container = document.getElementById(containerId);
     if (!container || !currentDemBbox) return;
 
-    const canvas = container.querySelector(window.DEM_CANVAS_SELECTOR);
+    const canvas = container.querySelector(DEM_CANVAS_SELECTOR);
     if (!canvas) return;
 
     // The geographic graticule and the pixel grid are independent overlays.
@@ -396,7 +400,7 @@ function recolorDEM() {
     requestAnimationFrame(() => {
         window.drawGridlinesOverlay('demImage');
         window.drawGridlinesOverlay('inlineLayersCanvas');
-        window.events?.emit(window.EV?.STACKED_UPDATE);
+        events.emit(EV.STACKED_UPDATE);
     });
 }
 
@@ -409,7 +413,7 @@ function recolorDEM() {
 function rescaleDEM(newVmin, newVmax) {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || !lastDemData.values.length) {
-        window.showToast('No DEM data loaded', 'warning');
+        showToast('No DEM data loaded', 'warning');
         return;
     }
 
@@ -429,9 +433,9 @@ function rescaleDEM(newVmin, newVmax) {
     window.drawColorbar(newVmin, newVmax, colormap);
     window.drawHistogram(values);
     window.enableZoomAndPan(canvas);
-    window.emitStackUpdate();
+    emitStackUpdate();
 
-    window.showToast(`Rescaled to ${newVmin.toFixed(0)}m - ${newVmax.toFixed(0)}m`, 'success');
+    showToast(`Rescaled to ${newVmin.toFixed(0)}m - ${newVmax.toFixed(0)}m`, 'success');
 }
 
 /**
@@ -440,7 +444,7 @@ function rescaleDEM(newVmin, newVmax) {
 function resetRescale() {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || !lastDemData.values.length) {
-        window.showToast('No DEM data loaded', 'warning');
+        showToast('No DEM data loaded', 'warning');
         return;
     }
 
@@ -450,7 +454,7 @@ function resetRescale() {
     document.getElementById('rescaleMax').value = Math.ceil(calcMax);
 
     rescaleDEM(calcMin, calcMax);
-    window.showToast('Reset to auto range', 'info');
+    showToast('Reset to auto range', 'info');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

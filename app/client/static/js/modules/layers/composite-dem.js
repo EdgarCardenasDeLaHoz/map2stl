@@ -36,6 +36,10 @@ import {
 } from './composite-spec.js';
 import { readHydrologyRiverControls } from './hydrology-print.js';
 import { selectedDemSource } from '../dem/dem-source.js';
+import { buildColorLUT, decodeDemValues, decodeEsaValues, decodeHikingTrailValues, decodeSkiTrailValues, decodeWaterMask, getLayerColormap, getProjectionParams, setLayerStatus } from '../core/ui-helpers.js';
+import { EV, events } from '../core/events.js';
+import { api } from '../core/api.js';
+import { showToast } from '../core/ui-helpers.js';
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
@@ -216,7 +220,7 @@ function _waterContribution(demW, demH) {
     const wm = window.appState?.lastWaterMaskData;
     if (!wm) return null;
 
-    const wmVals = window.decodeWaterMask?.(wm);
+    const wmVals = decodeWaterMask(wm);
     if (!wmVals?.length) return null;
     const dims = wm.water_mask_dimensions;
     if (!dims || dims.length < 2) return null;
@@ -252,7 +256,7 @@ async function _fetchCityRaster(demW, demH) {
     const detail = window.appState?.osmCityDetail || 'full';
 
     // Client-side cache keyed by bbox + dims + projection so re-fetching only happens on change
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
 
     // The server rasterizes at the requested size and THEN projects. demW/demH are
     // the DEM's post-projection size, so sending them re-projects the raster a
@@ -268,7 +272,7 @@ async function _fetchCityRaster(demW, demH) {
     const cached = window.appState.compositeCityRaster;
     if (cached?.cacheKey === cacheKey) return cached;
 
-    const { data, error } = await (window.api?.composite?.cityRaster({
+    const { data, error } = await (api.composite?.cityRaster({
         north: bbox.north, south: bbox.south,
         east: bbox.east, west: bbox.west,
         width: reqW, height: reqH,
@@ -391,7 +395,7 @@ function _landcoverContribution(demW, demH) {
     const src = hasEsa(esa) ? esa : wm;
     if (!hasEsa(src)) return null;
 
-    const esaVals = window.decodeEsaValues(src);
+    const esaVals = decodeEsaValues(src);
     if (!esaVals?.length) return null;
     const esaDims = src.esa_dimensions || src.water_mask_dimensions;
     if (!esaDims || esaDims.length < 2) return null;
@@ -433,9 +437,9 @@ function _trailsContribution(demW, demH) {
     const gh = dims[0], gw = dims[1];
     if (!gw || !gh) return null;
 
-    const ski = params.trailsSkiEnabled ? window.decodeSkiTrailValues?.(data) : null;
+    const ski = params.trailsSkiEnabled ? decodeSkiTrailValues(data) : null;
     const hiking = params.trailsHikingEnabled
-        ? window.decodeHikingTrailValues?.(data) : null;
+        ? decodeHikingTrailValues(data) : null;
     if (!ski?.length && !hiking?.length) return null;
 
     const out = new Float32Array(demW * demH);
@@ -537,7 +541,7 @@ function _hydroBody(bbox, grid) {
     _syncRiverParamsFromHydrology();
     const water = waterTerrainLayers(params, grid.dim);
     if (!water.length) return null;
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
     return {
         bbox: { north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west },
         dim: grid.dim,
@@ -582,20 +586,20 @@ let _hydroFetchesRunning = 0;
  */
 async function _fetchHydro(body) {
     _hydroFetchesRunning++;
-    window.setLayerStatus?.('riverCarve', 'loading');
+    setLayerStatus('riverCarve', 'loading');
     try {
-        const { data, error } = await (window.api?.composite?.demMerge(body)
+        const { data, error } = await (api.composite?.demMerge(body)
             ?? Promise.resolve({ data: null, error: 'api not ready' }));
         if (error || !data || data.error) {
             console.warn('[composite] rivers/lakes fetch failed:', error || data?.error);
             return null;
         }
-        const vals = window.decodeDemValues?.(data);
+        const vals = decodeDemValues(data);
         const [h, w] = data.dimensions || [];
         if (!vals?.length || !h || !w) return null;
         return { vals: new Float32Array(vals), w, h };
     } finally {
-        if (--_hydroFetchesRunning === 0) window.setLayerStatus?.('riverCarve', 'loaded');
+        if (--_hydroFetchesRunning === 0) setLayerStatus('riverCarve', 'loaded');
     }
 }
 
@@ -773,11 +777,11 @@ function _renderCompositeCanvas(canvas, values, width, height, vmin, vmax) {
     const range = (vmax - vmin) || 1;
     const invRange = 1 / range;
 
-    const colormap = window.getLayerColormap?.('composite') || document.getElementById('demColormap')?.value || 'terrain';
+    const colormap = getLayerColormap('composite') || document.getElementById('demColormap')?.value || 'terrain';
 
     // LUT cached by colormap — only rebuilt when colormap changes
     if (!_lutCache[colormap]) {
-        _lutCache[colormap] = window.buildColorLUT(colormap);
+        _lutCache[colormap] = buildColorLUT(colormap);
     }
     const lut = _lutCache[colormap];
 
@@ -947,12 +951,12 @@ const _APPLY_REFUSALS = {
  */
 window.applyCompositeToDem = async function applyCompositeToDem() {
     if (!document.getElementById('compositeEnabled')?.checked) {
-        window.showToast?.(_APPLY_REFUSALS['not-computed'], 'warning');
+        showToast(_APPLY_REFUSALS['not-computed'], 'warning');
         return false;
     }
     const check = await _ensureFreshTerrain();
     if (!check.ok || !_terrainValues) {
-        window.showToast?.(_APPLY_REFUSALS[check.reason] || _APPLY_REFUSALS['not-computed'],
+        showToast(_APPLY_REFUSALS[check.reason] || _APPLY_REFUSALS['not-computed'],
             'warning', 6000);
         return false;
     }
@@ -981,7 +985,7 @@ window.applyCompositeToDem = async function applyCompositeToDem() {
 
     // Re-render the DEM canvas
     window.recolorDEM?.();
-    window.showToast?.(_previewHadFeatures
+    showToast(_previewHadFeatures
         ? 'Composite terrain applied as DEM (OSM buildings/roads/waterways/walls '
             + 'come from the City Model layers in 3D, not the terrain)'
         : 'Composite applied as DEM', 'success', _previewHadFeatures ? 6000 : undefined);
@@ -1002,7 +1006,7 @@ window.previewComposite = async function previewComposite() {
     await window.computeCompositeDem();
     window.updateStackedLayers?.();
     _updateContribStatus();
-    window.showToast?.('Composite preview updated', 'info');
+    showToast('Composite preview updated', 'info');
 };
 
 /**
@@ -1185,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Invalidate LUT cache when colormap changes so colours stay correct.
     // Listens on the event bus (emitted by event-listeners-map.js) to avoid
     // a second direct DOM listener on the same element.
-    window.events?.on(window.EV?.COLORMAP_CHANGE, () => {
+    events.on(EV.COLORMAP_CHANGE, () => {
         for (const k of Object.keys(_lutCache)) delete _lutCache[k];
         _scheduleRecompute();
     });

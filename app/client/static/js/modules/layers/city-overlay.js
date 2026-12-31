@@ -32,6 +32,10 @@ import { roofShapesValue } from './city-detail.js';
 import { panoramaHeightsParam, withoutSingles } from './pano-heights.js';
 import { currentRotation, stackPoint } from './view-rotation.js';
 import { lccParameters, projectedFrac } from '../dem/graticule.js';
+import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js';
+import { getLayerColormap } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 const ALPHA_BUCKETS = 8;   // number of opacity bands for building height shading
 const PATH_CHUNK = 32;      // footprints per canvas path: one huge path is slow to build (see _drawCityCanvas)
@@ -80,7 +84,7 @@ let _offscreenOk = null;
 // Shared render state object — city-render.js reads/writes these through
 // window._cityRenderState so module-scoped variables stay encapsulated.
 // ---------------------------------------------------------------------------
-window._cityRenderState = {
+export const _cityRenderState = {
     get offscreenOk()      { return _offscreenOk; },
     set offscreenOk(v)     { _offscreenOk = v; },
     get stackLayer()       { return _stackLayer; },
@@ -296,20 +300,20 @@ window._prebakeFeatures = _prebakeFeatures;
  */
 window.loadCityData = async function loadCityData() {
     const { selectedRegion } = window.appState || {};
-    if (!selectedRegion) { window.showToast?.('Select a region first', 'warning'); return; }
+    if (!selectedRegion) { showToast('Select a region first', 'warning'); return; }
     // haversineDiagKm lives on window (model-viewer.js), not appState.
     const diagKm = typeof window.haversineDiagKm === 'function'
         ? window.haversineDiagKm(selectedRegion.north, selectedRegion.south, selectedRegion.east, selectedRegion.west)
         : 0;
-    const maxDiag = window.CITY_MAX_DIAG_KM ?? 10;
-    const maxDiagCoarse = window.CITY_COARSE_MAX_DIAG_KM ?? 25;
+    const maxDiag = CITY_MAX_DIAG_KM ?? 10;
+    const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
     // Regions between the two thresholds still get city data, just the
     // coarse tier (roads + water + large buildings, no walls/small detail) —
     // only regions beyond the coarse cap are rejected outright.
     const detail = diagKm > maxDiag ? 'coarse' : 'full';
     if (diagKm > maxDiagCoarse) {
         // Expected for large regions (it also runs after every DEM load): not an error.
-        window.showToast?.(`City layers skipped: region is ${Math.round(diagKm).toLocaleString()} km across `
+        showToast(`City layers skipped: region is ${Math.round(diagKm).toLocaleString()} km across `
             + `(city data covers up to ${maxDiagCoarse} km).`, 'info');
         return;
     }
@@ -324,7 +328,7 @@ window.loadCityData = async function loadCityData() {
         document.getElementById('cityCoarseBuildings')?.value);
     if (detail === 'coarse') {
         const sized = coarseFields.coarse_buildings === 'print' && coarseFields.mm_per_m;
-        window.showToast?.(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, `
+        showToast(`Region is ${diagKm.toFixed(1)} km — loading coarse city data (roads, water, `
             + (sized ? 'buildings at least 1 mm wide on the print)' : 'large buildings only)'), 'info');
     }
 
@@ -358,14 +362,14 @@ window.loadCityData = async function loadCityData() {
         const mPerLevel   = parseFloat(document.getElementById('cityMPerLevel')?.value) || 3.5;
 
         // Check cache using the same key params as the actual data endpoint
-        if (window.api.cities.cached) {
+        if (api.cities.cached) {
             const cacheParams = new URLSearchParams({
                 north: selectedRegion.north, south: selectedRegion.south,
                 east: selectedRegion.east, west: selectedRegion.west,
                 simplify_tolerance: simplifyTol, min_area: minArea,
                 m_per_level: mPerLevel,
             });
-            const { data: cacheInfo } = await window.api.cities.cached(cacheParams);
+            const { data: cacheInfo } = await api.cities.cached(cacheParams);
             if (signal.aborted) return;
             if (statusEl) statusEl.textContent = cacheInfo?.cached ? 'Loading from cache…' : 'Fetching from OpenStreetMap…';
         } else {
@@ -374,7 +378,7 @@ window.loadCityData = async function loadCityData() {
 
         // Background job: per-layer progress, current Overpass mirror, Cancel
         // (CityFetchProgress.vue). The synchronous POST /api/cities stays for the SDK.
-        const run = await runCityFetch(window.api.cities, {
+        const run = await runCityFetch(api.cities, {
             north: selectedRegion.north, south: selectedRegion.south,
             east:  selectedRegion.east,  west:  selectedRegion.west,
             layers,
@@ -412,7 +416,7 @@ window.loadCityData = async function loadCityData() {
 
         if (run.status !== 'done') {
             const cityErr = run.error || run.status;
-            window.showToast?.('OSM error: ' + cityErr, 'error');
+            showToast('OSM error: ' + cityErr, 'error');
             window.refreshCityNotice?.();
             if (statusEl) statusEl.textContent = 'Failed.';
             const cd = document.getElementById('stripDotCities');
@@ -475,8 +479,8 @@ window.loadCityData = async function loadCityData() {
                 if (!feat.geometry || !feat.geometry.coordinates) skippedCount++;
             }
         }
-        if (skippedCount > 0 && window.showToast) {
-            window.showToast(`Warning: ${skippedCount} feature${skippedCount > 1 ? 's' : ''} had missing geometry and were skipped`, 'warning');
+        if (skippedCount > 0 && showToast) {
+            showToast(`Warning: ${skippedCount} feature${skippedCount > 1 ? 's' : ''} had missing geometry and were skipped`, 'warning');
         }
 
         window.renderCityOverlay?.();
@@ -485,12 +489,12 @@ window.loadCityData = async function loadCityData() {
             statusEl.textContent = `Loaded (${data.diagonal_km?.toFixed(1) ?? '?'} km`
                 + (floor ? `, buildings from ${Math.round(floor).toLocaleString()} m²` : '') + ')';
         }
-        window.showToast?.('City data loaded', 'success');
+        showToast('City data loaded', 'success');
         _updateEnhanceButton();
     } catch (e) {
         if (e.name === 'AbortError') return;
         console.error('loadCityData error:', e);
-        window.showToast?.('City data error: ' + e.message, 'error');
+        showToast('City data error: ' + e.message, 'error');
         if (statusEl) statusEl.textContent = 'Error.';
         const cd = document.getElementById('stripDotCities');
         if (cd) { cd.classList.remove('loading', 'loaded'); cd.classList.add('error'); }
@@ -1026,7 +1030,7 @@ function _drawCityCanvas(ctx, geoToPx, invZ, osmCityData, W, tW, bboxLonM, clipR
  */
 function _buildingPalette() {
     if (document.getElementById('cityColormap')?.value === 'single') return null;
-    const cmap = window.getLayerColormap?.('city') || 'terrain';
+    const cmap = getLayerColormap('city') || 'terrain';
     const toColor = window.mapElevationToColor;
     if (!toColor) return null;
     return Array.from({ length: ALPHA_BUCKETS }, (_, i) => {
@@ -1069,7 +1073,7 @@ let _google3dAvailable = false;
 /** Check API key availability and show/hide the enhance section. */
 async function _checkGoogle3dAvailable() {
     try {
-        const { data } = await window.api.cities.google3dAvailable();
+        const { data } = await api.cities.google3dAvailable();
         _google3dAvailable = !!(data?.available);
     } catch (_) {
         _google3dAvailable = false;
@@ -1094,12 +1098,12 @@ function _updateEnhanceButton() {
 window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
     const cityData = window.appState?.osmCityData;
     if (!cityData?.buildings?.features?.length) {
-        window.showToast?.('Load city data first', 'warning');
+        showToast('Load city data first', 'warning');
         return;
     }
     const region = window.appState?.selectedRegion;
     if (!region) {
-        window.showToast?.('Select a region first', 'warning');
+        showToast('Select a region first', 'warning');
         return;
     }
 
@@ -1117,7 +1121,7 @@ window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
             dim: 512,
         };
 
-        const { data, error } = await window.api.cities.enhanceHeights(body);
+        const { data, error } = await api.cities.enhanceHeights(body);
         if (error) throw new Error(error);
 
         // Replace buildings with enhanced data
@@ -1131,11 +1135,11 @@ window.enhanceBuildingHeights = async function enhanceBuildingHeights() {
 
         const msg = `Enhanced ${stats.enhanced || 0}/${stats.total || 0} buildings`;
         if (statusEl) statusEl.textContent = msg;
-        window.showToast?.(msg, 'success', 4000);
+        showToast(msg, 'success', 4000);
     } catch (e) {
         console.error('enhanceBuildingHeights error:', e);
         if (statusEl) statusEl.textContent = 'Enhancement failed';
-        window.showToast?.('Height enhancement failed: ' + e.message, 'error');
+        showToast('Height enhancement failed: ' + e.message, 'error');
     } finally {
         _updateEnhanceButton();
     }

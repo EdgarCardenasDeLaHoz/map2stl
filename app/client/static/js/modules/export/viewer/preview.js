@@ -12,6 +12,9 @@ import { _updateHud, _updateSceneOverlays } from './overlays.js';
 import { initModelViewer, resetViewerCamera } from './camera.js';
 import { updatePuzzlePreview } from './pieces.js';
 import { withCut } from '../cut-state.js';
+import { _demSettings } from '../export-handlers.js';
+import { showToast } from '../../core/ui-helpers.js';
+import { api } from '../../core/api.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Preview
@@ -100,11 +103,11 @@ export const _previewGate = _createPreviewGate();
 export async function previewModelIn3D() {
     const ldd = window.appState?.lastDemData;
     if (!ldd?.values?.length) {
-        window.showToast('Load a DEM first (Edit tab → Reload).', 'warning'); return;
+        showToast('Load a DEM first (Edit tab → Reload).', 'warning'); return;
     }
 
     const build = _readBuildParams();
-    const ds = window._demSettings ? window._demSettings() : {};
+    const ds = _demSettings ? _demSettings() : {};
     // F-CUT: the active cut crops the preview; a change of cut is a new key, so it rebuilds.
     const body = withCut({
         ...ds,
@@ -128,7 +131,7 @@ export async function previewModelIn3D() {
 
     const hadModel = !!window.appState.generatedModelData;
     try {
-        const { data, error: previewErr } = await window.api.export.preview(body);
+        const { data, error: previewErr } = await api.export.preview(body);
         if (seq !== V._previewSeq) {                // superseded by a newer rebuild or a clear
             _previewGate.settle(ticket, false);
             return;
@@ -186,11 +189,11 @@ export async function previewModelIn3D() {
         });
         resetViewerCamera();
         if (data.composite_error) {
-            window.showToast('Server composite failed - preview shows the raw DEM: '
+            showToast('Server composite failed - preview shows the raw DEM: '
                 + data.composite_error, 'error', 8000);
         } else if (!hadModel) {
             // Only on the first build; a toast per keystroke piles up.
-            window.showToast('3D preview ready — drag to rotate, shift+drag to pan, scroll to zoom.', 'success');
+            showToast('3D preview ready — drag to rotate, shift+drag to pan, scroll to zoom.', 'success');
         }
     } catch (e) {
         _previewGate.settle(ticket, false);
@@ -207,7 +210,7 @@ export async function previewModelIn3D() {
         window._setExportButtonsEnabled?.(false);
         window.appState._updateWorkflowStepper?.();
         if (statusEl) statusEl.textContent = '❌ ' + e.message;
-        window.showToast('Preview failed: ' + e.message, 'error');
+        showToast('Preview failed: ' + e.message, 'error');
     }
 }
 

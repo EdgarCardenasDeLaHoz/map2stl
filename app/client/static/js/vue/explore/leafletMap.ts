@@ -11,6 +11,10 @@
  * window.decodeDemValues, window.mapElevationToColor, window.newRegion.
  */
 import { DEFAULT_STYLE, isTileStyle, mapLayers, STYLE_KEY } from './mapLayers';
+import { newRegion } from '../../modules/map/new-region.js';
+import { decodeDemValues } from '../../modules/core/ui-helpers.js';
+import { showToast } from '../../modules/core/ui-helpers.js';
+import { api } from '../../modules/core/api.js';
 
 declare const L: any;
 
@@ -223,7 +227,7 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
         if (demOverlayLayer) { _map.removeLayer(demOverlayLayer); demOverlayLayer = null; }
 
         try {
-            (window as any).showToast('Loading terrain overlay...', 'info');
+            showToast('Loading terrain overlay...', 'info');
 
             // ── Strategy 1: pre-cached global DEM PNG ──────────────────
             // Generated at server startup; always covers the full globe.
@@ -240,7 +244,7 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
                     const layer = await buildGlobalDemOverlay(meta);
                     if (layer) {
                         demOverlayLayer = layer.addTo(_map);
-                        (window as any).showToast('Terrain overlay loaded', 'success');
+                        showToast('Terrain overlay loaded', 'success');
                         usedGlobal = true;
                     }
                 }
@@ -252,12 +256,12 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
                 const north = bounds.getNorth(), south = bounds.getSouth();
                 const east = bounds.getEast(), west = bounds.getWest();
                 const colormap = (document.getElementById('demColormap') as HTMLSelectElement | null)?.value || 'terrain';
-                const { data, error: demErr } = await (window as any).api.dem.load(
+                const { data, error: demErr } = await api.dem.load(
                     `north=${north}&south=${south}&east=${east}&west=${west}&dim=150&colormap=${colormap}&projection=none&subtract_water=false&depth_scale=1`
                 );
                 if (demErr) throw new Error(demErr);
                 if (data && (data.dem_values || data.dem_values_b64) && data.dimensions) {
-                    let demVals: any = (window as any).decodeDemValues(data);
+                    let demVals: any = decodeDemValues(data);
                     let h = Number(data.dimensions[0]);
                     let w = Number(data.dimensions[1]);
                     if (Array.isArray(demVals) && demVals.length && Array.isArray(demVals[0])) {
@@ -302,12 +306,12 @@ async function toggleDemOverlay(show: boolean): Promise<boolean | undefined> {
                         [[_bS, _bW], [_bN, _bE]],
                         { opacity: 0.7, interactive: false, pane: ensureDemOverlayPane() }
                     ).addTo(_map);
-                    (window as any).showToast('Terrain overlay loaded', 'success');
+                    showToast('Terrain overlay loaded', 'success');
                 }
             }
         } catch (err) {
             console.error('DEM overlay error:', err);
-            (window as any).showToast('Failed to load terrain overlay', 'error');
+            showToast('Failed to load terrain overlay', 'error');
         } finally {
             demOverlayLoading = false;
         }
@@ -421,7 +425,7 @@ export function initMap(el: string | HTMLElement = 'map'): any {
     // A drawn box becomes the pending new region (new-region.js), named in NewRegionCard.vue.
     _map.on(L.Draw.Event.CREATED, (event: any) => {
         _drawnItems.addLayer(event.layer);
-        w.newRegion?.onCreated(event.layer);
+        newRegion.onCreated(event.layer);
     });
 
     mapGridLayer = L.layerGroup();

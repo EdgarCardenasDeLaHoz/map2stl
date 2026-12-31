@@ -1,7 +1,7 @@
 /**
  * modules/api.js — Centralized API route definitions and fetch helpers.
  *
- * Imported by main.js. All functions exposed on window.api.
+ * Imported by main.js. Exported as `api`.
  *
  * Usage:
  *   const regions = await api.regions.list();
@@ -9,7 +9,7 @@
  *   await api.regions.saveSettings(name, settings);
  */
 
-window.api = (() => {
+export const api = (() => {
 
     // -------------------------------------------------------------------------
     // Dev-mode OpenAPI schema validation (B-OPENAPI)
@@ -18,7 +18,8 @@ window.api = (() => {
     /** @type {Object|null} Cached OpenAPI schema (fetched once in dev mode) */
     let _openApiSchema = null;
     /** @type {boolean} Whether dev validation is active */
-    const _devValidation = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    const _devValidation = typeof location !== 'undefined'
+        && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 
     if (_devValidation) {
         fetch('/openapi.json')

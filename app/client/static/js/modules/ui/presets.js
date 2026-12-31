@@ -29,6 +29,8 @@ import { cutsForSave, normalizeCuts } from '../export/cut-state.js';
 import { GRID_PRESET_FIELDS, GRID_DEFAULTS } from '../dem/grid-options.js';
 import { storedRotation } from '../layers/view-rotation.js';
 import { selectedDemSource } from '../dem/dem-source.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -140,13 +142,13 @@ function updatePresetSelect() {
 
 function loadSelectedPreset() {
     const select = document.getElementById('presetSelect');
-    if (!select || !select.value) { window.showToast('Select a preset first', 'warning'); return; }
+    if (!select || !select.value) { showToast('Select a preset first', 'warning'); return; }
 
     const preset = select.value.startsWith('user:')
         ? _userPresets[select.value.substring(5)]
         : builtInPresets[select.value];
 
-    if (!preset) { window.showToast('Preset not found', 'error'); return; }
+    if (!preset) { showToast('Preset not found', 'error'); return; }
 
     // Snapshot current settings so the user can revert
     _presetSnapshot = collectAllSettings();
@@ -156,7 +158,7 @@ function loadSelectedPreset() {
     applyPreset(preset);
     // applyPreset writes values without events: save them like a user edit.
     _scheduleAutoSave();
-    window.showToast('Preset loaded!', 'success');
+    showToast('Preset loaded!', 'success');
 }
 
 /**
@@ -164,13 +166,13 @@ function loadSelectedPreset() {
  * Exposed on window so external callers (buttons, console) can trigger it.
  */
 function revertPreset() {
-    if (!_presetSnapshot) { window.showToast('Nothing to revert', 'info'); return; }
+    if (!_presetSnapshot) { showToast('Nothing to revert', 'info'); return; }
     applyAllSettings(_presetSnapshot);
     _scheduleAutoSave();
     _presetSnapshot = null;
     const revertBtn = document.getElementById('revertPresetBtn');
     if (revertBtn) revertBtn.style.display = 'none';
-    window.showToast('Preset reverted', 'info');
+    showToast('Preset reverted', 'info');
 }
 
 /**
@@ -212,7 +214,7 @@ const _dv = (path) => {
 /** Fetch the region-less server defaults once at startup into appState.defaults. */
 async function loadServerDefaults() {
     if (window.appState?.defaults) return;
-    const { data, error } = await window.api.settings.default();
+    const { data, error } = await api.settings.default();
     if (!error && data?.settings && !window.appState.defaults) window.appState.defaults = data.settings;
 }
 const _set = (id, val) => { const el = _get(id); if (el && val != null) el.value = val; };
@@ -701,7 +703,7 @@ async function saveRegionSettings(regionName) {
     // Snapshot now, send in order: a later save can never be overtaken by an earlier one.
     const settings = collectAllSettings();
     let error;
-    const run = _saveChain.then(() => window.api.regions.saveSettings(name, settings));
+    const run = _saveChain.then(() => api.regions.saveSettings(name, settings));
     _saveChain = run.catch(() => {});
     try {
         ({ error } = await run);
@@ -746,8 +748,8 @@ async function loadAndApplyRegionSettings(regionName) {
     const isStale = () => gen !== _loadGen || window.appState?.selectedRegion?.name !== regionName;
     try {
         const [{ data: defaultsData, error: defaultsError }, { data, error }] = await Promise.all([
-            window.api.settings.default(window.appState?.selectedRegion),
-            window.api.regions.getSettings(regionName),
+            api.settings.default(window.appState?.selectedRegion),
+            api.regions.getSettings(regionName),
         ]);
         if (isStale()) return null;
         const failed = !!error && !_isNoneSaved(error);
@@ -792,32 +794,32 @@ function hideSavePresetDialog() {
 function saveNewPreset() {
     const input = document.getElementById('newPresetName');
     const name = input?.value?.trim();
-    if (!name) { window.showToast('Enter a preset name', 'warning'); return; }
-    if (builtInPresets[name.toLowerCase()]) { window.showToast('Cannot overwrite built-in preset', 'error'); return; }
+    if (!name) { showToast('Enter a preset name', 'warning'); return; }
+    if (builtInPresets[name.toLowerCase()]) { showToast('Cannot overwrite built-in preset', 'error'); return; }
 
     _userPresets[name] = Object.assign(getCurrentSettings(), { _version: PRESET_VERSION });
     try { localStorage.setItem('map2stl_userPresets', JSON.stringify(_userPresets)); }
-    catch (_) { window.showToast('Could not save preset — storage full or unavailable', 'warning'); }
+    catch (_) { showToast('Could not save preset — storage full or unavailable', 'warning'); }
 
     updatePresetSelect();
     const select = document.getElementById('presetSelect');
     if (select) select.value = 'user:' + name;
     hideSavePresetDialog();
-    window.showToast(`Preset "${name}" saved!`, 'success');
+    showToast(`Preset "${name}" saved!`, 'success');
 }
 
 function deleteSelectedPreset() {
     const select = document.getElementById('presetSelect');
-    if (!select || !select.value) { window.showToast('Select a preset to delete', 'warning'); return; }
-    if (!select.value.startsWith('user:')) { window.showToast('Cannot delete built-in presets', 'warning'); return; }
+    if (!select || !select.value) { showToast('Select a preset to delete', 'warning'); return; }
+    if (!select.value.startsWith('user:')) { showToast('Cannot delete built-in presets', 'warning'); return; }
 
     const name = select.value.substring(5);
     if (confirm(`Delete preset "${name}"?`)) {
         delete _userPresets[name];
         try { localStorage.setItem('map2stl_userPresets', JSON.stringify(_userPresets)); }
-        catch (_) { window.showToast('Could not save preset — storage full or unavailable', 'warning'); }
+        catch (_) { showToast('Could not save preset — storage full or unavailable', 'warning'); }
         updatePresetSelect();
-        window.showToast(`Preset "${name}" deleted`, 'info');
+        showToast(`Preset "${name}" deleted`, 'info');
     }
 }
 
@@ -921,7 +923,7 @@ function _scheduleAutoSave() {
 function _blockAutoSave(region) {
     _blockedRegions.add(region);
     if (_pendingRegion === region) { clearTimeout(_autoSaveTimer); _pendingRegion = null; }
-    window.showToast?.('Could not load saved settings for this region; changes will not be saved until it loads.', 'error');
+    showToast('Could not load saved settings for this region; changes will not be saved until it loads.', 'error');
 }
 
 /**

@@ -24,6 +24,9 @@
  */
 
 import { finiteOr } from '../core/number-utils.js';
+import { decodeHikingAreaValues, decodeHikingTrailValues, decodeSkiAreaValues, decodeSkiDifficultyValues, decodeSkiTrailValues, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Module-scope state
@@ -162,17 +165,17 @@ window.renderTrails = function renderTrails(data) {
     const show = _viewSettings();
     const skiRgb = show.skiRgb;
     const hikingRgb = show.hikingRgb;
-    const ski = show.ski ? window.decodeSkiTrailValues(payload) : null;
-    const hiking = show.hiking ? window.decodeHikingTrailValues(payload) : null;
+    const ski = show.ski ? decodeSkiTrailValues(payload) : null;
+    const hiking = show.hiking ? decodeHikingTrailValues(payload) : null;
     // Interiors of areal features, drawn in the category's own colour at a low
     // alpha so a ski-area boundary reads as an extent rather than a solid blob.
-    const skiArea = (show.ski && show.areas) ? window.decodeSkiAreaValues(payload) : null;
+    const skiArea = (show.ski && show.areas) ? decodeSkiAreaValues(payload) : null;
     const hikingArea = (show.hiking && show.areas)
-        ? window.decodeHikingAreaValues(payload) : null;
+        ? decodeHikingAreaValues(payload) : null;
     // Piste grade per pixel. Only decoded when the user asked to colour by it,
     // and only usable when the payload came from a server new enough to send it.
     const difficulty = (show.ski && show.byDifficulty)
-        ? window.decodeSkiDifficultyValues(payload) : null;
+        ? decodeSkiDifficultyValues(payload) : null;
     const palette = _difficultyPalette();
 
     // A separate offscreen canvas, never the DOM canvas: updateStackedLayers()
@@ -247,7 +250,7 @@ window.renderTrails = function renderTrails(data) {
 window.refreshTrailsCategories = function refreshTrailsCategories() {
     if (!window.appState?.lastTrailsData) return;
     window.renderTrails();
-    window.emitStackUpdate();
+    emitStackUpdate();
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -271,18 +274,18 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
     const boundingBox = window.getBoundingBox?.();
     const selectedRegion = window.appState?.selectedRegion;
 
-    const coords = window.getBboxCoords(boundingBox, selectedRegion);
+    const coords = getBboxCoords(boundingBox, selectedRegion);
     if (!coords) {
-        window.showToast?.('Select a region before loading trails.', 'warning');
+        showToast('Select a region before loading trails.', 'warning');
         return;
     }
     const { north, south, east, west } = coords;
 
     const source = document.getElementById('trailsSource')?.value ?? 'all';
-    const dim = window.layerResolution('trailsDim');
+    const dim = layerResolution('trailsDim');
     const reliefM = finiteOr(document.getElementById('trailsReliefM')?.value, -2.0);
     const widthM = finiteOr(document.getElementById('trailsWidthM')?.value, 8.0);
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
     const maintainDims = maintainDimensions ? 'true' : 'false';
     const clipNans = clipValidRegion ? 'true' : 'false';
 
@@ -320,11 +323,11 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
         loadBtn.dataset.origText = loadBtn.textContent;
         loadBtn.textContent = '⏳ Loading…';
     }
-    window.setLayerStatus?.('trails', 'loading');
+    setLayerStatus('trails', 'loading');
 
     const promise = (async () => {
         try {
-            const { data, error } = await window.api.dem.trails(params, signal);
+            const { data, error } = await api.dem.trails(params, signal);
             if (signal.aborted) return;
             // "No trails found" arrives as feature_count 0 plus an error string.
             // That is an empty region, not a failure — no red toast.
@@ -336,15 +339,15 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
                 if (statusEl) statusEl.textContent = data.skipped
                     ? (data.error || 'Trails are skipped for a region this large')
                     : 'No trails found in this region';
-                window.setLayerStatus?.('trails', 'loaded');
-                window.emitStackUpdate();
+                setLayerStatus('trails', 'loaded');
+                emitStackUpdate();
                 return;
             }
             if (error || !data || data.error) {
                 const msg = (data?.error) || error || 'Unknown error';
                 if (statusEl) statusEl.textContent = `⚠ ${msg}`;
-                window.showToast?.(`Trails failed: ${msg}`, 'error');
-                window.setLayerStatus?.('trails', 'error');
+                showToast(`Trails failed: ${msg}`, 'error');
+                setLayerStatus('trails', 'error');
                 return;
             }
 
@@ -357,13 +360,13 @@ window.loadTrails = async function loadTrails({ activate = true } = {}) {
             const sources = (data.sources || []).join('+') || source;
             if (statusEl) statusEl.textContent =
                 `${skiCount} ski · ${hikeCount} hiking · ${sources}`;
-            window.setLayerStatus?.('trails', 'loaded');
+            setLayerStatus('trails', 'loaded');
             if (activate) {
                 const trailsBtn = document.querySelector('#layerModeSelector .layer-mode-btn[data-mode="Trails"]');
                 if (trailsBtn && !trailsBtn.classList.contains('active')) trailsBtn.click();
             }
-            window.emitStackUpdate();
-            window.showToast?.(`Trails loaded (${skiCount + hikeCount} features)`, 'success');
+            emitStackUpdate();
+            showToast(`Trails loaded (${skiCount + hikeCount} features)`, 'success');
         } finally {
             if (loadBtn) {
                 loadBtn.disabled = false;
@@ -389,7 +392,7 @@ window.clearTrails = function clearTrails() {
         window.appState.trailsSourceCanvas = null;
         window.appState.lastTrailsData = null;
     }
-    window.setLayerStatus?.('trails', 'empty');
+    setLayerStatus('trails', 'empty');
 
     const canvas = document.getElementById('layerTrailsCanvas');
     if (canvas) {
@@ -400,7 +403,7 @@ window.clearTrails = function clearTrails() {
     const statusEl = document.getElementById('trailsStatus');
     if (statusEl) statusEl.textContent = '';
 
-    window.emitStackUpdate();
+    emitStackUpdate();
 };
 
 /** Abort any in-flight trails request. */

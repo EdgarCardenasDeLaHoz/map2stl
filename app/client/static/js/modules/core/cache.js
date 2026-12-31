@@ -12,7 +12,7 @@
  *                            the same box, size and projection, or null
  */
 
-window.waterMaskCache = {
+export const waterMaskCache = {
     memory: new Map(),
     maxSize: 50,
     // In-flight request promises, keyed the same way as `memory`. Lets two

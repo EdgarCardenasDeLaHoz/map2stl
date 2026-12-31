@@ -20,6 +20,8 @@ import { selectViewportRegions } from '../../modules/regions/viewport-regions.js
 import {
     noteFor, planNotesMigration, readLocalNotes, renameLocalNote, writeLocalNote,
 } from '../explore/notesMigration';
+import { api as apiClient } from '../../modules/core/api.js';
+import { showToast } from '../../modules/core/ui-helpers.js';
 
 type ApiResult<T = any> = Promise<{ data: T; error: string | null }>;
 export interface RegionsApi {
@@ -32,13 +34,13 @@ export interface RegionsApi {
 }
 
 let _api: RegionsApi | null = null;
-/** Tests inject a fake; the app uses window.api.regions. */
+/** Tests inject a fake; the app uses api.regions. */
 export function setRegionsApi(api: RegionsApi | null): void { _api = api; }
 function api(): RegionsApi {
-    return _api ?? (window as any).api.regions;
+    return _api ?? apiClient.regions;
 }
 function toast(msg: string, type = 'info'): void {
-    (globalThis as any).window?.showToast?.(msg, type);
+    showToast(msg, type);
 }
 
 export type SelectFn = (index: number, opts?: Record<string, unknown>) => Promise<void> | void;

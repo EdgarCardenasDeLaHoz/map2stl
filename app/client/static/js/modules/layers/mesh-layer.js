@@ -32,6 +32,9 @@
  * MeshImportSection.vue) can react without polling appState.
  */
 
+import { decodeMeshValues, setLayerStatus } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
+import { showToast } from '../core/ui-helpers.js';
 window.appState = window.appState || {};
 
 function _ensureMeshImportState() {
@@ -51,12 +54,12 @@ function _ensureMeshImportState() {
 window.uploadMeshLayer = async function uploadMeshLayer(file) {
     if (!file) return;
     const state = _ensureMeshImportState();
-    window.setLayerStatus?.('meshImport', 'loading');
+    setLayerStatus('meshImport', 'loading');
 
-    const { data, error } = await window.api.mesh.upload(file);
+    const { data, error } = await api.mesh.upload(file);
     if (error) {
-        window.showToast?.('Mesh upload failed: ' + error, 'error');
-        window.setLayerStatus?.('meshImport', 'error');
+        showToast('Mesh upload failed: ' + error, 'error');
+        setLayerStatus('meshImport', 'error');
         return;
     }
 
@@ -65,8 +68,8 @@ window.uploadMeshLayer = async function uploadMeshLayer(file) {
     state.filename = data.filename;
     state.heightmap = null;
     state.registered = null;
-    window.setLayerStatus?.('meshImport', 'idle');
-    window.showToast?.(`Uploaded ${data.filename}`, 'success');
+    setLayerStatus('meshImport', 'idle');
+    showToast(`Uploaded ${data.filename}`, 'success');
 };
 
 /** Select a file from the on-disk mesh library instead of uploading. */
@@ -77,7 +80,7 @@ window.selectLibraryMeshFile = function selectLibraryMeshFile(relPath, filename)
     state.filename = filename || relPath.split('/').pop();
     state.heightmap = null;
     state.registered = null;
-    window.setLayerStatus?.('meshImport', 'idle');
+    setLayerStatus('meshImport', 'idle');
 };
 
 // Ray-casting cost scales with pixel count (and mesh face count), not just
@@ -116,12 +119,12 @@ window.suggestedMeshResolutionM = function suggestedMeshResolutionM(bbox) {
 window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
     const state = _ensureMeshImportState();
     if (!state.uploadId && !state.libraryRelPath) {
-        window.showToast?.('Upload or select a mesh file first.', 'warning');
+        showToast('Upload or select a mesh file first.', 'warning');
         return;
     }
     const bbox = window.appState?.currentDemBbox;
     if (!bbox) {
-        window.showToast?.('Select a region before computing a mesh heightmap.', 'warning');
+        showToast('Select a region before computing a mesh heightmap.', 'warning');
         return;
     }
 
@@ -132,18 +135,18 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
         infill: opts.infill ?? 'none',
     };
 
-    window.setLayerStatus?.('meshImport', 'loading');
+    setLayerStatus('meshImport', 'loading');
     const { data, error } = state.uploadId
-        ? await window.api.mesh.heightmap(state.uploadId, body)
-        : await window.api.mesh.libraryHeightmap(state.libraryRelPath, body);
+        ? await api.mesh.heightmap(state.uploadId, body)
+        : await api.mesh.libraryHeightmap(state.libraryRelPath, body);
 
     if (error) {
-        window.showToast?.('Mesh heightmap failed: ' + error, 'error');
-        window.setLayerStatus?.('meshImport', 'error');
+        showToast('Mesh heightmap failed: ' + error, 'error');
+        setLayerStatus('meshImport', 'error');
         return;
     }
 
-    const values = window.decodeMeshValues(data);
+    const values = decodeMeshValues(data);
     const [h, w] = data.dimensions;
     state.heightmap = {
         values, width: w, height: h, bbox: data.bbox,
@@ -153,8 +156,8 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
     state.registered = null; // new heightmap invalidates any prior registration
 
     _renderMeshPreviewCanvas(values, w, h, data.min_elevation, data.max_elevation);
-    window.setLayerStatus?.('meshImport', 'loaded');
-    window.showToast?.(
+    setLayerStatus('meshImport', 'loaded');
+    showToast(
         `Mesh heightmap ready (${w}×${h}px, ${data.valid_pct.toFixed(0)}% valid)`, 'success');
 };
 
@@ -174,34 +177,34 @@ window.computeMeshHeightmap = async function computeMeshHeightmap(opts = {}) {
 window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
     const state = _ensureMeshImportState();
     if (!state.uploadId && !state.libraryRelPath) {
-        window.showToast?.('Upload or select a mesh file first.', 'warning');
+        showToast('Upload or select a mesh file first.', 'warning');
         return null;
     }
 
-    window.setLayerStatus?.('meshImport', 'loading');
-    window.showToast?.('Auto mode: geocoding + registering against OSM… this can take a minute.', 'info');
+    setLayerStatus('meshImport', 'loading');
+    showToast('Auto mode: geocoding + registering against OSM… this can take a minute.', 'info');
 
     const body = { resolution: opts.resolution ?? 512, filename_hint: opts.filenameHint ?? null };
     const { data, error } = state.uploadId
-        ? await window.api.mesh.autoRegister(state.uploadId, body)
-        : await window.api.mesh.libraryAutoRegister(state.libraryRelPath, body);
+        ? await api.mesh.autoRegister(state.uploadId, body)
+        : await api.mesh.libraryAutoRegister(state.libraryRelPath, body);
 
     if (error) {
-        window.showToast?.('Auto mode failed: ' + error, 'error');
-        window.setLayerStatus?.('meshImport', 'error');
+        showToast('Auto mode failed: ' + error, 'error');
+        setLayerStatus('meshImport', 'error');
         return null;
     }
 
     if (data.status === 'unavailable') {
-        window.showToast?.('Auto mode is unavailable on this server (registration dependencies not installed).', 'warning');
-        window.setLayerStatus?.('meshImport', 'idle');
+        showToast('Auto mode is unavailable on this server (registration dependencies not installed).', 'warning');
+        setLayerStatus('meshImport', 'idle');
         return data;
     }
     if (data.status === 'geocode_failed' || !data.bbox) {
-        window.showToast?.(
+        showToast(
             `Auto mode couldn't determine a location for "${data.city_name || '?'}" — use the manual picker instead.`,
             'warning');
-        window.setLayerStatus?.('meshImport', 'idle');
+        setLayerStatus('meshImport', 'idle');
         return data;
     }
 
@@ -220,7 +223,7 @@ window.autoRegisterMesh = async function autoRegisterMesh(opts = {}) {
     const regionMsg = region.created
         ? `created region "${region.name}"`
         : `matched existing region "${region.name}" (IoU ${region.iou?.toFixed(2)})`;
-    window.showToast?.(
+    showToast(
         `Auto mode: ${data.city_name} — ${regionMsg}. Confidence ${data.confidence?.toFixed(2)}, ` +
         `footprint IoU ${data.footprint_iou?.toFixed(2)}. Loading DEM…`, 'info', 6000);
 
@@ -280,7 +283,7 @@ window.applyMeshRegistration = function applyMeshRegistration(result) {
     window.appState.meshSourceCanvas = canvas || null;
     window.setStackMode?.('MeshImport');
     window.updateStackedLayers?.();
-    window.showToast?.(
+    showToast(
         `Mesh registered (RMS residual ${result.rmsResidualPx.toFixed(1)}px)`, 'success');
     window.dispatchEvent(new CustomEvent('mesh-import-registered', { detail: result }));
 };
@@ -294,16 +297,16 @@ window.applyMeshToDem = function applyMeshToDem(blendWeight = 1) {
     const state = window.appState?.meshImport;
     const reg = state?.registered;
     if (!reg) {
-        window.showToast?.('No registered mesh layer — register it first.', 'warning');
+        showToast('No registered mesh layer — register it first.', 'warning');
         return;
     }
     const dem = window.appState?.lastDemData;
     if (!dem) {
-        window.showToast?.('No DEM loaded.', 'warning');
+        showToast('No DEM loaded.', 'warning');
         return;
     }
     if (reg.width !== dem.width || reg.height !== dem.height) {
-        window.showToast?.(
+        showToast(
             'Registered mesh grid does not match the current DEM grid — re-register.', 'error');
         return;
     }
@@ -329,7 +332,7 @@ window.applyMeshToDem = function applyMeshToDem(blendWeight = 1) {
     }
 
     window.recolorDEM?.();
-    window.showToast?.('Mesh applied to DEM', 'success');
+    showToast('Mesh applied to DEM', 'success');
 };
 
 /** Reset mesh layer state (e.g. when switching regions). */

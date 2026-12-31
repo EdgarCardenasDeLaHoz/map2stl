@@ -22,6 +22,8 @@
  * 'FinalHeight'), window.appState.finalHeightStatus.
  */
 
+import { buildColorLUT, emitStackUpdate } from '../core/ui-helpers.js';
+import { EV, events } from '../core/events.js';
 const DEBOUNCE_MS = 1500;
 
 let _timer = null;
@@ -76,7 +78,7 @@ window.renderFinalHeight = function renderFinalHeight() {
     if (!_grid) return null;
     const { values, rows, cols, min, max } = _grid;
     const map = document.getElementById('finalHeightColormap')?.value || 'gray';
-    const lut = window.buildColorLUT?.(map) || null;
+    const lut = buildColorLUT(map) || null;
     const canvas = document.createElement('canvas');
     canvas.width = cols;
     canvas.height = rows;
@@ -95,7 +97,7 @@ window.renderFinalHeight = function renderFinalHeight() {
     }
     ctx.putImageData(img, 0, 0);
     window.appState.finalHeightSourceCanvas = canvas;
-    window.emitStackUpdate?.();
+    emitStackUpdate();
     return canvas;
 };
 
@@ -143,7 +145,7 @@ function _schedule() {
 
 // The DEM arrived (or changed): the layer is on by default, so fetch without a click.
 function _listenForDem() {
-    window.events?.on(window.EV?.DEM_LOADED, () => { if (_isOn()) _fetch(false); });
+    events.on(EV.DEM_LOADED, () => { if (_isOn()) _fetch(false); });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _listenForDem);
 else setTimeout(_listenForDem, 0);

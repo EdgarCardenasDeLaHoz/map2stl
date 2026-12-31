@@ -153,18 +153,6 @@ function clearViewerModel() {
     V.needsRender = true;
 }
 
-// Single source of truth for the city/building-data region-size limit.
-// Previously the manual "Load Cities" button, its disable-gate, and the bulk
-// loadAllLayers() path each hardcoded their own number (10 in two places, 15
-// in the third) — unified here so they can never drift apart again.
-window.CITY_MAX_DIAG_KM = 10;
-
-// Above CITY_MAX_DIAG_KM, city data is not skipped outright — a coarser tier
-// (roads + water + large buildings only, no walls/small-building detail)
-// fetches up to this larger diagonal instead. Must match
-// config.MAX_BBOX_DIAGONAL_KM_COARSE server-side.
-window.CITY_COARSE_MAX_DIAG_KM = 25;
-
 /**
  * Auto-rotate orbits the camera, as OrbitControls.autoRotate would (the page loads
  * three.js core only, so the viewer's own orbit code does it): turning the scene's
@@ -241,7 +229,7 @@ const _FETCH_INPUT_IDS_LIVE = ['exportLabelText'];
 
 let _rebuildTimer = null;
 
-function _scheduleRebuild() {
+export function _scheduleRebuild() {
     if (_rebuildTimer) clearTimeout(_rebuildTimer);
     _rebuildTimer = setTimeout(_doAutoRebuild, 200);
 }
@@ -271,8 +259,6 @@ function _attachAutoRebuildListeners() {
             .observe(mc, { attributes: true, attributeFilter: ['class', 'style'] });
     }
 }
-
-window._modelViewerAutoRebuild = _scheduleRebuild;
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _attachAutoRebuildListeners);

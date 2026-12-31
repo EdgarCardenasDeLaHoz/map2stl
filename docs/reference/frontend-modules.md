@@ -16,8 +16,10 @@ Where each piece of browser code lives, and a one-line index of its functions.
 ## How the code is wired
 
 - **Entry:** `app/client/static/js/main.js` imports every module for its side effects, then
-  `app.js` last. It is a `type="module"` script; vue-main.js (the Vite build of
-  `app/client/static/js/vue/main-vue.ts`) is loaded just before it. See [frontend.md](frontend.md).
+  `app.js` last. `index.html` loads one script, vue-main.js (the Vite build of
+  `app/client/static/js/vue/main-vue.ts`); it mounts Vue, then `import('../main.js')`, so
+  there is one module graph and one copy of every module. Dev loop: every JS edit, `modules/**`
+  included, needs `npm run build` (or the Vite dev server). See [frontend.md](frontend.md).
 - **Most modules publish on `window.*`** (`window.loadDEM`, `window.setStackMode`, ...) and
   coordinate through `window.appState` and `window.events`.
 - **Pure helper modules use real ES exports** (no DOM, no `window`), unit-tested under

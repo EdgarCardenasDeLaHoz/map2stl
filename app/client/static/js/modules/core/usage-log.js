@@ -17,6 +17,8 @@
  * Pause with localStorage `map2stl_usage_log` = "off" or window.usageLog.pause().
  */
 
+import { EV, events } from './events.js';
+import { onToast } from './ui-helpers.js';
 const STORAGE_KEY = 'map2stl_usage_log';
 const FLUSH_MS = 5000;
 const SECRET = /pass|key|token|secret|auth|credential/i;
@@ -145,20 +147,13 @@ console.error = (...args) => {
     rawConsoleError(...args);
 };
 
-// showToast is defined by ui-helpers.js, imported before this module.
-if (typeof window.showToast === 'function') {
-    const rawToast = window.showToast;
-    window.showToast = function (message, type = 'info', duration) {
-        record('toast', { type, message: clip(String(message).replace(/<[^>]+>/g, ''), 200) });
-        return rawToast.call(this, message, type, duration);
-    };
-}
+onToast((message, type) => {
+    record('toast', { type, message: clip(String(message).replace(/<[^>]+>/g, ''), 200) });
+});
 
 let bboxTimer = null;
 function onEvents() {
-    const ev = window.events, EV = window.EV;
-    if (!ev || !EV) return;
-    ev.on(EV.BBOX_CHANGED, (b) => {
+    events.on(EV.BBOX_CHANGED, (b) => {
         clearTimeout(bboxTimer);
         bboxTimer = setTimeout(() => {
             if (!b) return;
@@ -166,11 +161,11 @@ function onEvents() {
             record('bbox', { north: r(b.north), south: r(b.south), east: r(b.east), west: r(b.west) });
         }, 800);
     });
-    ev.on(EV.REGION_SELECTED, (index) => {
+    events.on(EV.REGION_SELECTED, (index) => {
         const reg = window.appState?.selectedRegion;
         record('region', { index, name: clip(reg?.name, 80) || undefined });
     });
-    ev.on(EV.DEM_LOADED, (vmin, vmax) => record('dem', { vmin, vmax }));
+    events.on(EV.DEM_LOADED, (vmin, vmax) => record('dem', { vmin, vmax }));
 }
 onEvents();
 

@@ -15,13 +15,12 @@ export default defineConfig({
   // index.html is served by FastAPI (Jinja template), not Vite.
   root: 'app/client/static',
 
-  // Production build — bundle main.js + vue-main.js into dist/
+  // Production build — one entry: vue-main.js, which imports main.js after mounting Vue
   build: {
     outDir: resolve(__dirname, 'dist'),
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main:     resolve(__dirname, 'app/client/static/js/main.js'),
         'vue-main': resolve(__dirname, 'app/client/static/js/vue/main-vue.ts'),
       },
       output: {

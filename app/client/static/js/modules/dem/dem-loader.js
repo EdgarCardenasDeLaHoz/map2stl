@@ -20,6 +20,7 @@
  *   updateStackedLayers()   — global from stacked-layers.js
  */
 import { binCounts, finiteRange } from './dem-stats.js';
+import { buildColorLUT, emitStackUpdate } from '../core/ui-helpers.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Colour math
@@ -147,7 +148,7 @@ function renderSatelliteCanvas(values, width, height) {
     const range = (vmax - vmin) || 1;
     const invRange = 1 / range;
 
-    const colorLUT = window.buildColorLUT('viridis', 256);
+    const colorLUT = buildColorLUT('viridis', 256);
 
     const total = width * height;
     for (let i = 0; i < total; i++) {
@@ -371,7 +372,7 @@ function drawHistogram(values) {
     container.appendChild(canvas);
 
     // Trigger stacked layers update now that DEM data is available
-    window.emitStackUpdate();
+    emitStackUpdate();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

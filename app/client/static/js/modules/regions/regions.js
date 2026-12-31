@@ -26,6 +26,8 @@
  *   switchView(view)                (global function in app.js)
  */
 import { applyDefaultProjection } from '../dem/projection-default.js';
+import { EV, events } from '../core/events.js';
+import { showToast } from '../core/ui-helpers.js';
 
 
 // ── Auto-scale thresholds ────────────────────────────────────────────────────
@@ -67,7 +69,7 @@ const AUTO_SCALE = {
  * @param {{skipEditReload?: boolean}} [opts]
  * @returns {Promise<void>}
  */
-async function selectCoordinate(index, opts = {}) {
+export async function selectCoordinate(index, opts = {}) {
     const coordinatesData = window.getCoordinatesData?.() || [];
     const selectedRegion = coordinatesData[index];
     // An edit still in the autosave debounce belongs to the region being left: save it
@@ -205,9 +207,8 @@ async function selectCoordinate(index, opts = {}) {
 
     // Emit on the event bus so any module can react to region selection
     // without needing a direct function reference.
-    window.events?.emit(window.EV?.REGION_SELECTED, index, selectedRegion);
+    events.emit(EV.REGION_SELECTED, index, selectedRegion);
 }
-window.selectCoordinate = selectCoordinate;
 
 // ── goToEdit ────────────────────────────────────────────────────────────────
 
@@ -234,7 +235,7 @@ async function goToEdit(index) {
 
     window.loadAllLayers?.().catch(err => {
         console.error('Error loading layers in goToEdit:', err);
-        window.showToast?.('Error loading layers: ' + (err?.message || err), 'error');
+        showToast('Error loading layers: ' + (err?.message || err), 'error');
     });
 }
 window.goToEdit = goToEdit;

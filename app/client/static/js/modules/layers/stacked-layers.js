@@ -26,6 +26,9 @@ import { readGridSettings, explicitStepDeg, capStep, withAlpha } from '../dem/gr
 import {
     projectionPreviewFrame, projectionPreviewSource, settleProjectionPreview,
 } from '../dem/projection-preview.js';
+import { DEM_CANVAS_SELECTOR } from '../core/constants.js';
+import { EV, events } from '../core/events.js';
+import { getProjectionParams } from '../core/ui-helpers.js';
 
 let stackZoom = { scale: 1, offsetX: 0, offsetY: 0 };
 let stackZoomInitialized = false;
@@ -149,7 +152,7 @@ function _loadEmptyActiveLayers() {
     }
 }
 function _listenForDem() {
-    window.events?.on(window.EV?.DEM_LOADED, _loadEmptyActiveLayers);
+    events.on(EV.DEM_LOADED, _loadEmptyActiveLayers);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _listenForDem);
 else setTimeout(_listenForDem, 0);
@@ -204,7 +207,7 @@ function _freeLayerBuffer(mode) {
  * Called on region change to prevent stale layer content from the previous region
  * bleeding into the new render.
  */
-window.clearAllLayerBuffers = function clearAllLayerBuffers() {
+export function clearAllLayerBuffers() {
     for (const mode of LAYER_STACK) {
         _freeLayerBuffer(mode);
     }
@@ -223,7 +226,7 @@ window.clearAllLayerBuffers = function clearAllLayerBuffers() {
     if (gridCanvas) gridCanvas.style.transform = '';
     const riverCanvas = document.getElementById('riverLinesCanvas');
     if (riverCanvas) riverCanvas.style.transform = '';
-};
+}
 
 // Multi-layer state: set of active layer keys + per-layer opacity (0–1)
 let _activeLayers = new Set(['Dem', 'CityOverlay', 'FinalHeight']);
@@ -561,7 +564,7 @@ function formatCoord(val, isLat, interval) {
  */
 /** The real rendered source canvas of each layer mode (null when that layer is not loaded). */
 const LAYER_SOURCES = {
-    Dem: () => document.querySelector(`#demImage ${window.DEM_CANVAS_SELECTOR}`),
+    Dem: () => document.querySelector(`#demImage ${DEM_CANVAS_SELECTOR}`),
     WaterHydrology: () => window.appState?.waterHydrologyCanvas || null,
     Sat: () => document.querySelector('#satelliteImage canvas'),
     SatImg: () => window.appState?.satImgSourceCanvas || null,
@@ -609,7 +612,7 @@ window.updateStackedLayers = function updateStackedLayers() {
     let targetY = 0;
 
     if (bbox) {
-        const { projection, maintainDimensions } = window.getProjectionParams?.() || {};
+        const { projection, maintainDimensions } = getProjectionParams() || {};
         const bboxAspect = frameAspect(bbox, preview || window.appState?.lastDemData, projection, maintainDimensions);
         const stackAspect = stackWidth / stackHeight;
 
@@ -1214,4 +1217,4 @@ window.enableStackedZoomPan = function enableStackedZoomPan() {
 };
 
 // Listen for STACKED_UPDATE events (replaces scattered direct calls)
-window.events?.on(window.EV?.STACKED_UPDATE, () => window.updateStackedLayers());
+events.on(EV.STACKED_UPDATE, () => window.updateStackedLayers());

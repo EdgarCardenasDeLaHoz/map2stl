@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 // layer, and getOrCreateCanvas used to append a stray id-less canvas for it.
 
 let appended;
+let clearAllLayerBuffers;
 
 beforeAll(async () => {
     appended = [];
@@ -25,13 +26,13 @@ beforeAll(async () => {
         appState: {}, EV: {}, events: { on() {}, emit() {} }, addEventListener() {},
     });
     globalThis.requestAnimationFrame = (f) => f();
-    await import('../../app/client/static/js/modules/layers/stacked-layers.js');
+    ({ clearAllLayerBuffers } = await import('../../app/client/static/js/modules/layers/stacked-layers.js'));
 });
 
 describe('clearAllLayerBuffers', () => {
     it('creates canvases only for canvas layers, never for CityOverlay', () => {
-        window.clearAllLayerBuffers();
-        window.clearAllLayerBuffers();
+        clearAllLayerBuffers();
+        clearAllLayerBuffers();
         expect(appended.every((c) => c.id && c.id.startsWith('layer'))).toBe(true);
         expect(appended.map((c) => c.id)).not.toContain('');
         expect(new Set(appended.map((c) => c.id)).size).toBe(appended.length);   // once each

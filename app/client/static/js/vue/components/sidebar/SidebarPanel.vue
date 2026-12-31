@@ -33,6 +33,7 @@ import RegionEditor from '../../explore/RegionEditor.vue';
 import RegionList from '../../explore/RegionList.vue';
 import RegionsMenu from '../../explore/RegionsMenu.vue';
 import RegionTable from '../../explore/RegionTable.vue';
+import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
 
 const app = useAppStore();
 const regions = useRegionsStore();
@@ -63,7 +64,7 @@ function setSidebarMode(newMode: 'expanded' | 'normal' | 'hidden') {
   // The width transition runs for 300 ms: re-measure the map when it starts and when it ends.
   const relayout = () => {
     window.getMap?.()?.invalidateSize?.();
-    window.emitStackUpdate?.();
+    emitStackUpdate();
     window.dispatchEvent(new Event('resize'));
   };
   requestAnimationFrame(relayout);

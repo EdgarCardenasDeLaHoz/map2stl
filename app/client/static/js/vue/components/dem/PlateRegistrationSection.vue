@@ -89,12 +89,14 @@
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
+import { api as apiClient } from '../../../modules/core/api.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
 
 type Pack = { slug: string; city: string; scorable: boolean; placeable: boolean; verdict: string | null };
 
 const store = useAppStore();
-const api = () => (window as any).api;
-const toast = (msg: string, kind = 'info') => (window as any).showToast?.(msg, kind);
+const api = () => apiClient;
+const toast = (msg: string, kind = 'info') => showToast(msg, kind);
 
 const libraryCities = ref<any[]>([]);
 const libraryError = ref('');
@@ -143,10 +145,10 @@ const resultRows = computed(() => {
 /** window.api comes from a plain script that runs after the Vue bundle mounts. */
 async function apiReady(timeoutMs = 10000) {
   const t0 = Date.now();
-  while (!(window as any).api && Date.now() - t0 < timeoutMs) {
+  while (!apiClient && Date.now() - t0 < timeoutMs) {
     await new Promise((r) => setTimeout(r, 100));
   }
-  return !!(window as any).api;
+  return !!apiClient;
 }
 
 async function loadLibrary() {

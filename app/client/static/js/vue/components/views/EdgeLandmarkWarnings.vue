@@ -31,6 +31,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { bboxKey, toBbox } from '../../../modules/map/landmarks.js';
+import { EV, events } from '../../../modules/core/events.js';
+import { api } from '../../../modules/core/api.js';
 
 const props = withDefaults(defineProps<{ fetcher?: boolean; compact?: boolean; max?: number }>(),
   { fetcher: false, compact: false, max: 5 });
@@ -70,7 +72,7 @@ async function check(bbox: any) {
   controller = new AbortController();
   const signal = controller.signal;
   store.edgeLandmarks = { key, loading: true, error: null, landmarks: [] };
-  const { data, error } = await w.api.geocode.edgeLandmarks(box, signal);
+  const { data, error } = await api.geocode.edgeLandmarks(box, signal);
   if (signal.aborted) return;
   const failure = error || data?.unavailable;   // unavailable: the server's Overpass query failed
   if (failure) console.warn('Edge landmark check failed:', failure);
@@ -86,15 +88,15 @@ function onBboxChanged(bbox: any) {
 }
 
 function subscribe() {
-  if (!w.events || !w.EV) return;
-  unsubscribe = w.events.on(w.EV.BBOX_CHANGED, onBboxChanged);
+  if (!events || !EV) return;
+  unsubscribe = events.on(EV.BBOX_CHANGED, onBboxChanged);
 }
 
 onMounted(() => {
   if (!props.fetcher) return;
   // vue-main.js runs before main.js defines window.events; DOMContentLoaded
   // fires after every deferred module has run.
-  if (w.events) subscribe();
+  if (events) subscribe();
   else document.addEventListener('DOMContentLoaded', subscribe, { once: true });
 });
 

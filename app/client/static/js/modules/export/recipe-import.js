@@ -9,6 +9,7 @@
  */
 import { bboxEqual, formatKmDims, formatMm, mergeRecipeCuts, setCuts } from './cut-state.js';
 import { formatGroundLength } from './print-scale.js';
+import { api } from '../core/api.js';
 
 /** The recipe in `file`; throws Error(message) when the server refuses it. */
 export async function uploadRecipe(file) {
@@ -87,7 +88,7 @@ export async function openRecipe(recipe, plan, { useNewName = false } = {}) {
     if (plan.kind === 'missing' || (plan.kind === 'conflict' && useNewName)) {
         const b = recipe.region.bbox;
         const name = plan.kind === 'conflict' ? plan.createName : plan.name;
-        const { data, error } = await window.api.regions.create({
+        const { data, error } = await api.regions.create({
             name, north: b.north, south: b.south, east: b.east, west: b.west,
         });
         if (error) throw new Error(data?.error || data?.detail || error);

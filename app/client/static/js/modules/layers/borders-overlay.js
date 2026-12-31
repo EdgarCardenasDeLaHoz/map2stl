@@ -18,6 +18,10 @@
  * Writes: window.appState.bordersSourceCanvas (stacked-layers.js draws it, key 'Borders').
  */
 
+import { decodeBordersGrid, emitStackUpdate, getProjectionParams, setLayerStatus } from '../core/ui-helpers.js';
+import { EV, events } from '../core/events.js';
+import { api } from '../core/api.js';
+import { showToast } from '../core/ui-helpers.js';
 let _abort = null;
 let _last = null;     // { values, h, w, key }
 let _inflight = null; // { key, promise }
@@ -53,7 +57,7 @@ window.renderBorders = function renderBorders() {
     }
     ctx.putImageData(img, 0, 0);
     window.appState.bordersSourceCanvas = canvas;
-    window.emitStackUpdate?.();
+    emitStackUpdate();
     return canvas;
 };
 
@@ -71,12 +75,12 @@ window.loadBorders = async function loadBorders({ activate = true, bbox: nextBbo
     const bbox = nextBbox || st?.currentDemBbox;
     const dem = st?.lastDemData;
     if (!bbox || !(dem || nextDim)) {
-        window.setLayerStatus?.('borders', 'empty');
+        setLayerStatus('borders', 'empty');
         return null;
     }
     const dim = nextDim || parseInt(st.lastDemRequest?.dem?.dim, 10)
         || Math.max(dem.width || 0, dem.height || 0) || 600;
-    const { projection, maintainDimensions, clipValidRegion } = window.getProjectionParams();
+    const { projection, maintainDimensions, clipValidRegion } = getProjectionParams();
     const p = { north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west, dim };
     if (projection !== 'none') {
         p.projection = projection;
@@ -96,20 +100,20 @@ window.loadBorders = async function loadBorders({ activate = true, bbox: nextBbo
     _abort?.abort();
     _abort = new AbortController();
     const signal = _abort.signal;
-    window.setLayerStatus?.('borders', 'loading');
+    setLayerStatus('borders', 'loading');
     const promise = (async () => {
-        const { data, error } = await window.api.dem.borders(params, signal);
+        const { data, error } = await api.dem.borders(params, signal);
         if (signal.aborted) return null;
         if (error || !data || data.error) {
-            window.setLayerStatus?.('borders', 'error');
-            window.showToast?.(`Borders: ${data?.error || error || 'unavailable'}`, 'warning');
+            setLayerStatus('borders', 'error');
+            showToast(`Borders: ${data?.error || error || 'unavailable'}`, 'warning');
             return null;
         }
         const [h, w] = data.grid_dimensions;
-        _last = { values: window.decodeBordersGrid(data), h, w, key, counts: data.counts || {} };
+        _last = { values: decodeBordersGrid(data), h, w, key, counts: data.counts || {} };
         window.appState.lastBordersData = { counts: _last.counts, h, w };
         window.renderBorders();
-        window.setLayerStatus?.('borders', 'loaded');
+        setLayerStatus('borders', 'loaded');
         if (activate && !window.getActiveLayers?.().has('Borders')) window.setStackMode?.('Borders');
         return _last;
     })();
@@ -126,8 +130,8 @@ window.clearBorders = function clearBorders() {
         window.appState.bordersSourceCanvas = null;
         window.appState.lastBordersData = null;
     }
-    window.setLayerStatus?.('borders', 'empty');
-    window.emitStackUpdate?.();
+    setLayerStatus('borders', 'empty');
+    emitStackUpdate();
 };
 
 document.addEventListener('change', (e) => {
@@ -141,7 +145,7 @@ document.addEventListener('input', (e) => {
 
 // A new terrain (box, detail or projection) re-fetches the borders when they are shown.
 window.addEventListener('load', () => {
-    window.events?.on?.(window.EV?.DEM_LOADED, () => {
+    events.on?.(EV.DEM_LOADED, () => {
         if (window.getActiveLayers?.().has('Borders')) window.loadBorders({ activate: false });
     });
 });

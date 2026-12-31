@@ -54,8 +54,9 @@
  */
 import { computed, onMounted, ref } from 'vue';
 import { buildingsWithOverrides, hasOverrides } from '../../../modules/layers/building-heights.js';
+import { api as apiClient } from '../../../modules/core/api.js';
 
-const api = () => (window as any).api;
+const api = () => apiClient;
 const appState = () => (window as any).appState || {};
 
 const source = ref<'buildings' | 'stl'>('buildings');
@@ -78,7 +79,7 @@ function currentBbox() {
 
 async function loadReferences() {
   const bbox = currentBbox();
-  if (!bbox || !(window as any).api) { references.value = []; return; }
+  if (!bbox || !apiClient) { references.value = []; return; }
   const { data, error } = await api().registration.criticReferences(bbox);
   if (error) { errorMsg.value = error; return; }
   references.value = data.references || [];

@@ -4,16 +4,13 @@ describe('printed-models request sharing', () => {
     beforeEach(() => {
         vi.resetModules();
         globalThis.window = globalThis;
-        delete globalThis.__printedModelsShared;
         globalThis.appState = {};
         globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ status: 'ready', regions: {} }) }));
     });
 
-    it('fetches once however many callers and module copies load it', async () => {
+    it('fetches once however many callers load it', async () => {
         const a = await import('../../app/client/static/js/modules/regions/printed-models.js');
-        vi.resetModules();
-        const b = await import('../../app/client/static/js/modules/regions/printed-models.js');
-        await Promise.all([a.loadPrintedModels(), b.loadPrintedModels(), a.loadPrintedModels()]);
+        await Promise.all([a.loadPrintedModels(), a.loadPrintedModels(), a.loadPrintedModels()]);
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(window.appState.printedModels.status).toBe('ready');
     });

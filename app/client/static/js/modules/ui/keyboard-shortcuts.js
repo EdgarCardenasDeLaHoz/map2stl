@@ -12,6 +12,8 @@
  *   window.setupKeyboardShortcuts()
  */
 
+import { newRegion } from '../map/new-region.js';
+import { showToast } from '../core/ui-helpers.js';
 window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -24,22 +26,22 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
                 case '1':
                     e.preventDefault();
                     window.switchView?.('map');
-                    window.showToast?.('Explore (Ctrl+1)', 'info');
+                    showToast('Explore (Ctrl+1)', 'info');
                     break;
                 case '2':
                     e.preventDefault();
                     window.switchView?.('dem');
-                    window.showToast?.('Edit (Ctrl+2)', 'info');
+                    showToast('Edit (Ctrl+2)', 'info');
                     break;
                 case '3':
                     e.preventDefault();
                     window.switchView?.('model');
-                    window.showToast?.('Extrude (Ctrl+3)', 'info');
+                    showToast('Extrude (Ctrl+3)', 'info');
                     break;
                 case 's': case 'S':
                     e.preventDefault();
                     // Saves a new region being named; region settings save themselves.
-                    window.newRegion?.requestSave();
+                    newRegion.requestSave();
                     break;
                 case 'r': case 'R':
                     e.preventDefault();
@@ -51,7 +53,7 @@ window.setupKeyboardShortcuts = function setupKeyboardShortcuts() {
         if (e.key === 'Escape') {
             // Cancels drawing or a new region. It used to clear every region box from the
             // map, even when pressed only to stop drawing (roadmap UI item 3, fixed 2026-10-02).
-            if (window.newRegion && window.newRegion.phase !== 'idle') window.newRegion.cancel();
+            if (newRegion && newRegion.phase !== 'idle') newRegion.cancel();
         }
 
         // No global ↑/↓: the region list rows move focus themselves (RegionList.vue). A

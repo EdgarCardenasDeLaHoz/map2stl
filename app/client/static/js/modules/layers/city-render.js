@@ -28,6 +28,12 @@
 import { isBuildingPart } from './city-overlay.js';
 import { finiteOr } from '../core/number-utils.js';
 import { stackLayoutRect } from './view-rotation.js';
+import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM, DEM_CANVAS_SELECTOR, GEO_M_PER_DEG_LON } from '../core/constants.js';
+import { _cityRenderState } from './city-overlay.js';
+import { buildColorLUT, decodeRasterValues, getLayerColormap, getProjectionParams, setLayerStatus } from '../core/ui-helpers.js';
+import { EV, events } from '../core/events.js';
+import { api } from '../core/api.js';
+import { showToast } from '../core/ui-helpers.js';
 
 // ---------------------------------------------------------------------------
 // PERF6B — Web Worker singleton
@@ -192,7 +198,7 @@ function _renderRasterCanvas(values, width, height, colormap, vmin, vmax) {
     const invRange = 1 / range;
 
     // Build colour LUT
-    const lut = window.buildColorLUT(colormap);
+    const lut = buildColorLUT(colormap);
 
     for (let i = 0; i < values.length; i++) {
         const v = values[i];
@@ -297,7 +303,7 @@ function _doRenderCityOverlay() {
 
     const stackZoom = window.appState?.stackZoom || { scale: 1, offsetX: 0, offsetY: 0 };
     // invZ is set below from the print resolution (k), not from the zoom.
-    const bboxLonM = (east - west) * latCos * window.GEO_M_PER_DEG_LON;
+    const bboxLonM = (east - west) * latCos * GEO_M_PER_DEG_LON;
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     // PERF2: invZ excluded from cache key — CSS transform covers intermediate zoom frames
     // Backing resolution follows the PRINT, not the zoom (user, 2026-12-12): one backing
@@ -310,7 +316,7 @@ function _doRenderCityOverlay() {
     const invZ = 1 / k;
     const BW = Math.round(W * k), BH = Math.round(H * k);
     const cacheKey = window._makeCacheKey(
-        window._cityRenderState.cityDataVersion,
+        _cityRenderState.cityDataVersion,
         BW,
         BH,
         `${bboxKey}|sel:${selectedBuildingIndex ?? -1}`
@@ -325,9 +331,9 @@ function _doRenderCityOverlay() {
     const ctx = overlay.getContext('2d');
 
     // Test OffscreenCanvas support once (same browser capability for the entire session)
-    if (window._cityRenderState.offscreenOk === null) {
-        try { new OffscreenCanvas(1, 1); window._cityRenderState.offscreenOk = true; }
-        catch (_) { window._cityRenderState.offscreenOk = false; }
+    if (_cityRenderState.offscreenOk === null) {
+        try { new OffscreenCanvas(1, 1); _cityRenderState.offscreenOk = true; }
+        catch (_) { _cityRenderState.offscreenOk = false; }
     }
 
     // Common setup used by all render paths
@@ -335,7 +341,7 @@ function _doRenderCityOverlay() {
     const clipRect = { x0: tX, y0: tY, x1: tX + tW, y1: tY + tH };
     const bakKey = `stack|${W}|${H}|${bboxKey}|${document.getElementById('paramProjection')?.value || 'none'}`;
 
-    const rs = window._cityRenderState;
+    const rs = _cityRenderState;
 
     // PERF4: pre-bake pixel coords for all layers (no-op for features already baked for this bakKey)
     for (const layer of rs.LAYER_NAMES) {
@@ -442,7 +448,7 @@ function _doRenderCityOnDEM() {
     if (!demContainer?.offsetParent) return;      // hidden: drawn by renderDEMCanvas when shown
 
     // Match the DEM canvas pixel resolution (exclude gridline/overlay canvases)
-    const demCanvas = demContainer.querySelector(window.DEM_CANVAS_SELECTOR);
+    const demCanvas = demContainer.querySelector(DEM_CANVAS_SELECTOR);
     if (!demCanvas) return;
     const W = demCanvas.width;
     const H = demCanvas.height;
@@ -484,11 +490,11 @@ function _doRenderCityOnDEM() {
     const { north, south, east, west } = bbox;
     const lonRange = east - west;
     const latMid = (north + south) / 2;
-    const bboxLonM = lonRange * Math.cos(latMid * Math.PI / 180) * window.GEO_M_PER_DEG_LON;
+    const bboxLonM = lonRange * Math.cos(latMid * Math.PI / 180) * GEO_M_PER_DEG_LON;
     const bboxKey = `${north.toFixed(4)},${south.toFixed(4)},${east.toFixed(4)},${west.toFixed(4)}`;
     // PERF2: invZ (=1 for DEM view) excluded for consistency; cacheKey only needs data+layout
     const cacheKey = window._makeCacheKey(
-        window._cityRenderState.cityDataVersion,
+        _cityRenderState.cityDataVersion,
         BW,
         BH,
         `${bboxKey}|sel:${selectedBuildingIndex ?? -1}|dem:${W}x${H}`
@@ -498,9 +504,9 @@ function _doRenderCityOnDEM() {
 
     // _offscreenOk already set by _doRenderCityOverlay; test here too in case
     // _doRenderCityOnDEM is called first (e.g., DEM view only, no stacked view).
-    if (window._cityRenderState.offscreenOk === null) {
-        try { new OffscreenCanvas(1, 1); window._cityRenderState.offscreenOk = true; }
-        catch (_) { window._cityRenderState.offscreenOk = false; }
+    if (_cityRenderState.offscreenOk === null) {
+        try { new OffscreenCanvas(1, 1); _cityRenderState.offscreenOk = true; }
+        catch (_) { _cityRenderState.offscreenOk = false; }
     }
 
     const geoToPx = window._buildGeoToPx(north, south, east, west, 0, 0, W, H);
@@ -509,7 +515,7 @@ function _doRenderCityOnDEM() {
     // PERF4: pre-bake pixel coords. The DEM view has its own geoToPx, so with the worker
     // it bakes into its own slot (_pxDem) and leaves the stack view's _px alone.
     const bakKey = `dem|${W}|${H}|${bboxKey}|${document.getElementById('paramProjection')?.value || 'none'}`;
-    const rs = window._cityRenderState;
+    const rs = _cityRenderState;
     const bake = (slot) => {
         for (const layer of rs.LAYER_NAMES) {
             if (osmCityData[layer]?.features) window._prebakeFeatures(osmCityData[layer].features, geoToPx, bakKey, slot);
@@ -606,7 +612,7 @@ function _observeDemCanvasSize(demCanvas) {
  * Show or hide the "Load Cities" button based on region diagonal (max 10 km).
  * @param {Object} region - Region object with north/south/east/west
  */
-window._updateCitiesLoadButton = function _updateCitiesLoadButton(region) {
+export function _updateCitiesLoadButton(region) {
     const loadBtn = document.getElementById('loadCityDataBtn');
     const infoRow = document.getElementById('cityInfoRow');
     if (!loadBtn || !region) return;
@@ -614,8 +620,8 @@ window._updateCitiesLoadButton = function _updateCitiesLoadButton(region) {
     const haversineDiagKm = window.haversineDiagKm;
     if (typeof haversineDiagKm !== 'function') return;
     const diagKm = haversineDiagKm(region.north, region.south, region.east, region.west);
-    const maxDiag = window.CITY_MAX_DIAG_KM ?? 10;
-    const maxDiagCoarse = window.CITY_COARSE_MAX_DIAG_KM ?? 25;
+    const maxDiag = CITY_MAX_DIAG_KM ?? 10;
+    const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
     const available = diagKm <= maxDiagCoarse;
     const isCoarse = diagKm > maxDiag && available;
     loadBtn.disabled = !available;
@@ -644,7 +650,7 @@ window._updateCitiesLoadButton = function _updateCitiesLoadButton(region) {
             window.clearCityOverlay?.();
         }
     }
-};
+}
 
 /**
  * Fetch the City Heights raster from /api/cities/raster using the already-loaded
@@ -659,9 +665,9 @@ window.loadCityRaster = async function loadCityRaster() {
     const buildingScale = parseFloat(document.getElementById('cityLayer_buildings_value')?.value) || 1.0;
     const waterOffset = finiteOr(document.getElementById('cityWaterOffset')?.value, -2.0);
 
-    window.setLayerStatus('cityRaster', 'loading');
+    setLayerStatus('cityRaster', 'loading');
     try {
-        const cityProj = window.getProjectionParams();
+        const cityProj = getProjectionParams();
         const request = {
             north: bbox.north, south: bbox.south,
             east: bbox.east, west: bbox.west,
@@ -678,11 +684,11 @@ window.loadCityRaster = async function loadCityRaster() {
         if (taskId) {
             // Name the fetch task instead of uploading ~20 MB of geometry; the
             // server answers 409 once the task has expired, then we send the features.
-            result = await window.api.cities.raster({ ...request, city_task_id: taskId });
+            result = await api.cities.raster({ ...request, city_task_id: taskId });
             if (result.error) result = null;
         }
         if (!result) {
-            result = await window.api.cities.raster({
+            result = await api.cities.raster({
                 ...request,
                 buildings: cityData.buildings || { type: 'FeatureCollection', features: [] },
                 roads: cityData.roads || { type: 'FeatureCollection', features: [] },
@@ -692,11 +698,11 @@ window.loadCityRaster = async function loadCityRaster() {
         const { data, error: rasterErr } = result;
         if (rasterErr) throw new Error(rasterErr);
 
-        const colormap = window.getLayerColormap?.('city') || document.getElementById('demColormap')?.value || 'terrain';
+        const colormap = getLayerColormap('city') || document.getElementById('demColormap')?.value || 'terrain';
         // Render city raster to a standalone canvas WITHOUT overwriting DEM state.
         // Do NOT call renderDEMCanvas here — it clobbers lastDemData/curveData/workflow.
         const canvas = _renderRasterCanvas(
-            window.decodeRasterValues(data), data.width, data.height, colormap, data.vmin, data.vmax
+            decodeRasterValues(data), data.width, data.height, colormap, data.vmin, data.vmax
         );
         if (canvas) {
             if (window.appState) {
@@ -705,10 +711,10 @@ window.loadCityRaster = async function loadCityRaster() {
                 window.appState.cityRasterSourceCanvas = canvas;
             }
         }
-        window.setLayerStatus('cityRaster', 'loaded');
-        window.events?.emit(window.EV?.STACKED_UPDATE);
+        setLayerStatus('cityRaster', 'loaded');
+        events.emit(EV.STACKED_UPDATE);
     } catch (e) {
-        window.setLayerStatus('cityRaster', 'error');
-        window.showToast('City raster failed: ' + e.message, 'error');
+        setLayerStatus('cityRaster', 'error');
+        showToast('City raster failed: ' + e.message, 'error');
     }
 };

@@ -14,12 +14,16 @@ import {
 } from '../dem/projection-preview.js';
 import { afterPaint, awaitNewestDemLoad } from '../dem/projection-switch.js';
 import { nextDemGrid } from '../layers/hydrology-print.js';
+import { EV, events } from '../core/events.js';
+import { emitStackUpdate, getBboxCoords, getProjectionParams } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     let _colormapTimer = null;
     document.getElementById('demColormap')?.addEventListener('change', () => {
         window._invalidateLutCache?.();
-        window.events?.emit(window.EV?.COLORMAP_CHANGE);
+        events.emit(EV.COLORMAP_CHANGE);
         clearTimeout(_colormapTimer);
         _colormapTimer = setTimeout(() => window.recolorDEM?.(), 50);
     });
@@ -132,7 +136,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             // The module shows the "Preview · loading layers…" pill (DemContainer.vue).
             _previewedPick = pick;
             return startProjectionPreview({
-                pick, bbox, from, to: window.getProjectionParams(), dim: _previewDim, sources,
+                pick, bbox, from, to: getProjectionParams(), dim: _previewDim, sources,
             });
         };
 
@@ -182,10 +186,10 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             const frame = previewMe ? _loadedFrame() : null;
             const active = window.getActiveLayers?.() || new Set();
             // The box and grid loadDEM is about to fetch (dem-main.js loadDEM reads the same).
-            const coords = window.getBboxCoords?.(window.getBoundingBox?.(), st.selectedRegion);
+            const coords = getBboxCoords(window.getBoundingBox?.(), st.selectedRegion);
             const grid = nextDemGrid();
 
-            window.showToast?.('Projection changed — re-fetching layers…', 'info');
+            showToast('Projection changed — re-fetching layers…', 'info');
 
             // Re-fetch DEM with new projection param (includes water if subtract_water).
             const demLoad = _timed('dem', window.loadDEM?.());
@@ -195,7 +199,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             // (modules/dem/projection-preview.js). loadDEM has cleared the stack: redraw it
             // on the next frame, and let that frame paint before any other loader runs.
             if (previewMe) _previewPick(pick, sources, frame);
-            window.emitStackUpdate?.();
+            emitStackUpdate();
             await afterPaint();
             if (pick !== _projPick) return;           // a newer pick re-fetches everything
 
@@ -209,7 +213,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
                 try { run = load(); } catch (e) { run = Promise.reject(e); }
                 return _timed(mode, run)
                     .catch((e) => console.warn(`[projection] ${mode} reload:`, e))
-                    .finally(() => { if (settlePreviewLayer(mode, pick)) window.emitStackUpdate?.(); });
+                    .finally(() => { if (settlePreviewLayer(mode, pick)) emitStackUpdate(); });
             };
             if (coords) {
                 own('Borders', () => window.loadBorders?.({ activate: false, bbox: coords, dim: grid.dim }));
@@ -230,7 +234,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
                 _reloadLayers = null;
                 if (failed) endProjectionPreview();
                 else releaseProjectionPreview(window.getLayerSourceCanvases?.(), pending);
-                window.emitStackUpdate?.();
+                emitStackUpdate();
             };
 
             const dem = await awaitNewestDemLoad(demLoad, demController, {
@@ -241,7 +245,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             if (dem === 'stale') return;              // a newer pick owns the map now
             if (dem === 'failed') { finish(true); return; }   // failed or cancelled
             markPreviewDemLanded(window.getLayerSourceCanvases?.());
-            window.emitStackUpdate?.();
+            emitStackUpdate();
 
             // Re-fetch other layers that were already loaded
             const tasks = [...early];
@@ -278,7 +282,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
             // arrive pre-projected and aligned. A single pick fetches at once; a burst of picks
             // (arrow keys through the list) shows each one now and fetches the last, 80 ms on.
             if (!burst) { _switchProjection(pick); return; }
-            if (_previewPick(pick)) window.emitStackUpdate?.();
+            if (_previewPick(pick)) emitStackUpdate();
             _projChangeTimer = setTimeout(() => _switchProjection(pick), 80);
         });
     }
@@ -288,7 +292,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('paramClipNans')?.addEventListener('change', () => {
         const proj = document.getElementById('paramProjection')?.value || 'none';
         if (proj === 'none') {
-            window.showToast?.('Clip edges only applies when a projection is enabled.', 'info');
+            showToast('Clip edges only applies when a projection is enabled.', 'info');
             return;
         }
         clearTimeout(_clipNansTimer);
@@ -300,14 +304,14 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('applyRescaleBtn')?.addEventListener('click', () => {
         const minVal = parseFloat(document.getElementById('rescaleMin').value);
         const maxVal = parseFloat(document.getElementById('rescaleMax').value);
-        if (isNaN(minVal) || isNaN(maxVal)) { window.showToast?.('Enter valid min and max values', 'warning'); return; }
-        if (minVal >= maxVal) { window.showToast?.('Min must be less than max', 'warning'); return; }
+        if (isNaN(minVal) || isNaN(maxVal)) { showToast('Enter valid min and max values', 'warning'); return; }
+        if (minVal >= maxVal) { showToast('Min must be less than max', 'warning'); return; }
         window.rescaleDEM?.(minVal, maxVal);
     });
 
     document.getElementById('mapTileLayer')?.addEventListener('change', e => {
         window.setTileLayer?.(e.target.value);
-        window.showToast?.(`Map style: ${e.target.options[e.target.selectedIndex].text}`, 'info');
+        showToast(`Map style: ${e.target.options[e.target.selectedIndex].text}`, 'info');
     });
 
     // Edit's own terrain switch. The Explore Map menu (vue/explore/MapMenu.vue) drives the same
@@ -315,7 +319,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('showTerrainOverlay')?.addEventListener('change', e => {
         const on = e.target.checked;
         window.toggleTerrainOverlay?.(on);
-        window.showToast?.(on ? 'Terrain relief enabled' : 'Terrain relief disabled', 'info');
+        showToast(on ? 'Terrain relief enabled' : 'Terrain relief disabled', 'info');
     });
 
     document.getElementById('gridPixelModeBtn')?.addEventListener('click', () => {
@@ -329,7 +333,7 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
         window.drawGridlinesOverlay?.('demImage');
         window.drawGridlinesOverlay?.('inlineLayersCanvas');
         window.drawLayerGrid?.();
-        window.events?.emit(window.EV?.STACKED_UPDATE);
+        events.emit(EV.STACKED_UPDATE);
     };
     // Show which spacing inputs apply: Auto -> line count; Kilometres -> preset (+ custom);
     // Degrees -> custom number. Same for the true grid's mode.
@@ -411,8 +415,8 @@ window._setupMapAndDemListeners = function _setupMapAndDemListeners() {
     document.getElementById('clearSatImgBtn')?.addEventListener('click', () => {
         window.appState.satImgSourceCanvas = null;
         window.appState._satImgRawCanvas = null;
-        window.events?.emit(window.EV?.STACKED_UPDATE);
-        window.showToast?.('Satellite layer cleared', 'info');
+        events.emit(EV.STACKED_UPDATE);
+        showToast('Satellite layer cleared', 'info');
     });
 };
 
@@ -431,21 +435,21 @@ window._setupBboxListeners = function _setupBboxListeners() {
     bboxReloadBtn?.addEventListener('click', () => {
         const { n, s, e, w } = _readBboxInputs();
         if (isNaN(n) || isNaN(s) || isNaN(e) || isNaN(w)) {
-            window.showToast?.('Invalid coordinates', 'error'); return;
+            showToast('Invalid coordinates', 'error'); return;
         }
         const nc = Math.max(-90, Math.min(90, n));
         const sc = Math.max(-90, Math.min(90, s));
         const ec = Math.max(-180, Math.min(180, e));
         const wc = Math.max(-180, Math.min(180, w));
         if (nc !== n || sc !== s || ec !== e || wc !== w) {
-            window.showToast?.('Coordinates clamped to valid range', 'warning');
+            showToast('Coordinates clamped to valid range', 'warning');
         }
         window.setBboxInputValues?.(nc, sc, ec, wc);
         if (nc <= sc) {
-            window.showToast?.('North must be greater than South', 'error'); return;
+            showToast('North must be greater than South', 'error'); return;
         }
         if (ec <= wc) {
-            window.showToast?.('East must be greater than West', 'error'); return;
+            showToast('East must be greater than West', 'error'); return;
         }
         let selectedRegion = window.appState.selectedRegion;
         if (!selectedRegion) selectedRegion = { name: null };
@@ -496,13 +500,13 @@ window._setupBboxListeners = function _setupBboxListeners() {
 
     document.getElementById('saveBboxBtn')?.addEventListener('click', async () => {
         const selectedRegion = window.appState.selectedRegion;
-        if (!selectedRegion?.name) { window.showToast?.('No region selected', 'error'); return; }
+        if (!selectedRegion?.name) { showToast('No region selected', 'error'); return; }
         const { n, s, e, w } = _readBboxInputs();
         if (isNaN(n) || isNaN(s) || isNaN(e) || isNaN(w)) {
-            window.showToast?.('Invalid coordinates', 'error'); return;
+            showToast('Invalid coordinates', 'error'); return;
         }
         try {
-            const { error } = await window.api.regions.update(selectedRegion.name, {
+            const { error } = await api.regions.update(selectedRegion.name, {
                 name: selectedRegion.name,
                 label: selectedRegion.label || '',
                 // The server writes every column: omitting this would null the description.
@@ -512,10 +516,10 @@ window._setupBboxListeners = function _setupBboxListeners() {
             if (error) throw new Error(error);
             selectedRegion.north = n; selectedRegion.south = s;
             selectedRegion.east = e; selectedRegion.west = w;
-            window.showToast?.('Bbox saved', 'success');
+            showToast('Bbox saved', 'success');
             await window.loadCoordinates?.();
         } catch (err) {
-            window.showToast?.('Save failed: ' + err.message, 'error');
+            showToast('Save failed: ' + err.message, 'error');
         }
     });
 };

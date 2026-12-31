@@ -8,6 +8,7 @@
  *   window._setupCityAndExportListeners()
  */
 import { reloadBuildingsForRoofShapes } from '../layers/city-detail.js';
+import { showToast } from '../core/ui-helpers.js';
 
 window._setupModelExportListeners = function _setupModelExportListeners() {
     // Generate / Preview buttons removed — model auto-rebuilds via
@@ -41,7 +42,7 @@ window._setupModelExportListeners = function _setupModelExportListeners() {
     const _setMidVal = () => {
         const axis = document.getElementById('crossSectionAxis')?.value || 'lat';
         const r = window.appState?.selectedRegion;
-        if (!r) { window.showToast?.('Select a region first', 'warning'); return; }
+        if (!r) { showToast('Select a region first', 'warning'); return; }
         const mid = axis === 'lat'
             ? ((r.north + r.south) / 2).toFixed(4)
             : ((r.east + r.west) / 2).toFixed(4);

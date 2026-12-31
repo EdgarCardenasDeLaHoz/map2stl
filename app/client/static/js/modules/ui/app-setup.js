@@ -1,4 +1,6 @@
-﻿/**
+﻿import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js';
+import { showToast } from '../core/ui-helpers.js';
+/**
  * modules/app-setup.js
  *
  * Exposed on window:
@@ -63,7 +65,7 @@ window.setupAutoReload = function setupAutoReload() {
         if (el) {
             el.addEventListener('change', () => {
                 if (autoReloadCheckbox && autoReloadCheckbox.checked && window.appState.selectedRegion) {
-                    window.showToast('Settings changed - reloading layers...', 'info');
+                    showToast('Settings changed - reloading layers...', 'info');
                     window.loadAllLayers?.();
                 }
             });
@@ -84,7 +86,7 @@ window.loadAllLayers = async function loadAllLayers() {
     const selectedRegion = window.appState.selectedRegion;
 
     if (!boundingBox && !selectedRegion) {
-        window.showToast('Please select a region or draw a bounding box first.', 'warning');
+        showToast('Please select a region or draw a bounding box first.', 'warning');
         return;
     }
 
@@ -125,8 +127,8 @@ window.loadAllLayers = async function loadAllLayers() {
         const diagKm = (r && typeof window.haversineDiagKm === 'function')
             ? window.haversineDiagKm(r.north, r.south, r.east, r.west)
             : null;
-        const maxDiag = window.CITY_MAX_DIAG_KM ?? 10;
-        const maxDiagCoarse = window.CITY_COARSE_MAX_DIAG_KM ?? 25;
+        const maxDiag = CITY_MAX_DIAG_KM ?? 10;
+        const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
         // loadCityData() resolves full vs. coarse detail internally from the
         // region size — only regions beyond the coarse cap are skipped here.
         // loadCityRaster() (fast raster-only path) still requires full detail,
@@ -136,7 +138,7 @@ window.loadAllLayers = async function loadAllLayers() {
         } else if (diagKm !== null && diagKm <= maxDiagCoarse && window.loadCityData) {
             tasks.push(window.loadCityData());
         } else if (diagKm !== null) {
-            window.showToast?.(`Skipping city/building data — region too large (${diagKm.toFixed(1)} km, max ${maxDiagCoarse} km).`, 'info');
+            showToast(`Skipping city/building data — region too large (${diagKm.toFixed(1)} km, max ${maxDiagCoarse} km).`, 'info');
         }
 
         // allSettled, not all: these layers are independent, and one flaky
@@ -153,7 +155,7 @@ window.loadAllLayers = async function loadAllLayers() {
 
     } catch (error) {
         console.error('Error loading layers:', error);
-        window.showToast('Error loading layers: ' + error.message, 'error');
+        showToast('Error loading layers: ' + error.message, 'error');
     }
 };
 

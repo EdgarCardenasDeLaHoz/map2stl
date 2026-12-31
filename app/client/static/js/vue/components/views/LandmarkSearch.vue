@@ -41,6 +41,10 @@ import { useAppStore } from '../../stores/app';
 import {
   bboxContains, extendBboxToInclude, placeCaption, toBbox, searchStatus, withTimeout,
 } from '../../../modules/map/landmarks.js';
+import { newRegion } from '../../../modules/map/new-region.js';
+import { EV, events } from '../../../modules/core/events.js';
+import { api } from '../../../modules/core/api.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
 
 type Place = {
   name: string; display_name: string; lat: number; lon: number;
@@ -78,11 +82,11 @@ const pickedInside = computed(() => {
 });
 let unsubscribe: (() => void) | null = null;
 function subscribe() {
-  unsubscribe = w.events?.on?.(w.EV?.BBOX_CHANGED, () => { boxVersion.value++; }) || null;
+  unsubscribe = events.on?.(EV.BBOX_CHANGED, () => { boxVersion.value++; }) || null;
 }
 onMounted(() => {
   // vue-main.js runs before main.js defines window.events.
-  if (w.events) subscribe();
+  if (events) subscribe();
   else document.addEventListener('DOMContentLoaded', subscribe, { once: true });
 });
 
@@ -100,7 +104,7 @@ async function search() {
   error.value = '';
   let data: any; let err: unknown;
   try {
-    ({ data, error: err } = await withTimeout(w.api.geocode.search(q, 6)));
+    ({ data, error: err } = await withTimeout(api.geocode.search(q, 6)));
   } catch (e) {
     err = (e as Error).message;
   }
@@ -126,7 +130,7 @@ function goTo(r: Place) {
   } else {
     // Frame the place at a printable size and suggest a box (modules/map/new-region.js),
     // instead of zooming a peak to street level.
-    w.newRegion?.suggest(r);
+    newRegion.suggest(r);
   }
   if (marker) marker.remove();
   marker = L.circleMarker([r.lat, r.lon], {
@@ -146,7 +150,7 @@ function extendBox() {
   if (sel) w.setSelectedRegion?.({ ...sel, ...b });
   w.setBboxRectangle?.(b.north, b.south, b.east, b.west);   // emits EV.BBOX_CHANGED
   w.getMap?.()?.fitBounds([[b.south, b.west], [b.north, b.east]], { padding: [30, 30] });
-  w.showToast?.(`Box extended to include ${p!.name}. Reload layers (↺) and 💾 Save in the Edit tab to keep it.`,
+  showToast(`Box extended to include ${p!.name}. Reload layers (↺) and 💾 Save in the Edit tab to keep it.`,
     'info', 7000);
 }
 

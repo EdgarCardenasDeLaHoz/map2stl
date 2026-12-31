@@ -100,6 +100,8 @@
 <script setup lang="ts">
 import CollapsibleSection from '../shared/CollapsibleSection.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { api } from '../../../modules/core/api.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
 
 /** Suggest a resolution (m/px) for the current DEM bbox — delegates to
  * mesh-layer.js's window.suggestedMeshResolutionM so both the UI's initial
@@ -198,7 +200,7 @@ async function toggleLibrary() {
 }
 
 async function loadLibrary() {
-  const { data, error } = await (window as any).api.mesh.library();
+  const { data, error } = await api.mesh.library();
   if (error) { libraryError.value = error; return; }
   libraryCities.value = data.cities;
 }
@@ -262,18 +264,18 @@ function applyToDem() {
 async function saveLibraryLocation() {
   const bbox = (window as any).appState?.currentDemBbox;
   if (!bbox || !selectedRelPath.value) {
-    (window as any).showToast?.('Select a region first.', 'warning');
+    showToast('Select a region first.', 'warning');
     return;
   }
-  const { data, error } = await (window as any).api.mesh.setLibraryLocation(selectedRelPath.value, {
+  const { data, error } = await api.mesh.setLibraryLocation(selectedRelPath.value, {
     north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west,
     up_axis: upAxis.value, notes: '', apply_to_city: true,
   });
   if (error) {
-    (window as any).showToast?.('Save location failed: ' + error, 'error');
+    showToast('Save location failed: ' + error, 'error');
     return;
   }
-  (window as any).showToast?.(`Location saved for ${data.updated.length} file(s)`, 'success');
+  showToast(`Location saved for ${data.updated.length} file(s)`, 'success');
   await loadLibrary();
 }
 

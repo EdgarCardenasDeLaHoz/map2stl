@@ -3,11 +3,29 @@
  * the mesh-registration drag threshold, the superseded-export UI guard and the water-mask
  * abort handling.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 globalThis.window = globalThis.window || globalThis;
+
+const h = vi.hoisted(() => ({ calls: { shown: [], status: [], rendered: 0, fetches: [] } }));
+vi.mock('../../app/client/static/js/modules/core/api.js', () => ({
+    api: { dem: { waterMask: (_p, signal) => {
+        h.calls.fetches.push(signal);
+        return new Promise((res) => { h.calls.resolve = res; });
+    } } },
+}));
+vi.mock('../../app/client/static/js/modules/core/ui-helpers.js', async (orig) => ({
+    ...(await orig()),
+    getBboxCoords: (_b, r) => r,
+    layerResolution: () => 100,
+    getProjectionParams: () => ({ projection: 'none', maintainDimensions: false, clipValidRegion: true }),
+    setLayerStatus: (_n, s) => h.calls.status.push(s),
+    showErrInEl: (_id, m) => h.calls.shown.push(m),
+    showToast: () => {},
+    emitStackUpdate: () => {},
+}));
 
 const MODULES = join(__dirname, '..', '..', 'app', 'client', 'static', 'js', 'modules');
 const src = (p) => readFileSync(join(MODULES, p), 'utf8').replace(/\r\n/g, '\n');
@@ -57,6 +75,7 @@ describe('superseded export', () => {
 
 describe('loadWaterMask abort handling', () => {
     let calls;
+    let loadWaterMask;
     beforeAll(async () => {
         const els = new Map();
         const el = (id) => {
@@ -65,28 +84,17 @@ describe('loadWaterMask abort handling', () => {
         };
         globalThis.document = { getElementById: el, addEventListener() {}, querySelectorAll: () => [] };
         const w = globalThis.window = globalThis.window || globalThis;
-        calls = { shown: [], status: [], rendered: 0, fetches: [] };
+        calls = h.calls;
         w.appState = { selectedRegion: { north: 1, south: 0, east: 1, west: 0 }, layerBboxes: {} };
         w.getBoundingBox = () => null;
-        w.getBboxCoords = (_b, r) => r;
-        w.layerResolution = () => 100;
-        w.getProjectionParams = () => ({ projection: 'none', maintainDimensions: false, clipValidRegion: true });
-        w.setLayerStatus = (n, s) => calls.status.push(s);
-        w.showToast = () => {};
-        w.showErrInEl = (id, m) => calls.shown.push(m);
-        w.emitStackUpdate = () => {};
         await import('../../app/client/static/js/modules/core/cache.js');
-        w.api = { dem: { waterMask: (_p, signal) => {
-            calls.fetches.push(signal);
-            return new Promise((res) => { calls.resolve = res; });
-        } } };
-        try { await import('../../app/client/static/js/modules/layers/water-mask.js'); } catch { /* DOM-only setup below */ }
+        try { ({ loadWaterMask } = await import('../../app/client/static/js/modules/layers/water-mask.js')); } catch { /* DOM-only setup below */ }
     });
 
     it('the shared fetch carries no per-caller signal and a superseded call shows nothing', async () => {
-        expect(typeof window.loadWaterMask).toBe('function');
-        const first = window.loadWaterMask();
-        const second = window.loadWaterMask();
+        expect(typeof loadWaterMask).toBe('function');
+        const first = loadWaterMask();
+        const second = loadWaterMask();
         expect(calls.fetches.length).toBe(1);          // deduped onto one request
         expect(calls.fetches[0]).toBeUndefined();      // not abortable by either caller
         calls.resolve({ error: 'boom' });

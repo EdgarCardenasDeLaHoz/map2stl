@@ -12,6 +12,7 @@ import {
 import {
   DEFAULT_BED, bboxDiagonalKm, defaultPieceMm, formatGroundLength, modelScale, parseBedSize, piecesNeeded,
 } from '../../../../modules/export/print-scale.js';
+import { CITY_COARSE_MAX_DIAG_KM } from '../../../../modules/core/constants.js';
 
 // Ranges of the Vertical & surface fields. The Width and Height sliders write those
 // fields, so they use the same ranges: a slider narrower than its field could not
@@ -127,7 +128,7 @@ export function useModelView(formTick: Ref<number>) {
   const isCity = computed(() => {
     const b = bbox.value;
     if (!b) return false;
-    return bboxDiagonalKm(b) <= ((window as any).CITY_COARSE_MAX_DIAG_KM ?? 25);
+    return bboxDiagonalKm(b) <= (CITY_COARSE_MAX_DIAG_KM ?? 25);
   });
   const splitOn = computed(() => {
     void formTick.value;

@@ -88,11 +88,12 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRegionsStore } from '../stores/regions';
 
-function startDraw() { (window as any).newRegion?.startDraw(); }
+function startDraw() { newRegion.startDraw(); }
 import { formatBboxDims, regionColor } from '../../modules/regions/region-geometry.js';
 import { metaLine, regionTags } from './regionList';
 import { printedEntry, printedTitle } from '../../modules/regions/printed-models.js';
 import { useAppStore } from '../stores/app';
+import { newRegion } from '../../modules/map/new-region.js';
 
 const store = useRegionsStore();
 const list = computed(() => store.list);

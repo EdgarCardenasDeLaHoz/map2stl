@@ -14,9 +14,10 @@
  */
 
 // Named so addEventListener deduplicates if setupEventListeners is called more than once
+import { toggleCollapsible } from '../core/ui-helpers.js';
 function _onCollapsibleClick(e) {
     const header = e.target.closest('.collapsible-header');
-    if (header) window.toggleCollapsible?.(header);
+    if (header) toggleCollapsible(header);
 }
 
 let _listenersWired = false;

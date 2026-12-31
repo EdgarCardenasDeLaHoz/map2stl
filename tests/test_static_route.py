@@ -13,6 +13,7 @@ def test_traversal_is_404(client, path):
 
 
 def test_static_file_still_served(client):
-    r = client.get("/static/js/main.js")
+    # Raw source under static/ (the bundle's lazy import of it is built into dist/).
+    r = client.get("/static/js/app.js")
     assert r.status_code == 200
-    assert "main.js" in r.text[:200]
+    assert "FILE-TOP HELPERS" in r.text[:200]

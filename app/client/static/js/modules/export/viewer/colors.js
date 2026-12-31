@@ -11,6 +11,7 @@ import { _paintQuickSatellite, _raw } from './city.js';
 import { _paintWater } from './preview.js';
 import { cropDemToCut, getActiveCut } from '../cut-state.js';
 import { topSurfaceRange } from '../top-range.js';
+import { showToast } from '../../core/ui-helpers.js';
 
 let _partsTex = null;           // the one satellite texture shared by the finished model's parts
 let _satToken = 0;              // latest satellite drape request (_applySatelliteTexture)
@@ -342,7 +343,7 @@ export async function _applySatelliteTexture() {
     if (token !== _satToken || mesh !== V.terrainMesh || group !== V.cityFullGroup) return;
     if ((document.getElementById('viewerColormap')?.value ?? 'satellite') !== 'satellite') return;
     if (!canvas) {
-        window.showToast?.('No satellite image for this region - showing the terrain colormap.', 'warning');
+        showToast('No satellite image for this region - showing the terrain colormap.', 'warning');
         _rebuildColors('terrain');
         return;
     }

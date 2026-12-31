@@ -1,6 +1,6 @@
 <template>
   <div style="display:contents">
-    <!-- Toast container stays in DOM — written by window.showToast() in ui-helpers.js -->
+    <!-- Toast container stays in DOM — written by showToast() in ui-helpers.js -->
     <Teleport to="#vue-toast">
       <!-- aria-live: each toast also carries role=status (info/success/warning) or role=alert (error) -->
       <div id="toastContainer" class="toast-container" aria-live="polite" aria-relevant="additions"></div>

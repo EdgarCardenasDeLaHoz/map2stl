@@ -17,6 +17,7 @@ import {
     layerColor, layerLabel, parseModelParts, partColor, previewRequestBody, sameBuildKey, satelliteUVs, splitFacesBySlope, staleParts, toViewerFrame,
 } from '../city-fullmodel.js';
 import { noBuildingsNotice } from '../city-notice.js';
+import { CITY_COARSE_MAX_DIAG_KM } from '../../core/constants.js';
 
 /** The plain object behind a Vue reactive proxy (or the value itself). */
 export const _raw = (o) => o?.__v_raw ?? o;
@@ -24,7 +25,7 @@ export const _raw = (o) => o?.__v_raw ?? o;
 /** True for a box the Download button builds as a City Model (≤ CITY_COARSE_MAX_DIAG_KM). */
 function _isCityBox() {
     const b = window.appState?.currentDemBbox || window.appState?.selectedRegion;
-    return !!b && haversineDiagKm(b.north, b.south, b.east, b.west) <= (window.CITY_COARSE_MAX_DIAG_KM ?? 25);
+    return !!b && haversineDiagKm(b.north, b.south, b.east, b.west) <= (CITY_COARSE_MAX_DIAG_KM ?? 25);
 }
 
 export function _removeCityFull() {
@@ -277,7 +278,7 @@ export function _updateCityQuickView(data) {
     let feats = st?.osmCityData?.buildings?.features;
     const on = document.getElementById('cityLayer_buildings_enabled')?.checked ?? true;
     if (!bbox || !feats?.length || !on || !data.scale || !st.lastDemData?.values?.length
-        || haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west) > (window.CITY_COARSE_MAX_DIAG_KM ?? 25)) {
+        || haversineDiagKm(bbox.north, bbox.south, bbox.east, bbox.west) > (CITY_COARSE_MAX_DIAG_KM ?? 25)) {
         return 0;
     }
     // F-CUT: the preview grid is the cut's crop of the DEM, so map onto that crop.
@@ -363,7 +364,7 @@ export function _noBuildingsText() {
     const text = noBuildingsNotice({
         layerOn: document.getElementById('cityLayer_buildings_enabled')?.checked ?? true,
         diagKm: b ? haversineDiagKm(b.north, b.south, b.east, b.west) : null,
-        maxKm: window.CITY_COARSE_MAX_DIAG_KM ?? 25,
+        maxKm: CITY_COARSE_MAX_DIAG_KM ?? 25,
         cityData: st?.osmCityData || null,
         fetch: st?.cityFetch || null,
     });

@@ -15,6 +15,11 @@ import { selectedDemSource } from './dem-source.js';
 import { settleProjectionPreview } from './projection-preview.js';
 import { isDemResponseCurrent } from './projection-switch.js';
 import { parseBedSize } from '../export/print-scale.js';
+import { DEM_CANVAS_SELECTOR, GEO_M_PER_DEG_LAT, GEO_M_PER_DEG_LON } from '../core/constants.js';
+import { buildColorLUT, decodeDemValues, decodeSatValues, emitStackUpdate, getBboxCoords, getProjectionParams, layerResolution, setLayerStatus, showErrInEl } from '../core/ui-helpers.js';
+import { EV, events } from '../core/events.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 // Colormap LUT cache — keyed by colormap name; rebuilt only on first use per colormap.
 const _lutCache = new Map();
@@ -29,8 +34,8 @@ window._invalidateLutCache = (colormap) => {
 const _isArrayLike = (v) => Array.isArray(v) || ArrayBuffer.isView(v);
 
 // Delegate to shared helpers from ui-helpers.js (loaded before this module).
-const _getBboxCoords = (...a) => window.getBboxCoords(...a);
-const _showErr = (...a) => window.showErrInEl(...a);
+const _getBboxCoords = (...a) => getBboxCoords(...a);
+const _showErr = (...a) => showErrInEl(...a);
 
 // ---------------------------------------------------------------------------
 // Off-thread DEM rendering worker (Plan A)
@@ -80,7 +85,7 @@ function _onDemWorkerMessage({ data }) {
     // The Edit stack copies this canvas: redraw it now that the pixels are in. Without
     // this, a region with no later layer update (the Amazon: no city data) kept an
     // empty terrain view (2026-10-03).
-    window.emitStackUpdate?.();
+    emitStackUpdate();
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +100,7 @@ function _onDemWorkerMessage({ data }) {
  * @param {number} north/south/east/west - Bbox bounds for the loaded DEM
  */
 function _applyDemResult(data, north, south, east, west) {
-    let demVals = window.decodeDemValues(data);
+    let demVals = decodeDemValues(data);
     let h = Number(data.dimensions[0]);
     let w = Number(data.dimensions[1]);
 
@@ -121,7 +126,7 @@ function _applyDemResult(data, north, south, east, west) {
     // terrain. Say so, since a projection change reloads the DEM too.
     if (window.appState) {
         if (window.appState._newCompositeApplied) {
-            window.showToast?.('DEM reloaded - the applied composite was cleared. '
+            showToast('DEM reloaded - the applied composite was cleared. '
                 + 'Apply it again to include it in the model.', 'warning', 6000);
         }
         window.appState._newCompositeApplied = false;
@@ -152,7 +157,7 @@ function _applyDemResult(data, north, south, east, west) {
     requestAnimationFrame(() => window.drawGridlinesOverlay?.('demImage'));
 
     // Update stacked layers view
-    window.emitStackUpdate();
+    emitStackUpdate();
 
     // Populate bbox fine-tune inputs
     window.setBboxInputValues?.(north, south, east, west);
@@ -174,7 +179,7 @@ function _applyDemResult(data, north, south, east, west) {
     if ((data.sat_values_b64 || data.sat_values) && data.sat_dimensions && data.sat_available) {
         const sat_h = data.sat_dimensions[0];
         const sat_w = data.sat_dimensions[1];
-        const satCanvas = window.renderSatelliteCanvas?.(window.decodeSatValues(data), sat_w, sat_h);
+        const satCanvas = window.renderSatelliteCanvas?.(decodeSatValues(data), sat_w, sat_h);
         if (landuseContainer && satCanvas) {
             landuseContainer.innerHTML = '';
             landuseContainer.appendChild(satCanvas);
@@ -214,7 +219,7 @@ function _applyDemResult(data, north, south, east, west) {
 
     const clipOn = document.getElementById('paramClipNans')?.checked ? 'on' : 'off';
     const dimsText = `${h}x${w}`;
-    window.showToast?.(
+    showToast(
         `DEM loaded (${vmin.toFixed(0)}m - ${vmax.toFixed(0)}m, ${dimsText}, clip:${clipOn})`,
         'success',
     );
@@ -246,14 +251,14 @@ window.loadDEM = async function loadDEM(highRes = false) {
     const coords = _getBboxCoords(boundingBox, selectedRegion);
     if (!coords) {
         document.getElementById('demImage').innerHTML = '<p>Please select a region or draw a bounding box first.</p>';
-        window.showToast?.('Please select a region first', 'warning');
+        showToast('Please select a region first', 'warning');
         return;
     }
     const { north, south, east, west } = coords;
 
     const demSource = selectedDemSource();
     const p = window.appState.demParams;
-    const proj = window.getProjectionParams();
+    const proj = getProjectionParams();
 
     const dim = highRes ? 600 : parseInt(document.getElementById('paramDim').value, 10) || 600;
 
@@ -300,36 +305,38 @@ window.loadDEM = async function loadDEM(highRes = false) {
     window._setDemEmptyState?.(false);
 
     // Update layer status
-    window.setLayerStatus('dem', 'loading');
+    setLayerStatus('dem', 'loading');
 
     // Show loading indicator and clear old DEM
     const demImageContainer = document.getElementById('demImage');
-    demImageContainer.innerHTML = `<div class="loading"><span class="spinner"></span>Loading DEM... <button onclick="window.loadDEM._controller&&window.loadDEM._controller.abort()" class="dem-cancel-btn">✕ Cancel</button></div>`;
-    window.showToast?.('Loading DEM data...', 'info');
+    demImageContainer.innerHTML = `<div class="loading"><span class="spinner"></span>Loading DEM... <button class="dem-cancel-btn">✕ Cancel</button></div>`;
+    demImageContainer.querySelector('.dem-cancel-btn')
+        .addEventListener('click', () => window.loadDEM._controller?.abort());
+    showToast('Loading DEM data...', 'info');
 
     try {
-        const { data, error: loadErr } = await window.api.dem.load(params, signal);
+        const { data, error: loadErr } = await api.dem.load(params, signal);
         if (signal.aborted) return;  // intentional cancellation — not an error
         // Another region (or box) was picked while this request ran: its response must not
         // become the loaded DEM, or every layer that reacts to lastDemData runs for the old
         // box with the new region's settings (isDemResponseCurrent).
         if (!isDemResponseCurrent({ north, south, east, west },
             _getBboxCoords(window.getBoundingBox?.(), window.appState.selectedRegion))) {
-            if (window.loadDEM._controller?.signal === signal) window.setLayerStatus('dem', 'empty');
+            if (window.loadDEM._controller?.signal === signal) setLayerStatus('dem', 'empty');
             return;
         }
         if (loadErr) {
             console.error('Failed to load /api/terrain/dem:', loadErr);
             _showErr('demImage', loadErr);
-            window.setLayerStatus('dem', 'error');
-            window.showToast?.('Failed to load DEM: ' + loadErr, 'error');
+            setLayerStatus('dem', 'error');
+            showToast('Failed to load DEM: ' + loadErr, 'error');
             return;
         }
 
         if (data.error) {
             _showErr('demImage', data.error);
-            window.setLayerStatus('dem', 'error');
-            window.showToast?.('Failed to load DEM: ' + data.error, 'error');
+            setLayerStatus('dem', 'error');
+            showToast('Failed to load DEM: ' + data.error, 'error');
             return;
         }
 
@@ -340,7 +347,7 @@ window.loadDEM = async function loadDEM(highRes = false) {
         window.appState.lastDemRequest = { ...requestedDemSettings, dem_id: data.dem_id };
         // Native resolution vs the returned grid, for DemSamplingInfo.vue.
         window.appState.demSampling = data.source_resolution || null;
-        window.setLayerStatus('dem', 'loaded');
+        setLayerStatus('dem', 'loaded');
 
         // The server flags DEMs that came back with no real relief (the source
         // had no coverage for this bbox — e.g. a continent-scale region on the
@@ -352,30 +359,30 @@ window.loadDEM = async function loadDEM(highRes = false) {
                 'No elevation data covers this region.';
             // The layer technically loaded (a flat array), so leave the status
             // as 'loaded'; the toast carries the actionable warning.
-            window.showToast?.(msg + ' (See 🩺 Diagnostics or 🔑 Keys.)', 'warning', 9000);
+            showToast(msg + ' (See 🩺 Diagnostics or 🔑 Keys.)', 'warning', 9000);
         }
         // The chosen dataset cannot cover an area this large; the server used a coarser one.
-        if (data.source_note) window.showToast?.(data.source_note, 'info', 8000);
+        if (data.source_note) showToast(data.source_note, 'info', 8000);
 
         // Client-side rendering of DEM data
         if ((data.dem_values || data.dem_values_b64) && data.dimensions) {
             _applyDemResult(data, north, south, east, west);
         } else {
             document.getElementById('demImage').innerHTML = '<p>No DEM data available</p>';
-            window.setLayerStatus('dem', 'error');
-            window.showToast?.('No DEM data available', 'warning');
+            setLayerStatus('dem', 'error');
+            showToast('No DEM data available', 'warning');
         }
     } catch (error) {
         if (error.name === 'AbortError') {
             document.getElementById('demImage').innerHTML = '<p>DEM load cancelled.</p>';
-            window.setLayerStatus('dem', 'empty');
+            setLayerStatus('dem', 'empty');
             return;
         }
         console.error('Error loading DEM:', error);
         console.error('Error stack:', error.stack);
         _showErr('demImage', `Failed to load DEM: ${error.message || error}`);
-        window.setLayerStatus('dem', 'error');
-        window.showToast?.('Failed to load DEM', 'error');
+        setLayerStatus('dem', 'error');
+        showToast('Failed to load DEM', 'error');
     }
 };
 
@@ -416,7 +423,7 @@ let _announced = null;
  *   a canvas without touching appState.lastDemData/curveData/workflow/layer status
  * @returns {HTMLCanvasElement} The rendered canvas element
  */
-window.renderDEMCanvas = function renderDEMCanvas(values, width, height, colormap, vmin, vmax, opts = {}) {
+export function renderDEMCanvas(values, width, height, colormap, vmin, vmax, opts = {}) {
     if (!opts.skipStateUpdate) {
         const prev = window.appState.lastDemData;
         const a = _announced;
@@ -440,7 +447,7 @@ window.renderDEMCanvas = function renderDEMCanvas(values, width, height, colorma
             window._updateWorkflowStepper?.();
 
             // Notify curve-editor.js (and any other listeners) that a new DEM is loaded.
-            window.events?.emit(window.EV?.DEM_LOADED, vmin, vmax);
+            events.emit(EV.DEM_LOADED, vmin, vmax);
             // Auto-rebuild the 3D model if the Extrude view is currently open.
             window._modelViewerAutoRebuild?.();
             window.appState.curveDataVmin = vmin;
@@ -450,7 +457,7 @@ window.renderDEMCanvas = function renderDEMCanvas(values, width, height, colorma
             const currentDemBbox = window.appState.currentDemBbox;
             if (currentDemBbox) {
                 window.appState.layerBboxes.dem = { ...currentDemBbox };
-                window.setLayerStatus('dem', 'loaded');
+                setLayerStatus('dem', 'loaded');
             }
         }
     }
@@ -484,7 +491,7 @@ window.renderDEMCanvas = function renderDEMCanvas(values, width, height, colorma
 
     // Pre-compute colour lookup table (cached by colormap name)
     if (!_lutCache.has(colormap)) {
-        _lutCache.set(colormap, window.buildColorLUT(colormap));
+        _lutCache.set(colormap, buildColorLUT(colormap));
     }
     const colorLUT = _lutCache.get(colormap);
 
@@ -530,7 +537,7 @@ window.renderDEMCanvas = function renderDEMCanvas(values, width, height, colorma
     ctx.putImageData(img, 0, 0);
 
     return canvas;
-};
+}
 
 // ---------------------------------------------------------------------------
 // _setDemEmptyState
@@ -545,7 +552,7 @@ window._setDemEmptyState = function _setDemEmptyState(isEmpty) {
     const layersEl = document.getElementById('layersContainer');
 
     // Never show the empty-state message if a DEM canvas is already present.
-    const hasDemCanvas = !!document.querySelector(`#demImage ${window.DEM_CANVAS_SELECTOR}`)
+    const hasDemCanvas = !!document.querySelector(`#demImage ${DEM_CANVAS_SELECTOR}`)
         || ((document.getElementById('layerDemCanvas')?.width || 0) > 0);
     if (isEmpty && hasDemCanvas) {
         if (emptyEl) emptyEl.classList.add('hidden');
@@ -636,7 +643,7 @@ window.updatePrintDimensions = function updatePrintDimensions() {
     }
 
     // Use projected canvas dimensions — projection can change aspect ratio (e.g. lambert)
-    const demCanvas = document.querySelector(`#demImage ${window.DEM_CANVAS_SELECTOR}`);
+    const demCanvas = document.querySelector(`#demImage ${DEM_CANVAS_SELECTOR}`);
     const gridW = demCanvas?.width || lastDemData.width;
     const gridH = demCanvas?.height || lastDemData.height;
     const bp = window._readBuildParams?.() || {};
@@ -665,8 +672,8 @@ window.updatePrintDimensions = function updatePrintDimensions() {
     if (bbox) {
         const midLat = (bbox.north + bbox.south) / 2;
         const latCos = Math.cos(midLat * Math.PI / 180);
-        const realW_m = Math.abs(bbox.east - bbox.west) * window.GEO_M_PER_DEG_LON * latCos;
-        const realH_m = Math.abs(bbox.north - bbox.south) * window.GEO_M_PER_DEG_LAT;
+        const realW_m = Math.abs(bbox.east - bbox.west) * GEO_M_PER_DEG_LON * latCos;
+        const realH_m = Math.abs(bbox.north - bbox.south) * GEO_M_PER_DEG_LAT;
         const realW_km = realW_m / 1000;
         const realH_km = realH_m / 1000;
 
@@ -726,8 +733,8 @@ window._updateBedOptimizer = function _updateBedOptimizer(bbox) {
 
     const midLat = (bbox.north + bbox.south) / 2;
     const latCos = Math.cos(midLat * Math.PI / 180);
-    const realW_m = Math.abs(bbox.east - bbox.west) * window.GEO_M_PER_DEG_LON * latCos;
-    const realH_m = Math.abs(bbox.north - bbox.south) * window.GEO_M_PER_DEG_LAT;
+    const realW_m = Math.abs(bbox.east - bbox.west) * GEO_M_PER_DEG_LON * latCos;
+    const realH_m = Math.abs(bbox.north - bbox.south) * GEO_M_PER_DEG_LAT;
 
     const aspectRatio = realW_m / realH_m;
     let printW, printH;
@@ -791,13 +798,13 @@ window.loadSatelliteRGBImage = async function loadSatelliteRGBImage(opts = {}) {
 
     const coords = _getBboxCoords(boundingBox, selectedRegion);
     if (!coords) {
-        window.showToast?.('Please select a region or draw a bounding box first.', 'warning');
+        showToast('Please select a region or draw a bounding box first.', 'warning');
         return;
     }
     const { north, south, east, west } = coords;
 
-    const dim = opts.dim || window.layerResolution('satImgResolution');
-    const satProj = window.getProjectionParams();
+    const dim = opts.dim || layerResolution('satImgResolution');
+    const satProj = getProjectionParams();
     const params = new URLSearchParams({
         north, south, east, west, dim,
         projection: satProj.projection,
@@ -805,10 +812,10 @@ window.loadSatelliteRGBImage = async function loadSatelliteRGBImage(opts = {}) {
         clip_valid_region: satProj.clipValidRegion,
     });
 
-    window.showToast?.('Loading satellite imagery...', 'info');
+    showToast('Loading satellite imagery...', 'info');
 
     try {
-        const { data, error: satImgErr } = await window.api.dem.satellite(params, signal);
+        const { data, error: satImgErr } = await api.dem.satellite(params, signal);
         if (satImgErr) throw new Error(satImgErr);
 
         // Draw the JPEG into a canvas, apply projection, and store as source
@@ -835,12 +842,12 @@ window.loadSatelliteRGBImage = async function loadSatelliteRGBImage(opts = {}) {
             img.src = `data:image/jpeg;base64,${data.image}`;
         });
 
-        window.events?.emit(window.EV?.STACKED_UPDATE);
-        window.showToast?.('Satellite imagery loaded', 'success');
+        events.emit(EV.STACKED_UPDATE);
+        showToast('Satellite imagery loaded', 'success');
     } catch (err) {
         if (err.name === 'AbortError' || signal.aborted) return;
         console.error('loadSatelliteRGBImage error:', err);
-        window.showToast?.(`Satellite load failed: ${err.message}`, 'error');
+        showToast(`Satellite load failed: ${err.message}`, 'error');
     }
 };
 
@@ -873,7 +880,7 @@ window.populateDemSources = async function populateDemSources(attempt = 0) {
         return;
     }
 
-    const { data, error } = await window.api.dem.sources();
+    const { data, error } = await api.dem.sources();
     if (error || !data?.sources?.length) {
         console.warn('Could not load DEM source list; keeping built-in options:', error);
         return;

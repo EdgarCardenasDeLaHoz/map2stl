@@ -12,7 +12,7 @@
 
 const _listeners = Object.create(null);
 
-window.events = {
+export const events = {
     on(event, fn) {
         if (!_listeners[event]) _listeners[event] = [];
         _listeners[event].push(fn);
@@ -50,7 +50,7 @@ const _evConstants = {
 };
 
 // Proxy warns on access to unknown event names — catches typos at runtime.
-window.EV = new Proxy(_evConstants, {
+export const EV = new Proxy(_evConstants, {
     get(target, key) {
         if (typeof key === 'string' && !(key in target)) {
             console.warn(`[events] Unknown event constant: EV.${key}`);

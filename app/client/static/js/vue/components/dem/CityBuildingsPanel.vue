@@ -149,6 +149,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue';
 import { useAppStore } from '../../stores/app';
 import { summarizeBuildingHeights } from '../../../modules/layers/building-heights.js';
+import { EV, events } from '../../../modules/core/events.js';
+import { emitStackUpdate } from '../../../modules/core/ui-helpers.js';
 
 type BuildingRow = {
   index: number;
@@ -350,8 +352,8 @@ function _emitPanelResizeEffects() {
   if (_rafPending) return;
   _rafPending = true;
   requestAnimationFrame(() => {
-    (window as any).events?.emit?.((window as any).EV?.STACKED_UPDATE);
-    (window as any).emitStackUpdate?.();
+    events.emit?.(EV.STACKED_UPDATE);
+    emitStackUpdate();
     window.getMap?.()?.invalidateSize?.();
     window.dispatchEvent(new Event('resize'));
     if ((window as any).appState?.lastDemData?.values?.length) {

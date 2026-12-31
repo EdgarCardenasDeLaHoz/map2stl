@@ -6,6 +6,8 @@
  *   window.importRegionsJsonFile(file)   — import regions from a JSON file
  */
 
+import { api } from '../core/api.js';
+import { showToast } from '../core/ui-helpers.js';
 function _downloadJson(filename, payload) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -76,20 +78,20 @@ function _validateRegionShape(region) {
 }
 
 async function exportRegionsJson() {
-    const { data, error } = await window.api.regions.list();
+    const { data, error } = await api.regions.list();
     if (error) {
-        window.showToast?.(`Export failed: ${error}`, 'error');
+        showToast(`Export failed: ${error}`, 'error');
         return;
     }
 
     const regions = data?.regions || [];
     if (!regions.length) {
-        window.showToast?.('No saved regions to export.', 'warning');
+        showToast('No saved regions to export.', 'warning');
         return;
     }
 
     const regionsWithSettings = await Promise.all(regions.map(async (region) => {
-        const { data: settingsData, error: settingsError } = await window.api.regions.getSettings(region.name);
+        const { data: settingsData, error: settingsError } = await api.regions.getSettings(region.name);
         return {
             ...region,
             settings: settingsError ? {} : (settingsData?.settings || {}),
@@ -103,7 +105,7 @@ async function exportRegionsJson() {
         regions: regionsWithSettings,
     });
 
-    window.showToast?.(`Exported ${regionsWithSettings.length} regions`, 'success');
+    showToast(`Exported ${regionsWithSettings.length} regions`, 'success');
 }
 
 async function importRegionsJsonFile(file) {
@@ -113,13 +115,13 @@ async function importRegionsJsonFile(file) {
     try {
         parsed = JSON.parse(await file.text());
     } catch (error) {
-        window.showToast?.(`Import failed: ${error.message || error}`, 'error');
+        showToast(`Import failed: ${error.message || error}`, 'error');
         return;
     }
 
     const importedRegions = _parseImportedRegions(parsed);
     if (!importedRegions || !importedRegions.length) {
-        window.showToast?.('Import failed: no regions found in JSON file.', 'error');
+        showToast('Import failed: no regions found in JSON file.', 'error');
         return;
     }
 
@@ -134,14 +136,14 @@ async function importRegionsJsonFile(file) {
         }
 
         const { settings, notes, ...regionPayload } = checked.region;
-        const { error } = await window.api.regions.create(regionPayload);
+        const { error } = await api.regions.create(regionPayload);
         if (error) {
             failed += 1;
             continue;
         }
 
         if (notes && notes.trim()) {
-            const { error: notesError } = await window.api.regions.saveNotes(regionPayload.name, notes);
+            const { error: notesError } = await api.regions.saveNotes(regionPayload.name, notes);
             if (notesError) {
                 failed += 1;
                 continue;
@@ -149,7 +151,7 @@ async function importRegionsJsonFile(file) {
         }
 
         if (settings && Object.keys(settings).length > 0) {
-            const { error: settingsError } = await window.api.regions.saveSettings(regionPayload.name, settings);
+            const { error: settingsError } = await api.regions.saveSettings(regionPayload.name, settings);
             if (settingsError) {
                 failed += 1;
                 continue;
@@ -165,11 +167,11 @@ async function importRegionsJsonFile(file) {
         const message = failed > 0
             ? `Imported ${imported} regions (${failed} skipped)`
             : `Imported ${imported} regions`;
-        window.showToast?.(message, failed > 0 ? 'info' : 'success');
+        showToast(message, failed > 0 ? 'info' : 'success');
         return;
     }
 
-    window.showToast?.('Import failed: no regions were imported.', 'error');
+    showToast('Import failed: no regions were imported.', 'error');
 }
 
 window.exportRegionsJson = exportRegionsJson;

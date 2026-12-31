@@ -51,4 +51,5 @@ import './modules/events/event-listeners-ui.js';
 import './modules/events/event-listeners.js';
 import './modules/ui/view-management.js';
 import './modules/dem/dem-main.js';
+import './modules/core/test-hooks.js';    // the only module that assigns test-facing window names
 import './app.js';

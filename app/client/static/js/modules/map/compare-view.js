@@ -1,4 +1,5 @@
-﻿/**
+﻿import { DEM_CANVAS_SELECTOR } from '../core/constants.js';
+/**
  * modules/compare-view.js — Inline side-by-side layer compare in the Edit view
  * (#compareInlineContainer, DemContainer.vue).
  *
@@ -29,7 +30,7 @@ function renderCompareLayer(side) {
     if (!select || !canvas) return;
 
     const sourceSelectors = {
-        dem: `#demImage ${window.DEM_CANVAS_SELECTOR}`,
+        dem: `#demImage ${DEM_CANVAS_SELECTOR}`,
         water: '#waterMaskImage canvas',
         sat: '#satelliteImage canvas',
         combined: '#combinedImage canvas',

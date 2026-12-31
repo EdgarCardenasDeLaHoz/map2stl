@@ -1,4 +1,9 @@
-﻿// ============================================================
+﻿import { newRegion } from '../map/new-region.js';
+import { EV, events } from '../core/events.js';
+import { emitStackUpdate } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
+// ============================================================
 // VIEW MANAGEMENT — modules/ui/view-management.js
 // Handles top-level tab switching, the new-region save, "Load DEM ›" and DEM sub-tab
 // wiring. The region list, table, editor, delete and box visibility moved to Vue in
@@ -74,7 +79,7 @@ window.switchView = function switchView(view) {
     if (modelContainer) modelContainer.style.display = 'none';
 
     // A new region in progress belongs to the Explore map.
-    if (view !== 'map' && window.newRegion && window.newRegion.phase !== 'idle') window.newRegion.cancel();
+    if (view !== 'map' && newRegion && newRegion.phase !== 'idle') newRegion.cancel();
 
     // Remove active from tabs, then mark the selected one (if it has a tab)
     document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
@@ -118,7 +123,7 @@ window.switchView = function switchView(view) {
         if (sidebar) sidebar.style.display = 'none';
         _ensureDemForExtrude();
     }
-    window.events?.emit(window.EV?.VIEW_CHANGED, view);
+    events.emit(EV.VIEW_CHANGED, view);
 };
 
 // ---------------------------------------------------------------------------
@@ -132,7 +137,7 @@ window.switchView = function switchView(view) {
  */
 window.loadSelectedRegionDem = function loadSelectedRegionDem() {
     if (!window.appState.selectedRegion) {
-        window.showToast?.('Select a region first', 'warning');
+        showToast('Select a region first', 'warning');
         return;
     }
     document.getElementById('tabEdit')?.click();
@@ -152,12 +157,12 @@ window.loadSelectedRegionDem = function loadSelectedRegionDem() {
 window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
     const boundingBox = window.getBoundingBox?.();
     if (!boundingBox) {
-        window.showToast?.('Draw a box on the map first.', 'warning');
+        showToast('Draw a box on the map first.', 'warning');
         return false;
     }
     const regionName = String(opts.name || '').trim();
     if (!regionName) {
-        window.showToast?.('Give the region a name.', 'warning');
+        showToast('Give the region a name.', 'warning');
         return false;
     }
     const bounds = typeof boundingBox.getBounds === 'function' ? boundingBox.getBounds() : boundingBox;
@@ -179,12 +184,12 @@ window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
         }
     };
     try {
-        const { data: result, error } = await window.api.regions.create(regionData);
+        const { data: result, error } = await api.regions.create(regionData);
         if (error) {
-            window.showToast?.('Could not save the region: ' + (result?.error || result?.detail || error), 'error');
+            showToast('Could not save the region: ' + (result?.error || result?.detail || error), 'error');
             return false;
         }
-        window.showToast?.(`Saved "${regionName}"`, 'success');
+        showToast(`Saved "${regionName}"`, 'success');
         await window.loadCoordinates?.();
         // Select it, so the next step (Load DEM ›, or Extrude) is one click away.
         const i = (window.getCoordinatesData?.() || []).findIndex((r) => r.name === regionName);
@@ -192,7 +197,7 @@ window.saveCurrentRegion = async function saveCurrentRegion(opts = {}) {
         return true;
     } catch (err) {
         console.error('Error:', err);
-        window.showToast?.('Could not save the region', 'error');
+        showToast('Could not save the region', 'error');
         return false;
     }
 };
@@ -247,8 +252,8 @@ window.setupDemSubtabs = function setupDemSubtabs() {
         document.getElementById('compareInlineContainer')?.classList.add('hidden');
         document.getElementById('combinedContainer')?.classList.add('hidden');
         document.getElementById('demControlsInner')?.classList.remove('hidden');
-        window.events?.emit(window.EV?.STACKED_UPDATE);
-        window.emitStackUpdate?.();
+        events.emit(EV.STACKED_UPDATE);
+        emitStackUpdate();
         _invalidateMapSize();
         window.dispatchEvent(new Event('resize'));
         requestAnimationFrame(() => window._ensureDemViewportSpace?.());
@@ -365,11 +370,11 @@ window.switchDemSubtab = function switchDemSubtab(subtab) {
     switch (subtab) {
         case 'dem':
             document.getElementById('layersContainer')?.classList.remove('hidden');
-            window.events?.emit(window.EV?.STACKED_UPDATE);
+            events.emit(EV.STACKED_UPDATE);
             break;
         case 'layers':
             document.getElementById('layersContainer')?.classList.remove('hidden');
-            window.events?.emit(window.EV?.STACKED_UPDATE);
+            events.emit(EV.STACKED_UPDATE);
             break;
         case 'combined':
             document.getElementById('combinedContainer')?.classList.remove('hidden');
@@ -381,7 +386,7 @@ window.switchDemSubtab = function switchDemSubtab(subtab) {
         default:
             // Default: show layers stack
             document.getElementById('layersContainer')?.classList.remove('hidden');
-            window.events?.emit(window.EV?.STACKED_UPDATE);
+            events.emit(EV.STACKED_UPDATE);
             break;
     }
 

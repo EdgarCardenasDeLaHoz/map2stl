@@ -44,9 +44,8 @@
     <script src="/static/vendor/leaflet.js"></script>
     <script src="/static/vendor/leaflet-draw.js"></script>
     <script src="/static/vendor/three.min.js"></script>
-    <!-- vue-main.js loads BEFORE main.js so Pinia store is ready when existing modules run -->
+    <!-- One module graph: vue-main.js mounts Vue, then imports main.js (the legacy modules) -->
     <script type="module" src="/static/js/vue-main.js"></script>
-    <script type="module" src="/static/js/main.js"></script>
 
     <!-- Dev error overlay: catches uncaught JS errors and shows them on-screen -->
     <div id="devErrorOverlay" style="

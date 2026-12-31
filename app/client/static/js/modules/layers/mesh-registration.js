@@ -48,6 +48,10 @@
 // Independent zoom/pan state per side (mirrors stacked-layers.js's stackZoom,
 // but this module intentionally keeps its own small implementation rather
 // than generalizing enableStackedZoomPan, which is hard-wired to #layersStack).
+import { CITY_COARSE_MAX_DIAG_KM, CITY_MAX_DIAG_KM } from '../core/constants.js';
+import { decodeMeshMask, decodeMeshValues } from '../core/ui-helpers.js';
+import { showToast } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 const _zoom = {
     ref: { scale: 1, offsetX: 0, offsetY: 0 },
     mesh: { scale: 1, offsetX: 0, offsetY: 0 },
@@ -77,11 +81,11 @@ window.openMeshRegistrationModal = function openMeshRegistrationModal() {
     const heightmap = window.appState?.meshImport?.heightmap;
     const dem = window.appState?.lastDemData;
     if (!heightmap) {
-        window.showToast?.('Compute a mesh heightmap first.', 'warning');
+        showToast('Compute a mesh heightmap first.', 'warning');
         return;
     }
     if (!dem) {
-        window.showToast?.('No DEM loaded to register against.', 'warning');
+        showToast('No DEM loaded to register against.', 'warning');
         return;
     }
 
@@ -131,7 +135,7 @@ window.clearMeshPointPairs = function clearMeshPointPairs() {
 /** Fit + warp on the server, then hand the result to mesh-layer.js. */
 window.computeMeshRegistration = async function computeMeshRegistration() {
     if (_pairs.length < 3) {
-        window.showToast?.('Add at least 3 point pairs before computing.', 'warning');
+        showToast('Add at least 3 point pairs before computing.', 'warning');
         return;
     }
     const state = window.appState?.meshImport;
@@ -149,17 +153,17 @@ window.computeMeshRegistration = async function computeMeshRegistration() {
 
     computeBtn?.setAttribute('disabled', 'true');
     const { data, error } = state.uploadId
-        ? await window.api.mesh.register(state.uploadId, body)
-        : await window.api.mesh.libraryRegister(state.libraryRelPath, body);
+        ? await api.mesh.register(state.uploadId, body)
+        : await api.mesh.libraryRegister(state.libraryRelPath, body);
     computeBtn?.removeAttribute('disabled');
 
     if (error) {
-        window.showToast?.('Registration failed: ' + error, 'error');
+        showToast('Registration failed: ' + error, 'error');
         return;
     }
 
-    const values = window.decodeMeshValues(data);
-    const mask = window.decodeMeshMask(data.mesh_mask_b64);
+    const values = decodeMeshValues(data);
+    const mask = decodeMeshMask(data.mesh_mask_b64);
     const [h, w] = data.dimensions;
 
     if (residualLabel) {
@@ -369,13 +373,13 @@ async function _loadOsmOverlay(bbox, width, height) {
     // coarse (roads/water/large buildings only) up to CITY_COARSE_MAX_DIAG_KM,
     // silently skip beyond that — /api/cities itself rejects >15km diagonal
     // requests that aren't flagged detail:'coarse' (422), so this isn't optional.
-    const maxDiag = window.CITY_MAX_DIAG_KM ?? 10;
-    const maxDiagCoarse = window.CITY_COARSE_MAX_DIAG_KM ?? 25;
+    const maxDiag = CITY_MAX_DIAG_KM ?? 10;
+    const maxDiagCoarse = CITY_COARSE_MAX_DIAG_KM ?? 25;
     if (diagKm > maxDiagCoarse) return;
     const detail = diagKm > maxDiag ? 'coarse' : 'full';
 
     try {
-        const { data, error } = await window.api.cities.fetch({
+        const { data, error } = await api.cities.fetch({
             north: bbox.north, south: bbox.south, east: bbox.east, west: bbox.west,
             layers: ['buildings', 'roads', 'waterways'],
             simplify_tolerance: 3.0, min_area: 5.0,
@@ -492,7 +496,7 @@ function _handleClick(side, pt) {
         _pending = pt;
     } else {
         if (!_pending) {
-            window.showToast?.('Click the reference (left) side first.', 'info');
+            showToast('Click the reference (left) side first.', 'info');
             return;
         }
         _pairs.push({ ref: _pending, mesh: pt });

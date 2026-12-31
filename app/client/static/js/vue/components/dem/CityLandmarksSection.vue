@@ -138,9 +138,11 @@ import { buildingsWithOverrides } from '../../../modules/layers/building-heights
 import {
   CATEGORY_LABELS, MAX_HEIGHT_M, draftFromSpec, meshBounds, overrideLabel, specFromDraft, validHeight,
 } from '../../../modules/layers/landmark-overrides.js';
+import { api as apiClient } from '../../../modules/core/api.js';
+import { showToast } from '../../../modules/core/ui-helpers.js';
 
 const store = useAppStore();
-const api = () => (window as any).api;
+const api = () => apiClient;
 
 const items = ref<any[]>([]);
 const sources = ref<any[]>([]);
@@ -276,7 +278,7 @@ async function save() {
     if (error) { errorMsg.value = error; return; }
   }
   (store as any).cityLandmarkOverrides = { ...overrides.value, [it.osm_id]: spec };
-  (window as any).showToast?.(`Landmark override saved (${overrideLabel(spec)})`, 'success');
+  showToast(`Landmark override saved (${overrideLabel(spec)})`, 'success');
 }
 
 async function reset() {

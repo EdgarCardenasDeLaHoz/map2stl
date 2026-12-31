@@ -34,6 +34,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** @type {CurveEditorState} */
+import { EV, events } from '../core/events.js';
+import { showToast } from '../core/ui-helpers.js';
 let _state = null;
 
 let curveCanvas = null;
@@ -95,7 +97,7 @@ function initCurveEditor() {
     // Subscribe to DEM_LOADED via the event bus so curve-editor re-normalises
     // control points whenever new terrain data arrives.
     _demLoadedUnsubscribe?.();
-    _demLoadedUnsubscribe = window.events?.on(window.EV?.DEM_LOADED, function (vmin, vmax) {
+    _demLoadedUnsubscribe = events.on(EV.DEM_LOADED, function (vmin, vmax) {
         const oldVmin = window.appState.curveDataVmin;
         const oldVmax = window.appState.curveDataVmax;
         if (oldVmin != null && oldVmax != null && (oldVmin !== vmin || oldVmax !== vmax)) {
@@ -238,11 +240,11 @@ function _setupCurveEventListeners() {
             const vmin = window.appState.curveDataVmin;
             const vmax = window.appState.curveDataVmax;
             if (vmin === null || vmin === undefined) {
-                window.showToast('Load DEM data first', 'warning');
+                showToast('Load DEM data first', 'warning');
                 return;
             }
             if (vmin >= 0) {
-                window.showToast('No sub-sea-level data in this region', 'info');
+                showToast('No sub-sea-level data in this region', 'info');
                 return;
             }
             _state.pushHistory();
@@ -269,7 +271,7 @@ function _setupCurveEventListeners() {
             _syncToAppState();
             drawCurve();
             applyCurveTodemSilent();
-            window.showToast('Sea level shelf applied', 'success');
+            showToast('Sea level shelf applied', 'success');
         });
     }
 }
@@ -436,7 +438,7 @@ function _applyCurrentCurve() {
 function applyCurveTodem() {
     const lastDemData = window.appState.lastDemData;
     if (!lastDemData || !lastDemData.values || _getState().points.length < 2) {
-        window.showToast('Load a DEM first', 'warning');
+        showToast('Load a DEM first', 'warning');
         return;
     }
 
@@ -459,7 +461,7 @@ function applyCurveTodem() {
     }
 
     window.recolorDEM?.();
-    window.showToast('Elevation curve applied!', 'success');
+    showToast('Elevation curve applied!', 'success');
 }
 
 function applyCurveTodemSilent() {
@@ -503,7 +505,7 @@ function resetDemToOriginal() {
     if (originalDemVals && lastDemData) {
         lastDemData.values = [...originalDemVals];
         window.recolorDEM?.();
-        window.showToast('DEM reset to original', 'info');
+        showToast('DEM reset to original', 'info');
     }
 }
 

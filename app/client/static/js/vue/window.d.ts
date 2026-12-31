@@ -21,9 +21,6 @@ interface Window {
     // Leaflet map instance (set by vue/explore/leafletMap.ts::initMap via window.setMap)
     getMap?: () => { invalidateSize?: (options?: { animate?: boolean }) => void } | null;
 
-    // DEM stack update trigger
-    emitStackUpdate?: () => void;
-
     // Legacy app state proxy (replaced by Pinia in Stage 7+)
     appState?: Record<string, unknown> & {
         on?: (key: string, cb: (val: unknown) => void) => void;

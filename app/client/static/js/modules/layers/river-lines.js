@@ -25,6 +25,8 @@ import { stackLayoutRect } from './view-rotation.js';
 import {
     RIVER_RGB, RIVER_EDGE_RGB, RIVER_EDGE_ALPHA, orderColor, riverLineWidthPx, rgb,
 } from './river-style.js';
+import { getProjectionParams, setLayerStatus } from '../core/ui-helpers.js';
+import { api } from '../core/api.js';
 
 /** Fetch again when the zoom has changed by more than this factor since the last fetch. */
 export const REFETCH_ZOOM_RATIO = 1.6;
@@ -200,7 +202,7 @@ function _minOrder() {
 
 /** What a fetched payload depends on besides the view: region, projection, size floor. */
 function _regionKey(bbox) {
-    const { projection, maintainDimensions } = window.getProjectionParams?.() || {};
+    const { projection, maintainDimensions } = getProjectionParams() || {};
     return [bbox.north, bbox.south, bbox.east, bbox.west, projection || 'none',
         !!maintainDimensions, _minOrder()].join('|');
 }
@@ -281,8 +283,8 @@ function _scheduleFetch(key, bbox, layout, zoom, rect) {
 
 async function _fetch(key, bbox, layout, zoom, rect) {
     const frac = visibleFrac(layout, zoom, rect.width, rect.height, VIEW_PAD);
-    if (!frac || !window.api?.dem?.riverLines) return;
-    const { projection, maintainDimensions } = window.getProjectionParams?.() || {};
+    if (!frac || !api.dem?.riverLines) return;
+    const { projection, maintainDimensions } = getProjectionParams() || {};
     const reqKey = `${key}|${frac.x0.toFixed(4)},${frac.y0.toFixed(4)},${frac.x1.toFixed(4)},${frac.y1.toFixed(4)}|${zoom.scale.toFixed(3)}`;
     if (reqKey === _pendingKey || reqKey === _failedKey) return;
     _pendingKey = reqKey;
@@ -297,14 +299,14 @@ async function _fetch(key, bbox, layout, zoom, rect) {
         heightPx: (frac.y1 - frac.y0) * layout.h * zoom.scale,
         minOrder: _minOrder(),
     });
-    window.setLayerStatus?.('riverLines', 'loading');
-    const { data, error } = await window.api.dem.riverLines(q, signal);
+    setLayerStatus('riverLines', 'loading');
+    const { data, error } = await api.dem.riverLines(q, signal);
     if (signal.aborted) return;
     _pendingKey = null;
     if (error || !data || data.error) {
         _failedKey = reqKey;
         console.warn('[river-lines] fetch failed:', error || data?.error);
-        window.setLayerStatus?.('riverLines', 'error');
+        setLayerStatus('riverLines', 'error');
         return;
     }
     // The region or the size floor may have changed while it ran.
@@ -315,7 +317,7 @@ async function _fetch(key, bbox, layout, zoom, rect) {
         frac: projectLines(lines, bbox, projection, maintainDimensions),
         fetchedFrac: frac, fetchedScale: zoom.scale,
     };
-    window.setLayerStatus?.('riverLines', 'loaded');
+    setLayerStatus('riverLines', 'loaded');
     drawRiverLines();
 }
 
